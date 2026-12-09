@@ -12,6 +12,7 @@ import 'package:api_caffeine/modules/requests/providers/request_tabs_providers.d
 import 'package:api_caffeine/modules/requests/repositories/http_request_repository.dart';
 import 'package:api_caffeine/modules/requests/repositories/http_request_repository_impl.dart';
 import 'package:api_caffeine/modules/requests/services/send_request_service.dart';
+import 'package:api_caffeine/modules/requests/services/headless_request_service.dart';
 import 'package:api_caffeine/modules/requests/services/response_schema_worker.dart';
 import 'package:api_caffeine/modules/requests/services/url_params_sync.dart';
 
@@ -28,6 +29,13 @@ final sendRequestServiceProvider = Provider<SendRequestService>(
 
 final responseSchemaWorkerProvider = Provider<ResponseSchemaWorker>(
   (ref) => ResponseSchemaWorker(),
+);
+
+final headlessRequestServiceProvider = Provider<HeadlessRequestService>(
+  (ref) => HeadlessRequestService(
+    ref.watch(httpRequestRepositoryProvider),
+    ref.watch(responseSchemaWorkerProvider),
+  ),
 );
 
 final schemaEditorRequestProvider = NotifierProvider<SchemaEditorRequest, int>(

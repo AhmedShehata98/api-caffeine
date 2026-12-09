@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:api_caffeine/core/error/failure.dart';
@@ -21,13 +22,82 @@ class HttpRequestRepositoryImpl implements HttpRequestRepository {
   @override
   Future<Result<HttpResponseResult>> send(
     PreparedRequest request,
-    CancelSignal cancelSignal,
-  ) async {
+    CancelSignal cancelSignal, {
+    int? maxResponseBytes,
+  }) async {
+    if (maxResponseBytes != null && maxResponseBytes <= 0) {
+      return const Result.failure(
+        ValidationFailure('Response limit must be positive.'),
+      );
+    }
+    if (cancelSignal.isCancelled) {
+      return const Result.failure(NetworkFailure('Request cancelled.'));
+    }
     final token = CancelToken();
-    unawaited(cancelSignal.whenCancelled.then((_) => token.cancel()));
+    final stopTokenListener = cancelSignal.listen(token.cancel);
 
     final stopwatch = Stopwatch()..start();
     try {
+      if (maxResponseBytes != null) {
+        final response = await _dio.requestUri<ResponseBody>(
+          request.url,
+          data: _data(request),
+          options: Options(
+            method: request.method,
+            headers: request.headers,
+            responseType: ResponseType.stream,
+          ),
+          cancelToken: token,
+        );
+        final buffer = BytesBuilder(copy: false);
+        final iterator = StreamIterator<List<int>>(
+          response.data?.stream ?? const Stream<List<int>>.empty(),
+        );
+        final stopStreamListener = cancelSignal.listen(() {
+          unawaited(iterator.cancel());
+        });
+        try {
+          while (await iterator.moveNext()) {
+            if (cancelSignal.isCancelled) {
+              token.cancel();
+              return const Result.failure(NetworkFailure('Request cancelled.'));
+            }
+            final chunk = iterator.current;
+            if (buffer.length + chunk.length > maxResponseBytes) {
+              token.cancel();
+              return const Result.failure(
+                ResourceLimitFailure(
+                  'Response exceeds the configured size limit.',
+                ),
+              );
+            }
+            buffer.add(chunk);
+          }
+        } finally {
+          stopStreamListener();
+          await iterator.cancel();
+        }
+        stopwatch.stop();
+        if (cancelSignal.isCancelled) {
+          return const Result.failure(NetworkFailure('Request cancelled.'));
+        }
+        final bytes = buffer.takeBytes();
+        final decoded = await _decode(bytes);
+        if (cancelSignal.isCancelled) {
+          return const Result.failure(NetworkFailure('Request cancelled.'));
+        }
+        return Result.success(
+          HttpResponseResult(
+            statusCode: response.statusCode ?? 0,
+            reason: response.statusMessage,
+            headers: response.headers.map,
+            body: decoded.body,
+            validUtf8: decoded.validUtf8,
+            duration: stopwatch.elapsed,
+            sizeBytes: bytes.length,
+          ),
+        );
+      }
       final response = await _dio.requestUri<List<int>>(
         request.url,
         data: _data(request),
@@ -53,6 +123,8 @@ class HttpRequestRepositoryImpl implements HttpRequestRepository {
       return Result.failure(mapDioError(error));
     } on Object {
       return const Result.failure(UnexpectedFailure());
+    } finally {
+      stopTokenListener();
     }
   }
 

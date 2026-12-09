@@ -16,7 +16,6 @@ import 'package:api_caffeine/core/ui/theme/app_theme.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
-import 'package:api_caffeine/modules/requests/models/prepared_request.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/requests/widgets/method_menu.dart';
 import 'package:api_caffeine/modules/requests/widgets/url_field.dart';
@@ -134,8 +133,9 @@ class _FakeHttp implements HttpRequestRepository {
   @override
   Future<Result<HttpResponseResult>> send(
     PreparedRequest request,
-    CancelSignal cancelSignal,
-  ) {
+    CancelSignal cancelSignal, {
+    int? maxResponseBytes,
+  }) {
     if (mode == 'loading') {
       return Completer<Result<HttpResponseResult>>().future;
     }

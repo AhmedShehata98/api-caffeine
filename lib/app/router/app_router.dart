@@ -7,6 +7,7 @@ import 'package:api_caffeine/modules/environments/environments.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
 import 'package:api_caffeine/modules/mcp_lab/mcp_lab.dart';
+import 'package:api_caffeine/modules/pipelines/pipelines.dart';
 
 final appRouterProvider = Provider<GoRouter>(
   (ref) => GoRouter(
@@ -30,6 +31,7 @@ final appRouterProvider = Provider<GoRouter>(
           ),
           ...requestsRoutes,
           ...environmentsRoutes,
+          ...pipelinesRoutes,
           ...mcpLabRoutes,
           ...settingsRoutes,
         ],

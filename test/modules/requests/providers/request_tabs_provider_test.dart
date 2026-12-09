@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
-import 'package:api_caffeine/modules/requests/models/prepared_request.dart';
 import 'package:api_caffeine/modules/requests/models/send_state.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 

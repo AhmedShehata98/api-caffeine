@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Environment {
 
- String get id; String get workspaceId; String get name; List<EnvironmentVariable> get variables;
+ String get id; String get workspaceId; String get name; bool get isProduction; List<EnvironmentVariable> get variables;
 /// Create a copy of Environment
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $EnvironmentCopyWith<Environment> get copyWith => _$EnvironmentCopyWithImpl<Envi
 @override
 bool operator ==(Object other) {
   final _this = this as Environment;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Environment&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.workspaceId, _this.workspaceId) || other.workspaceId == _this.workspaceId)&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.variables, _this.variables));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Environment&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.workspaceId, _this.workspaceId) || other.workspaceId == _this.workspaceId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.isProduction, _this.isProduction) || other.isProduction == _this.isProduction)&&const DeepCollectionEquality().equals(other.variables, _this.variables));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Environment;
-  return Object.hash(runtimeType,_this.id,_this.workspaceId,_this.name,const DeepCollectionEquality().hash(_this.variables));
+  return Object.hash(runtimeType,_this.id,_this.workspaceId,_this.name,_this.isProduction,const DeepCollectionEquality().hash(_this.variables));
 }
 
 @override
 String toString() {
   final _this = this as Environment;
-  return 'Environment(id: ${_this.id}, workspaceId: ${_this.workspaceId}, name: ${_this.name}, variables: ${_this.variables})';
+  return 'Environment(id: ${_this.id}, workspaceId: ${_this.workspaceId}, name: ${_this.name}, isProduction: ${_this.isProduction}, variables: ${_this.variables})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $EnvironmentCopyWith<$Res>  {
   factory $EnvironmentCopyWith(Environment value, $Res Function(Environment) _then) = _$EnvironmentCopyWithImpl;
 @useResult
 $Res call({
- String id, String workspaceId, String name, List<EnvironmentVariable> variables
+ String id, String workspaceId, String name, bool isProduction, List<EnvironmentVariable> variables
 });
 
 
@@ -71,12 +71,13 @@ class _$EnvironmentCopyWithImpl<$Res>
 
 /// Create a copy of Environment
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? workspaceId = null,Object? name = null,Object? variables = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? workspaceId = null,Object? name = null,Object? isProduction = null,Object? variables = null,}) {
   return _then(Environment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,workspaceId: null == workspaceId ? _self.workspaceId : workspaceId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,variables: null == variables ? _self.variables : variables // ignore: cast_nullable_to_non_nullable
+as String,isProduction: null == isProduction ? _self.isProduction : isProduction // ignore: cast_nullable_to_non_nullable
+as bool,variables: null == variables ? _self.variables : variables // ignore: cast_nullable_to_non_nullable
 as List<EnvironmentVariable>,
   ));
 }
@@ -162,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String workspaceId,  String name,  List<EnvironmentVariable> variables)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String workspaceId,  String name,  bool isProduction,  List<EnvironmentVariable> variables)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Environment() when $default != null:
-return $default(_that.id,_that.workspaceId,_that.name,_that.variables);case _:
+return $default(_that.id,_that.workspaceId,_that.name,_that.isProduction,_that.variables);case _:
   return orElse();
 
 }
@@ -183,10 +184,10 @@ return $default(_that.id,_that.workspaceId,_that.name,_that.variables);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String workspaceId,  String name,  List<EnvironmentVariable> variables)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String workspaceId,  String name,  bool isProduction,  List<EnvironmentVariable> variables)  $default,) {final _that = this;
 switch (_that) {
 case _Environment():
-return $default(_that.id,_that.workspaceId,_that.name,_that.variables);case _:
+return $default(_that.id,_that.workspaceId,_that.name,_that.isProduction,_that.variables);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +204,10 @@ return $default(_that.id,_that.workspaceId,_that.name,_that.variables);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String workspaceId,  String name,  List<EnvironmentVariable> variables)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String workspaceId,  String name,  bool isProduction,  List<EnvironmentVariable> variables)?  $default,) {final _that = this;
 switch (_that) {
 case _Environment() when $default != null:
-return $default(_that.id,_that.workspaceId,_that.name,_that.variables);case _:
+return $default(_that.id,_that.workspaceId,_that.name,_that.isProduction,_that.variables);case _:
   return null;
 
 }
@@ -218,12 +219,13 @@ return $default(_that.id,_that.workspaceId,_that.name,_that.variables);case _:
 @JsonSerializable()
 
 class _Environment extends Environment {
-  const _Environment({required this.id, required this.workspaceId, required this.name,  List<EnvironmentVariable> variables = const []}): _variables = variables,super._();
+  const _Environment({required this.id, required this.workspaceId, required this.name, this.isProduction = false,  List<EnvironmentVariable> variables = const []}): _variables = variables,super._();
   factory _Environment.fromJson(Map<String, dynamic> json) => _$EnvironmentFromJson(json);
 
 @override final  String id;
 @override final  String workspaceId;
 @override final  String name;
+@override@JsonKey() final  bool isProduction;
  final  List<EnvironmentVariable> _variables;
 @override@JsonKey() List<EnvironmentVariable> get variables {
   if (_variables is EqualUnmodifiableListView) return _variables;
@@ -245,18 +247,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Environment&&(identical(other.id, id) || other.id == id)&&(identical(other.workspaceId, workspaceId) || other.workspaceId == workspaceId)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.variables, _variables));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Environment&&(identical(other.id, id) || other.id == id)&&(identical(other.workspaceId, workspaceId) || other.workspaceId == workspaceId)&&(identical(other.name, name) || other.name == name)&&(identical(other.isProduction, isProduction) || other.isProduction == isProduction)&&const DeepCollectionEquality().equals(other.variables, _variables));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,workspaceId,name,const DeepCollectionEquality().hash(_variables));
+    return Object.hash(runtimeType,id,workspaceId,name,isProduction,const DeepCollectionEquality().hash(_variables));
 }
 
 @override
 String toString() {
-    return 'Environment(id: $id, workspaceId: $workspaceId, name: $name, variables: $variables)';
+    return 'Environment(id: $id, workspaceId: $workspaceId, name: $name, isProduction: $isProduction, variables: $variables)';
 }
 
 
@@ -267,7 +269,7 @@ abstract mixin class _$EnvironmentCopyWith<$Res> implements $EnvironmentCopyWith
   factory _$EnvironmentCopyWith(_Environment value, $Res Function(_Environment) _then) = __$EnvironmentCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String workspaceId, String name, List<EnvironmentVariable> variables
+ String id, String workspaceId, String name, bool isProduction, List<EnvironmentVariable> variables
 });
 
 
@@ -284,12 +286,13 @@ class __$EnvironmentCopyWithImpl<$Res>
 
 /// Create a copy of Environment
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? workspaceId = null,Object? name = null,Object? variables = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? workspaceId = null,Object? name = null,Object? isProduction = null,Object? variables = null,}) {
   return _then(_Environment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,workspaceId: null == workspaceId ? _self.workspaceId : workspaceId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,variables: null == variables ? _self._variables : variables // ignore: cast_nullable_to_non_nullable
+as String,isProduction: null == isProduction ? _self.isProduction : isProduction // ignore: cast_nullable_to_non_nullable
+as bool,variables: null == variables ? _self._variables : variables // ignore: cast_nullable_to_non_nullable
 as List<EnvironmentVariable>,
   ));
 }

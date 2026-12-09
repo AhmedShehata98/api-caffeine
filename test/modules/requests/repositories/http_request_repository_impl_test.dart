@@ -55,6 +55,60 @@ HttpRequestRepositoryImpl _repository(_FakeAdapter adapter) {
 final _get = PreparedRequest(method: 'GET', url: Uri.parse('http://a.test/x'));
 
 void main() {
+  test('cancellation listeners can be removed and fire only once', () {
+    final signal = CancelSignal();
+    var removedCalls = 0;
+    var activeCalls = 0;
+    final remove = signal.listen(() => removedCalls++);
+    signal.listen(() => activeCalls++);
+    remove();
+    signal.cancel();
+    signal.cancel();
+    expect(removedCalls, 0);
+    expect(activeCalls, 1);
+    signal.listen(() => activeCalls++);
+    expect(activeCalls, 2);
+  });
+  test('bounded responses allow the limit and fail beyond it', () async {
+    final adapter = _FakeAdapter(
+      (_, _, _) async => ResponseBody(
+        Stream.fromIterable([
+          Uint8List.fromList([65, 66]),
+          Uint8List.fromList([67, 68]),
+        ]),
+        200,
+      ),
+    );
+    final repository = _repository(adapter);
+    final allowed = await repository.send(
+      _get,
+      CancelSignal(),
+      maxResponseBytes: 4,
+    );
+    expect(allowed.valueOrNull!.body, 'ABCD');
+    final tooLarge = await repository.send(
+      _get,
+      CancelSignal(),
+      maxResponseBytes: 3,
+    );
+    expect(tooLarge.failureOrNull, isA<ResourceLimitFailure>());
+  });
+
+  test('bounded response cancels a stalled stream', () async {
+    final controller = StreamController<Uint8List>();
+    final adapter = _FakeAdapter(
+      (_, _, _) async => ResponseBody(controller.stream, 200),
+    );
+    final signal = CancelSignal();
+    final pending = _repository(adapter)
+        .send(_get, signal, maxResponseBytes: 32);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    signal.cancel();
+    final result = await pending.timeout(const Duration(seconds: 2));
+    expect(result.failureOrNull, isA<NetworkFailure>());
+    await controller.close();
+  });
+
   test('maps status, reason, headers, body and size', () async {
     final adapter = _FakeAdapter(
       (_, _, _) async => ResponseBody.fromString(

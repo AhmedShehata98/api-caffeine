@@ -5,6 +5,7 @@ import 'package:api_caffeine/core/network/network_settings.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
+import 'package:api_caffeine/modules/pipelines/pipelines.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
 
@@ -29,7 +30,10 @@ List<Override> moduleWiring() => [
   guestHasDataProvider.overrideWith((ref) {
     final collections = ref.watch(collectionsProvider).value ?? const [];
     final environments = ref.watch(environmentsProvider).value ?? const [];
-    return collections.isNotEmpty || environments.isNotEmpty;
+    final pipelines = ref.watch(pipelinesProvider).value ?? const [];
+    return collections.isNotEmpty ||
+        environments.isNotEmpty ||
+        pipelines.isNotEmpty;
   }),
 ];
 

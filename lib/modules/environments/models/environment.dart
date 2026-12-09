@@ -12,6 +12,7 @@ abstract class Environment with _$Environment {
     required String id,
     required String workspaceId,
     required String name,
+    @Default(false) bool isProduction,
     @Default([]) List<EnvironmentVariable> variables,
   }) = _Environment;
 

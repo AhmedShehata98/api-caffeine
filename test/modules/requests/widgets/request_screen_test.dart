@@ -11,7 +11,6 @@ import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/theme/app_theme.dart';
 import 'package:api_caffeine/core/ui/widgets/code_view.dart';
 import 'package:api_caffeine/core/ui/widgets/status_chip.dart';
-import 'package:api_caffeine/modules/requests/models/prepared_request.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/requests/screens/request_screen.dart';
 import 'package:api_caffeine/modules/requests/widgets/response_viewer.dart';

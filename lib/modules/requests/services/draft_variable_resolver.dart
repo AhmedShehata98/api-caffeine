@@ -20,8 +20,10 @@ class DraftVariableResolver {
 
   final VariableResolver _resolver;
 
-  ResolvedDraft resolve(HttpRequestDraft draft) {
-    final url = _resolver.resolve(draft.url);
+  ResolvedDraft resolve(HttpRequestDraft draft, {String? resolvedUrl}) {
+    final url = resolvedUrl == null
+        ? _resolver.resolve(draft.url)
+        : ResolvedText(resolvedUrl);
     return ResolvedDraft(
       draft.copyWith(
         url: url.text,

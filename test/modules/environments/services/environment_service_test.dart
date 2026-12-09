@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
-import 'package:api_caffeine/modules/environments/services/environment_service.dart';
 
 import '../../../support/fake_backend.dart';
 
@@ -40,6 +39,21 @@ void main() {
     final blank = await service.create(workspaceId: 'ws-1', name: ' ');
     expect(blank.failureOrNull, isA<ValidationFailure>());
     expect(store.environments, hasLength(2));
+  });
+
+  test('changing production status preserves device secrets', () async {
+    await service.saveVariables('e1', const [
+      EnvironmentVariable(key: 'token', value: 's3cret', secret: true),
+    ]);
+
+    final updated = (await service.setProduction('e1', true)).valueOrNull!;
+    expect(updated.isProduction, isTrue);
+    expect(updated.values['token'], 's3cret');
+    expect(synced().single.value, isEmpty);
+    expect(
+      (await service.list('ws-1')).valueOrNull!.single.isProduction,
+      isTrue,
+    );
   });
 
   test('saveVariables drops blank rows and trims keys', () async {

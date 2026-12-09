@@ -101,6 +101,20 @@ void main() {
     expect(result.valueOrNull!.statusCode, 404);
   });
 
+  test('bounded headless transport rejects an oversized response', () async {
+    final container = ProviderContainer.test();
+    final headless = container.read(headlessRequestServiceProvider);
+    final prepared = headless
+        .prepare(HttpRequestDraft(url: url('/big')), {})
+        .valueOrNull!;
+    final result = await headless.send(
+      prepared,
+      CancelSignal(),
+      maxResponseBytes: 4096,
+    );
+    expect(result.failureOrNull, isA<ResourceLimitFailure>());
+  });
+
   test('reads and formats a 5 MB JSON response', () async {
     final stopwatch = Stopwatch()..start();
 
