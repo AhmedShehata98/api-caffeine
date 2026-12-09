@@ -149,12 +149,15 @@ class FakeSavedRequestRepository implements SavedRequestRepository {
 
   @override
   Future<Result<List<SavedRequest>>> listByCollections(
-    List<String> collectionIds,
-  ) async =>
+    List<String> collectionIds, {
+    String? requestId,
+  }) async =>
       _failed() ??
       Result.success([
         for (final r in store.requests)
-          if (collectionIds.contains(r.collectionId)) r,
+          if (collectionIds.contains(r.collectionId) &&
+              (requestId == null || r.id == requestId))
+            r,
       ]);
 
   @override
@@ -253,6 +256,10 @@ class FakeEnvironmentRepository implements EnvironmentRepository {
   @override
   Future<Result<Environment>> rename(String id, String name) =>
       _update(id, (e) => e.copyWith(name: name));
+
+  @override
+  Future<Result<Environment>> setProduction(String id, bool isProduction) =>
+      _update(id, (e) => e.copyWith(isProduction: isProduction));
 
   @override
   Future<Result<Environment>> saveVariables(

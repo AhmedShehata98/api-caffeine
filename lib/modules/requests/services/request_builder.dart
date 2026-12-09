@@ -16,7 +16,7 @@ class RequestBuilder {
   const RequestBuilder();
 
   Result<PreparedRequest> build(HttpRequestDraft draft) {
-    final url = _parseUrl(draft.url);
+    final url = parseUrl(draft.url);
     if (url == null) {
       return Result.failure(
         ValidationFailure(
@@ -96,7 +96,7 @@ class RequestBuilder {
   }
 
   /// Adds `http://` when the scheme is missing; null if not a usable http(s) URL.
-  Uri? _parseUrl(String input) {
+  static Uri? parseUrl(String input) {
     final trimmed = input.trim();
     if (trimmed.isEmpty) return null;
     final withScheme = _schemePattern.hasMatch(trimmed)
@@ -105,7 +105,11 @@ class RequestBuilder {
     final uri = Uri.tryParse(withScheme);
     if (uri == null || uri.host.isEmpty) return null;
     // Uri keeps a host with spaces, percent-encoded, e.g. "ht%20tp".
-    if (Uri.decodeComponent(uri.host).contains(RegExp(r'\s'))) return null;
+    try {
+      if (Uri.decodeComponent(uri.host).contains(RegExp(r'\s'))) return null;
+    } on FormatException {
+      return null;
+    }
     if (uri.scheme != 'http' && uri.scheme != 'https') return null;
     return uri;
   }

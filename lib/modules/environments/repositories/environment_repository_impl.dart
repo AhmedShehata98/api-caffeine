@@ -46,6 +46,10 @@ class EnvironmentRepositoryImpl implements EnvironmentRepository {
       _update(id, {'name': name});
 
   @override
+  Future<Result<Environment>> setProduction(String id, bool isProduction) =>
+      _update(id, {'is_production': isProduction});
+
+  @override
   Future<Result<Environment>> saveVariables(
     String id,
     List<EnvironmentVariable> variables,

@@ -4,8 +4,9 @@ import 'package:api_caffeine/modules/requests/models/saved_request.dart';
 
 abstract interface class SavedRequestRepository {
   Future<Result<List<SavedRequest>>> listByCollections(
-    List<String> collectionIds,
-  );
+    List<String> collectionIds, {
+    String? requestId,
+  });
 
   Future<Result<SavedRequest>> create({
     required String collectionId,

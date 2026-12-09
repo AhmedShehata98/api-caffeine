@@ -60,6 +60,16 @@ class EnvironmentService {
     };
   }
 
+  Future<Result<Environment>> setProduction(
+    String id,
+    bool isProduction,
+  ) async {
+    return switch (await _repository.setProduction(id, isProduction)) {
+      Success(:final value) => _attachSecrets(value),
+      Err(:final failure) => Result.failure(failure),
+    };
+  }
+
   /// Blank rows are dropped; keys must not contain whitespace or braces so
   /// they can be written as `{{key}}`. Secret values are written to this
   /// device and replaced by the placeholder before they are synced.

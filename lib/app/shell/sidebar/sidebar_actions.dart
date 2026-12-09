@@ -7,6 +7,7 @@ import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
 import 'package:api_caffeine/core/ui/widgets/name_dialog.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
+import 'package:api_caffeine/modules/pipelines/pipelines.dart';
 
 /// User flows for collections and saved requests: ask, call the provider,
 /// show a failure if there is one. Shared by the sidebar and overview screen.
@@ -74,6 +75,16 @@ class CollectionActions {
     context.go(requestPath);
   }
 
+  void createPipeline(Collection collection) {
+    context.go(
+      '/pipelines',
+      extra: PipelineCollectionLaunch(
+        workspaceId: collection.workspaceId,
+        collectionId: collection.id,
+      ),
+    );
+  }
+
   void _report(Result<Object?> result) {
     final failure = result.failureOrNull;
     if (failure != null) showFailureSnackBar(context, failure);
@@ -85,6 +96,17 @@ class SavedRequestActions {
 
   final BuildContext context;
   final WidgetRef ref;
+
+  void addToPipeline(SavedRequest request, String workspaceId) {
+    context.go(
+      '/pipelines',
+      extra: PipelineRequestLaunch(
+        workspaceId: workspaceId,
+        collectionId: request.collectionId,
+        requestId: request.id,
+      ),
+    );
+  }
 
   void open(SavedRequest request) {
     ref.read(requestTabsProvider.notifier).openSaved(request);

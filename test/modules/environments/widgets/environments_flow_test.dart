@@ -4,7 +4,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/theme/http_colors.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
-import 'package:api_caffeine/modules/requests/models/prepared_request.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
 import '../../../support/fake_backend.dart';

@@ -57,6 +57,9 @@ class EnvironmentsNotifier extends AsyncNotifier<List<Environment>> {
   Future<Result<Environment>> rename(String id, String name) =>
       _replace(_service.rename(id, name));
 
+  Future<Result<Environment>> setProduction(String id, bool isProduction) =>
+      _replace(_service.setProduction(id, isProduction));
+
   Future<Result<Environment>> saveVariables(
     String id,
     List<EnvironmentVariable> variables,

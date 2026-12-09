@@ -13,13 +13,15 @@ class SavedRequestRepositoryImpl implements SavedRequestRepository {
 
   @override
   Future<Result<List<SavedRequest>>> listByCollections(
-    List<String> collectionIds,
-  ) async {
+    List<String> collectionIds, {
+    String? requestId,
+  }) async {
     try {
-      final rows = await _client
+      final query = _client
           .from('requests')
           .select()
-          .inFilter('collection_id', collectionIds)
+          .inFilter('collection_id', collectionIds);
+      final rows = await (requestId == null ? query : query.eq('id', requestId))
           .order('position')
           .order('created_at');
       return Result.success(rows.map(RequestRowMapper.fromRow).toList());

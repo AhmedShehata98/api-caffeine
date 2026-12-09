@@ -105,6 +105,13 @@ class _EnvironmentsScreenState extends ConsumerState<EnvironmentsScreen> {
     }
   }
 
+  Future<void> _setProduction(Environment environment, bool value) async {
+    final result = await ref
+        .read(environmentsProvider.notifier)
+        .setProduction(environment.id, value);
+    if (result case Err(:final failure)) _fail(failure);
+  }
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(environmentsProvider);
@@ -151,6 +158,8 @@ class _EnvironmentsScreenState extends ConsumerState<EnvironmentsScreen> {
                       dirty: _edits != null,
                       onChanged: (v) => setState(() => _edits = v),
                       onSave: () => _save(selected),
+                      onProductionChanged: (value) =>
+                          _setProduction(selected, value),
                     ),
             ),
           ],
@@ -273,6 +282,7 @@ class _Editor extends StatelessWidget {
     required this.dirty,
     required this.onChanged,
     required this.onSave,
+    required this.onProductionChanged,
   });
 
   final Environment environment;
@@ -280,6 +290,7 @@ class _Editor extends StatelessWidget {
   final bool dirty;
   final ValueChanged<List<EnvironmentVariable>> onChanged;
   final VoidCallback onSave;
+  final ValueChanged<bool> onProductionChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -304,6 +315,16 @@ class _Editor extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        SwitchListTile(
+          title: const Text('Production environment', maxLines: 1),
+          subtitle: const Text(
+            'Pipeline runs require confirmation.',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          value: environment.isProduction,
+          onChanged: onProductionChanged,
         ),
         Expanded(
           // Keyed by environment so row controllers reset when switching.

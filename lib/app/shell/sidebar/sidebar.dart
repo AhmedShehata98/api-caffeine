@@ -300,6 +300,11 @@ class _CollectionNode extends ConsumerWidget {
               onPressed: () => actions.newRequestIn(collection),
             ),
             ContextMenuItem(
+              label: 'Create pipeline',
+              icon: Icons.alt_route_outlined,
+              onPressed: () => actions.createPipeline(collection),
+            ),
+            ContextMenuItem(
               label: 'Rename',
               icon: Icons.edit_outlined,
               onPressed: () => actions.rename(collection),
@@ -362,6 +367,7 @@ class _CollectionNode extends ConsumerWidget {
           for (final request in group.requests)
             _RequestNode(
               request: request,
+              workspaceId: collection.workspaceId,
               selected: request.id == activeSavedId,
             ),
       ],
@@ -370,10 +376,15 @@ class _CollectionNode extends ConsumerWidget {
 }
 
 class _RequestNode extends ConsumerWidget {
-  const _RequestNode({required this.request, required this.selected});
+  const _RequestNode({
+    required this.request,
+    required this.selected,
+    required this.workspaceId,
+  });
 
   final SavedRequest request;
   final bool selected;
+  final String workspaceId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -382,6 +393,11 @@ class _RequestNode extends ConsumerWidget {
 
     return ContextMenu(
       items: [
+        ContextMenuItem(
+          label: 'Add to pipeline',
+          icon: Icons.alt_route_outlined,
+          onPressed: () => actions.addToPipeline(request, workspaceId),
+        ),
         ContextMenuItem(
           label: 'Rename',
           icon: Icons.edit_outlined,

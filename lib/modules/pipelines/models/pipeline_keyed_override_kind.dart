@@ -1,0 +1,1 @@
+enum PipelineKeyedOverrideKind { header, query }

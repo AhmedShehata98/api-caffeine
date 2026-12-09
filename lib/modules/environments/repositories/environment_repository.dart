@@ -12,6 +12,8 @@ abstract interface class EnvironmentRepository {
 
   Future<Result<Environment>> rename(String id, String name);
 
+  Future<Result<Environment>> setProduction(String id, bool isProduction);
+
   Future<Result<Environment>> saveVariables(
     String id,
     List<EnvironmentVariable> variables,

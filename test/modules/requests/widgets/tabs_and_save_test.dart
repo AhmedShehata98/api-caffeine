@@ -5,7 +5,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:api_caffeine/app/shell/sidebar/sidebar.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
-import 'package:api_caffeine/modules/requests/models/prepared_request.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
 import '../../../support/fake_backend.dart';

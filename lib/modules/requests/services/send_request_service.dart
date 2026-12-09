@@ -3,6 +3,7 @@ import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
 import 'package:api_caffeine/modules/requests/models/http_request_draft.dart';
 import 'package:api_caffeine/modules/requests/models/http_response_result.dart';
+import 'package:api_caffeine/modules/requests/models/prepared_request.dart';
 import 'package:api_caffeine/modules/requests/repositories/http_request_repository.dart';
 import 'package:api_caffeine/modules/requests/services/draft_variable_resolver.dart';
 import 'package:api_caffeine/modules/requests/services/response_body_formatter.dart';
@@ -24,19 +25,9 @@ class SendRequestService {
     HttpRequestDraft draft,
     CancelSignal cancelSignal,
   ) async {
-    final resolved = _resolver.resolve(draft);
-    if (resolved.unresolvedInUrl.isNotEmpty) {
-      final names = resolved.unresolvedInUrl.map((n) => '{{$n}}').join(', ');
-      return Result.failure(
-        ValidationFailure('Undefined variable in the URL: $names.'),
-      );
-    }
-
-    final prepared = _builder.build(resolved.draft);
+    final prepared = prepare(draft);
     final request = prepared.valueOrNull;
-    if (request == null) {
-      return Result.failure(prepared.failureOrNull!);
-    }
+    if (request == null) return Result.failure(prepared.failureOrNull!);
 
     final sent = await _repository.send(request, cancelSignal);
     final response = sent.valueOrNull;
@@ -46,5 +37,20 @@ class SendRequestService {
     return Result.success(
       pretty == null ? response : response.copyWith(prettyBody: pretty),
     );
+  }
+
+  Result<PreparedRequest> prepare(
+    HttpRequestDraft draft, {
+    String? resolvedUrl,
+  }) {
+    final resolved = _resolver.resolve(draft, resolvedUrl: resolvedUrl);
+    if (resolved.unresolvedInUrl.isNotEmpty) {
+      final names = resolved.unresolvedInUrl.map((n) => '{{$n}}').join(', ');
+      return Result.failure(
+        ValidationFailure('Undefined variable in the URL: $names.'),
+      );
+    }
+
+    return _builder.build(resolved.draft);
   }
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/modules/requests/models/send_state.dart';
-import 'package:api_caffeine/modules/requests/models/schema_test_result.dart';
 import 'package:api_caffeine/modules/requests/widgets/response_schema_tab.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';

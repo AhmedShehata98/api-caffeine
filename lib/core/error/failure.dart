@@ -22,6 +22,10 @@ class ValidationFailure extends Failure {
   const ValidationFailure(super.message);
 }
 
+class ResourceLimitFailure extends Failure {
+  const ResourceLimitFailure(super.message);
+}
+
 class AuthFailure extends Failure {
   const AuthFailure(super.message);
 }

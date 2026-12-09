@@ -58,7 +58,12 @@ void main() {
       expect(result.failureOrNull!.message, 'Enter a URL.');
     });
 
-    for (final bad in ['http://', 'ftp://host/file', 'ht tp://x']) {
+    for (final bad in [
+      'http://',
+      'ftp://host/file',
+      'ht tp://x',
+      'http://%FF.example.test',
+    ]) {
       test('rejects invalid URL "$bad"', () {
         final result = const RequestBuilder().build(HttpRequestDraft(url: bad));
 
