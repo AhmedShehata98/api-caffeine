@@ -1,8 +1,8 @@
 # Change log
 
-## Unreleased
+## [v1.31.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v1.31.0) · 2026-12-13
 
-### 2026-12-13 · Pipelines
+### Pipelines
 
 - Inspect a step in Config, Inputs, Outputs, Tests, or Advanced. Select a
   preflight issue to jump to the affected control.
