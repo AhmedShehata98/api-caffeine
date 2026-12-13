@@ -1,3 +1,5 @@
+import 'package:api_caffeine/modules/pipelines/services/pipeline_environment.dart';
+import 'package:api_caffeine/modules/pipelines/services/pipeline_value_resolver.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_binding_extractor.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_assertions.dart';
@@ -186,11 +188,25 @@ class PipelinePreflight {
       for (final override in step.overrides) {
         final target = _overrideTarget(override);
         try {
+          final bindings = const PipelineBindingExtractor().extract([override]);
           references.addAll(
-            const PipelineBindingExtractor()
-                .extract([override])
-                .map((reference) => (reference: reference, target: target)),
+            bindings.map((reference) => (reference: reference, target: target)),
           );
+          if (target == PipelinePreflightTarget.url &&
+              _validOverride(override) &&
+              _invalidDestination(
+                override['value'],
+                bindings,
+                environmentValues,
+              )) {
+            issues.add(
+              PipelinePreflightIssue(
+                'The resolved URL override is invalid.',
+                stepId: step.id,
+                target: target,
+              ),
+            );
+          }
         } on FormatException {
           issues.add(
             PipelinePreflightIssue(
@@ -204,16 +220,15 @@ class PipelinePreflight {
       for (final entry in references) {
         final reference = entry.reference;
         if (reference.environmentKey case final key?) {
-          final unresolved = environmentValues == null
-              ? !environmentKeys.contains(key)
-              : VariableResolver(environmentValues)
-                    .resolve('{{$key}}')
-                    .unresolved
-                    .isNotEmpty;
-          if (unresolved) {
+          final unresolved = environmentValues != null
+              ? unresolvedPipelineVariable(environmentValues, key)
+              : environmentKeys.contains(key)
+              ? const <String>{}
+              : {key};
+          for (final missing in unresolved) {
             issues.add(
               PipelinePreflightIssue(
-                missingVariableMessage(key),
+                missingVariableMessage(missing),
                 stepId: step.id,
                 target: entry.target,
               ),
@@ -232,6 +247,28 @@ class PipelinePreflight {
       availableSources.add(step.id);
     }
     return issues;
+  }
+
+  bool _invalidDestination(
+    Object? template,
+    List<PipelineReference> bindings,
+    Map<String, String>? environment,
+  ) {
+    // Earlier step outputs are only available during execution.
+    if (bindings.any((binding) => binding.stepId != null)) return false;
+    if (environment == null && bindings.isNotEmpty) return false;
+    final resolver = PipelineValueResolver(
+      environment: expandPipelineEnvironment(
+        environment ?? const {},
+        keys: bindings.map((binding) => binding.environmentKey!).toSet(),
+      ),
+      responses: const {},
+    );
+    final resolved = resolver.resolve(template);
+    // Missing variables get their own actionable issue.
+    if (!resolved.isSuccess) return false;
+    final value = resolved.valueOrNull;
+    return value is! String || RequestBuilder.parseUrl(value) == null;
   }
 
   PipelinePreflightTarget? _overrideTarget(Map<String, dynamic> override) {

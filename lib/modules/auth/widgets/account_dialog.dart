@@ -67,6 +67,12 @@ class _GuestDialogState extends ConsumerState<_GuestDialog> {
       final confirmed = await showGuestDataWarningDialog(context);
       if (!mounted || !confirmed) return;
     }
+    final canLeave = await ref.read(confirmAccountChangeProvider)(context);
+    if (!mounted) return;
+    if (!canLeave) {
+      setState(() => _waiting = false);
+      return;
+    }
     _begin();
     final result = await _session.signInWithGitHub();
     if (!mounted) return;

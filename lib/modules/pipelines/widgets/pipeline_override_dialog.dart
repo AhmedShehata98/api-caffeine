@@ -5,8 +5,7 @@ import 'package:api_caffeine/modules/pipelines/services/pipeline_header_override
 import 'package:api_caffeine/modules/pipelines/services/pipeline_query_override.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_url_override.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
-import 'package:api_caffeine/modules/pipelines/widgets/pipeline_variable_picker.dart';
-import 'package:api_caffeine/modules/pipelines/widgets/pipeline_variable_insertion.dart';
+import 'package:api_caffeine/modules/pipelines/widgets/pipeline_binding_controls.dart';
 
 enum PipelineOverrideEditorKind { header, query, url }
 
@@ -57,20 +56,6 @@ class _PipelineOverrideDialogState extends State<PipelineOverrideDialog> {
     _value.dispose();
     _valueFocus.dispose();
     super.dispose();
-  }
-
-  Future<void> _insertVariable() async {
-    final expression = await showDialog<String>(
-      context: context,
-      builder: (_) => PipelineVariablePicker(
-        definition: widget.definition,
-        pipelineId: widget.pipelineId,
-        stepId: widget.stepId,
-      ),
-    );
-    if (expression == null || !mounted) return;
-    _value.value = insertPipelineVariable(_value.value, expression);
-    _valueFocus.requestFocus();
   }
 
   Future<void> _save() async {
@@ -205,13 +190,13 @@ class _PipelineOverrideDialogState extends State<PipelineOverrideDialog> {
                       helperText: 'Use variables for secret values.',
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _saving ? null : _insertVariable,
-                      icon: const Icon(Icons.data_object),
-                      label: const Text('Insert variable'),
-                    ),
+                  PipelineBindingControls(
+                    controller: _value,
+                    focusNode: _valueFocus,
+                    definition: widget.definition,
+                    stepId: widget.stepId,
+                    pipelineId: widget.pipelineId,
+                    enabled: !_saving,
                   ),
                 ],
                 if (_failure case final failure?) ...[

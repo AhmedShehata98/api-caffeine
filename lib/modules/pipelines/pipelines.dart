@@ -13,3 +13,4 @@ export 'services/pipeline_runner.dart';
 export 'services/pipeline_workspace_access.dart';
 export 'services/pipeline_execution_service.dart';
 export 'services/pipeline_response_redactor.dart' show PipelineResponsePreview;
+export 'widgets/pipeline_leave_dialog.dart' show confirmLeavingPipelines;

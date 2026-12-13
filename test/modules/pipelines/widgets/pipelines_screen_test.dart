@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:api_caffeine/app/router/app_router.dart';
 import 'package:api_caffeine/app/shell/sidebar/sidebar.dart';
@@ -22,6 +23,9 @@ import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
 import 'package:api_caffeine/modules/workspaces/workspaces.dart';
 
+import 'package:api_caffeine/modules/auth/auth.dart';
+
+import '../../../support/fake_backend.dart';
 import '../../../support/pump_app.dart';
 
 class _PipelineRepository implements PipelineRepository {
@@ -120,7 +124,162 @@ class _UiExecution implements PipelineExecutionService {
   }
 }
 
+Future<void> _selectInspectorTab(WidgetTester tester, String label) async {
+  final inspector = find.byType(PipelineStepInspector);
+  await tester.tap(
+    find.descendant(of: inspector, matching: find.byTooltip(label)),
+  );
+  await tester.pumpAndSettle();
+  expect(
+    find.descendant(of: inspector, matching: find.text(label)),
+    findsOneWidget,
+  );
+}
+
 void main() {
+  const savedFlow = Pipeline(
+    id: 'flow',
+    workspaceId: 'ws-1',
+    name: 'Flow',
+    formatVersion: 1,
+    revision: 1,
+    definition: {'steps': []},
+  );
+  testWidgets(
+    'sign out waits for failed pipeline changes and retries before switching accounts',
+    (tester) async {
+      final auth = FakeAuthRepository(user: FakeAuthRepository.githubUser);
+      final repository = _PipelineRepository()
+        ..pipelines.add(savedFlow)
+        ..saveFailure = const StorageFailure('Offline');
+      final container = await pumpApp(
+        tester,
+        sampleStore(),
+        auth: auth,
+        extraOverrides: [
+          pipelineRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      final registry = container.read(pipelineDraftRegistryProvider);
+      final draft = registry.forPipeline(savedFlow);
+      draft.edit(name: 'Local name', definition: savedFlow.definition);
+      await draft.flush();
+      await tester.tap(find.byType(UserAvatar));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Local name'), findsOneWidget);
+      expect(find.text('Offline'), findsOneWidget);
+      await tester.tap(find.text('Stay'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, isEmpty);
+      expect(draft.dirty, isTrue);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Retry save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Offline'), findsOneWidget);
+      expect(auth.calls, isEmpty);
+      repository.saveFailure = null;
+      repository.saveGate = Completer<void>();
+      await tester.tap(find.text('Retry save'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextButton>(
+              find.widgetWithText(TextButton, 'Discard changes'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(auth.calls, isEmpty);
+      repository.saveGate!.complete();
+      await tester.pumpAndSettle();
+      expect(repository.pipelines.single.name, 'Local name');
+      expect(auth.calls, ['signOut', 'guest']);
+      expect(registry.pending, isEmpty);
+      expect(registry.forPipeline(savedFlow), isNot(same(draft)));
+    },
+  );
+
+  testWidgets('guest can keep a failed draft after the account warning', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository();
+    final repository = _PipelineRepository()
+      ..pipelines.add(savedFlow)
+      ..saveFailure = const StorageFailure('Offline');
+    final container = await pumpApp(
+      tester,
+      sampleStore(),
+      auth: auth,
+      extraOverrides: [
+        pipelineRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    final draft = container
+        .read(pipelineDraftRegistryProvider)
+        .forPipeline(savedFlow);
+    draft.edit(name: 'Local name', definition: savedFlow.definition);
+    await draft.flush();
+    await tester.tap(find.byType(UserAvatar));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Already have an account? Sign in with GitHub'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in anyway'));
+    await tester.pumpAndSettle();
+    expect(find.text('Local name'), findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(auth.calls, isEmpty);
+    expect(draft.dirty, isTrue);
+    expect(container.read(sessionProvider).value?.isAnonymous, isTrue);
+  });
+
+  testWidgets(
+    'desktop guard can discard multiple failed drafts outside the editor',
+    (tester) async {
+      final repository = _PipelineRepository()
+        ..saveFailure = const StorageFailure('Offline');
+      final container = await pumpApp(
+        tester,
+        sampleStore(),
+        extraOverrides: [
+          pipelineRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      final registry = container.read(pipelineDraftRegistryProvider);
+      final context = container
+          .read(appRouterProvider)
+          .routerDelegate
+          .navigatorKey
+          .currentContext!;
+      expect(await confirmLeavingPipelines(context), isTrue);
+      for (final pipeline in [
+        savedFlow,
+        const Pipeline(
+          id: 'two',
+          workspaceId: 'ws-1',
+          name: 'Other',
+          formatVersion: 1,
+          revision: 1,
+          definition: {'steps': []},
+        ),
+      ]) {
+        final draft = registry.forPipeline(pipeline);
+        draft.edit(name: pipeline.name, definition: pipeline.definition);
+        await draft.flush();
+      }
+      final decision = confirmLeavingPipelines(context);
+      await tester.pumpAndSettle();
+      expect(find.text('Offline'), findsNWidgets(2));
+      await tester.tap(find.text('Discard changes'));
+      await tester.pumpAndSettle();
+      expect(await decision, isTrue);
+      expect(registry.pending, isEmpty);
+    },
+  );
+
   Future<void> openRequestMenu(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Expand').first);
     await tester.pumpAndSettle();
@@ -889,7 +1048,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Flow'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add step'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.insert);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'Search requests'),
@@ -920,6 +1079,19 @@ void main() {
           .name,
       'Create user',
     );
+    expect(tester.widget<ListTile>(row).focusNode?.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+    await tester.pumpAndSettle();
+    expect(find.text('Rename step'), findsOneWidget);
+    final context = tester.element(find.byType(AlertDialog));
+    expect(await confirmLeavingPipelines(context), isFalse);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pumpAndSettle();
+    expect(find.text('Remove step'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
     expect(tester.widget<ListTile>(row).focusNode?.hasPrimaryFocus, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
@@ -1550,9 +1722,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Flow'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Actions for step Login'));
+    await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Set timeout'));
+    await _selectInspectorTab(tester, 'Advanced');
+    await tester.tap(find.byTooltip('Set step timeout'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, '5000');
     repository.saveFailure = const StorageFailure('Save failed. Try again.');
@@ -1654,6 +1827,7 @@ void main() {
     expect(find.text('Auth: Bearer · suppressed by pipeline'), findsOneWidget);
     expect(find.text('Body type: JSON · saved request'), findsOneWidget);
     expect(find.text('Saved headers: 1 · values hidden'), findsOneWidget);
+    expect(find.text('Content-Type: automatic JSON'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(PipelineStepInspector),
@@ -1665,17 +1839,23 @@ void main() {
     expect(find.textContaining('private-value'), findsNothing);
     expect(find.textContaining('private-body'), findsNothing);
     expect(find.textContaining('password@'), findsNothing);
+    await _selectInspectorTab(tester, 'Advanced');
     expect(find.text('30 s · default'), findsOneWidget);
     await container.read(settingsProvider.notifier).setTimeoutSeconds(45);
     await tester.pumpAndSettle();
     expect(find.text('45 s · default'), findsOneWidget);
     expect(find.textContaining('schema content'), findsNothing);
+    await _selectInspectorTab(tester, 'Tests');
+    expect(find.text('Schema validation: Enabled · inherited'), findsOneWidget);
+    expect(find.text('Assertions'), findsOneWidget);
     await tester.tap(find.text('Disabled').first);
     await tester.pumpAndSettle();
     expect(
       find.text('Schema validation: Disabled · inherited'),
       findsOneWidget,
     );
+    expect(find.text('Assertions'), findsOneWidget);
+    expect(find.text('Replace request'), findsNothing);
     await tester.tap(find.text('Empty schema'));
     await tester.pumpAndSettle();
     expect(
@@ -1742,7 +1922,10 @@ void main() {
       ),
       findsOneWidget,
     );
+    await _selectInspectorTab(tester, 'Advanced');
     expect(find.text('5000 ms'), findsOneWidget);
+    await _selectInspectorTab(tester, 'Config');
+    await tester.ensureVisible(find.text('Preview request'));
     await tester.tap(find.text('Preview request'));
     await tester.pumpAndSettle();
     expect(find.text('GET https://a.test/[path hidden]'), findsOneWidget);
@@ -1752,8 +1935,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Request is missing or inaccessible.'), findsOneWidget);
     expect(find.text('Open original request'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'Remove step'), findsOneWidget);
     await tester.tap(find.text('Login step'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Open original request'));
     await tester.tap(find.text('Open original request'));
     await tester.pumpAndSettle();
     expect(find.text('List users'), findsWidgets);
@@ -1804,6 +1989,27 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.pumpAndSettle();
         expect(find.text('Step details'), findsOneWidget);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Set step timeout'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+        expect(find.text('Saved request'), findsOneWidget);
+        for (final tab in PipelineInspectorTab.values) {
+          await _selectInspectorTab(tester, tab.label);
+          final control = find
+              .descendant(
+                of: find.byType(PipelineStepInspector),
+                matching: find.byType(Tab),
+              )
+              .at(tab.index);
+          final node = tester.getSemantics(control);
+          expect(node.getSemanticsData().label, contains(tab.label));
+          expect(node, isSemantics(isSelected: true, hasTapAction: true));
+          expect(tester.takeException(), isNull);
+        }
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(find.text('Login step'), findsOneWidget);
@@ -1846,6 +2052,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Replace request'));
     await tester.tap(find.text('Replace request'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create user'));
@@ -1896,6 +2103,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Replace request'));
     await tester.tap(find.text('Replace request'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create user'));
@@ -2058,10 +2266,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Flow'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Users'));
+    await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Advanced');
     await tester.tap(find.text('Check pipeline'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Environment variable "PAGE" is not set.'));
     await tester.pumpAndSettle();
+    expect(find.text('Inputs'), findsOneWidget);
+    final focus = FocusManager.instance.primaryFocus!.context!;
+    expect(
+      focus.findAncestorWidgetOfExactType<IconButton>()?.tooltip,
+      'Add query override',
+    );
     final section = find.text('Query overrides');
     expect(section, findsOneWidget);
     expect(
@@ -2247,6 +2464,47 @@ void main() {
       );
       await tester.tap(find.text('Check pipeline'));
       await tester.pumpAndSettle();
+      for (final environmentFailure in [true, false]) {
+        final message = environmentFailure
+            ? 'Environment offline'
+            : 'Requests offline';
+        store.failure = StorageFailure(message);
+        if (environmentFailure) {
+          container.invalidate(environmentsProvider);
+          expect(container.read(environmentsProvider).isLoading, isTrue);
+        } else {
+          container.invalidate(savedRequestsProvider);
+          expect(container.read(savedRequestsProvider).isLoading, isTrue);
+        }
+        await tester.pumpAndSettle();
+        final dialog = find.byType(AlertDialog);
+        expect(
+          find.descendant(of: dialog, matching: find.text(message)),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Run pipeline'),
+              )
+              .onPressed,
+          isNull,
+        );
+        store.failure = null;
+        await tester.tap(
+          find.descendant(of: dialog, matching: find.text('Retry')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('No issues found.'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Run pipeline'),
+              )
+              .onPressed,
+          isNotNull,
+        );
+      }
       for (final variable in const [
         EnvironmentVariable(
           key: 'baseUrl',
@@ -2426,10 +2684,20 @@ void main() {
       const PipelineStepResult('two', PipelineStepStatus.running),
     );
     await tester.pump();
-    final stepSelector = find.byWidgetPredicate(
-      (widget) => widget is DropdownButton<String> && widget.value == 'two',
+    final console = find.byType(PipelineExecutionConsole);
+    Finder stepLabel(String name) => find.descendant(
+      of: console,
+      matching: find.text(name, skipOffstage: false),
+      skipOffstage: false,
     );
-    expect(stepSelector, findsOneWidget);
+    expect(stepLabel('Create user'), findsOneWidget);
+    expect(stepLabel('Users'), findsNothing);
+    await tester.tap(find.byTooltip('Select step result'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Users'));
+    await tester.pumpAndSettle();
+    expect(stepLabel('Users'), findsOneWidget);
+    expect(stepLabel('Create user'), findsNothing);
     expect(find.textContaining('Revision 1 ·'), findsOneWidget);
     await tester.tap(find.text('Execution console · session only'));
     await tester.pumpAndSettle();
@@ -2663,7 +2931,7 @@ void main() {
       request: const PipelineRequestDiagnosticsBuilder().build(
         request: PreparedRequest(
           method: 'POST',
-          url: Uri.parse('https://api.test/path?page=1'),
+          url: Uri.parse('https://api.test/path?page=1&page=2'),
           headers: const {
             'Content-Type': 'application/json',
             'X-Trace': 'value',
@@ -2694,6 +2962,11 @@ void main() {
     expect(find.text('2 headers · Body present'), findsOneWidget);
     expect(find.text('Header names: Content-Type, X-Trace'), findsOneWidget);
     expect(find.text('Query names: page'), findsOneWidget);
+    expect(
+      find.text('2 query parameters including repeated names'),
+      findsOneWidget,
+    );
+    expect(find.text('Body format: JSON'), findsOneWidget);
     await tester.drag(find.text('Query names: page'), const Offset(0, -120));
     await tester.pumpAndSettle();
     expect(
@@ -2928,6 +3201,7 @@ void main() {
         );
         execution.onStep!(failed);
         await tester.pump();
+        expect(find.byType(SelectableText), findsNothing);
         final consoleScroll = find
             .descendant(
               of: find.byType(PipelineExecutionConsole),
@@ -2954,6 +3228,29 @@ void main() {
           Result.success(PipelineRunResult(PipelineRunStatus.failed, [failed])),
         );
         await tester.pumpAndSettle();
+        final selector = find.descendant(
+          of: find.byType(PipelineExecutionConsole),
+          matching: find.byTooltip('Select step result'),
+        );
+        final selectorLabel = tester
+            .getSemantics(selector)
+            .getSemanticsData()
+            .label;
+        expect(selectorLabel, contains('Step result'));
+        expect(selectorLabel, contains('Users'));
+        await tester.tap(find.text('Inspect step'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final inspector = find.byType(PipelineStepInspector);
+        await _selectInspectorTab(tester, 'Inputs');
+        final add = find.byTooltip('Add header override');
+        await tester.ensureVisible(add);
+        await tester.pumpAndSettle();
+        final bounds = tester.getRect(inspector);
+        final button = tester.getRect(add);
+        expect(bounds.contains(button.topLeft), isTrue);
+        expect(bounds.contains(button.bottomRight), isTrue);
+        expect(add.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -2988,6 +3285,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Inputs');
     await tester.ensureVisible(find.byTooltip('Add header override'));
     await tester.tap(find.byTooltip('Add header override'));
     await tester.pumpAndSettle();
@@ -3099,6 +3397,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Users'));
       await tester.pumpAndSettle();
+      await _selectInspectorTab(tester, 'Inputs');
       await tester.ensureVisible(find.byTooltip('Edit X-Client override'));
       await tester.tap(find.byTooltip('Edit X-Client override'));
       await tester.pumpAndSettle();
@@ -3186,6 +3485,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Current step'));
       await tester.pumpAndSettle();
+      await _selectInspectorTab(tester, 'Inputs');
       await tester.ensureVisible(find.byTooltip('Add header override'));
       await tester.tap(find.byTooltip('Add header override'));
       await tester.pumpAndSettle();
@@ -3200,6 +3500,29 @@ void main() {
             widget.decoration?.labelText == 'Value or variable expression',
       );
       await tester.enterText(name, 'Authorization');
+      await tester.enterText(value, 'Bearer {{steps.');
+      await tester.pumpAndSettle();
+      expect(find.text('Step · Login source'), findsOneWidget);
+      expect(find.text('Step · Disabled source'), findsNothing);
+      expect(find.text('Step · Future source'), findsNothing);
+      await tester.enterText(value, 'Bearer {{env.tok');
+      await tester.pumpAndSettle();
+      expect(find.text('device-secret-value'), findsNothing);
+      final suggestion = find.text('env.token.key');
+      await tester.ensureVisible(suggestion);
+      await tester.tap(suggestion);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(value).controller!.text,
+        'Bearer {{env["token.key"]}}',
+      );
+      expect(find.text('Environment → token.key'), findsOneWidget);
+      final clear = find.byTooltip('Clear binding');
+      await tester.ensureVisible(clear);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(value).controller!.text, 'Bearer ');
+      await tester.ensureVisible(find.text('Insert variable'));
       await tester.enterText(value, 'Bearer ');
       await tester.tap(find.text('Insert variable'));
       await tester.pumpAndSettle();
@@ -3293,6 +3616,21 @@ void main() {
         tester.widget<TextField>(value).controller!.text,
         '{{steps["login-id"].response.body.token}}',
       );
+      final chip = find.text('Login source → body["token"]');
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(path);
+      expect(tester.widget<TextField>(path).controller!.text, '["token"]');
+      await tester.enterText(path, '.token');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Insert step reference'));
+      await tester.tap(find.text('Insert step reference'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(value).controller!.text,
+        '{{steps["login-id"].response.body.token}}',
+      );
       await tester.tap(find.text('Save override'));
       await tester.pumpAndSettle();
       final overrides = PipelineDefinition.fromPipeline(
@@ -3352,6 +3690,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Inputs');
     await tester.ensureVisible(find.byTooltip('Add query override'));
     await tester.tap(find.byTooltip('Add query override'));
     await tester.pumpAndSettle();
@@ -3466,6 +3805,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Inputs');
     final inspectorScroll = find
         .descendant(
           of: find.byType(PipelineStepInspector),
@@ -3621,8 +3961,48 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Flow'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Login source'));
+      await tester.pumpAndSettle();
+      await _selectInspectorTab(tester, 'Outputs');
+      await tester.ensureVisible(find.text('Step outputs'));
+      await tester.tap(find.text('Step outputs'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('{{steps["login-id"].response.status}}'),
+        findsOneWidget,
+      );
+      expect(find.text('Latest run sample · values masked.'), findsOneWidget);
+      await tester.tap(find.text('Browse response fields'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('id'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('{{steps["login-id"].response.body["order"]["id"]}}'),
+        findsOneWidget,
+      );
+      final messenger = tester.binding.defaultBinaryMessenger;
+      String? copied;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await tester.tap(find.byTooltip('Copy JSON body expression'));
+      await tester.pumpAndSettle();
+      expect(copied, '{{steps["login-id"].response.body["order"]["id"]}}');
+      expect(find.text('JSON body expression copied.'), findsOneWidget);
+      await tester.tap(find.text('Use entire body'));
+      await tester.pumpAndSettle();
+      expect(find.text('{{steps["login-id"].response.body}}'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Close'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Current step'));
       await tester.pumpAndSettle();
+      await _selectInspectorTab(tester, 'Inputs');
       final scroll = find
           .descendant(
             of: find.byType(PipelineStepInspector),
@@ -3678,20 +4058,33 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Login source').last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Sampled field'));
-      await tester.tap(find.text('Sampled field'));
+      final browse = find.text('Browse response fields');
+      await tester.ensureVisible(browse);
+      await tester.tap(browse);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('["order"]["id"] · number').last);
+      expect(find.text('42'), findsNothing);
+      expect(find.text('Sample · number'), findsOneWidget);
+      expect(find.text('Sample · masked   Schema · string'), findsOneWidget);
+      await tester.tap(find.byTooltip('Collapse order'));
+      await tester.pumpAndSettle();
+      expect(find.text('id'), findsNothing);
+      final search = find.widgetWithText(TextField, 'Search response paths');
+      await tester.enterText(search, 'absent');
+      await tester.pumpAndSettle();
+      expect(find.text('No matching fields.'), findsOneWidget);
+      await tester.enterText(search, 'ID');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('["order"]["id"]'));
       await tester.pumpAndSettle();
       expect(find.text('["order"]["id"]'), findsOneWidget);
       expect(
-        find.descendant(of: picker, matching: find.text('42')),
-        findsNothing,
+        find.text('{{steps["login-id"].response.body["order"]["id"]}}'),
+        findsOneWidget,
       );
-      await tester.ensureVisible(find.text('Schema-defined field'));
-      await tester.tap(find.text('Schema-defined field'));
+      await tester.ensureVisible(browse);
+      await tester.tap(browse);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('["token"] · string').last);
+      await tester.tap(find.text('token'));
       await tester.pumpAndSettle();
       expect(find.text('["token"]'), findsOneWidget);
       final responseField = find.descendant(
@@ -3806,6 +4199,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Inputs');
     final scroll = find
         .descendant(
           of: find.byType(PipelineStepInspector),
@@ -3871,6 +4265,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Inputs');
     final scroll = find
         .descendant(
           of: find.byType(PipelineStepInspector),
@@ -3941,6 +4336,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Outputs');
     final scroll = find
         .descendant(
           of: find.byType(PipelineStepInspector),
@@ -4028,6 +4424,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Tests');
     final scroll = find
         .descendant(
           of: find.byType(PipelineStepInspector),
@@ -4131,6 +4528,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
+    await _selectInspectorTab(tester, 'Inputs');
     final scroll = find
         .descendant(
           of: find.byType(PipelineStepInspector),

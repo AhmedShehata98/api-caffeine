@@ -1,5 +1,11 @@
 import 'dart:convert';
 
+String pipelineResponseExpression(
+  String stepId,
+  String field, [
+  String suffix = '',
+]) => '{{steps[${jsonEncode(stepId)}].response.$field$suffix}}';
+
 /// A reference to an environment value or an earlier step response.
 class PipelineReference {
   const PipelineReference.environment(this.environmentKey)

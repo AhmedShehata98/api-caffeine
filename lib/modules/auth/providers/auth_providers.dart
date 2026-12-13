@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/database/supabase_client_provider.dart';
 import 'package:api_caffeine/core/error/failure.dart';
@@ -16,6 +17,13 @@ final authRepositoryProvider = Provider<AuthRepository>(
 /// discard (collections or environments). `auth` cannot see those modules, so
 /// the app wires this in `app/di/`; the default is "no data".
 final guestHasDataProvider = Provider<bool>((ref) => false);
+
+/// The app can protect session-local edits before an explicit account change.
+final confirmAccountChangeProvider =
+    Provider<Future<bool> Function(BuildContext)>(
+      (ref) =>
+          (_) async => true,
+    );
 
 /// Failures from a GitHub redirect nobody was waiting for.
 final authCallbackErrorProvider = StreamProvider<Failure>(

@@ -20,6 +20,12 @@ class _SignedInDialogState extends ConsumerState<SignedInDialog> {
 
   Future<void> _signOut() async {
     setState(() => _busy = true);
+    final confirmed = await ref.read(confirmAccountChangeProvider)(context);
+    if (!mounted) return;
+    if (!confirmed) {
+      setState(() => _busy = false);
+      return;
+    }
     final result = await ref.read(sessionProvider.notifier).signOut();
     if (!mounted) return;
     final failure = result.failureOrNull;

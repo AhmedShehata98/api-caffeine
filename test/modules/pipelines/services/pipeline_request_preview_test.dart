@@ -49,6 +49,28 @@ void main() {
     expect(result.queryNames, ['page']);
     expect(result.hasBody, isFalse);
   });
+  test('expands bracket keys with spaces before preparing a URL', () {
+    final step = PipelineStep(
+      id: 's',
+      name: 'Send',
+      requestId: 'r',
+      overrides: const [
+        {
+          'target': {'kind': 'url'},
+          'operation': 'set',
+          'value': {'kind': 'template', 'text': '{{env["base url"]}}/users'},
+        },
+      ],
+    );
+    final details = preview.build(
+      step: step,
+      draft: const HttpRequestDraft(url: 'https://original.test'),
+      environment: {'base url': 'https://{{HOST}}', 'HOST': 'api.test'},
+      secretKeys: {},
+    );
+    expect(details?.destination, 'https://api.test/[path hidden]');
+  });
+
   test('hides secrets and refuses unavailable bindings', () {
     final step = PipelineStep(id: 's', name: 'Send', requestId: 'r');
     final result = preview.build(

@@ -121,7 +121,7 @@ void main() {
       );
       expect(
         issues.map((issue) => issue.message),
-        contains('Environment variable "HOST" is not set.'),
+        contains('Environment variable "NESTED" is not set.'),
       );
       expect(
         issues.map((issue) => issue.message),

@@ -3,8 +3,7 @@ import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_body_override.dart';
-import 'package:api_caffeine/modules/pipelines/widgets/pipeline_variable_insertion.dart';
-import 'package:api_caffeine/modules/pipelines/widgets/pipeline_variable_picker.dart';
+import 'package:api_caffeine/modules/pipelines/widgets/pipeline_binding_controls.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
 class PipelineBodyOverrideDialog extends StatefulWidget {
@@ -61,24 +60,6 @@ class _PipelineBodyOverrideDialogState
     _value.dispose();
     _valueFocus.dispose();
     super.dispose();
-  }
-
-  Future<void> _insertVariable() async {
-    final expression = await showDialog<String>(
-      context: context,
-      builder: (_) => PipelineVariablePicker(
-        definition: widget.definition,
-        pipelineId: widget.pipelineId,
-        stepId: widget.stepId,
-      ),
-    );
-    if (!mounted || expression == null) return;
-    _value.value = insertPipelineVariable(
-      _value.value,
-      expression,
-      jsonValue: _json,
-    );
-    _valueFocus.requestFocus();
   }
 
   Future<void> _save() async {
@@ -199,10 +180,14 @@ class _PipelineBodyOverrideDialogState
                     ),
                   ),
                   if (!_json || _interpretBindings)
-                    TextButton.icon(
-                      onPressed: _saving ? null : _insertVariable,
-                      icon: const Icon(Icons.data_object),
-                      label: const Text('Insert variable'),
+                    PipelineBindingControls(
+                      controller: _value,
+                      focusNode: _valueFocus,
+                      definition: widget.definition,
+                      stepId: widget.stepId,
+                      pipelineId: widget.pipelineId,
+                      enabled: !_saving,
+                      json: _json,
                     ),
                 ],
                 if (_failure case final failure?)

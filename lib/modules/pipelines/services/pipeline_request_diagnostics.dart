@@ -4,6 +4,17 @@ import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_diagnostic_json.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_response_redactor.dart';
 
+enum PipelineBodyFormat {
+  json('JSON'),
+  form('URL-encoded form'),
+  multipart('Multipart form'),
+  text('Plain text'),
+  other('Other or unspecified');
+
+  const PipelineBodyFormat(this.label);
+  final String label;
+}
+
 /// Session-only, bounded request diagnostics.
 class PipelineRequestDiagnostics {
   const PipelineRequestDiagnostics({
@@ -14,6 +25,9 @@ class PipelineRequestDiagnostics {
     this.headerNames = const [],
     this.queryNames = const [],
     this.bodyPreview,
+    this.bodyFormat,
+    this.invalidJson = false,
+    this.repeatedQueryTotal,
     this.bodyHidden = false,
     this.bodyOverPreviewLimit = false,
   });
@@ -25,6 +39,9 @@ class PipelineRequestDiagnostics {
   final List<String> headerNames;
   final List<String> queryNames;
   final String? bodyPreview;
+  final PipelineBodyFormat? bodyFormat;
+  final bool invalidJson;
+  final int? repeatedQueryTotal;
   final bool bodyHidden;
   final bool bodyOverPreviewLimit;
 }
@@ -38,7 +55,9 @@ class PipelineRequestDiagnosticsBuilder {
     required Set<String> secretValues,
   }) {
     final method = request.method.toUpperCase();
-    final body = _bodyPreview(request, sensitiveInputs, secretValues);
+    final format = sensitiveInputs ? null : _bodyFormat(request);
+    final body = _bodyPreview(request.body, format, secretValues);
+    final query = _queryDetails(request.url, sensitiveInputs, secretValues);
     return PipelineRequestDiagnostics(
       method:
           const {
@@ -60,7 +79,10 @@ class PipelineRequestDiagnosticsBuilder {
       headerCount: request.headers.length,
       hasBody: request.body != null || request.multipartFields != null,
       headerNames: _names(request.headers.keys, sensitiveInputs, secretValues),
-      queryNames: _queryNames(request.url, sensitiveInputs, secretValues),
+      queryNames: query.names,
+      repeatedQueryTotal: query.count,
+      bodyFormat: format,
+      invalidJson: body.invalid,
       bodyPreview: body.text,
       bodyOverPreviewLimit: body.overLimit,
       bodyHidden:
@@ -69,15 +91,9 @@ class PipelineRequestDiagnosticsBuilder {
     );
   }
 
-  ({String? text, bool overLimit}) _bodyPreview(
-    PreparedRequest request,
-    bool sensitive,
-    Set<String> secrets,
-  ) {
-    final body = request.body;
-    const unavailable = (text: null, overLimit: false);
-    const limited = (text: null, overLimit: true);
-    if (sensitive || body == null) return unavailable;
+  PipelineBodyFormat? _bodyFormat(PreparedRequest request) {
+    if (request.multipartFields != null) return PipelineBodyFormat.multipart;
+    if (request.body == null) return null;
     final contentType = request.headers.entries
         .where((entry) => entry.key.toLowerCase() == 'content-type')
         .firstOrNull
@@ -86,9 +102,24 @@ class PipelineRequestDiagnosticsBuilder {
         .first
         .trim()
         .toLowerCase();
-    if (contentType != 'application/json' &&
-        !(contentType?.endsWith('+json') ?? false)) {
-      return unavailable;
+    return switch (contentType) {
+      'application/json' => PipelineBodyFormat.json,
+      'application/x-www-form-urlencoded' => PipelineBodyFormat.form,
+      'multipart/form-data' => PipelineBodyFormat.multipart,
+      'text/plain' => PipelineBodyFormat.text,
+      final String type when type.endsWith('+json') => PipelineBodyFormat.json,
+      _ => PipelineBodyFormat.other,
+    };
+  }
+
+  ({String? text, bool overLimit, bool invalid}) _bodyPreview(
+    String? body,
+    PipelineBodyFormat? format,
+    Set<String> secrets,
+  ) {
+    const limited = (text: null, overLimit: true, invalid: false);
+    if (format != PipelineBodyFormat.json || body == null) {
+      return (text: null, overLimit: false, invalid: false);
     }
     if (body.length > 8192 || !_boundedDepth(body)) return limited;
     try {
@@ -104,9 +135,9 @@ class PipelineRequestDiagnosticsBuilder {
       );
       return preview.truncated
           ? limited
-          : (text: preview.text, overLimit: false);
+          : (text: preview.text, overLimit: false, invalid: false);
     } on FormatException {
-      return unavailable;
+      return (text: null, overLimit: false, invalid: true);
     }
   }
 
@@ -158,13 +189,26 @@ class PipelineRequestDiagnosticsBuilder {
     return List.unmodifiable(result);
   }
 
-  List<String> _queryNames(Uri url, bool sensitive, Set<String> secrets) {
-    if (!url.hasQuery) return const [];
-    if (url.query.length > 8192 || sensitive) return const ['[names hidden]'];
+  ({List<String> names, int? count}) _queryDetails(
+    Uri url,
+    bool sensitive,
+    Set<String> secrets,
+  ) {
+    if (!url.hasQuery) return (names: const <String>[], count: null);
+    const hidden = (names: ['[names hidden]'], count: null);
+    if (sensitive || url.query.length > 8192) return hidden;
     try {
-      return _names(url.queryParametersAll.keys, false, secrets);
+      final parameters = url.queryParametersAll;
+      final count = parameters.values.fold<int>(
+        0,
+        (total, values) => total + values.length,
+      );
+      return (
+        names: _names(parameters.keys, false, secrets),
+        count: count > parameters.length ? count : null,
+      );
     } on FormatException {
-      return const ['[names hidden]'];
+      return hidden;
     }
   }
 

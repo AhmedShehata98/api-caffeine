@@ -10,6 +10,7 @@ import 'package:api_caffeine/modules/pipelines/services/pipeline_expression_pars
 import 'package:api_caffeine/modules/pipelines/services/pipeline_schema_fields.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_sample_fields.dart';
 import 'package:api_caffeine/modules/pipelines/providers/pipeline_providers.dart';
+import 'package:api_caffeine/modules/pipelines/widgets/pipeline_field_browser.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
 class PipelineVariablePicker extends ConsumerStatefulWidget {
@@ -17,11 +18,15 @@ class PipelineVariablePicker extends ConsumerStatefulWidget {
     required this.definition,
     required this.pipelineId,
     required this.stepId,
+    this.initialStepId,
+    this.initialReference,
     super.key,
   });
   final PipelineDefinition definition;
   final String pipelineId;
   final String stepId;
+  final String? initialStepId;
+  final PipelineReference? initialReference;
 
   @override
   ConsumerState<PipelineVariablePicker> createState() =>
@@ -30,9 +35,13 @@ class PipelineVariablePicker extends ConsumerStatefulWidget {
 
 class _PipelineVariablePickerState
     extends ConsumerState<PipelineVariablePicker> {
-  final _path = TextEditingController();
-  String? _stepId;
-  String _field = 'body';
+  late final _path = TextEditingController(
+    text: widget.initialReference == null
+        ? ''
+        : pipelinePathSuffix(widget.initialReference!),
+  );
+  late String? _stepId = widget.initialStepId;
+  late String _field = widget.initialReference?.responseField ?? 'body';
   String _query = '';
   String? _error;
 
@@ -42,13 +51,15 @@ class _PipelineVariablePickerState
     super.dispose();
   }
 
-  void _insertStep() {
-    final step = _stepId;
-    if (step == null) return;
+  String _expression(String step) {
     final suffix = _field == 'body' || _field == 'headers'
         ? _path.text.trim()
         : '';
-    final expression = '{{steps[${jsonEncode(step)}].response.$_field$suffix}}';
+    return pipelineResponseExpression(step, _field, suffix);
+  }
+
+  void _insertStep(String step) {
+    final expression = _expression(step);
     try {
       const PipelineExpressionParser().parse(expression);
       Navigator.pop(context, expression);
@@ -61,33 +72,21 @@ class _PipelineVariablePickerState
 
   @override
   Widget build(BuildContext context) {
-    final index = widget.definition.steps.indexWhere(
-      (step) => step.id == widget.stepId,
-    );
-    final idCounts = <String, int>{};
-    for (final step in widget.definition.steps) {
-      idCounts.update(step.id, (count) => count + 1, ifAbsent: () => 1);
-    }
     final requests = ref.watch(savedRequestsProvider);
     final requestsById = {
       for (final request in requests.asData?.value ?? <SavedRequest>[])
         request.id: request,
     };
-    final earlier = index < 0
-        ? <PipelineStep>[]
-        : widget.definition.steps
-              .take(index)
-              .where(
-                (step) =>
-                    step.enabled &&
-                    idCounts[step.id] == 1 &&
-                    (step.name.toLowerCase().contains(_query) ||
-                        (requestsById[step.requestId]?.draft.method.label
-                                .toLowerCase()
-                                .contains(_query) ??
-                            false)),
-              )
-              .toList();
+    final earlier = earlierPipelineSteps(widget.definition, widget.stepId)
+        .where(
+          (step) =>
+              step.name.toLowerCase().contains(_query) ||
+              (requestsById[step.requestId]?.draft.method.label
+                      .toLowerCase()
+                      .contains(_query) ??
+                  false),
+        )
+        .toList();
     final environmentId = ref.watch(activeEnvironmentIdProvider);
     final environments = environmentId == null
         ? null
@@ -203,64 +202,30 @@ class _PipelineVariablePickerState
                 }),
               ),
               if (_field == 'body' || _field == 'headers') ...[
-                if (_field == 'body' && sampleFields.isNotEmpty) ...[
+                if (_field == 'body' &&
+                    (sampleFields.isNotEmpty || schemaFields.isNotEmpty)) ...[
                   const SizedBox(height: AppSpacing.sm),
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('sample:$_stepId:${_path.text}'),
-                    initialValue:
-                        sampleFields.any((field) => field.path == _path.text)
-                        ? _path.text
-                        : null,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Sampled field',
-                    ),
-                    items: [
-                      for (final field in sampleFields)
-                        DropdownMenuItem(
-                          value: field.path,
-                          child: Text(
-                            '${field.path} · ${field.type}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.account_tree_outlined),
+                    label: const Text('Browse response fields'),
+                    onPressed: () async {
+                      final path = await showDialog<String>(
+                        context: context,
+                        builder: (_) => PipelineFieldBrowser(
+                          samples: sampleFields,
+                          schema: schemaFields,
+                          selectedPath: _path.text,
                         ),
-                    ],
-                    onChanged: (value) => setState(() {
-                      if (value != null) _path.text = value;
-                      _error = null;
-                    }),
+                      );
+                      if (!mounted || path == null) return;
+                      setState(() {
+                        _path.text = path;
+                        _error = null;
+                      });
+                    },
                   ),
-                  const Text('Latest run sample · values masked.'),
-                ],
-                if (_field == 'body' && schemaFields.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('$_stepId:${_path.text}'),
-                    initialValue:
-                        schemaFields.any((field) => field.path == _path.text)
-                        ? _path.text
-                        : null,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Schema-defined field',
-                    ),
-                    items: [
-                      for (final field in schemaFields)
-                        DropdownMenuItem(
-                          value: field.path,
-                          child: Text(
-                            '${field.path} · ${field.type}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (value) => setState(() {
-                      if (value != null) _path.text = value;
-                      _error = null;
-                    }),
-                  ),
+                  if (sampleFields.isNotEmpty)
+                    const Text('Latest run sample · values masked.'),
                 ],
                 const SizedBox(height: AppSpacing.sm),
                 TextField(
@@ -274,15 +239,18 @@ class _PipelineVariablePickerState
                 ),
               ],
               const SizedBox(height: AppSpacing.sm),
+              if (sourceStep != null && _error == null) ...[
+                Text(
+                  '${sourceStep.name} → response.$_field',
+                  style: Theme.of(context).textTheme.labelLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SelectableText(_expression(sourceStep.id), maxLines: 3),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               if (sampleFields.isEmpty)
                 const Text('Response values are available after execution.'),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: _stepId == null ? null : _insertStep,
-                  child: const Text('Insert step reference'),
-                ),
-              ),
             ],
           ],
         ),
@@ -292,6 +260,11 @@ class _PipelineVariablePickerState
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
+        if (sourceStep != null)
+          FilledButton(
+            onPressed: () => _insertStep(sourceStep.id),
+            child: const Text('Insert step reference'),
+          ),
       ],
     );
   }
@@ -308,24 +281,7 @@ class _EnvironmentVariables extends StatelessWidget {
     if (selected == null) {
       return const Text('Selected environment is missing or inaccessible.');
     }
-    final keys = <String, bool>{
-      for (final variable in selected.variables)
-        if (variable.enabled &&
-            !variable.missingOnDevice &&
-            variable.key.trim().isNotEmpty)
-          variable.key.trim(): variable.secret,
-    };
-    final valid = keys.entries.where((entry) {
-      if (!entry.key.toLowerCase().contains(query)) return false;
-      try {
-        const PipelineExpressionParser().parse(
-          '{{env[${jsonEncode(entry.key)}]}}',
-        );
-        return true;
-      } on FormatException {
-        return false;
-      }
-    }).toList();
+    final valid = availablePipelineVariables(selected, query);
     if (valid.isEmpty) {
       return Text(
         query.isEmpty ? 'No available variables.' : 'No matching variables.',
@@ -350,3 +306,46 @@ class _EnvironmentVariables extends StatelessWidget {
     );
   }
 }
+
+List<MapEntry<String, bool>> availablePipelineVariables(
+  Environment selected,
+  String query,
+) {
+  final keys = <String, bool>{
+    for (final variable in selected.variables)
+      if (variable.enabled &&
+          !variable.missingOnDevice &&
+          variable.key.trim().isNotEmpty)
+        variable.key.trim(): variable.secret,
+  };
+  return keys.entries.where((entry) {
+    if (!entry.key.toLowerCase().contains(query)) return false;
+    try {
+      const PipelineExpressionParser().parse(
+        '{{env[${jsonEncode(entry.key)}]}}',
+      );
+      return true;
+    } on FormatException {
+      return false;
+    }
+  }).toList();
+}
+
+Iterable<PipelineStep> earlierPipelineSteps(
+  PipelineDefinition definition,
+  String stepId,
+) {
+  final index = definition.steps.indexWhere((step) => step.id == stepId);
+  final idCounts = <String, int>{};
+  for (final step in definition.steps) {
+    idCounts.update(step.id, (count) => count + 1, ifAbsent: () => 1);
+  }
+
+  if (index < 0) return const [];
+  return definition.steps
+      .take(index)
+      .where((step) => step.enabled && idCounts[step.id] == 1);
+}
+
+String pipelinePathSuffix(PipelineReference reference) =>
+    reference.path.map((part) => '[${jsonEncode(part)}]').join();

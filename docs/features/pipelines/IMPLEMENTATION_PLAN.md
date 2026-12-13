@@ -1,6 +1,6 @@
 # API Caffeine — Pipelines Implementation Plan
 
-**Status:** Planning only. Do not implement until project audit and MVP scope review are complete.  
+**Status:** MVP implementation in progress. See [implementation progress](IMPLEMENTATION_PROGRESS.md) for completed work and remaining verification.
 **Sources:** [PRD](PRD.md) · [Data model](DATA_MODEL.md) · [UX](UI_UX_SPEC.md)
 
 ## 1. Engineering approach
@@ -85,4 +85,4 @@ Connect run/stop to runner, environment selection and production warning. Render
 V1.1: persisted redacted run history and safe partial-run context validation. V1.2: structured control-flow semantics before UI; branch-scoped outputs and loop limits. V2: bounded parallelism, merge semantics, canvas projection and sub-pipeline recursion checks. V3: explicit headless execution contracts, credential handling, scheduling and import/export. Separate PRDs/data-model revisions when each milestone begins.
 
 ## 12. Agent execution instructions
-Read all four documents and existing project documentation before editing. Treat repository evidence as authoritative for integration details; surface conflicts rather than silently replacing existing architecture. Implement phases in dependency order with focused tests; report changed files, tests actually run, failures, migration implications and remaining blockers. Do not implement deferred features or redesign unrelated screens. No estimates until discovery. This plan has not been executed or validated against the source repository.
+Read all four documents and existing project documentation before editing. Treat repository evidence as authoritative for integration details; surface conflicts rather than silently replacing existing architecture. Implement phases in dependency order with focused tests; report changed files, tests actually run, failures, migration implications and remaining blockers. Do not implement deferred features or redesign unrelated screens. No estimates until discovery.

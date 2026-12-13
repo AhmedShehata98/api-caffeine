@@ -25,6 +25,7 @@ List<Override> moduleWiring() => [
   requestPanesStackedProvider.overrideWith(
     (ref) => ref.watch(settingsProvider.select((s) => s.stackedLayout)),
   ),
+  confirmAccountChangeProvider.overrideWithValue(confirmLeavingPipelines),
   // Signing in to another account discards the guest's work: `auth` asks
   // whether there is any.
   guestHasDataProvider.overrideWith((ref) {

@@ -9,7 +9,6 @@ import 'package:api_caffeine/core/utils/names.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/core/ui/widgets/confirm_dialog.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
-import 'package:api_caffeine/core/ui/widgets/method_pill.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_collection_launch.dart';
@@ -21,7 +20,7 @@ import 'package:api_caffeine/modules/pipelines/providers/pipeline_run_controller
 import 'package:api_caffeine/modules/pipelines/services/pipeline_step_editor.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_runner.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_preflight.dart';
-import 'package:api_caffeine/modules/pipelines/services/pipeline_request_diagnostics.dart';
+import 'package:api_caffeine/modules/pipelines/widgets/pipeline_step_list.dart';
 import 'package:api_caffeine/modules/pipelines/widgets/pipeline_request_picker.dart';
 import 'package:api_caffeine/modules/pipelines/widgets/pipeline_create_dialog.dart';
 import 'package:api_caffeine/modules/pipelines/widgets/pipeline_target_dialog.dart';
@@ -53,7 +52,19 @@ class PipelinesScreen extends ConsumerStatefulWidget {
   ConsumerState<PipelinesScreen> createState() => _PipelinesScreenState();
 }
 
-class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
+class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
+    with SingleTickerProviderStateMixin {
+  late final _inspectorTabs = TabController(
+    length: PipelineInspectorTab.values.length,
+    vsync: this,
+  );
+
+  @override
+  void dispose() {
+    _inspectorTabs.dispose();
+    super.dispose();
+  }
+
   String? _selectedId;
   String? _selectedStepId;
   String? _focusStepId;
@@ -62,16 +73,30 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
     for (final target in PipelinePreflightTarget.values) target: GlobalKey(),
   };
 
+  Future<T?> _showEditor<T>(WidgetBuilder builder) => ref
+      .read(pipelineDraftRegistryProvider)
+      .trackEditor(
+        () => showDialog<T>(
+          context: context,
+          barrierDismissible: false,
+          builder: builder,
+        ),
+      );
+
   void _selectPreflightIssue(
     PipelineStep step,
     PipelinePreflightTarget? target,
   ) {
+    _inspectorTabs.index = PipelineInspectorTab.forIssue(target).index;
     setState(() => _selectedStepId = step.id);
     if (target == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _selectedStepId != step.id) return;
       final section = _inspectorKeys[target]?.currentContext;
-      if (section != null) Scrollable.ensureVisible(section, alignment: 0.1);
+      if (section == null) return;
+      final group = Focus.of(section);
+      (group.traversalDescendants.firstOrNull ?? group).requestFocus();
+      Scrollable.ensureVisible(section, alignment: 0.1);
     });
   }
 
@@ -130,10 +155,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
         );
         return;
       }
-      final choice = await showDialog<({bool createNew, Pipeline? pipeline})>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PipelineTargetDialog(
+      final choice = await _showEditor<({bool createNew, Pipeline? pipeline})>(
+        (_) => PipelineTargetDialog(
           add: (pipeline) => _addLaunchedRequest(launch, pipeline),
         ),
       );
@@ -331,10 +354,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
         );
         return;
       }
-      final created = await showDialog<Pipeline>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PipelineCreateDialog(
+      final created = await _showEditor<Pipeline>(
+        (_) => PipelineCreateDialog(
           initialCollectionId: launch?.collectionId,
           initialRequestId: initialRequestId,
           create: (name, collectionId, requestIds) async {
@@ -377,10 +398,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
     if (_busy || !_canMutatePipeline(pipeline)) return;
     setState(() => _busy = true);
     try {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PipelineTextEditDialog(
+      await _showEditor<void>(
+        (_) => PipelineTextEditDialog(
           title: 'Rename pipeline',
           confirmLabel: 'Rename',
           label: 'Pipeline name',
@@ -446,10 +465,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PipelineOverrideDialog(
+      await _showEditor<void>(
+        (_) => PipelineOverrideDialog(
           pipelineId: pipeline.id,
           existing: existing,
           definition: PipelineDefinition.fromPipeline(pipeline),
@@ -545,10 +562,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
     }
     setState(() => _busy = true);
     try {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PipelineBodyOverrideDialog(
+      await _showEditor<void>(
+        (_) => PipelineBodyOverrideDialog(
           pipelineId: pipeline.id,
           definition: PipelineDefinition.fromPipeline(pipeline),
           stepId: step.id,
@@ -570,10 +585,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PipelineAssertionDialog(
+      await _showEditor<void>(
+        (_) => PipelineAssertionDialog(
           existing: existing,
           save: (assertion) => _saveDefinition(
             pipeline,
@@ -590,10 +603,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PipelineSensitivePathsDialog(
+      await _showEditor<void>(
+        (_) => PipelineSensitivePathsDialog(
           paths: step.sensitivePaths,
           save: (paths) => _saveDefinition(
             pipeline,
@@ -675,38 +686,39 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
   Future<void> _editStep(
     Pipeline pipeline,
     PipelineStep step,
-    _StepAction action,
+    PipelineStepAction action,
   ) async {
     final editor = PipelineStepEditor();
-    if (action == _StepAction.rename || action == _StepAction.timeout) {
+    if (action == PipelineStepAction.rename ||
+        action == PipelineStepAction.timeout) {
       if (_busy) return;
       setState(() => _busy = true);
       try {
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => PipelineTextEditDialog(
-            title: action == _StepAction.rename
+        await _showEditor<void>(
+          (_) => PipelineTextEditDialog(
+            title: action == PipelineStepAction.rename
                 ? 'Rename step'
                 : 'Step timeout',
-            confirmLabel: action == _StepAction.rename ? 'Rename' : 'Save',
-            label: action == _StepAction.rename
+            confirmLabel: action == PipelineStepAction.rename
+                ? 'Rename'
+                : 'Save',
+            label: action == PipelineStepAction.rename
                 ? 'Step name'
                 : 'Milliseconds (blank uses default)',
-            initialValue: action == _StepAction.rename
+            initialValue: action == PipelineStepAction.rename
                 ? step.name
                 : step.timeoutMs?.toString() ?? '',
             save: (text) async {
               final input = text.trim();
               final timeout = int.tryParse(input);
-              if (action == _StepAction.timeout &&
+              if (action == PipelineStepAction.timeout &&
                   input.isNotEmpty &&
                   timeout == null) {
                 return const Result.failure(
                   ValidationFailure('Enter a whole number of milliseconds.'),
                 );
               }
-              final change = action == _StepAction.rename
+              final change = action == PipelineStepAction.rename
                   ? editor.rename(pipeline, step.id, text)
                   : editor.setTimeout(pipeline, step.id, timeout);
               return _saveDefinition(pipeline, change);
@@ -718,21 +730,25 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
       }
       return;
     }
-    if (action == _StepAction.remove && !await _confirmRemove(pipeline, step)) {
+    if (action == PipelineStepAction.remove &&
+        !await _confirmRemove(pipeline, step)) {
       return;
     }
     if (!mounted) return;
     final steps = PipelineDefinition.fromPipeline(pipeline).steps;
     final index = steps.indexWhere((candidate) => candidate.id == step.id);
     final change = switch (action) {
-      _StepAction.moveUp => editor.move(pipeline, step.id, index - 1),
-      _StepAction.moveDown => editor.move(pipeline, step.id, index + 1),
-      _StepAction.rename || _StepAction.timeout => throw StateError(
-        'Text actions are handled above.',
+      PipelineStepAction.moveUp => editor.move(pipeline, step.id, index - 1),
+      PipelineStepAction.moveDown => editor.move(pipeline, step.id, index + 1),
+      PipelineStepAction.rename || PipelineStepAction.timeout =>
+        throw StateError('Text actions are handled above.'),
+      PipelineStepAction.toggle => editor.setEnabled(
+        pipeline,
+        step.id,
+        !step.enabled,
       ),
-      _StepAction.toggle => editor.setEnabled(pipeline, step.id, !step.enabled),
-      _StepAction.duplicate => editor.duplicate(pipeline, step.id),
-      _StepAction.remove => editor.remove(pipeline, step.id),
+      PipelineStepAction.duplicate => editor.duplicate(pipeline, step.id),
+      PipelineStepAction.remove => editor.remove(pipeline, step.id),
     };
     _queueDefinition(pipeline, change);
   }
@@ -815,10 +831,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
     setState(() => _busy = true);
     String? addedStepId;
     try {
-      final request = await showDialog<SavedRequest>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PipelineRequestPicker(
+      final request = await _showEditor<SavedRequest>(
+        (_) => PipelineRequestPicker(
           save: (request) async {
             if (step != null && step.requestId == request.id) {
               return const Result.success(null);
@@ -1016,9 +1030,15 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
                         selectedStepId: _selectedStepId,
                         focusStepId: _focusStepId,
                         inspectorKeys: _inspectorKeys,
+                        inspectorTabs: _inspectorTabs,
                         onSelectPreflightIssue: _selectPreflightIssue,
-                        onSelectStep: (step) =>
-                            setState(() => _selectedStepId = step?.id),
+                        onSelectStep: (step) {
+                          if (_selectedStepId == null) {
+                            _inspectorTabs.index =
+                                PipelineInspectorTab.config.index;
+                          }
+                          setState(() => _selectedStepId = step?.id);
+                        },
                         onReplace: editLocked || selected == null
                             ? null
                             : (step) => _chooseRequest(selected, step: step),
@@ -1105,16 +1125,6 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen> {
 
 enum _PipelineAction { rename, duplicate, delete }
 
-enum _StepAction {
-  moveUp,
-  moveDown,
-  rename,
-  timeout,
-  toggle,
-  duplicate,
-  remove,
-}
-
 class _PipelineList extends StatelessWidget {
   const _PipelineList({
     required this.pipelines,
@@ -1178,7 +1188,12 @@ class _PipelineList extends StatelessWidget {
                   final pipeline = pipelines[index];
                   return ListTile(
                     selected: pipeline.id == selectedId,
-                    leading: const Icon(Icons.alt_route_outlined),
+                    leading: hasPending(pipeline)
+                        ? const Tooltip(
+                            message: 'Unsaved pipeline changes',
+                            child: Icon(Icons.cloud_upload_outlined),
+                          )
+                        : const Icon(Icons.alt_route_outlined),
                     title: Text(
                       pipeline.name,
                       maxLines: 1,
@@ -1230,6 +1245,7 @@ class _PipelineOverview extends ConsumerWidget {
     required this.selectedStepId,
     required this.focusStepId,
     required this.inspectorKeys,
+    required this.inspectorTabs,
     required this.onSelectPreflightIssue,
     required this.onSelectStep,
     required this.onReplace,
@@ -1251,11 +1267,12 @@ class _PipelineOverview extends ConsumerWidget {
   final PipelineDraftController? draft;
   final VoidCallback? onCreate;
   final VoidCallback? onAddStep;
-  final void Function(PipelineStep, _StepAction)? onStepAction;
+  final void Function(PipelineStep, PipelineStepAction)? onStepAction;
   final void Function(PipelineStep, int)? onReorderStep;
   final String? selectedStepId;
   final String? focusStepId;
   final Map<PipelinePreflightTarget, GlobalKey> inspectorKeys;
+  final TabController inspectorTabs;
   final void Function(PipelineStep, PipelinePreflightTarget?)
   onSelectPreflightIssue;
   final ValueChanged<PipelineStep?> onSelectStep;
@@ -1348,12 +1365,30 @@ class _PipelineOverview extends ConsumerWidget {
           focused?.findAncestorWidgetOfExactType<EditableText>() != null;
     }
 
+    void moveInspectorTab(int direction) {
+      if (textIsFocused()) return;
+      inspectorTabs.index =
+          (inspectorTabs.index + direction) % inspectorTabs.length;
+    }
+
     return CallbackShortcuts(
       bindings: {
-        if (selectedStep != null)
+        if (onAddStep != null)
+          const SingleActivator(LogicalKeyboardKey.insert): () {
+            if (!textIsFocused()) onAddStep!();
+          },
+        if (selectedStep != null) ...{
+          const SingleActivator(
+            LogicalKeyboardKey.pageDown,
+            control: true,
+          ): () =>
+              moveInspectorTab(1),
+          const SingleActivator(LogicalKeyboardKey.pageUp, control: true): () =>
+              moveInspectorTab(-1),
           const SingleActivator(LogicalKeyboardKey.escape): () {
             if (!textIsFocused()) onSelectStep(null);
           },
+        },
         const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
           if (canRun && !textIsFocused()) onRun!();
         },
@@ -1466,10 +1501,13 @@ class _PipelineOverview extends ConsumerWidget {
                     icon: const Icon(Icons.fact_check_outlined),
                     label: const Text('Check pipeline'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: onAddStep,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add step'),
+                  Tooltip(
+                    message: 'Add step (Insert)',
+                    child: OutlinedButton.icon(
+                      onPressed: onAddStep,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add step'),
+                    ),
                   ),
                 ],
               ),
@@ -1494,58 +1532,97 @@ class _PipelineOverview extends ConsumerWidget {
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      if (selectedStep != null && constraints.maxWidth < 600) {
-                        return PipelineStepInspector(
-                          workspaceId: current.workspaceId,
-                          step: selectedStep,
-                          lastRequest: runSteps[selectedStep.id]?.request,
-                          sectionKeys: inspectorKeys,
-                          onClose: () => onSelectStep(null),
-                          onReplace: onReplace == null
-                              ? null
-                              : () => onReplace!(selectedStep),
-                          onEditHeader: onEditHeader == null
-                              ? null
-                              : (header) => onEditHeader!(selectedStep, header),
-                          onResetHeader: onResetHeader == null
-                              ? null
-                              : (name) => onResetHeader!(selectedStep, name),
-                          onEditQuery: onEditQuery == null
-                              ? null
-                              : (query) => onEditQuery!(selectedStep, query),
-                          onResetQuery: onResetQuery == null
-                              ? null
-                              : (name) => onResetQuery!(selectedStep, name),
-                          onEditUrl: onEditUrl == null
-                              ? null
-                              : (override) =>
-                                    onEditUrl!(selectedStep, override),
-                          onResetUrl: onResetUrl == null
-                              ? null
-                              : () => onResetUrl!(selectedStep),
-                          onEditBody: onEditBody == null
-                              ? null
-                              : (override, type) =>
-                                    onEditBody!(selectedStep, override, type),
-                          onResetBody: onResetBody == null
-                              ? null
-                              : () => onResetBody!(selectedStep),
-                          onEditAssertion: onEditAssertion == null
-                              ? null
-                              : (assertion) =>
-                                    onEditAssertion!(selectedStep, assertion),
-                          onRemoveAssertion: onRemoveAssertion == null
-                              ? null
-                              : (id) => onRemoveAssertion!(selectedStep, id),
-                          onEditSensitivePaths: onEditSensitivePaths == null
-                              ? null
-                              : () => onEditSensitivePaths!(selectedStep),
-                        );
+                      final inspector = selectedStep == null
+                          ? null
+                          : PipelineStepInspector(
+                              workspaceId: current.workspaceId,
+                              step: selectedStep,
+                              lastRequest: runSteps[selectedStep.id]?.request,
+                              lastResponse:
+                                  runSteps[selectedStep.id]?.responsePreview,
+                              sectionKeys: inspectorKeys,
+                              tabs: inspectorTabs,
+                              onClose: () => onSelectStep(null),
+                              onRename: onStepAction == null
+                                  ? null
+                                  : () => onStepAction!(
+                                      selectedStep,
+                                      PipelineStepAction.rename,
+                                    ),
+                              onTimeout: onStepAction == null
+                                  ? null
+                                  : () => onStepAction!(
+                                      selectedStep,
+                                      PipelineStepAction.timeout,
+                                    ),
+                              onToggle: onStepAction == null
+                                  ? null
+                                  : () => onStepAction!(
+                                      selectedStep,
+                                      PipelineStepAction.toggle,
+                                    ),
+                              onRemove: onStepAction == null
+                                  ? null
+                                  : () => onStepAction!(
+                                      selectedStep,
+                                      PipelineStepAction.remove,
+                                    ),
+                              onReplace: onReplace == null
+                                  ? null
+                                  : () => onReplace!(selectedStep),
+                              onEditHeader: onEditHeader == null
+                                  ? null
+                                  : (header) =>
+                                        onEditHeader!(selectedStep, header),
+                              onResetHeader: onResetHeader == null
+                                  ? null
+                                  : (name) =>
+                                        onResetHeader!(selectedStep, name),
+                              onEditQuery: onEditQuery == null
+                                  ? null
+                                  : (query) =>
+                                        onEditQuery!(selectedStep, query),
+                              onResetQuery: onResetQuery == null
+                                  ? null
+                                  : (name) => onResetQuery!(selectedStep, name),
+                              onEditUrl: onEditUrl == null
+                                  ? null
+                                  : (override) =>
+                                        onEditUrl!(selectedStep, override),
+                              onResetUrl: onResetUrl == null
+                                  ? null
+                                  : () => onResetUrl!(selectedStep),
+                              onEditBody: onEditBody == null
+                                  ? null
+                                  : (override, type) => onEditBody!(
+                                      selectedStep,
+                                      override,
+                                      type,
+                                    ),
+                              onResetBody: onResetBody == null
+                                  ? null
+                                  : () => onResetBody!(selectedStep),
+                              onEditAssertion: onEditAssertion == null
+                                  ? null
+                                  : (assertion) => onEditAssertion!(
+                                      selectedStep,
+                                      assertion,
+                                    ),
+                              onRemoveAssertion: onRemoveAssertion == null
+                                  ? null
+                                  : (id) =>
+                                        onRemoveAssertion!(selectedStep, id),
+                              onEditSensitivePaths: onEditSensitivePaths == null
+                                  ? null
+                                  : () => onEditSensitivePaths!(selectedStep),
+                            );
+                      if (inspector != null && constraints.maxWidth < 600) {
+                        return inspector;
                       }
                       return Row(
                         children: [
                           Expanded(
-                            child: _PipelineStepList(
+                            child: PipelineStepList(
                               key: ValueKey(current.id),
                               steps: definition.steps,
                               selectedStepId: selectedStep?.id,
@@ -1559,67 +1636,8 @@ class _PipelineOverview extends ConsumerWidget {
                               onReorderStep: onReorderStep,
                             ),
                           ),
-                          if (selectedStep != null)
-                            SizedBox(
-                              width: 280,
-                              child: PipelineStepInspector(
-                                workspaceId: current.workspaceId,
-                                step: selectedStep,
-                                lastRequest: runSteps[selectedStep.id]?.request,
-                                sectionKeys: inspectorKeys,
-                                onClose: () => onSelectStep(null),
-                                onReplace: onReplace == null
-                                    ? null
-                                    : () => onReplace!(selectedStep),
-                                onEditHeader: onEditHeader == null
-                                    ? null
-                                    : (header) =>
-                                          onEditHeader!(selectedStep, header),
-                                onResetHeader: onResetHeader == null
-                                    ? null
-                                    : (name) =>
-                                          onResetHeader!(selectedStep, name),
-                                onEditQuery: onEditQuery == null
-                                    ? null
-                                    : (query) =>
-                                          onEditQuery!(selectedStep, query),
-                                onResetQuery: onResetQuery == null
-                                    ? null
-                                    : (name) =>
-                                          onResetQuery!(selectedStep, name),
-                                onEditUrl: onEditUrl == null
-                                    ? null
-                                    : (override) =>
-                                          onEditUrl!(selectedStep, override),
-                                onResetUrl: onResetUrl == null
-                                    ? null
-                                    : () => onResetUrl!(selectedStep),
-                                onEditBody: onEditBody == null
-                                    ? null
-                                    : (override, type) => onEditBody!(
-                                        selectedStep,
-                                        override,
-                                        type,
-                                      ),
-                                onResetBody: onResetBody == null
-                                    ? null
-                                    : () => onResetBody!(selectedStep),
-                                onEditAssertion: onEditAssertion == null
-                                    ? null
-                                    : (assertion) => onEditAssertion!(
-                                        selectedStep,
-                                        assertion,
-                                      ),
-                                onRemoveAssertion: onRemoveAssertion == null
-                                    ? null
-                                    : (id) =>
-                                          onRemoveAssertion!(selectedStep, id),
-                                onEditSensitivePaths:
-                                    onEditSensitivePaths == null
-                                    ? null
-                                    : () => onEditSensitivePaths!(selectedStep),
-                              ),
-                            ),
+                          if (inspector != null)
+                            SizedBox(width: 280, child: inspector),
                         ],
                       );
                     },
@@ -1635,234 +1653,6 @@ class _PipelineOverview extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _PipelineStepList extends StatefulWidget {
-  const _PipelineStepList({
-    super.key,
-    required this.steps,
-    required this.selectedStepId,
-    required this.focusStepId,
-    required this.runSteps,
-    required this.requests,
-    required this.requestDetailsLoading,
-    required this.issueCounts,
-    required this.onSelectStep,
-    required this.onStepAction,
-    required this.onReorderStep,
-  });
-  final List<PipelineStep> steps;
-  final String? selectedStepId;
-  final String? focusStepId;
-  final Map<String, PipelineStepResult> runSteps;
-  final Map<String, SavedRequest> requests;
-  final bool requestDetailsLoading;
-  final Map<String, int> issueCounts;
-  final ValueChanged<PipelineStep?> onSelectStep;
-  final void Function(PipelineStep, _StepAction)? onStepAction;
-  final void Function(PipelineStep, int)? onReorderStep;
-
-  @override
-  State<_PipelineStepList> createState() => _PipelineStepListState();
-}
-
-class _PipelineStepListState extends State<_PipelineStepList> {
-  final _scroll = ScrollController();
-  final _targetFocus = FocusNode(debugLabel: 'New pipeline step');
-  String? _focusedId;
-
-  @override
-  void initState() {
-    super.initState();
-    _scheduleFocus();
-  }
-
-  @override
-  void didUpdateWidget(covariant _PipelineStepList oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.focusStepId != oldWidget.focusStepId ||
-        (widget.steps.isNotEmpty &&
-            oldWidget.steps.isNotEmpty &&
-            widget.steps.last.id != oldWidget.steps.last.id)) {
-      _scheduleFocus();
-    }
-  }
-
-  void _scheduleFocus([int attempts = 0]) {
-    final target = widget.focusStepId;
-    if (target == null ||
-        target == _focusedId ||
-        !widget.steps.any((step) => step.id == target)) {
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || widget.focusStepId != target) return;
-      final targetContext = _targetFocus.context;
-      if (targetContext != null) {
-        Scrollable.ensureVisible(targetContext);
-        _targetFocus.requestFocus();
-        _focusedId = target;
-      } else if (_scroll.hasClients && attempts < 5) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
-        _scheduleFocus(attempts + 1);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    _targetFocus.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ReorderableListView.builder(
-      scrollController: _scroll,
-      itemCount: widget.steps.length,
-      buildDefaultDragHandles: false,
-      onReorderItem: (oldIndex, newIndex) {
-        if (oldIndex != newIndex) {
-          widget.onReorderStep?.call(widget.steps[oldIndex], newIndex);
-        }
-      },
-      itemBuilder: (context, index) {
-        final step = widget.steps[index];
-        final request = widget.requests[step.requestId];
-        final count = widget.issueCounts[step.id] ?? 0;
-        final urlOverridden = step.overrides.any((item) {
-          final target = item['target'];
-          return target is Map && target['kind'] == 'url';
-        });
-        return CallbackShortcuts(
-          key: ValueKey(step.id),
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () {
-              if (index > 0) {
-                widget.onStepAction?.call(step, _StepAction.moveUp);
-              }
-            },
-            const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () {
-              if (index < widget.steps.length - 1) {
-                widget.onStepAction?.call(step, _StepAction.moveDown);
-              }
-            },
-          },
-          child: ListTile(
-            focusNode: step.id == widget.focusStepId ? _targetFocus : null,
-            selected: step.id == widget.selectedStepId,
-            onTap: () => widget.onSelectStep(step),
-            leading: ReorderableDragStartListener(
-              index: index,
-              enabled: widget.onReorderStep != null,
-              child: Tooltip(
-                message: 'Drag to reorder; Alt+Up or Alt+Down',
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.drag_indicator),
-                    Text('${index + 1}'.padLeft(2, '0')),
-                  ],
-                ),
-              ),
-            ),
-            title: Text(
-              step.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (request != null)
-                  Row(
-                    children: [
-                      MethodPill(method: request.draft.method.label),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          urlOverridden
-                              ? 'URL overridden'
-                              : const PipelineRequestDiagnosticsBuilder()
-                                    .savedDestination(request.draft.url),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  Text(
-                    widget.requestDetailsLoading
-                        ? 'Loading request…'
-                        : 'Request unavailable',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                if (widget.runSteps[step.id] case final result?)
-                  PipelineStepStatusView(result: result)
-                else if (!step.enabled)
-                  const Text('Disabled'),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (count > 0)
-                  Tooltip(
-                    message:
-                        '$count ${count == 1 ? 'issue' : 'issues'} in ${step.name}',
-                    child: Icon(
-                      Icons.error_outline,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                PopupMenuButton<_StepAction>(
-                  tooltip: 'Actions for step ${step.name}',
-                  enabled: widget.onStepAction != null,
-                  onSelected: (action) =>
-                      widget.onStepAction?.call(step, action),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: _StepAction.moveUp,
-                      enabled: index > 0,
-                      child: const Text('Move up'),
-                    ),
-                    PopupMenuItem(
-                      value: _StepAction.moveDown,
-                      enabled: index < widget.steps.length - 1,
-                      child: const Text('Move down'),
-                    ),
-                    PopupMenuItem(
-                      value: _StepAction.toggle,
-                      child: Text(step.enabled ? 'Disable' : 'Enable'),
-                    ),
-                    const PopupMenuItem(
-                      value: _StepAction.rename,
-                      child: Text('Rename step'),
-                    ),
-                    const PopupMenuItem(
-                      value: _StepAction.timeout,
-                      child: Text('Set timeout'),
-                    ),
-                    const PopupMenuItem(
-                      value: _StepAction.duplicate,
-                      child: Text('Duplicate step'),
-                    ),
-                    const PopupMenuItem(
-                      value: _StepAction.remove,
-                      child: Text('Remove step'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

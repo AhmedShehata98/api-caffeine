@@ -1,4 +1,4 @@
-import 'package:api_caffeine/modules/environments/environments.dart';
+import 'package:api_caffeine/modules/pipelines/services/pipeline_environment.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_inherited_variables.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_input_sensitivity.dart';
@@ -24,12 +24,7 @@ class PipelineRequestPreview {
         .isNotEmpty) {
       return null;
     }
-    final variables = VariableResolver(environment);
-    final expanded = <String, String>{};
-    for (final key in environment.keys) {
-      final value = variables.resolve('{{$key}}');
-      if (value.unresolved.isEmpty) expanded[key] = value.text;
-    }
+    final expanded = expandPipelineEnvironment(environment);
     final sensitiveKeys = pipelineSecretKeys(environment, secretKeys);
     final resolver = PipelineValueResolver(
       environment: expanded,

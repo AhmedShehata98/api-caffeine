@@ -10,6 +10,24 @@ class PipelineDraftRegistry extends ChangeNotifier {
   final VoidCallback _onCommitted;
   final _drafts = <(String, String), PipelineDraftController>{};
 
+  int _openEditors = 0;
+
+  bool get editing => _openEditors > 0;
+
+  Future<T> trackEditor<T>(Future<T> Function() open) async {
+    _openEditors++;
+    try {
+      return await open();
+    } finally {
+      _openEditors--;
+    }
+  }
+
+  List<PipelineDraftController> get pending => [
+    for (final draft in _drafts.values)
+      if (draft.dirty || draft.saving) draft,
+  ];
+
   bool hasPending(Pipeline pipeline) {
     final draft = _drafts[(pipeline.workspaceId, pipeline.id)];
     return draft != null && (draft.dirty || draft.saving);

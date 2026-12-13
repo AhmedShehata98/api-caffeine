@@ -4,6 +4,39 @@ import 'package:api_caffeine/modules/requests/requests.dart';
 
 void main() {
   const builder = PipelineRequestDiagnosticsBuilder();
+  test(
+    'reports malformed JSON and duplicate parameters without exposing input',
+    () {
+      final request = PreparedRequest(
+        method: 'POST',
+        url: Uri.parse('https://api.test?a=x&a=y&b=z'),
+        headers: const {
+          'Content-Type': 'application/problem+json; charset=utf-8',
+        },
+        body: '{"password":"secret"',
+      );
+      final details = builder.build(
+        request: request,
+        sensitiveInputs: false,
+        secretValues: {},
+      );
+      expect(details.bodyFormat, PipelineBodyFormat.json);
+      expect(details.invalidJson, isTrue);
+      expect(details.bodyPreview, isNull);
+      expect(details.repeatedQueryTotal, 3);
+      expect(details.queryNames, ['a', 'b']);
+      final hidden = builder.build(
+        request: request,
+        sensitiveInputs: true,
+        secretValues: {},
+      );
+      expect(hidden.bodyFormat, isNull);
+      expect(hidden.invalidJson, isFalse);
+      expect(hidden.repeatedQueryTotal, isNull);
+      expect(hidden.queryNames, ['[names hidden]']);
+    },
+  );
+
   test('protects saved destinations without resolving variables', () {
     expect(
       builder.savedDestination(

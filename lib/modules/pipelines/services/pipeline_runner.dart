@@ -5,7 +5,7 @@ import 'dart:math';
 
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
-import 'package:api_caffeine/modules/environments/environments.dart';
+import 'package:api_caffeine/modules/pipelines/services/pipeline_environment.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_assertions.dart';
@@ -151,12 +151,7 @@ class PipelineRunner {
           ValidationFailure('Pipeline has preflight issues.'),
         );
       }
-      final resolver = VariableResolver(values);
-      final expanded = <String, String>{};
-      for (final key in values.keys) {
-        final resolved = resolver.resolve('{{$key}}');
-        if (resolved.unresolved.isEmpty) expanded[key] = resolved.text;
-      }
+      final expanded = expandPipelineEnvironment(values);
       final secretKeys = pipelineSecretKeys(values, secretEnvironmentKeys);
       return Result.success(
         await _execute(

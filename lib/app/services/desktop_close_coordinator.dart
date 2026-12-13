@@ -7,10 +7,12 @@ import 'package:api_caffeine/core/error/result.dart';
 class DesktopCloseCoordinator {
   DesktopCloseCoordinator({
     required this.shutdown,
+    this.confirmClose,
     required this.closeWindow,
     required this.reportFailure,
     this.deadline = const Duration(seconds: 5),
   });
+  final Future<bool> Function()? confirmClose;
   final Future<Result<void>> Function() shutdown;
   final bool Function() closeWindow;
   final void Function(Failure) reportFailure;
@@ -26,6 +28,17 @@ class DesktopCloseCoordinator {
   }
 
   Future<void> _finish() async {
+    final confirm = confirmClose;
+    if (confirm != null) {
+      try {
+        if (!await confirm()) return;
+      } on Object {
+        reportFailure(
+          const UnexpectedFailure('Could not check unsaved changes.'),
+        );
+        return;
+      }
+    }
     try {
       final result = await shutdown().timeout(deadline);
       if (result case Err(:final failure)) reportFailure(failure);

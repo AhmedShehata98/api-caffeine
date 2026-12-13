@@ -80,13 +80,12 @@ final pipelineDraftRegistryProvider = Provider<PipelineDraftRegistry>((ref) {
     ref.watch(pipelineRepositoryProvider),
     () => ref.invalidate(pipelinesProvider),
   );
+  var ownerId = ref.read(sessionProvider).value?.id;
   ref.listen(sessionProvider, (previous, next) {
-    if (!next.isLoading &&
-        !next.hasError &&
-        previous?.value?.id != null &&
-        previous?.value?.id != next.value?.id) {
-      registry.clear();
-    }
+    if (next.isLoading || next.hasError) return;
+    final nextId = next.value?.id;
+    if (ownerId != null && ownerId != nextId) registry.clear();
+    ownerId = nextId;
   });
   ref.onDispose(registry.dispose);
   return registry;

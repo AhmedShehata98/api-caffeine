@@ -66,6 +66,88 @@ void main() {
     expect(issues[1].target, PipelinePreflightTarget.timeout);
   });
 
+  test(
+    'checks exact bracket keys and identifies nested missing device secrets',
+    () {
+      final definition = PipelineDefinition([
+        PipelineStep(
+          id: 'one',
+          name: 'Send',
+          requestId: 'r',
+          overrides: const [
+            {
+              'target': {'kind': 'header', 'key': 'X-Session'},
+              'operation': 'set',
+              'value': {'kind': 'template', 'text': '{{env["session key"]}}'},
+            },
+          ],
+        ),
+      ]);
+      List<PipelinePreflightIssue> check(Map<String, String> values) =>
+          const PipelinePreflight().validate(
+            definition,
+            availableRequestIds: {'r'},
+            environmentKeys: values.keys.toSet(),
+            environmentValues: values,
+            missingDeviceSecrets: {'TOKEN'},
+          );
+      expect(
+        check({}).single.message,
+        'Environment variable "session key" is not set.',
+      );
+      final issue = check({'session key': 'Bearer {{TOKEN}}'}).single;
+      expect(issue.message, 'Set environment secret "TOKEN" on this device.');
+      expect(issue.target, PipelinePreflightTarget.header);
+      expect(
+        check({'session key': 'Bearer {{TOKEN}}', 'TOKEN': 'local'}),
+        isEmpty,
+      );
+    },
+  );
+
+  test(
+    'checks resolved URL overrides before dispatch without revealing values',
+    () {
+      List<PipelinePreflightIssue> check(
+        String template,
+        Map<String, String> values,
+      ) => const PipelinePreflight().validate(
+        PipelineDefinition([
+          PipelineStep(id: 'login', name: 'Login', requestId: 'r'),
+          PipelineStep(
+            id: 'next',
+            name: 'Next',
+            requestId: 'r',
+            overrides: [
+              {
+                'target': {'kind': 'url'},
+                'operation': 'set',
+                'value': {'kind': 'template', 'text': template},
+              },
+            ],
+          ),
+        ]),
+        availableRequestIds: {'r'},
+        environmentKeys: values.keys.toSet(),
+        environmentValues: values,
+      );
+      const url = '{{env.BASE}}/users';
+      final issue = check(url, {
+        'BASE': '{{HOST}}',
+        'HOST': 'ftp://private.test',
+      }).single;
+      expect(issue.message, 'The resolved URL override is invalid.');
+      expect(issue.stepId, 'next');
+      expect(issue.target, PipelinePreflightTarget.url);
+      expect(
+        check(url, {}).single.message,
+        'Environment variable "BASE" is not set.',
+      );
+      expect(check(url, {'BASE': 'https://example.test'}), isEmpty);
+      expect(check('{{steps.login.response.body.redirect}}', {}), isEmpty);
+    },
+  );
+
   test('all-disabled definitions cannot run', () {
     final issues = const PipelinePreflight().validate(
       PipelineDefinition([

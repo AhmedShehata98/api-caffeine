@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:api_caffeine/app/router/app_router.dart';
 import 'package:api_caffeine/modules/mcp_lab/mcp_lab.dart';
+import 'package:api_caffeine/modules/pipelines/pipelines.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'desktop_close_coordinator.dart';
@@ -22,8 +24,22 @@ void installDesktopCloseHandler(ProviderContainer container) {
   }
 
   coordinator = DesktopCloseCoordinator(
+    confirmClose: () async {
+      if (!container.read(pipelineDraftRegistryProvider.exists)) return true;
+      final context = container
+          .read(appRouterProvider)
+          .routerDelegate
+          .navigatorKey
+          .currentContext;
+      return context != null && await confirmLeavingPipelines(context);
+    },
     shutdown: () => container.read(mcpSessionOwnerProvider).shutdownForExit(),
     closeWindow: () {
+      // A new edit may have started during asynchronous session cleanup.
+      if (container.read(pipelineDraftRegistryProvider.exists)) {
+        final drafts = container.read(pipelineDraftRegistryProvider);
+        if (drafts.editing || drafts.pending.isNotEmpty) return false;
+      }
       // Remove the interceptor even when native events arrive asynchronously.
       window.removeListener(listener);
       try {

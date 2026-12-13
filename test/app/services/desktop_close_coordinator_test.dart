@@ -7,6 +7,52 @@ import 'package:api_caffeine/core/error/result.dart';
 
 void main() {
   test(
+    'cancelled close keeps sessions open and next attempt can proceed',
+    () async {
+      final answer = Completer<bool>();
+      final events = <String>[];
+      final coordinator = DesktopCloseCoordinator(
+        confirmClose: () {
+          events.add('guard');
+          return answer.isCompleted ? Future.value(true) : answer.future;
+        },
+        shutdown: () async {
+          events.add('shutdown');
+          return const Result.success(null);
+        },
+        closeWindow: () {
+          events.add('close');
+          return true;
+        },
+        reportFailure: (failure) => fail(failure.message),
+      );
+      final pending = coordinator.requestClose();
+      expect(coordinator.requestClose(), same(pending));
+      answer.complete(false);
+      await pending;
+      expect(events, ['guard']);
+      expect(coordinator.allowNativeClose, isFalse);
+      await coordinator.requestClose();
+      expect(events, ['guard', 'guard', 'shutdown', 'close']);
+    },
+  );
+
+  test(
+    'guard exceptions prevent shutdown without reporting raw errors',
+    () async {
+      final failures = <Failure>[];
+      final coordinator = DesktopCloseCoordinator(
+        confirmClose: () async => throw StateError('private'),
+        shutdown: () => throw StateError('unexpected shutdown'),
+        closeWindow: () => fail('unexpected close'),
+        reportFailure: failures.add,
+      );
+      await coordinator.requestClose();
+      expect(failures.single.message, 'Could not check unsaved changes.');
+    },
+  );
+
+  test(
     'close waits for cleanup and duplicate requests share one future',
     () async {
       final stopped = Completer<Result<void>>();

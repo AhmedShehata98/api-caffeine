@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:api_caffeine/modules/pipelines/widgets/pipeline_request_diagnostics_view.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
@@ -7,6 +8,7 @@ import 'package:api_caffeine/modules/pipelines/services/pipeline_runner.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_assertions.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_assertion_summary.dart';
 import 'package:api_caffeine/modules/pipelines/widgets/pipeline_run_status.dart';
+import 'package:api_caffeine/modules/pipelines/widgets/pipeline_step_result_menu.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
 class PipelineExecutionConsole extends StatefulWidget {
@@ -110,9 +112,7 @@ class _PipelineExecutionConsoleState extends State<PipelineExecutionConsole> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: Icon(
-                _expanded ? Icons.expand_less : Icons.expand_more,
-              ),
+              trailing: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
               onTap: _toggle,
             ),
           ),
@@ -153,21 +153,10 @@ class _PipelineExecutionConsoleState extends State<PipelineExecutionConsole> {
                       Row(
                         children: [
                           Expanded(
-                            child: DropdownButton<String>(
-                              isExpanded: true,
-                              value: selected.id,
-                              items: [
-                                for (final step in available)
-                                  DropdownMenuItem(
-                                    value: step.id,
-                                    child: Text(
-                                      step.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                              onChanged: (id) =>
+                            child: PipelineStepResultMenu(
+                              steps: available,
+                              selected: selected,
+                              onSelected: (id) =>
                                   setState(() => _selectedStepId = id),
                             ),
                           ),
@@ -178,7 +167,10 @@ class _PipelineExecutionConsoleState extends State<PipelineExecutionConsole> {
                         ],
                       ),
                       Expanded(
-                        child: _StepDetails(result: steps[selected.id]!),
+                        child: _StepDetails(
+                          key: ValueKey(selected.id),
+                          result: steps[selected.id]!,
+                        ),
                       ),
                     ] else
                       const Text('No step results available.'),
@@ -225,7 +217,7 @@ class _LiveRunTimeState extends State<_LiveRunTime> {
 }
 
 class _StepDetails extends StatelessWidget {
-  const _StepDetails({required this.result});
+  const _StepDetails({required this.result, super.key});
   final PipelineStepResult result;
   static const _maxDisplayUnits = 16000;
 
@@ -243,6 +235,8 @@ class _StepDetails extends StatelessWidget {
       end--;
     }
     return ListView(
+      // Avoid laying out a large selectable paragraph below the viewport.
+      scrollCacheExtent: end >= 4096 ? const ScrollCacheExtent.pixels(0) : null,
       children: [
         PipelineStepStatusView(result: result),
         if (result.failure case final failure?)
@@ -274,6 +268,7 @@ class _StepDetails extends StatelessWidget {
           const Text('Response preview (redacted where detected)'),
           if (preview.truncated || end < preview.text.length)
             const Text('Preview truncated.'),
+          const SizedBox(height: AppSpacing.sm),
           SelectableText(preview.text.substring(0, end)),
         ],
       ],
