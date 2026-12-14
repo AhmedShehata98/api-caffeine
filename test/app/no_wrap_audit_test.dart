@@ -20,9 +20,9 @@ const _proseStartsWith = [
   'Paste a cURL command',
   'Choose a Postman',
   'curl -X POST',
-  'Start testing an endpoint',
-  'Organize requests, pre-request scripts',
-  'From raw cURL',
+  'Choose a method, enter a URL',
+  'Group related requests',
+  'Create a request, organize your work',
   'Connect to MCP servers',
 ];
 

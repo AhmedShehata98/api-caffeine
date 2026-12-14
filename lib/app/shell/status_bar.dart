@@ -31,7 +31,10 @@ class ShellStatusBar extends ConsumerWidget {
         : 'Proxy: ${proxyHost == null || proxyHost.isEmpty ? 'On' : proxyHost}';
 
     return Container(
-      height: height,
+      height: (MediaQuery.textScalerOf(context).scale(12) * 1.5).clamp(
+        height,
+        double.infinity,
+      ),
       color: scheme.surfaceContainer,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Row(
@@ -57,7 +60,21 @@ class ShellStatusBar extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.lg),
-          Text(proxyText, style: style, maxLines: 1),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.35,
+            ),
+            child: Tooltip(
+              message: proxyText,
+              excludeFromSemantics: true,
+              child: Text(
+                proxyText,
+                style: style,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
           const SizedBox(width: AppSpacing.xs),
           const LayoutToggleButton(size: 16),
         ],

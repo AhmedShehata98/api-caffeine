@@ -126,9 +126,27 @@ void main() {
     await tester.tap(_handle);
     await tester.pump(kDoubleTapMinTime);
     await tester.tap(_handle);
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(_size(tester, _first), greaterThan(initial));
+    await tester.pumpAndSettle();
 
     expect(_size(tester, _first), closeTo(initial, 0.5));
+  });
+
+  testWidgets('a drag takes over an unfinished split reset', (tester) async {
+    await tester.pumpWidget(_pane());
+    await _drag(tester, const Offset(0, 120));
+    await tester.pump();
+    await tester.tap(_handle);
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(_handle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final mid = _size(tester, _first);
+    await _drag(tester, const Offset(0, -30));
+    await tester.pumpAndSettle();
+    expect(_size(tester, _first), closeTo(mid - 30, 0.5));
   });
 
   testWidgets('shows a row-resize cursor on hover', (tester) async {
@@ -217,7 +235,7 @@ void main() {
       await tester.pump();
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(_size(tester, _first), closeTo(start, 0.5));
     });
 

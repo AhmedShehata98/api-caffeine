@@ -82,6 +82,7 @@ class _SaveRequestDialogState extends ConsumerState<SaveRequestDialog> {
         : collections.first.id;
 
     return AlertDialog(
+      scrollable: true,
       title: const Text('Save request'),
       content: SizedBox(
         width: 400,

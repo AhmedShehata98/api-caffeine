@@ -21,7 +21,7 @@ class StatusChip extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        color: chipBackground(Theme.of(context).colorScheme, color),
         borderRadius: BorderRadius.circular(AppRadius.tag),
       ),
       child: Text(

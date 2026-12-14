@@ -39,11 +39,18 @@ class CollectionOverviewScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                collection.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.headlineSmall,
+              child: Tooltip(
+                message: collection.name,
+                excludeFromSemantics: true,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    collection.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
               ),
             ),
             IconButton(

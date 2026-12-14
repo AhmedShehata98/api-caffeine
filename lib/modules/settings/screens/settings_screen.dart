@@ -93,7 +93,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
-            Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
+            Semantics(
+              header: true,
+              child: Text(
+                'Settings',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Customize the workspace and request behavior.',
@@ -212,7 +218,10 @@ class _SettingsGroup extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             subtitle,

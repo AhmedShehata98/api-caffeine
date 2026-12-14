@@ -28,6 +28,10 @@ void main() {
     expect(report['maxFrameSpanUs'], 20000);
     expect(report['p95FrameSpanUs'], 20000);
     expect(report['over60HzBudget'], 2);
+    expect(report['over60HzStageBudget'], 1);
+    expect(report['over120HzStageBudget'], 3);
+    expect(report['p50BuildUs'], 300);
+    expect(report['p99RasterUs'], 19400);
     expect(report['startupPeak'], containsPair('spanUs', 98000));
     expect(report['firstUpdate'], containsPair('frame', 8));
     expect(report['laterPeak'], {

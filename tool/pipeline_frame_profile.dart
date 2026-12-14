@@ -44,10 +44,10 @@ Map<String, Object> summarizeFrames(
       .where((frame) => frame.frameNumber > startupFrame)
       .toList();
   if (frames.isEmpty) throw StateError('No desktop frames were reported.');
-  int p95(Duration Function(FrameTiming) phase) {
+  int percentile(double fraction, Duration Function(FrameTiming) phase) {
     final samples = frames.map((frame) => phase(frame).inMicroseconds).toList()
       ..sort();
-    return samples[(samples.length * .95).ceil() - 1];
+    return samples[(samples.length * fraction).ceil() - 1];
   }
 
   FrameTiming slowest(FrameTiming a, FrameTiming b) =>
@@ -67,9 +67,19 @@ Map<String, Object> summarizeFrames(
   return {
     'platform': Platform.operatingSystem,
     'frames': frames.length,
-    'p95FrameSpanUs': p95((frame) => frame.totalSpan),
-    'p95BuildUs': p95((frame) => frame.buildDuration),
-    'p95RasterUs': p95((frame) => frame.rasterDuration),
+    for (final n in [50, 95, 99]) ...{
+      'p${n}FrameSpanUs': percentile(n / 100, (frame) => frame.totalSpan),
+      'p${n}BuildUs': percentile(n / 100, (frame) => frame.buildDuration),
+      'p${n}RasterUs': percentile(n / 100, (frame) => frame.rasterDuration),
+    },
+    for (final hz in [60, 120])
+      'over${hz}HzStageBudget': frames
+          .where(
+            (frame) =>
+                frame.buildDuration.inMicroseconds * hz > 1000000 ||
+                frame.rasterDuration.inMicroseconds * hz > 1000000,
+          )
+          .length,
     'maxFrameSpanUs': peak.totalSpan.inMicroseconds,
     if (startup.isNotEmpty) 'startupPeak': phases(startup.reduce(slowest)),
     'firstUpdate': phases(frames.first),

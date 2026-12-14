@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/modules/environments/models/environment_variable.dart';
@@ -75,6 +76,7 @@ class _VariableRowState extends State<_VariableRow> {
     if (variable.secret && variable.value.isNotEmpty) {
       final confirmed = await showDialog<bool>(
         context: context,
+        animationStyle: AppMotion.dialogStyle(context),
         builder: (context) => AlertDialog(
           title: const Text('Stop keeping this value secret?'),
           content: const Text(

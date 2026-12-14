@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
@@ -32,6 +33,7 @@ Future<Result<SavedRequest>?> _saveNew(
 ) async {
   final choice = await showDialog<SaveRequestChoice>(
     context: context,
+    animationStyle: AppMotion.dialogStyle(context),
     builder: (_) =>
         SaveRequestDialog(initialName: name, initialCollectionId: collectionId),
   );

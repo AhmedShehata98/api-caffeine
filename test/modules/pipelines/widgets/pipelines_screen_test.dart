@@ -124,6 +124,13 @@ class _UiExecution implements PipelineExecutionService {
   }
 }
 
+// A frame settling does not guarantee that the draft debounce has fired.
+Future<void> _settleDraftSave(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _selectInspectorTab(WidgetTester tester, String label) async {
   final inspector = find.byType(PipelineStepInspector);
   await tester.tap(
@@ -1062,7 +1069,7 @@ void main() {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
-    await tester.pumpAndSettle();
+    await _settleDraftSave(tester);
     final steps = PipelineDefinition.fromPipeline(repository.pipelines.single)
         .steps;
     expect(steps[steps.length - 2].name, 'Create user');
@@ -1071,7 +1078,7 @@ void main() {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
-    await tester.pumpAndSettle();
+    await _settleDraftSave(tester);
     expect(
       PipelineDefinition.fromPipeline(repository.pipelines.single)
           .steps
@@ -1348,7 +1355,7 @@ void main() {
     final handles = find.byTooltip('Drag to reorder; Alt+Up or Alt+Down');
     repository.saveFailure = const StorageFailure('Save failed. Try again.');
     await tester.drag(handles.first, const Offset(0, 160));
-    await tester.pumpAndSettle();
+    await _settleDraftSave(tester);
     expect(
       PipelineDefinition.fromPipeline(repository.pipelines.first).steps
           .map((step) => step.id),
@@ -1412,7 +1419,7 @@ void main() {
       find.byTooltip('Drag to reorder; Alt+Up or Alt+Down').first,
       const Offset(0, 160),
     );
-    await tester.pumpAndSettle();
+    await _settleDraftSave(tester);
     expect(find.text('Save failed: Revision conflict.'), findsOneWidget);
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
@@ -3336,7 +3343,7 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Reset Authorization override'));
     repository.saveFailure = const StorageFailure('Reset failed.');
     await tester.tap(find.byTooltip('Reset Authorization override'));
-    await tester.pumpAndSettle();
+    await _settleDraftSave(tester);
     expect(find.text('Save failed: Reset failed.'), findsOneWidget);
     expect(
       PipelineDefinition.fromPipeline(repository.pipelines.single)
@@ -3753,7 +3760,7 @@ void main() {
       find.byTooltip('Reset access_token query override'),
     );
     await tester.tap(find.byTooltip('Reset access_token query override'));
-    await tester.pumpAndSettle();
+    await _settleDraftSave(tester);
     expect(
       PipelineDefinition.fromPipeline(repository.pipelines.single)
           .steps
@@ -3864,7 +3871,7 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Reset URL override'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Reset URL override'));
-    await tester.pumpAndSettle();
+    await _settleDraftSave(tester);
     expect(
       PipelineDefinition.fromPipeline(repository.pipelines.single)
           .steps
@@ -4153,7 +4160,7 @@ void main() {
       await tester.ensureVisible(find.byTooltip('Reset body override'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Reset body override'));
-      await tester.pumpAndSettle();
+      await _settleDraftSave(tester);
       expect(
         PipelineDefinition.fromPipeline(repository.pipelines.single)
             .steps[1]
@@ -4473,7 +4480,7 @@ void main() {
     );
     repository.saveFailure = const StorageFailure('Removal failed.');
     await tester.tap(find.byTooltip('Remove assertion'));
-    await tester.pumpAndSettle();
+    await _settleDraftSave(tester);
     expect(find.text('Save failed: Removal failed.'), findsOneWidget);
     expect(
       PipelineDefinition.fromPipeline(repository.pipelines.single)

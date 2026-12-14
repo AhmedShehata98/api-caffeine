@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/modules/auth/models/github_account_exists_failure.dart';
@@ -12,6 +13,7 @@ Future<void> showAccountDialog(BuildContext context, WidgetRef ref) {
   final user = ref.read(sessionProvider).value;
   return showDialog<void>(
     context: context,
+    animationStyle: AppMotion.dialogStyle(context),
     builder: (_) => user == null || user.isAnonymous
         ? const _GuestDialog()
         : SignedInDialog(user: user),
@@ -107,6 +109,7 @@ class _GuestDialogState extends ConsumerState<_GuestDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Row(
         children: [
           Expanded(

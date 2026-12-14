@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 
 /// Asks the user to confirm. Returns true only if they confirmed.
 /// [destructive] colors the confirm button as a warning.
@@ -11,9 +12,11 @@ Future<bool> showConfirmDialog(
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
+    animationStyle: AppMotion.dialogStyle(context),
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
       return AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: SizedBox(width: 360, child: Text(message)),
         actions: [

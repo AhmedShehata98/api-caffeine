@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/modules/auth/providers/auth_providers.dart';
 
@@ -22,6 +23,7 @@ class AuthCallbackErrorListener extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        snackBarAnimationStyle: AppMotion.snackBarStyle(context),
       );
     });
     return child;

@@ -2,12 +2,15 @@ import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/core/ui/theme/http_colors.dart';
 import 'package:api_caffeine/core/ui/widgets/confirm_dialog.dart';
+import 'package:api_caffeine/core/ui/widgets/workspace_prompt.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
 import 'package:api_caffeine/core/ui/widgets/resizable_split_pane.dart';
 
@@ -286,18 +289,23 @@ class _McpLabScreenState extends ConsumerState<McpLabScreen> {
                                         ? context.httpColors.status4xx
                                         : scheme.onSurfaceVariant,
                                   ),
-                                  title: Text(
-                                    row.draft.name,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  title: Tooltip(
+                                    message: row.draft.name,
+                                    excludeFromSemantics: true,
+                                    child: Text(
+                                      row.draft.name,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                   trailing: SizedBox(
                                     width: 52,
                                     child: Text(
                                       row.draft.transport.name.toUpperCase(),
+                                      overflow: TextOverflow.ellipsis,
                                       maxLines: 1,
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
@@ -324,22 +332,10 @@ class _McpLabScreenState extends ConsumerState<McpLabScreen> {
             ),
           ),
           second: server == null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.hub_outlined, size: 48, color: scheme.primary),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Your MCP workspace',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Add a server or select one to review its connection settings.',
-                      ),
-                    ],
-                  ),
+              ? const WorkspacePrompt(
+                  icon: Icons.hub_outlined,
+                  title: 'Your MCP workspace',
+                  message: 'Add a server or select one to review its connection settings.',
                 )
               : _details(server),
         ),
@@ -591,9 +587,13 @@ class _McpLabScreenState extends ConsumerState<McpLabScreen> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Chip(
-              avatar: Icon(
-                active ? Icons.check_circle_outline : Icons.circle_outlined,
-                size: 16,
+              avatar: MotionReveal(
+                key: ValueKey((active, authNeeded)),
+                duration: AppMotion.fast,
+                child: Icon(
+                  active ? Icons.check_circle_outline : Icons.circle_outlined,
+                  size: 16,
+                ),
               ),
               label: Text(
                 active

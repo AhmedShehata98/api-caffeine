@@ -3,22 +3,18 @@ name: Build Flutter Desktop
 
 on:
   push:
-    branches: [main]
     tags:
       - 'v*'
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event.created
     name: Build on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     env:
@@ -43,18 +39,13 @@ jobs:
       - name: Set archive name
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            VERSION="$GITHUB_REF_NAME"
-          else
-            VERSION="dev-${GITHUB_SHA::7}"
-          fi
-          echo "ARCHIVE=api-integration-platform-${VERSION}-${{ matrix.platform }}.zip" >> "$GITHUB_ENV"
+          echo "ARCHIVE=api-integration-platform-${GITHUB_REF_NAME}-${{ matrix.platform }}.zip" >> "$GITHUB_ENV"
 
       - name: Check Supabase secrets
         shell: bash
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::SUPABASE_URL / SUPABASE_ANON_KEY are empty (secrets are not available to fork PRs)."
+            echo "::error::SUPABASE_URL or SUPABASE_ANON_KEY is empty."
             exit 1
           fi
 

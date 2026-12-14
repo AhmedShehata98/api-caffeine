@@ -1,5 +1,19 @@
 # Change log
 
+## [v1.31.2](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v1.31.2) · 2026-12-14
+
+### Desktop motion and accessibility
+
+- Navigate between screens, expand collections, and open or close request tabs
+  with shorter transitions that respect system accessibility preferences.
+- Reset a split pane smoothly and interrupt the reset by dragging the divider.
+- See sending and cancellation controls immediately. Fast requests skip the
+  progress indicator, and response status updates keep large editors in place.
+- Improve contrast, layout and keyboard feedback across dark and light themes.
+
+See the [desktop motion guide](docs/design/motion.md) for Windows profiling
+results and remaining high-refresh display checks.
+
 ## [v1.31.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v1.31.0) · 2026-12-13
 
 ### Pipelines

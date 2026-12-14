@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 
 /// Asks for a name. Returns the entered text, or null if cancelled.
 Future<String?> showNameDialog(
@@ -10,6 +11,7 @@ Future<String?> showNameDialog(
 }) {
   return showDialog<String>(
     context: context,
+    animationStyle: AppMotion.dialogStyle(context),
     builder: (context) => _NameDialog(
       title: title,
       confirmLabel: confirmLabel,
@@ -54,6 +56,7 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: SizedBox(
         width: 360,

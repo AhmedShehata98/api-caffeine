@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 
@@ -45,7 +46,38 @@ class ResizableSplitPane extends StatefulWidget {
   State<ResizableSplitPane> createState() => _ResizableSplitPaneState();
 }
 
-class _ResizableSplitPaneState extends State<ResizableSplitPane> {
+class _ResizableSplitPaneState extends State<ResizableSplitPane>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _reset = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(() => setState(() => _ratio = _reset.value));
+
+  void _restore() {
+    final target = widget.initialRatio;
+    if (_ratio == target) return;
+    _reset.value = _ratio;
+    _reset.animateTo(
+      target,
+      duration: AppMotion.duration(context, AppMotion.short),
+      curve: AppMotion.standard,
+    );
+    widget.onRatioChanged?.call(target);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduceMotionOf(context) && _reset.isAnimating) {
+      _reset.value = widget.initialRatio;
+    }
+  }
+
+  @override
+  void dispose() {
+    _reset.dispose();
+    super.dispose();
+  }
+
   late double _ratio = widget.initialRatio;
 
   /// Sizes the first panel may have for [available] pixels of content.
@@ -73,6 +105,7 @@ class _ResizableSplitPaneState extends State<ResizableSplitPane> {
         final firstSize = (_ratio * available).clamp(min, max);
 
         void dragBy(double delta) {
+          _reset.stop();
           if (available <= 0) return;
           // Start from the current ratio, not from this build's size: several
           // pointer events can arrive within one frame.
@@ -96,10 +129,8 @@ class _ResizableSplitPaneState extends State<ResizableSplitPane> {
             _Handle(
               axis: widget.axis,
               onDrag: dragBy,
-              onReset: () => setState(() {
-                _ratio = widget.initialRatio;
-                widget.onRatioChanged?.call(_ratio);
-              }),
+              onReset: _restore,
+              onDragStart: () => _reset.stop(),
             ),
             Expanded(child: widget.second),
           ],
@@ -117,11 +148,13 @@ class _Handle extends StatefulWidget {
     required this.axis,
     required this.onDrag,
     required this.onReset,
+    required this.onDragStart,
   });
 
   final Axis axis;
   final ValueChanged<double> onDrag;
   final VoidCallback onReset;
+  final VoidCallback onDragStart;
 
   @override
   State<_Handle> createState() => _HandleState();
@@ -204,7 +237,9 @@ class _HandleState extends State<_Handle> {
                 alignment: Alignment.center,
                 children: [
                   // The line.
-                  Container(
+                  AnimatedContainer(
+                    duration: AppMotion.duration(context, AppMotion.fast),
+                    curve: AppMotion.feedback,
                     width: vertical ? double.infinity : (active ? 2 : 1),
                     height: vertical ? (active ? 2 : 1) : double.infinity,
                     color: lineColor,
@@ -242,5 +277,8 @@ class _HandleState extends State<_Handle> {
     );
   }
 
-  void _setDragging(bool value) => setState(() => _dragging = value);
+  void _setDragging(bool value) {
+    if (value) widget.onDragStart();
+    setState(() => _dragging = value);
+  }
 }

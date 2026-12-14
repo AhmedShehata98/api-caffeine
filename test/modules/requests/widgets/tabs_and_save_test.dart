@@ -44,6 +44,29 @@ Future<void> _ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
 
 void main() {
   group('tab bar', () {
+    testWidgets(
+      'rapid opens, close during insertion and session clear stay synchronized',
+      (tester) async {
+        final container = await pumpApp(tester, FakeStore());
+        final tabs = container.read(requestTabsProvider.notifier);
+        tabs.openNew();
+        await tester.pump();
+        final second = tabs.openNew();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        tabs.close(second);
+        await tester.pump();
+        tabs.openNew();
+        await tester.pumpAndSettle();
+        expect(find.text(untitledRequestName), findsNWidgets(2));
+        tabs.closeAll();
+        await tester.pump();
+        expect(find.text(untitledRequestName), findsNothing);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('"+" opens an untitled tab with the builder', (tester) async {
       await pumpApp(tester, FakeStore());
       expect(find.text('Send a request to see the response.'), findsNothing);

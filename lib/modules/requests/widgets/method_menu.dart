@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/core/ui/widgets/method_pill.dart';
 import 'package:api_caffeine/modules/requests/models/http_method.dart';
@@ -13,6 +14,7 @@ class MethodMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MenuAnchor(
+      animated: !AppMotion.reduceMotionOf(context),
       menuChildren: [
         for (final item in HttpMethod.values)
           MenuItemButton(
@@ -25,12 +27,16 @@ class MethodMenu extends StatelessWidget {
         onTap: () => controller.isOpen ? controller.close() : controller.open(),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xs),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              MethodPill(method: method.label),
-              const Icon(Icons.arrow_drop_down, size: 18),
-            ],
+          child: Tooltip(
+            message: method.label,
+            excludeFromSemantics: true,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: MethodPill(method: method.label)),
+                const Icon(Icons.arrow_drop_down, size: 18),
+              ],
+            ),
           ),
         ),
       ),

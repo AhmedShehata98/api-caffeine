@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/modules/requests/models/send_state.dart';
@@ -17,10 +21,12 @@ class ResponseViewer extends ConsumerWidget {
         text: 'Send a request to see the response.',
       ),
       SendLoading() => const _Loading(),
-      SendFailed(:final failure) => _Message(
-        icon: Icons.error_outline,
-        text: failure.message,
-        isError: true,
+      SendFailed(:final failure) => MotionReveal(
+        child: _Message(
+          icon: Icons.error_outline,
+          text: failure.message,
+          isError: true,
+        ),
       ),
       SendSuccess(:final response, :final schemaTest) => ResponseResultView(
         key: ObjectKey(response),
@@ -50,42 +56,48 @@ class _Message extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = isError ? scheme.error : scheme.primary;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-              border: Border.all(color: scheme.outlineVariant),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Icon(icon, size: 28, color: color),
             ),
-            child: Icon(icon, size: 28, color: color),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (isError) ...[
-            Text(
-              'Request failed',
-              maxLines: 1,
-              style: Theme.of(context).textTheme.titleSmall,
+            const SizedBox(height: AppSpacing.md),
+            if (isError) ...[
+              Text(
+                'Request failed',
+                maxLines: 1,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+            Semantics(
+              liveRegion: isError,
+              child: Text(text, textAlign: TextAlign.center),
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.sm),
+            if (isError)
+              TextButton(
+                onPressed: ref.read(sendStateProvider.notifier).send,
+                child: const Text('Retry'),
+              )
+            else
+              Text(
+                'Press Ctrl+Enter to send',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
           ],
-          Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: AppSpacing.sm),
-          if (isError)
-            TextButton(
-              onPressed: ref.read(sendStateProvider.notifier).send,
-              child: const Text('Retry'),
-            )
-          else
-            Text(
-              'Press Ctrl+Enter to send',
-              maxLines: 1,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -97,19 +109,60 @@ class _Loading extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: AppSpacing.md),
-          const Text('Sending…'),
-          const SizedBox(height: AppSpacing.sm),
-          TextButton(
-            onPressed: ref.read(sendStateProvider.notifier).cancel,
-            child: const Text('Cancel'),
-          ),
-        ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const _DelayedProgress(),
+            const SizedBox(height: AppSpacing.md),
+            const Text('Sending…'),
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              onPressed: ref.read(sendStateProvider.notifier).cancel,
+              child: const Text('Cancel'),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Keep Cancel in place even if the request finishes before the reveal.
+class _DelayedProgress extends StatefulWidget {
+  const _DelayedProgress();
+  @override
+  State<_DelayedProgress> createState() => _DelayedProgressState();
+}
+
+class _DelayedProgressState extends State<_DelayedProgress> {
+  Timer? _timer;
+  bool _visible = false;
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(
+      AppMotion.progressDelay,
+      () => setState(() => _visible = true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 36,
+    child: _visible
+        ? AppMotion.reduceMotionOf(context)
+              ? const Icon(Icons.hourglass_empty)
+              : const CircularProgressIndicator(
+                  semanticsLabel: 'Sending request',
+                )
+        : null,
+  );
 }

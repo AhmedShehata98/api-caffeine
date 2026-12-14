@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
@@ -15,6 +16,7 @@ Future<McpServer?> showMcpServerDialog(
   McpServer? server,
 }) => showDialog<McpServer>(
   context: context,
+  animationStyle: AppMotion.dialogStyle(context),
   builder: (_) => _ServerDialog(server),
 );
 
@@ -46,6 +48,7 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
     super.initState();
     _scope = ref.read(mcpSessionOwnerProvider).context;
   }
+
   late final _name = TextEditingController(text: widget.server?.draft.name);
   late final _command = TextEditingController(
     text: widget.server?.draft.command,
@@ -137,6 +140,7 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
     List<_ValueRow> rows, {
     required bool headers,
   }) => ExpansionTile(
+    expansionAnimationStyle: AppMotion.expansionStyle(context),
     initiallyExpanded: headers
         ? _transport != McpTransport.stdio
         : _transport == McpTransport.stdio,

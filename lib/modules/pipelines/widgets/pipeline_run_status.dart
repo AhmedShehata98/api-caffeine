@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:api_caffeine/modules/pipelines/providers/pipeline_run_controller.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_runner.dart';
 
@@ -28,7 +30,15 @@ class PipelineRunStatusView extends StatelessWidget {
     if (message.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Semantics(container: true, liveRegion: true, child: Text(message)),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        child: MotionReveal(
+          key: ValueKey(message),
+          duration: AppMotion.fast,
+          child: Text(message),
+        ),
+      ),
     );
   }
 }

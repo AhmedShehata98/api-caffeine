@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
+import 'package:api_caffeine/core/ui/widgets/skeleton_placeholder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
@@ -17,18 +19,21 @@ class WorkspaceGate extends ConsumerWidget {
     final workspace = ref.watch(currentWorkspaceProvider);
     return workspace.when(
       data: (_) => child,
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => _LoadError(
-        message: error is Failure
-            ? error.message
-            : const UnexpectedFailure().message,
-        onRetry: () {
-          if (ref.read(sessionProvider).hasError) {
-            ref.invalidate(sessionProvider);
-          } else {
-            ref.invalidate(currentWorkspaceProvider);
-          }
-        },
+      loading: () =>
+          const Center(child: SkeletonPlaceholder(label: 'Loading workspace')),
+      error: (error, _) => MotionReveal(
+        child: _LoadError(
+          message: error is Failure
+              ? error.message
+              : const UnexpectedFailure().message,
+          onRetry: () {
+            if (ref.read(sessionProvider).hasError) {
+              ref.invalidate(sessionProvider);
+            } else {
+              ref.invalidate(currentWorkspaceProvider);
+            }
+          },
+        ),
       ),
     );
   }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_page_transitions.dart';
 import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/core/ui/theme/http_colors.dart';
@@ -55,7 +57,7 @@ abstract final class AppTheme {
 
     final text = base.textTheme;
 
-    return base.copyWith(
+    final theme = base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
       textTheme: text.copyWith(
         displayLarge: text.displayLarge?.copyWith(
@@ -86,6 +88,10 @@ abstract final class AppTheme {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
           borderSide: BorderSide(color: inputBorder),
@@ -107,6 +113,32 @@ abstract final class AppTheme {
         ),
       ),
       extensions: [httpColors],
+    );
+    return _withMotion(theme, reduced: false);
+  }
+
+  static final reducedDark = _withMotion(dark, reduced: true);
+  static final reducedLight = _withMotion(light, reduced: true);
+
+  static ThemeData _withMotion(ThemeData theme, {required bool reduced}) {
+    final transitions = MotionPageTransitionsBuilder(reduced: reduced);
+    final feedback = ButtonStyle(
+      animationDuration: reduced ? Duration.zero : AppMotion.fast,
+    );
+    return theme.copyWith(
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...const PageTransitionsTheme().builders,
+          TargetPlatform.windows: transitions,
+          TargetPlatform.linux: transitions,
+          TargetPlatform.macOS: transitions,
+        },
+      ),
+      splashFactory: reduced ? NoSplash.splashFactory : theme.splashFactory,
+      filledButtonTheme: FilledButtonThemeData(style: feedback),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: feedback),
+      textButtonTheme: TextButtonThemeData(style: feedback),
+      iconButtonTheme: IconButtonThemeData(style: feedback),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter/services.dart';
 import 'package:api_caffeine/app/shell/nav_rail.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
@@ -67,8 +68,12 @@ class _AppShellState extends State<AppShell> {
                           child: WorkspaceGate(
                             child: Row(
                               children: [
-                                if (_showSidebar)
-                                  ShellSidebar(filterFocus: _filterFocus),
+                                MotionExpansion(
+                                  open: _showSidebar,
+                                  axis: Axis.horizontal,
+                                  builder: (_) =>
+                                      ShellSidebar(filterFocus: _filterFocus),
+                                ),
                                 Expanded(child: widget.child),
                               ],
                             ),

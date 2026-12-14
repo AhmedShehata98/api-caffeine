@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/error/failure.dart';
@@ -8,6 +9,7 @@ import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/utils/names.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/core/ui/widgets/confirm_dialog.dart';
+import 'package:api_caffeine/core/ui/widgets/workspace_prompt.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
@@ -54,7 +56,8 @@ class PipelinesScreen extends ConsumerStatefulWidget {
 
 class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
     with SingleTickerProviderStateMixin {
-  late final _inspectorTabs = TabController(
+  late final _inspectorTabs = MotionTabController(
+    context: context,
     length: PipelineInspectorTab.values.length,
     vsync: this,
   );
@@ -78,6 +81,7 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
       .trackEditor(
         () => showDialog<T>(
           context: context,
+          animationStyle: AppMotion.dialogStyle(context),
           barrierDismissible: false,
           builder: builder,
         ),
@@ -1194,10 +1198,14 @@ class _PipelineList extends StatelessWidget {
                             child: Icon(Icons.cloud_upload_outlined),
                           )
                         : const Icon(Icons.alt_route_outlined),
-                    title: Text(
-                      pipeline.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    title: Tooltip(
+                      message: pipeline.name,
+                      excludeFromSemantics: true,
+                      child: Text(
+                        pipeline.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     onTap: allowSelection ? () => onSelect(pipeline) : null,
                     trailing: PopupMenuButton<_PipelineAction>(
@@ -1296,29 +1304,18 @@ class _PipelineOverview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final current = pipeline;
     if (current == null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.alt_route_outlined,
-              size: 42,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Connect your requests',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            const Text('Create a pipeline to organize a sequence of requests.'),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton.icon(
-              onPressed: onCreate,
-              icon: const Icon(Icons.add),
-              label: const Text('Create pipeline'),
-            ),
-          ],
+      final hasPipelines =
+          ref.watch(pipelinesProvider).value?.isNotEmpty ?? false;
+      return WorkspacePrompt(
+        icon: Icons.alt_route_outlined,
+        title: 'Connect your requests',
+        message: hasPipelines
+            ? 'Select a pipeline from the list or create a new one.'
+            : 'Create a pipeline to organize a sequence of requests.',
+        action: FilledButton.icon(
+          onPressed: onCreate,
+          icon: const Icon(Icons.add),
+          label: const Text('Create pipeline'),
         ),
       );
     }
@@ -1493,6 +1490,7 @@ class _PipelineOverview extends ConsumerWidget {
                   TextButton.icon(
                     onPressed: () => showDialog<void>(
                       context: context,
+                      animationStyle: AppMotion.dialogStyle(context),
                       builder: (_) => PipelinePreflightDialog(
                         pipeline: current,
                         onSelectStep: onSelectPreflightIssue,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
@@ -247,6 +248,7 @@ class _EnvironmentList extends StatelessWidget {
                   ),
                   onTap: () => onSelect(environment),
                   trailing: MenuAnchor(
+                    animated: !AppMotion.reduceMotionOf(context),
                     menuChildren: [
                       MenuItemButton(
                         onPressed: () => onRename(environment),
@@ -317,12 +319,12 @@ class _Editor extends StatelessWidget {
           ),
         ),
         SwitchListTile(
-          title: const Text('Production environment', maxLines: 1),
-          subtitle: const Text(
-            'Pipeline runs require confirmation.',
+          title: const Text(
+            'Production environment',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          subtitle: const Text('Pipeline runs require confirmation.'),
           value: environment.isProduction,
           onChanged: onProductionChanged,
         ),

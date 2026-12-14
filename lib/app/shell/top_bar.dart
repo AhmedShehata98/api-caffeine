@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:api_caffeine/app/shell/layout_toggle_button.dart';
@@ -47,6 +48,7 @@ class _OverflowMenu extends ConsumerWidget {
       requestTabsProvider.select((s) => s.tabs.isNotEmpty),
     );
     return MenuAnchor(
+      animated: !AppMotion.reduceMotionOf(context),
       menuChildren: [
         MenuItemButton(
           leadingIcon: const Icon(Icons.file_download_outlined, size: 18),

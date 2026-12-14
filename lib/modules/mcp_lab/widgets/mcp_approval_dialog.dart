@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/mcp_session_providers.dart';
@@ -9,7 +10,11 @@ import '../services/mcp_approval_summary.dart';
 Future<bool?> showMcpApprovalDialog(
   BuildContext context,
   McpNeedsApproval ticket,
-) => showDialog<bool>(context: context, builder: (_) => _Approval(ticket));
+) => showDialog<bool>(
+  context: context,
+  animationStyle: AppMotion.dialogStyle(context),
+  builder: (_) => _Approval(ticket),
+);
 
 class _Approval extends ConsumerStatefulWidget {
   const _Approval(this.ticket);

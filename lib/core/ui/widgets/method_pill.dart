@@ -3,7 +3,7 @@ import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/core/ui/theme/http_colors.dart';
 
-/// Fixed-width pill showing an HTTP method, colored by method.
+/// Uniform-width pill showing an HTTP method, colored by method.
 class MethodPill extends StatelessWidget {
   const MethodPill({required this.method, super.key});
 
@@ -15,11 +15,11 @@ class MethodPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = context.httpColors.methodColor(method);
     return Container(
-      width: width,
+      width: width * MediaQuery.textScalerOf(context).scale(11) / 11,
       padding: const EdgeInsets.symmetric(vertical: 2),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        color: chipBackground(Theme.of(context).colorScheme, color),
         borderRadius: BorderRadius.circular(AppRadius.tag),
       ),
       child: Text(

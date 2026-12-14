@@ -79,6 +79,28 @@ void main() {
         });
       }
 
+      test('chip labels on their composited backgrounds', () {
+        for (final color in [
+          http.get,
+          http.post,
+          http.put,
+          http.patch,
+          http.delete,
+          http.other,
+          http.status2xx,
+          http.status3xx,
+          http.status4xx,
+          http.status5xx,
+          scheme.primary,
+        ]) {
+          expect(
+            contrast(color, chipBackground(scheme, color)),
+            greaterThanOrEqualTo(aa),
+            reason: '$color',
+          );
+        }
+      });
+
       test('filled buttons and containers', () {
         expect(
           contrast(scheme.onPrimary, scheme.primary),

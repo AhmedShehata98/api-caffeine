@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
@@ -211,6 +212,7 @@ class _PipelineVariablePickerState
                     onPressed: () async {
                       final path = await showDialog<String>(
                         context: context,
+                        animationStyle: AppMotion.dialogStyle(context),
                         builder: (_) => PipelineFieldBrowser(
                           samples: sampleFields,
                           schema: schemaFields,

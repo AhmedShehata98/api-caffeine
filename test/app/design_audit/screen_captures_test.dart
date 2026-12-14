@@ -2,17 +2,22 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:api_caffeine/modules/mcp_lab/mcp_lab.dart';
+import 'package:api_caffeine/modules/pipelines/pipelines.dart';
+
+import '../../support/load_bundled_test_fonts.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/theme/app_theme.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
@@ -183,6 +188,12 @@ Future<ProviderContainer> _open(
       ...extraOverrides,
     ],
   );
+  await tester.runAsync(
+    () => precacheImage(
+      const AssetImage('assets/images/logo/png/logo_256.png'),
+      tester.element(find.byType(Scaffold).first),
+    ),
+  );
   // The Stitch screens show the Development environment as active.
   container.read(activeEnvironmentIdProvider.notifier).select('e1');
   await tester.pumpAndSettle();
@@ -214,41 +225,29 @@ Future<void> _capture(WidgetTester tester, String name, String theme) =>
       matchesGoldenFile('goldens/${name}_$theme.png'),
     );
 
-/// Flutter tests draw text with the Ahem font unless the real ones are
-/// loaded, which makes the goldens unreadable.
-Future<void> _loadFonts() async {
-  Future<void> load(String family, List<String> assets) async {
-    final loader = FontLoader(family);
-    for (final asset in assets) {
-      loader.addFont(rootBundle.load(asset));
-    }
-    await loader.load();
-  }
+class _Pipelines extends Mock implements PipelineRepository {}
 
-  await load('Inter', ['assets/fonts/Inter[opsz,wght].ttf']);
-  await load('JetBrainsMono', ['assets/fonts/JetBrainsMono[wght].ttf']);
-  await load('GoogleSansFlex', ['assets/fonts/GoogleSansFlex.ttf']);
-
-  final root = Platform.environment['FLUTTER_ROOT'];
-  if (root != null) {
-    final icons = File(
-      '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-    );
-    if (icons.existsSync()) {
-      final bytes = icons.readAsBytesSync();
-      await load('MaterialIcons', []);
-      final loader = FontLoader('MaterialIcons')
-        ..addFont(Future.value(ByteData.sublistView(bytes)));
-      await loader.load();
-    }
-  }
+class _Catalog extends McpCatalogNotifier {
+  @override
+  AsyncValue<List<McpServer>> build() => const AsyncData([
+    McpServer(
+      id: 'weather',
+      workspaceId: 'ws-1',
+      draft: McpServerDraft(
+        name: 'Weather server',
+        transport: McpTransport.stdio,
+        command: 'dart',
+        args: ['server.dart'],
+      ),
+    ),
+  ]);
 }
 
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     WidgetsApp.debugAllowBannerOverride = false;
-    if (_enabled) await _loadFonts();
+    if (_enabled) await loadBundledTestFonts();
   });
 
   for (final entry in {
@@ -259,6 +258,67 @@ void main() {
     final name = entry.key;
 
     group('screens ($name)', skip: !_enabled, () {
+      testWidgets('14 pipelines', (tester) async {
+        final repo = _Pipelines();
+        when(() => repo.list(any())).thenAnswer(
+          (_) async => const Result.success([
+            Pipeline(
+              id: 'pets',
+              workspaceId: 'ws-1',
+              name: 'Petstore smoke test',
+              formatVersion: 1,
+              revision: 1,
+              definition: {'steps': []},
+            ),
+          ]),
+        );
+        await _open(
+          tester,
+          theme,
+          extraOverrides: [pipelineRepositoryProvider.overrideWithValue(repo)],
+        );
+        await tester.tap(find.byTooltip('Pipelines'));
+        await tester.pumpAndSettle();
+        expect(find.text('Petstore smoke test'), findsWidgets);
+        await _capture(tester, '14_pipelines', name);
+      });
+
+      testWidgets('15 MCP Lab', (tester) async {
+        final owner = McpSessionOwner();
+        await owner.switchScope('u', 'ws-1');
+        try {
+          await _open(
+            tester,
+            theme,
+            extraOverrides: [
+              mcpSessionOwnerProvider.overrideWithValue(owner),
+              mcpLifecycleProvider.overrideWith((_) {}),
+              mcpCatalogProvider.overrideWith(_Catalog.new),
+            ],
+          );
+          await tester.tap(find.byTooltip('MCP Lab'));
+          await tester.pumpAndSettle();
+          expect(find.text('Weather server'), findsWidgets);
+          await _capture(tester, '15_mcp_lab', name);
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await owner.dispose();
+        }
+      });
+
+      testWidgets('16 schema', (tester) async {
+        final container = await _open(tester, theme);
+        await _openRequest(tester, 'List pets');
+        container.read(requestDraftProvider.notifier)
+          ..setResponseSchemaEnabled(true)
+          ..setResponseSchemaSource('{"type":"object","required":["species"]}');
+        await tester.tap(find.widgetWithText(Tab, 'Test'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Send'));
+        await _settleAsync(tester);
+        await _capture(tester, '16_schema', name);
+      });
+
       testWidgets('01 request params', (tester) async {
         await _open(tester, theme);
         await _openRequest(tester, 'List pets');
@@ -296,7 +356,8 @@ void main() {
         await _open(tester, theme, http: 'loading');
         await _openRequest(tester, 'List pets');
         await tester.tap(find.text('Send'));
-        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump();
+        await tester.pump(AppMotion.progressDelay);
         await _capture(tester, '05_response_loading', name);
       });
 

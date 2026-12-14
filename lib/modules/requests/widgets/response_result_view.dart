@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
@@ -166,7 +168,8 @@ class _ResultPanelState extends State<_ResultPanel>
   late final _viewport = TransformationController(
     _session.mapViewport?.clone(),
   );
-  late final _tabs = TabController(
+  late final _tabs = MotionTabController(
+    context: context,
     length: 2,
     initialIndex: _session.tab,
     vsync: this,
@@ -482,6 +485,7 @@ class _ResultPanelState extends State<_ResultPanel>
           content: Text('Body copied'),
           duration: Duration(seconds: 2),
         ),
+        snackBarAnimationStyle: AppMotion.snackBarStyle(context),
       );
   }
 
@@ -566,9 +570,11 @@ class _ResultPanelState extends State<_ResultPanel>
                         child: Row(
                           children: [
                             Flexible(
-                              child: StatusChip(
-                                statusCode: _response.statusCode,
-                                reason: _response.reason,
+                              child: MotionReveal(
+                                child: StatusChip(
+                                  statusCode: _response.statusCode,
+                                  reason: _response.reason,
+                                ),
                               ),
                             ),
                             if (width >= 235) ...[

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
@@ -8,8 +9,11 @@ import 'package:api_caffeine/modules/import/providers/import_providers.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
 /// Opens the Import dialog: paste a cURL command or choose a Postman file.
-Future<void> showImportDialog(BuildContext context) =>
-    showDialog<void>(context: context, builder: (_) => const _ImportDialog());
+Future<void> showImportDialog(BuildContext context) => showDialog<void>(
+  context: context,
+  animationStyle: AppMotion.dialogStyle(context),
+  builder: (_) => const _ImportDialog(),
+);
 
 class _ImportDialog extends ConsumerStatefulWidget {
   const _ImportDialog();
@@ -20,7 +24,11 @@ class _ImportDialog extends ConsumerStatefulWidget {
 
 class _ImportDialogState extends ConsumerState<_ImportDialog>
     with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 2, vsync: this);
+  late final _tabs = MotionTabController(
+    context: context,
+    length: 2,
+    vsync: this,
+  );
   final _command = TextEditingController();
 
   bool _busy = false;
@@ -71,6 +79,8 @@ class _ImportDialogState extends ConsumerState<_ImportDialog>
   Widget build(BuildContext context) {
     final summary = _summary;
     return AlertDialog(
+      // The summary already owns a bounded list of skipped entries.
+      scrollable: summary == null,
       title: const Text('Import'),
       content: SizedBox(
         width: 520,
@@ -158,8 +168,7 @@ class _PostmanPane extends StatelessWidget {
               children: [
                 const Text(
                   'Choose a Postman Collection v2.1 (.json) file.',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 FilledButton.icon(

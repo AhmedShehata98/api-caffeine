@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
+import 'package:api_caffeine/core/ui/widgets/skeleton_placeholder.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:api_caffeine/app/shell/sidebar/sidebar_actions.dart';
 import 'package:api_caffeine/app/shell/sidebar/sidebar_filter.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
+import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/core/ui/widgets/context_menu.dart';
 import 'package:api_caffeine/core/ui/widgets/method_pill.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
@@ -68,8 +72,7 @@ class _ShellSidebarState extends ConsumerState<ShellSidebar> {
                     child: Text(
                       'Ctrl+K',
                       maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
+                      style: AppFonts.shortcut.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -81,7 +84,9 @@ class _ShellSidebarState extends ConsumerState<ShellSidebar> {
           const SizedBox(height: AppSpacing.sm),
           Expanded(
             child: collections.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(
+                child: SkeletonPlaceholder(label: 'Loading collections'),
+              ),
               error: (error, _) => _LoadError(
                 message: error is Failure
                     ? error.message
@@ -181,6 +186,7 @@ class _Header extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           MenuAnchor(
+            animated: !AppMotion.reduceMotionOf(context),
             menuChildren: [
               MenuItemButton(
                 leadingIcon: const Icon(Icons.bolt_outlined, size: 18),
@@ -260,6 +266,8 @@ class _Tree extends ConsumerWidget {
       children: [
         for (final group in groups)
           _CollectionNode(
+            key: ValueKey(group.collection.id),
+            filtering: filtering,
             group: group,
             expanded: filtering || expanded.contains(group.collection.id),
             activeSavedId: activeSavedId,
@@ -272,12 +280,15 @@ class _Tree extends ConsumerWidget {
 
 class _CollectionNode extends ConsumerWidget {
   const _CollectionNode({
+    super.key,
+    required this.filtering,
     required this.group,
     required this.expanded,
     required this.activeSavedId,
     required this.onToggle,
   });
 
+  final bool filtering;
   final SidebarGroup group;
   final bool expanded;
   final String? activeSavedId;
@@ -338,8 +349,13 @@ class _CollectionNode extends ConsumerWidget {
                     iconSize: 18,
                     visualDensity: VisualDensity.compact,
                     onPressed: onToggle,
-                    icon: Icon(
-                      expanded ? Icons.expand_more : Icons.chevron_right,
+                    icon: AnimatedRotation(
+                      turns: expanded ? 0.25 : 0,
+                      duration: filtering
+                          ? Duration.zero
+                          : AppMotion.duration(context, AppMotion.short),
+                      curve: AppMotion.standard,
+                      child: const Icon(Icons.chevron_right),
                     ),
                   ),
                   Icon(Icons.folder_outlined, size: 18, color: scheme.primary),
@@ -363,13 +379,20 @@ class _CollectionNode extends ConsumerWidget {
             ),
           ),
         ),
-        if (expanded)
-          for (final request in group.requests)
-            _RequestNode(
-              request: request,
-              workspaceId: collection.workspaceId,
-              selected: request.id == activeSavedId,
-            ),
+        MotionExpansion(
+          open: expanded,
+          animate: !filtering && group.requests.length <= 100,
+          builder: (_) => Column(
+            children: [
+              for (final request in group.requests)
+                _RequestNode(
+                  request: request,
+                  workspaceId: collection.workspaceId,
+                  selected: request.id == activeSavedId,
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -418,7 +441,7 @@ class _RequestNode extends ConsumerWidget {
       builder: (context, menu) => InkWell(
         onTap: () => actions.open(request),
         child: Container(
-          height: 34,
+          constraints: const BoxConstraints(minHeight: 34),
           color: selected ? scheme.primary.withValues(alpha: 0.12) : null,
           padding: const EdgeInsets.only(left: 44, right: AppSpacing.xs),
           child: Row(
@@ -426,11 +449,15 @@ class _RequestNode extends ConsumerWidget {
               MethodPill(method: request.draft.method.label),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(
-                  request.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13),
+                child: Tooltip(
+                  message: request.name,
+                  excludeFromSemantics: true,
+                  child: Text(
+                    request.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13),
+                  ),
                 ),
               ),
               IconButton(

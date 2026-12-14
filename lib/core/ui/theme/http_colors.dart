@@ -127,3 +127,11 @@ class HttpColors extends ThemeExtension<HttpColors> {
 extension HttpColorsContext on BuildContext {
   HttpColors get httpColors => Theme.of(this).extension<HttpColors>()!;
 }
+
+/// Keep chip contrast independent of the surface or selected row behind it.
+Color chipBackground(ColorScheme scheme, Color foreground) => Color.alphaBlend(
+  foreground.withValues(
+    alpha: scheme.brightness == Brightness.light ? 0.05 : 0.14,
+  ),
+  scheme.surface,
+);

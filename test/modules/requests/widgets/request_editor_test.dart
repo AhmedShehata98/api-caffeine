@@ -9,6 +9,27 @@ import 'package:api_caffeine/modules/requests/requests.dart';
 import '../../../support/pump_app.dart';
 
 void main() {
+  testWidgets('fast requests cancel the deferred progress reveal', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester, sampleStore());
+    await tester.tap(find.text('New request').first);
+    await tester.pumpAndSettle();
+    final tabs = container.read(requestTabsProvider.notifier);
+    final id = container.read(requestTabsProvider).activeId!;
+    tabs.setSendState(id, const SendLoading());
+    await tester.pump();
+    expect(find.text('Sending…'), findsOneWidget);
+    expect(find.text('Cancel'), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    tabs.setSendState(id, const SendIdle());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'schema editor retains its source when disabled and recovery focuses it',
     (tester) async {

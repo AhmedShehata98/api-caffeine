@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:api_caffeine/core/error/failure.dart';
@@ -243,6 +244,7 @@ class PipelineStepInspector extends ConsumerWidget {
               ),
               if (lastRequest case final request?)
                 ExpansionTile(
+                  expansionAnimationStyle: AppMotion.expansionStyle(context),
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
                   title: const Text(
@@ -309,6 +311,7 @@ class PipelineStepInspector extends ConsumerWidget {
                         final samples = pipelineSampleFields(lastResponse);
                         showDialog<void>(
                           context: context,
+                          animationStyle: AppMotion.dialogStyle(context),
                           builder: (_) => PipelineOutputsDialog(
                             stepId: step.id,
                             schema: fields,
@@ -521,6 +524,7 @@ class PipelineStepInspector extends ConsumerWidget {
             TextButton.icon(
               onPressed: () => showDialog<void>(
                 context: context,
+                animationStyle: AppMotion.dialogStyle(context),
                 builder: (_) => PipelineRequestPreviewDialog(
                   workspaceId: workspaceId,
                   step: step,

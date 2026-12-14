@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/modules/environments/providers/environment_providers.dart';
@@ -14,6 +15,7 @@ class EnvironmentDropdown extends ConsumerWidget {
     final notifier = ref.read(activeEnvironmentIdProvider.notifier);
 
     return MenuAnchor(
+      animated: !AppMotion.reduceMotionOf(context),
       menuChildren: [
         MenuItemButton(
           onPressed: () => notifier.select(null),

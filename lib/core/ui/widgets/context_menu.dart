@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 
 class ContextMenuItem {
   const ContextMenuItem({
@@ -27,6 +28,7 @@ class ContextMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return MenuAnchor(
+      animated: !AppMotion.reduceMotionOf(context),
       menuChildren: [
         for (final item in items)
           MenuItemButton(

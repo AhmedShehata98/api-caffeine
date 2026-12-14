@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
@@ -24,7 +26,13 @@ class LayoutToggleButton extends ConsumerWidget {
           showFailureSnackBar(context, failure);
         }
       },
-      icon: Icon(stacked ? Icons.splitscreen : Icons.vertical_split_outlined),
+      icon: MotionReveal(
+        key: ValueKey(stacked),
+        duration: AppMotion.fast,
+        child: Icon(
+          stacked ? Icons.splitscreen : Icons.vertical_split_outlined,
+        ),
+      ),
     );
   }
 }

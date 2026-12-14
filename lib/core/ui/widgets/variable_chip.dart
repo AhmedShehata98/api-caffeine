@@ -21,7 +21,7 @@ class VariableChip extends StatelessWidget {
         vertical: 2,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        color: chipBackground(Theme.of(context).colorScheme, color),
         borderRadius: BorderRadius.circular(AppRadius.tag),
       ),
       child: Text(

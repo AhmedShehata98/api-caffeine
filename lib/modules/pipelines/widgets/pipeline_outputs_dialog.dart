@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_expression_parser.dart';
@@ -72,6 +73,7 @@ class _PipelineOutputsDialogState extends State<PipelineOutputsDialog> {
   Future<void> _browse() async {
     final path = await showDialog<String>(
       context: context,
+      animationStyle: AppMotion.dialogStyle(context),
       builder: (_) => PipelineFieldBrowser(
         samples: widget.samples,
         schema: widget.schema,

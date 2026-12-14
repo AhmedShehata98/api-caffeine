@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
@@ -47,6 +48,7 @@ class PipelineBindingControls extends StatelessWidget {
   }) async {
     final expression = await showDialog<String>(
       context: context,
+      animationStyle: AppMotion.dialogStyle(context),
       builder: (_) => PipelineVariablePicker(
         definition: definition,
         pipelineId: pipelineId,

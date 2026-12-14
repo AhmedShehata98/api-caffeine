@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
+import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/modules/requests/models/key_value.dart';
 import 'package:api_caffeine/modules/requests/providers/request_providers.dart';
 import 'package:api_caffeine/modules/requests/widgets/auth_tab.dart';
@@ -40,9 +42,7 @@ class _CountTab extends StatelessWidget {
               child: Text(
                 '$count',
                 maxLines: 1,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontFamily: 'JetBrainsMono',
+                style: AppFonts.shortcut.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
@@ -64,7 +64,11 @@ class RequestEditor extends ConsumerStatefulWidget {
 
 class _RequestEditorState extends ConsumerState<RequestEditor>
     with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 5, vsync: this);
+  late final _tabs = MotionTabController(
+    context: context,
+    length: 5,
+    vsync: this,
+  );
   final _schemaFocus = FocusNode(debugLabel: 'Response schema');
 
   @override

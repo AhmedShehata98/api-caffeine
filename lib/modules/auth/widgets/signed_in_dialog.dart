@@ -41,6 +41,7 @@ class _SignedInDialogState extends ConsumerState<SignedInDialog> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
+      scrollable: true,
       title: const Text('Account'),
       content: SizedBox(
         width: 360,

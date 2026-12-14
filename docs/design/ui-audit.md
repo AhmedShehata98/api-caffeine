@@ -1,4 +1,49 @@
-# UI Audit — Built app vs Stitch (Phase 7)
+# API Caffeine desktop UI audit
+
+## December 14, 2026 review
+
+Reviewed the [Stitch project](https://stitch.withgoogle.com/projects/3561297165959721299) inventory of 44 references, the existing exports, Flutter source and rendered screens. The response-success reference is `e0408493e8294cf3ad161b043becaa96`. The Flutter theme takes precedence over older teal designs. The review used synthetic data and preserved the app's routes, shortcuts, network behavior, security checks and storage.
+
+### Priorities and evidence
+
+| Severity | Before | Change and verification |
+| --- | --- | --- |
+| Critical | No blocking defect confirmed in the tested flows | Live service and assistive technology checks remain open. |
+| High | The Send hint used 80% white on light primary, about 3.84∶1. Tinting chips over arbitrary surfaces also changed their contrast. | Use the button foreground and blend chip fills against a known surface. Theme tests check 4.5∶1 for the filled action and each chip foreground over its final fill. |
+| High | The request bar reserved one row for every control, even at a 220 px split. | Move the URL to its own row, then use labeled icon actions at the smallest widths. Resize tests check Send, Save, URL contents and focus, plus both divider extremes. |
+| High | Rail labels shrank to fit and the request route lost its active section. | Preserve text scaling with one-line ellipsis and tooltips. Mark Collections active for requests. The rail stays 72 px below 1100 px window width to protect the Pipelines inspector, then uses 96–112 px. |
+| High | Saved test captures displayed missing icon glyphs and predated Pipelines. | Load all four fonts from test assets, wait for the logo and capture both themes. This was a test harness defect. |
+| Medium | Welcome listed an unregistered shortcut and unsupported formats. Four fixed-height actions could form an uneven three-plus-one grid. | Use accurate HTTP, collection, import and MCP guidance. Balance two or four columns, allow card growth and scroll vertically. |
+| Medium | Fixed dialog content and clipped response errors could hide recovery information. | Allow scrolling for confirmation, naming, account, save and import forms. Keep the import summary's existing scrolling list. Show full errors and expose changes as live regions. |
+| Medium | Truncated names, unclear selection and inconsistent empty workspaces made navigation harder. | Add full-name tooltips to collection, request, server and pipeline items. Share a scrollable prompt for MCP Lab and Pipelines. Explain selection when pipelines exist. |
+| Low | Shortcut typography and heading semantics varied. | Use bundled mono shortcut styling, consistent focus borders and semantic headings for settings, collections and workspace prompts. Preserve the production warning at increased text sizes. |
+
+### Visual comparisons
+
+Use revision `6477081` of each existing PNG for the previous baseline. The old captures include missing glyphs, so compare layout and behavior separately from font rendering. The [current gallery](../../test/app/design_audit/goldens/) covers 26 states in both themes at 1280 × 800.
+
+| Area | Dark | Light |
+| --- | --- | --- |
+| Welcome | [Dark](../../test/app/design_audit/goldens/08_welcome_dark.png) | [Light](../../test/app/design_audit/goldens/08_welcome_light.png) |
+| Request and response | [Dark](../../test/app/design_audit/goldens/04_response_success_dark.png) | [Light](../../test/app/design_audit/goldens/04_response_success_light.png) |
+| Pipelines | [Dark](../../test/app/design_audit/goldens/14_pipelines_dark.png) | [Light](../../test/app/design_audit/goldens/14_pipelines_light.png) |
+| MCP Lab | [Dark](../../test/app/design_audit/goldens/15_mcp_lab_dark.png) | [Light](../../test/app/design_audit/goldens/15_mcp_lab_light.png) |
+| Schema failure | [Dark](../../test/app/design_audit/goldens/16_schema_dark.png) | [Light](../../test/app/design_audit/goldens/16_schema_light.png) |
+
+### QA checklist
+
+The default Flutter run passed 1,054 tests with 56 skips. The separate opt-in visual run passed all 48 tests covering 52 PNGs. Flutter analysis and Dart analysis of `lib` and `test` found no issues. The Windows debug build passed.
+
+- [x] Reviewed 52 rendered captures, including loading, errors, success, menus, dialogs, settings, environments, account and import.
+- [x] Exercised request resizing at 1024 × 640, 1280 × 800, 1366 × 768, 1440 × 900 and 1920 × 1080 in both layouts and themes, with 100%, 125%, 150% and 200% text scaling.
+- [x] Tested Ctrl+K, Escape, focus restoration and the Flutter labeled tap target guideline for the confirmation dialog.
+- [x] Checked composited chip contrast and existing foreground and input outline tests. These checks do not establish whole-app WCAG compliance.
+- [x] Built and launched Windows debug. The window responded and closed. Without Supabase configuration the native check only reaches the configuration screen.
+- [ ] Verify authenticated live flows, real MCP connections, screen reader announcements, keyboard traversal and hover feedback on each desktop OS. The full resize matrix covers the request workspace, not every route.
+
+Run `flutter test --dart-define=DESIGN_AUDIT=true test/app/design_audit` to compare against the reviewed images. Review intentional differences before updating the baseline.
+
+## Historical Phase 7 audit
 
 _Started 2026-11-12 · Method: golden captures (`test/app/design_audit/goldens/`, 1280×800, dark + light, Petstore sample data) compared with the Stitch screenshots in `docs/design/stitch-export/` and the shell standard in [stitch-mvp-progress.md](stitch-mvp-progress.md)._
 

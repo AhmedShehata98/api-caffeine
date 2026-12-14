@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Follow redirects'), findsOneWidget);
   });
 
-  testWidgets('shows a spinner while the workspace loads', (tester) async {
+  testWidgets('shows a skeleton while the workspace loads', (tester) async {
     _useDesktopSize(tester);
     final pending = Completer<Result<Workspace>>();
     final workspaces = MockWorkspaceRepository();
@@ -80,7 +80,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading workspace'), findsOneWidget);
     expect(find.text('Welcome to API Caffeine'), findsNothing);
   });
 

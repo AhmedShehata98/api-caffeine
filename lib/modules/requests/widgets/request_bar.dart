@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
+import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
+import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
 import 'package:api_caffeine/modules/requests/models/send_state.dart';
 import 'package:api_caffeine/modules/requests/providers/request_providers.dart';
@@ -23,6 +26,8 @@ class _RequestBarState extends ConsumerState<RequestBar> {
     text: ref.read(requestDraftProvider).url,
   );
   final _focus = FocusNode();
+  // Preserve the editable selection and focus when the field moves between rows.
+  final _fieldKey = GlobalKey();
 
   @override
   void dispose() {
@@ -45,60 +50,100 @@ class _RequestBarState extends ConsumerState<RequestBar> {
     final sender = ref.read(sendStateProvider.notifier);
     _url.resolvedNames = values.keys.toSet();
 
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final picker = MethodMenu(method: method, onChanged: draft.setMethod);
+    final field = UrlField(
+      key: _fieldKey,
+      controller: _url,
+      focusNode: _focus,
+      variableNames: values.keys,
+      onChanged: draft.setUrl,
+      onSubmitted: sender.send,
+    );
+    final save = IconButton(
+      tooltip: 'Save (Ctrl+S)',
+      onPressed: () => saveActiveRequest(context, ref),
+      icon: const Icon(Icons.save_outlined),
+    );
+
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              MethodMenu(method: method, onChanged: draft.setMethod),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: UrlField(
-                  controller: _url,
-                  focusNode: _focus,
-                  variableNames: values.keys,
-                  onChanged: draft.setUrl,
-                  onSubmitted: sender.send,
-                ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final showHint = width >= 320 + 200 * scale;
+          final compact = width < 240 + 140 * scale;
+          final iconsOnly = width < 170 + 100 * scale;
+          final Widget action;
+          if (iconsOnly) {
+            action = IconButton.filled(
+              tooltip: sending ? 'Cancel' : 'Send (Ctrl+Enter)',
+              onPressed: sending ? sender.cancel : sender.send,
+              icon: MotionReveal(
+                key: ValueKey(sending),
+                duration: AppMotion.fast,
+                child: Icon(sending ? Icons.stop : Icons.send),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              if (sending)
-                OutlinedButton(
-                  onPressed: sender.cancel,
-                  child: const Text('Cancel'),
-                )
-              else
-                FilledButton(
-                  onPressed: sender.send,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Send', maxLines: 1),
+            );
+          } else if (sending) {
+            action = OutlinedButton(
+              onPressed: sender.cancel,
+              child: const MotionReveal(
+                duration: AppMotion.fast,
+                child: Text('Cancel'),
+              ),
+            );
+          } else {
+            action = Tooltip(
+              message: 'Send (Ctrl+Enter)',
+              excludeFromSemantics: true,
+              child: FilledButton(
+                onPressed: sender.send,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Send', maxLines: 1),
+                    if (showHint) ...[
                       const SizedBox(width: AppSpacing.sm),
-                      // Keyboard hint, always `Ctrl` (shell standard).
-                      Text(
-                        'Ctrl+Enter',
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontFamily: 'JetBrainsMono',
-                          color: Theme.of(context).colorScheme.onPrimary
-                              .withValues(alpha: 0.8),
-                        ),
-                      ),
+                      const Text('Ctrl+Enter', style: AppFonts.shortcut),
                     ],
-                  ),
+                  ],
                 ),
-              IconButton(
-                tooltip: 'Save (Ctrl+S)',
-                onPressed: () => saveActiveRequest(context, ref),
-                icon: const Icon(Icons.save_outlined),
               ),
+            );
+          }
+          if (compact) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                field,
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: picker,
+                      ),
+                    ),
+                    action,
+                    save,
+                  ],
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              picker,
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: field),
+              const SizedBox(width: AppSpacing.sm),
+              action,
+              save,
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

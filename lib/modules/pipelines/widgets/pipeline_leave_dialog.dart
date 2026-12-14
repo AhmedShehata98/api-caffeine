@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/modules/pipelines/providers/pipeline_providers.dart';
 
@@ -13,6 +14,7 @@ Future<bool> confirmLeavingPipelines(BuildContext context) async {
       const SnackBar(
         content: Text('Finish or cancel the open pipeline editor first.'),
       ),
+      snackBarAnimationStyle: AppMotion.snackBarStyle(context),
     );
     return false;
   }
@@ -21,6 +23,7 @@ Future<bool> confirmLeavingPipelines(BuildContext context) async {
   final confirmed = await registry.trackEditor(
     () => showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.dialogStyle(context),
       barrierDismissible: false,
       builder: (_) => const _PipelineLeaveDialog(),
     ),
