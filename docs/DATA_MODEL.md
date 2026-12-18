@@ -154,8 +154,83 @@ Profile row for every `auth.users` entry, created by the `on_auth_user_created` 
   triggers (clients can read them; `users` and `organizations` can be updated).
   Guests use the `authenticated` role, so they follow the same policies.
 
+## Collaboration (migrations `20261218000000` and `20261218010000`)
+
+Organizations contain teams and projects. `workspaces` was renamed to
+`projects` (and `workspace_id` to `project_id`); the sections above that still
+say workspace describe the pre-collaboration names and are rewritten with the
+data migration. Rollback scripts live in `supabase/rollback/`.
+
+- **Roles:** organization `owner` / `admin` / `member`; team `lead` / `member`;
+  project `editor` / `viewer`. Owner and admin reach every project. Anyone else
+  needs a `project_members` row or a `project_teams` row for one of their teams;
+  the effective role is the highest of the two. Team membership alone grants
+  nothing. Helpers: `is_org_member`, `is_org_admin`, `has_project_access`,
+  `project_role` (all `security definer`, empty `search_path`).
+- **Writes by RPC only:** organizations (create, convert, soft delete, restore),
+  organization members, invitations. Direct table writes are for project
+  content (editors) and for teams / team members / project access (owner and
+  admin; team leads may add and remove plain members of their own team).
+- **RPCs:** `create_organization`, `convert_personal_to_company`,
+  `soft_delete_organization`, `restore_organization`,
+  `list_deleted_organizations`, `create_team`, `create_project`,
+  `create_invitation`, `preview_invitation`, `accept_invitation`,
+  `remove_member`, `change_member_role`, `leave_project`,
+  `transfer_ownership`. Errors carry a friendly `message` and a machine-readable
+  `detail` (`permission_denied`, `invitation_expired`, `invitation_used`,
+  `owner_protected`, `github_required`, ...).
+- **Invitations:** the raw token (32 random bytes, base64url) is returned once by
+  `create_invitation`; only its SHA-256 is stored in `invitations.token_hash`.
+- **Optimistic concurrency:** `version` on collections, requests, pipelines,
+  mcp_servers, environments and env_vars is bumped by a trigger on every update.
+  Clients update `where id = $1 and version = $expected`; zero rows means conflict.
+- **Audit log:** `audit_logs` is append-only (no policies and a trigger that
+  rejects update/delete). Entries are written by triggers on organizations,
+  projects, teams, collections, requests, pipelines, mcp_servers, project_teams,
+  project_members, organization_members, team_members and invitations, and by
+  `accept_invitation`. `metadata` holds changed column NAMES (plus the role of
+  membership rows), never values. Personal organizations write no entries.
+  Read: owner/admin (whole org), project editors (their project), nobody else.
+- **Retention (daily, pg_cron):** `purge_audit_logs()` deletes entries older than
+  90 days (03:15 UTC); `purge_deleted_organizations()` hard-deletes organizations
+  soft-deleted more than 30 days ago (03:30 UTC), cascading to their teams,
+  projects and content. Where pg_cron is unavailable the migration only warns:
+  call both functions from another scheduler (for example an edge function on a
+  cron trigger). Both are executable only by the database owner.
+- **Account deletion:** deleting a user removes their personal organization; it
+  is refused while they still own a company organization.
+
+### Upgrading existing data (migration `20261218020000`)
+
+Nothing moves: workspaces became projects in place, so every collection, request,
+pipeline, MCP server and environment keeps its id and project. The backfill sets
+`organizations.owner_id` (a shared organization becomes `company`; one without an
+owner member promotes its earliest member), gives every organization member an
+`editor` row on every project of their organization (the owner as required; other
+members keep the access they had), and turns `environments.variables` into
+`env_vars` rows. Variables with a blank key, and elements that are not objects,
+cannot become rows and are skipped; a secret that still carried a value is
+blanked. The old column is renamed `variables_legacy` and kept until a later
+migration drops it.
+
+The migration aborts (and rolls back) if any row count changes. To rehearse on a
+local database and compare counts:
+`powershell -File supabase/verification/rehearse_upgrade.ps1`. Against any other
+database run `supabase/verification/collaboration_counts.sql` with `-v stage=before`
+before `supabase db push` and `-v stage=after` after it. Rollback order:
+`rollback/20261218020000_...`, then `...010000_...`, then `...000000_...`.
+
 ## Local development
 
 `supabase db reset` re-runs the migrations and `supabase/seed.sql`, which adds a
 dev account (`dev@api-caffeine.local` / `password123`) with a sample collection and
 environment.
+
+## Realtime
+
+`collections`, `requests`, `pipelines`, `mcp_servers`, `environments` and `env_vars` are in the `supabase_realtime` publication (migration `20261218030000_collaboration_realtime.sql`; rollback in `supabase/rollback/`).
+
+- INSERT and UPDATE events are filtered by `project_id` and by Row Level Security, so a user only receives rows they can read.
+- DELETE events carry only the primary key, are not filtered by RLS and cannot be filtered by column. The default replica identity is kept on purpose (`FULL` would send deleted request headers). The client drops ids it does not hold.
+- Membership tables are not published. Role changes and removal are found with `project_role(project_id)` (on project open, window focus, and when a write fails with `42501`).
+- Presence (who is in the project) uses Realtime Presence on the channel `project:<id>`; there is no table.

@@ -42,7 +42,7 @@ request/response loop tight, and shows only what matters.
 ### Goals (MVP)
 
 1. Send any HTTP request and inspect the response within one screen.
-2. Organize requests into collections inside a workspace.
+2. Organize requests into collections inside a project.
 3. Reuse values across requests with environments and `{{variables}}`.
 4. Bring existing work in by importing cURL commands and Postman v2.1 collections.
 5. Feel fast and polished on desktop, in dark and light themes.
@@ -51,8 +51,8 @@ request/response loop tight, and shows only what matters.
 ### Non-Goals (future iterations)
 
 Request history, pre-request / test scripts, collection runner, mock servers,
-monitors, GraphQL / gRPC / WebSocket, OAuth2, code generation, sync / teams /
-sharing, cookie editing, client certificates, console, response visualizer.
+monitors, GraphQL / gRPC / WebSocket, OAuth2, code generation, offline sync,
+cookie editing, client certificates, console, response visualizer.
 
 ---
 
@@ -96,7 +96,7 @@ Each feature maps to a module under `lib/modules/`.
 
 ### 5.5 Environments (`modules/environments`)
 
-- Create, rename, delete environments per workspace.
+- Create, rename, delete environments per project.
 - Variable table: key, value, secret flag (masked), enabled.
 - Select the active environment from the top bar.
 - Variables resolve in URL, params, headers, auth and body.
@@ -117,13 +117,13 @@ Each feature maps to a module under `lib/modules/`.
 ### 5.8 Account (`modules/auth`)
 
 - The app starts with Supabase **anonymous sign-in**, so the user can work right away as a guest.
-- First sign-in creates a personal organization and a default workspace.
-- Clicking the **user avatar** opens an **Account dialog** over the workspace (no separate route):
+- First sign-in creates a personal organization and a default project ("My Workspace").
+- Clicking the **user avatar** opens an **Account dialog** over the project (no separate route):
   - **Guest:** dialog with one **Continue with GitHub** button (GitHub OAuth is the only sign-in method; no email or password).
     The browser opens GitHub, then returns to the app. While waiting, the dialog shows a "Waiting for GitHub" state with Cancel.
   - **First time with GitHub:** the GitHub identity is linked to the guest user in place, so all guest data is kept.
   - **GitHub account already used** in API Caffeine: if the guest has data, a warning says it
-    will not be carried over; after confirming, the account's workspace loads.
+    will not be carried over; after confirming, the account's project loads.
   - **Signed in:** a smaller dialog shows the GitHub name or email and **Sign out**. Sign out starts a fresh guest session.
 - The avatar shows a guest icon for guests and the user's initial (GitHub name, else email) when signed in.
 - Errors (sign-in cancelled, GitHub access denied, provider unavailable, network) show clear messages.
@@ -137,10 +137,22 @@ Full requirements: [features/mcp-lab/feature-specification.md](features/mcp-lab/
 - Both protocol eras: `legacy` (default, `initialize`) and `modern` (2026-07-28, `server/discover`).
 - Tools (schema form + raw JSON args), resources (read, subscribe), prompts (render messages).
 - Protocol transcript, Network view (HTTP) and Console view (server stderr).
-- Server catalog stored in Supabase per workspace; secret values stay on the device.
+- Server catalog stored in Supabase per project; secret values stay on the device.
 - OAuth for remote servers; server-initiated requests (elicitation, sampling, roots), tasks and multi-round tool calls.
 - Reuses environments (`{{variables}}`), tabs, status bar and collections.
 - Built on the `mcp_dart` package. Starting a local server always needs the user's approval on each device.
+
+### 5.10 Team collaboration (`modules/organization`, `team`, `project`, `audit`)
+
+Full checklist and proof: [features/collaboration/e2e-checklist.md](features/collaboration/e2e-checklist.md).
+
+- **Organizations** are personal (one default project, no members) or company (members, teams, projects). A personal organization converts to a company once, one way. Deleting is soft: the owner types the name, and can restore within 30 days.
+- **Roles:** organization owner / admin / member; team lead / member; project editor / viewer. The effective project role is the highest of the direct and team roles; owners and admins reach every project.
+- **Invitations** are links (`api-caffeine://invite/<token>`, 7 days by default, accepted only by GitHub users); paste a link in "Join with invitation link…" or open it from the OS.
+- **Audit log** (owners and admins): append-only, field names only, kept 90 days.
+- **Live updates:** collections, requests, environments and pipelines update for everyone in the project; avatars show who is online.
+- **Conflicts and access changes:** saving over someone else's change asks Load theirs or Overwrite; a lowered role shows a banner; removal returns to a project the user can open and keeps unsaved edits on the device.
+- Secret values never reach the server or the audit log; a request that needs a secret missing on this device does not send.
 
 ---
 
