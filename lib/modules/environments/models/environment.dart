@@ -10,9 +10,12 @@ abstract class Environment with _$Environment {
 
   const factory Environment({
     required String id,
-    required String workspaceId,
+    required String projectId,
     required String name,
     @Default(false) bool isProduction,
+
+    /// Row version for optimistic concurrency (bumped by the database).
+    @Default(1) int version,
     @Default([]) List<EnvironmentVariable> variables,
   }) = _Environment;
 

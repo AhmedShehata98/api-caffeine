@@ -6,7 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/mcp_lab/mcp_lab.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 class _Session extends Mock implements McpSession {}
 
@@ -38,7 +38,7 @@ void main() {
   tearDown(() => owner.dispose());
 
   test(
-    'catalog revocation cancels pending negotiation without changing workspace',
+    'catalog revocation cancels pending negotiation without changing project',
     () async {
       final captured = owner.context!;
       final failed = Completer<Result<McpConnectOutcome>>();
@@ -82,7 +82,7 @@ void main() {
       final exiting = owner.shutdownForExit();
       expect(owner.context, isNull);
       expect(owner.shutdownForExit(), same(exiting));
-      await owner.switchScope('new', 'new-workspace');
+      await owner.switchScope('new', 'new-project');
       expect((await exiting).isSuccess, isTrue);
       expect(owner.context, isNull);
       verify(() => session.close()).called(1);
@@ -102,7 +102,7 @@ void main() {
     final old = owner.context!;
     final stopped = Completer<Result<void>>();
     when(() => session.close()).thenAnswer((_) => stopped.future);
-    final change = owner.switchScope('next', 'next-workspace');
+    final change = owner.switchScope('next', 'next-project');
     expect(owner.context, isNull);
     expect(owner.state.sessions, isEmpty);
     expect(owner.isAuthorized(old, 's'), isFalse);
@@ -177,11 +177,11 @@ void main() {
         overrides: [
           mcpSessionOwnerProvider.overrideWithValue(owner),
           sessionProvider.overrideWith(_User.new),
-          currentWorkspaceProvider.overrideWith(
-            (ref) async => const Workspace(
+          currentProjectProvider.overrideWith(
+            (ref) async => const Project(
               id: 'w',
               organizationId: 'o',
-              name: 'Workspace',
+              name: 'Project',
             ),
           ),
         ],
@@ -189,7 +189,7 @@ void main() {
       addTearDown(container.dispose);
       container.listen(mcpLifecycleProvider, (_, _) {});
       await container.read(sessionProvider.future);
-      await container.read(currentWorkspaceProvider.future);
+      await container.read(currentProjectProvider.future);
       await container.pump();
       await owner.ready;
       expect(owner.context!.userId, 'u');

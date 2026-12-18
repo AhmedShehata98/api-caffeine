@@ -37,7 +37,7 @@ FakeStore _store() => FakeStore(
   environments: const [
     Environment(
       id: 'dev',
-      workspaceId: 'ws-1',
+      projectId: 'ws-1',
       name: 'Dev',
       variables: [
         EnvironmentVariable(key: 'baseUrl', value: 'http://dev.test'),
@@ -46,7 +46,7 @@ FakeStore _store() => FakeStore(
     ),
     Environment(
       id: 'prod',
-      workspaceId: 'ws-1',
+      projectId: 'ws-1',
       name: 'Prod',
       variables: [
         EnvironmentVariable(key: 'baseUrl', value: 'http://prod.test'),
@@ -225,7 +225,7 @@ void main() {
         environments: const [
           Environment(
             id: 'dev',
-            workspaceId: 'ws-1',
+            projectId: 'ws-1',
             name: 'Dev',
             variables: [EnvironmentVariable(key: 'token', secret: true)],
           ),

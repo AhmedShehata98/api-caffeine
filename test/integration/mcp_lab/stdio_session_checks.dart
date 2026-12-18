@@ -14,7 +14,7 @@ Future<void> runChecks({String? dart}) async {
 
   const context = McpAccessContext(
     userId: 'user',
-    workspaceId: 'workspace',
+    projectId: 'project',
     generation: 1,
   );
   const secret = 'stdio-canary+private';
@@ -49,7 +49,7 @@ Future<void> runChecks({String? dart}) async {
     check(snapshot != null, 'Fixture executable resolution failed');
     final server = McpServer(
       id: mode,
-      workspaceId: context.workspaceId,
+      projectId: context.projectId,
       draft: McpServerDraft(
         name: mode,
         transport: McpTransport.stdio,

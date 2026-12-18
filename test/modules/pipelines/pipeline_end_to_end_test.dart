@@ -28,7 +28,7 @@ void main() {
     });
     final pipeline = Pipeline(
       id: 'revoked-access',
-      workspaceId: 'ws',
+      projectId: 'ws',
       name: 'Revoked access',
       formatVersion: 1,
       revision: 1,
@@ -79,7 +79,7 @@ void main() {
         });
         final pipeline = Pipeline(
           id: 'interrupted',
-          workspaceId: 'ws',
+          projectId: 'ws',
           name: 'Interrupted run',
           formatVersion: 1,
           revision: 1,
@@ -148,7 +148,7 @@ void main() {
     });
     final pipeline = Pipeline(
       id: 'resource-limit',
-      workspaceId: 'ws',
+      projectId: 'ws',
       name: 'Resource limit',
       formatVersion: 1,
       revision: 1,
@@ -191,7 +191,7 @@ void main() {
     });
     final pipeline = Pipeline(
       id: 'preview',
-      workspaceId: 'ws',
+      projectId: 'ws',
       name: 'Preview',
       formatVersion: 1,
       revision: 1,
@@ -242,7 +242,7 @@ void main() {
     });
     final pipeline = Pipeline(
       id: 'secret',
-      workspaceId: 'ws',
+      projectId: 'ws',
       name: 'Secret',
       formatVersion: 1,
       revision: 1,
@@ -298,7 +298,7 @@ void main() {
       final base = 'http://127.0.0.1:${server.port}';
       final pipeline = Pipeline(
         id: 'taint',
-        workspaceId: 'ws',
+        projectId: 'ws',
         name: 'Taint',
         formatVersion: 1,
         revision: 1,
@@ -392,7 +392,7 @@ void main() {
     ]);
     final pipeline = Pipeline(
       id: 'test',
-      workspaceId: 'ws',
+      projectId: 'ws',
       name: 'Login',
       formatVersion: 1,
       revision: 1,
@@ -460,7 +460,7 @@ void main() {
       ]);
       final pipeline = Pipeline(
         id: 'p-url',
-        workspaceId: 'ws',
+        projectId: 'ws',
         name: 'Search',
         formatVersion: 1,
         revision: 1,
@@ -534,7 +534,7 @@ void main() {
       ]);
       final pipeline = Pipeline(
         id: 'p-body',
-        workspaceId: 'ws',
+        projectId: 'ws',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,

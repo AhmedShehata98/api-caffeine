@@ -261,7 +261,7 @@ void main() {
       final response = Completer<Result<Map<String, dynamic>>>();
       session.respond = () => response.future;
       final pending = container.read(mcpWorkActionsProvider('s'))!.callTool();
-      await owner.switchScope('next', 'new-workspace');
+      await owner.switchScope('next', 'new-project');
       await container.pump();
       expect(container.read(mcpToolCallProvider('s')).value?.draft, isNull);
       response.complete(

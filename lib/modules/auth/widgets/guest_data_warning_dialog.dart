@@ -9,7 +9,7 @@ Future<bool> showGuestDataWarningDialog(BuildContext context) =>
       title: 'Sign in to an existing account?',
       message:
           'This GitHub account already has an API Caffeine account. '
-          'Your guest workspace will not be carried over.',
+          'Your guest project will not be carried over.',
       confirmLabel: 'Sign in anyway',
       destructive: true,
     );

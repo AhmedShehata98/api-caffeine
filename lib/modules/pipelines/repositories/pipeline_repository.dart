@@ -2,10 +2,10 @@ import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline.dart';
 
 abstract interface class PipelineRepository {
-  Future<Result<List<Pipeline>>> list(String workspaceId, {String? pipelineId});
+  Future<Result<List<Pipeline>>> list(String projectId, {String? pipelineId});
 
   Future<Result<Pipeline>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
     Map<String, dynamic>? definition,
   });
@@ -17,7 +17,7 @@ abstract interface class PipelineRepository {
   });
 
   Future<Result<void>> delete({
-    required String workspaceId,
+    required String projectId,
     required String id,
   });
 }

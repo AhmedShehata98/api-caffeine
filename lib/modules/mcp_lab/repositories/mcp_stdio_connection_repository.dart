@@ -99,7 +99,7 @@ class McpStdioConnectionRepository implements McpConnectionRepository {
 }
 
 const _accessFailure = McpAuthFailure(
-  'The account or workspace changed. Reconnect from the current workspace.',
+  'The account or project changed. Reconnect from the current project.',
 );
 final _cancelled = McpNetworkFailure(
   'Request cancelled because the MCP session closed.',

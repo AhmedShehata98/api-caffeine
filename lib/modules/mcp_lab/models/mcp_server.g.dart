@@ -80,7 +80,7 @@ const _$McpTransportEnumMap = {
 
 _McpServer _$McpServerFromJson(Map<String, dynamic> json) => _McpServer(
   id: json['id'] as String,
-  workspaceId: json['workspaceId'] as String,
+  projectId: json['projectId'] as String,
   draft: McpServerDraft.fromJson(json['draft'] as Map<String, dynamic>),
   position: (json['position'] as num?)?.toInt(),
   secretStates:
@@ -93,7 +93,7 @@ _McpServer _$McpServerFromJson(Map<String, dynamic> json) => _McpServer(
 Map<String, dynamic> _$McpServerToJson(_McpServer instance) =>
     <String, dynamic>{
       'id': instance.id,
-      'workspaceId': instance.workspaceId,
+      'projectId': instance.projectId,
       'draft': instance.draft,
       'position': instance.position,
       'secretStates': instance.secretStates.map(

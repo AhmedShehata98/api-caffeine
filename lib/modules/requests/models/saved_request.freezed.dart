@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SavedRequest {
 
- String get id; String get collectionId; String get name; HttpRequestDraft get draft; int get position;
+ String get id; String get collectionId; String get name; HttpRequestDraft get draft; int get position;/// Row version for optimistic concurrency (bumped by the database).
+ int get version;
 /// Create a copy of SavedRequest
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $SavedRequestCopyWith<SavedRequest> get copyWith => _$SavedRequestCopyWithImpl<S
 @override
 bool operator ==(Object other) {
   final _this = this as SavedRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.collectionId, _this.collectionId) || other.collectionId == _this.collectionId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.draft, _this.draft) || other.draft == _this.draft)&&(identical(other.position, _this.position) || other.position == _this.position));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.collectionId, _this.collectionId) || other.collectionId == _this.collectionId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.draft, _this.draft) || other.draft == _this.draft)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.version, _this.version) || other.version == _this.version));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SavedRequest;
-  return Object.hash(runtimeType,_this.id,_this.collectionId,_this.name,_this.draft,_this.position);
+  return Object.hash(runtimeType,_this.id,_this.collectionId,_this.name,_this.draft,_this.position,_this.version);
 }
 
 @override
 String toString() {
   final _this = this as SavedRequest;
-  return 'SavedRequest(id: ${_this.id}, collectionId: ${_this.collectionId}, name: ${_this.name}, draft: ${_this.draft}, position: ${_this.position})';
+  return 'SavedRequest(id: ${_this.id}, collectionId: ${_this.collectionId}, name: ${_this.name}, draft: ${_this.draft}, position: ${_this.position}, version: ${_this.version})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $SavedRequestCopyWith<$Res>  {
   factory $SavedRequestCopyWith(SavedRequest value, $Res Function(SavedRequest) _then) = _$SavedRequestCopyWithImpl;
 @useResult
 $Res call({
- String id, String collectionId, String name, HttpRequestDraft draft, int position
+ String id, String collectionId, String name, HttpRequestDraft draft, int position, int version
 });
 
 
@@ -68,13 +69,14 @@ class _$SavedRequestCopyWithImpl<$Res>
 
 /// Create a copy of SavedRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? collectionId = null,Object? name = null,Object? draft = null,Object? position = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? collectionId = null,Object? name = null,Object? draft = null,Object? position = null,Object? version = null,}) {
   return _then(SavedRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,collectionId: null == collectionId ? _self.collectionId : collectionId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,draft: null == draft ? _self.draft : draft // ignore: cast_nullable_to_non_nullable
 as HttpRequestDraft,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -169,10 +171,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String collectionId,  String name,  HttpRequestDraft draft,  int position)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String collectionId,  String name,  HttpRequestDraft draft,  int position,  int version)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SavedRequest() when $default != null:
-return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.position);case _:
+return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.position,_that.version);case _:
   return orElse();
 
 }
@@ -190,10 +192,10 @@ return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.positio
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String collectionId,  String name,  HttpRequestDraft draft,  int position)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String collectionId,  String name,  HttpRequestDraft draft,  int position,  int version)  $default,) {final _that = this;
 switch (_that) {
 case _SavedRequest():
-return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.position);case _:
+return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.position,_that.version);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -210,10 +212,10 @@ return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.positio
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String collectionId,  String name,  HttpRequestDraft draft,  int position)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String collectionId,  String name,  HttpRequestDraft draft,  int position,  int version)?  $default,) {final _that = this;
 switch (_that) {
 case _SavedRequest() when $default != null:
-return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.position);case _:
+return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.position,_that.version);case _:
   return null;
 
 }
@@ -225,7 +227,7 @@ return $default(_that.id,_that.collectionId,_that.name,_that.draft,_that.positio
 
 
 class _SavedRequest implements SavedRequest {
-  const _SavedRequest({required this.id, required this.collectionId, required this.name, required this.draft, this.position = 0});
+  const _SavedRequest({required this.id, required this.collectionId, required this.name, required this.draft, this.position = 0, this.version = 1});
   
 
 @override final  String id;
@@ -233,6 +235,8 @@ class _SavedRequest implements SavedRequest {
 @override final  String name;
 @override final  HttpRequestDraft draft;
 @override@JsonKey() final  int position;
+/// Row version for optimistic concurrency (bumped by the database).
+@override@JsonKey() final  int version;
 
 /// Create a copy of SavedRequest
 /// with the given fields replaced by the non-null parameter values.
@@ -244,18 +248,18 @@ _$SavedRequestCopyWith<_SavedRequest> get copyWith => __$SavedRequestCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.collectionId, collectionId) || other.collectionId == collectionId)&&(identical(other.name, name) || other.name == name)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.position, position) || other.position == position));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.collectionId, collectionId) || other.collectionId == collectionId)&&(identical(other.name, name) || other.name == name)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.position, position) || other.position == position)&&(identical(other.version, version) || other.version == version));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,collectionId,name,draft,position);
+    return Object.hash(runtimeType,id,collectionId,name,draft,position,version);
 }
 
 @override
 String toString() {
-    return 'SavedRequest(id: $id, collectionId: $collectionId, name: $name, draft: $draft, position: $position)';
+    return 'SavedRequest(id: $id, collectionId: $collectionId, name: $name, draft: $draft, position: $position, version: $version)';
 }
 
 
@@ -266,7 +270,7 @@ abstract mixin class _$SavedRequestCopyWith<$Res> implements $SavedRequestCopyWi
   factory _$SavedRequestCopyWith(_SavedRequest value, $Res Function(_SavedRequest) _then) = __$SavedRequestCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String collectionId, String name, HttpRequestDraft draft, int position
+ String id, String collectionId, String name, HttpRequestDraft draft, int position, int version
 });
 
 
@@ -283,13 +287,14 @@ class __$SavedRequestCopyWithImpl<$Res>
 
 /// Create a copy of SavedRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? collectionId = null,Object? name = null,Object? draft = null,Object? position = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? collectionId = null,Object? name = null,Object? draft = null,Object? position = null,Object? version = null,}) {
   return _then(_SavedRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,collectionId: null == collectionId ? _self.collectionId : collectionId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,draft: null == draft ? _self.draft : draft // ignore: cast_nullable_to_non_nullable
 as HttpRequestDraft,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

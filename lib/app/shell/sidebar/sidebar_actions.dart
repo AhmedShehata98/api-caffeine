@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/widgets/confirm_dialog.dart';
-import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
 import 'package:api_caffeine/core/ui/widgets/name_dialog.dart';
+import 'package:api_caffeine/app/shell/sidebar/edit_access.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/pipelines/pipelines.dart';
@@ -18,6 +18,7 @@ class CollectionActions {
   final WidgetRef ref;
 
   Future<void> create() async {
+    if (!_allowed()) return;
     final name = await showNameDialog(
       context,
       title: 'New collection',
@@ -29,6 +30,7 @@ class CollectionActions {
   }
 
   Future<void> rename(Collection collection) async {
+    if (!_allowed()) return;
     final name = await showNameDialog(
       context,
       title: 'Rename collection',
@@ -42,15 +44,17 @@ class CollectionActions {
     );
   }
 
-  Future<void> duplicate(Collection collection) async => _report(
-    await ref.read(collectionsProvider.notifier).duplicate(collection),
-  );
+  Future<void> duplicate(Collection collection) async {
+    if (!_allowed()) return;
+    _report(await ref.read(collectionsProvider.notifier).duplicate(collection));
+  }
 
   /// Returns true if the collection was deleted.
   Future<bool> delete(
     Collection collection, {
     required int requestCount,
   }) async {
+    if (!_allowed()) return false;
     final confirmed = await showConfirmDialog(
       context,
       title: 'Delete "${collection.name}"?',
@@ -69,6 +73,9 @@ class CollectionActions {
     return result.isSuccess;
   }
 
+  /// Viewers cannot change content: say so instead of failing at the server.
+  bool _allowed() => ensureCanEdit(context, ref);
+
   /// Opens a new tab that will be saved into [collection].
   void newRequestIn(Collection collection) {
     ref.read(requestTabsProvider.notifier).openNew(collectionId: collection.id);
@@ -79,16 +86,13 @@ class CollectionActions {
     context.go(
       '/pipelines',
       extra: PipelineCollectionLaunch(
-        workspaceId: collection.workspaceId,
+        projectId: collection.projectId,
         collectionId: collection.id,
       ),
     );
   }
 
-  void _report(Result<Object?> result) {
-    final failure = result.failureOrNull;
-    if (failure != null) showFailureSnackBar(context, failure);
-  }
+  void _report(Result<Object?> result) => reportResult(context, ref, result);
 }
 
 class SavedRequestActions {
@@ -97,11 +101,11 @@ class SavedRequestActions {
   final BuildContext context;
   final WidgetRef ref;
 
-  void addToPipeline(SavedRequest request, String workspaceId) {
+  void addToPipeline(SavedRequest request, String projectId) {
     context.go(
       '/pipelines',
       extra: PipelineRequestLaunch(
-        workspaceId: workspaceId,
+        projectId: projectId,
         collectionId: request.collectionId,
         requestId: request.id,
       ),
@@ -114,6 +118,7 @@ class SavedRequestActions {
   }
 
   Future<void> rename(SavedRequest request) async {
+    if (!ensureCanEdit(context, ref)) return;
     final name = await showNameDialog(
       context,
       title: 'Rename request',
@@ -127,11 +132,13 @@ class SavedRequestActions {
     );
   }
 
-  Future<void> duplicate(SavedRequest request) async => _report(
-    await ref.read(savedRequestsProvider.notifier).duplicate(request),
-  );
+  Future<void> duplicate(SavedRequest request) async {
+    if (!ensureCanEdit(context, ref)) return;
+    _report(await ref.read(savedRequestsProvider.notifier).duplicate(request));
+  }
 
   Future<void> delete(SavedRequest request) async {
+    if (!ensureCanEdit(context, ref)) return;
     final confirmed = await showConfirmDialog(
       context,
       title: 'Delete "${request.name}"?',
@@ -143,8 +150,5 @@ class SavedRequestActions {
     _report(await ref.read(savedRequestsProvider.notifier).delete(request.id));
   }
 
-  void _report(Result<Object?> result) {
-    final failure = result.failureOrNull;
-    if (failure != null) showFailureSnackBar(context, failure);
-  }
+  void _report(Result<Object?> result) => reportResult(context, ref, result);
 }

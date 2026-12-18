@@ -25,6 +25,7 @@ abstract final class RequestRowMapper {
       collectionId: row['collection_id'] as String,
       name: row['name'] as String,
       position: row['position'] as int? ?? 0,
+      version: row['version'] as int? ?? 1,
       draft: HttpRequestDraft(
         method: HttpMethod.values.firstWhere(
           (m) => m.label == row['method'],

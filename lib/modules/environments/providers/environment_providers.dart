@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/database/supabase_client_provider.dart';
 import 'package:api_caffeine/core/error/result.dart';
+import 'package:api_caffeine/core/realtime/debouncer.dart';
 import 'package:api_caffeine/core/secrets/secret_store.dart';
 import 'package:api_caffeine/modules/environments/models/environment.dart';
 import 'package:api_caffeine/modules/environments/models/environment_variable.dart';
@@ -8,7 +9,7 @@ import 'package:api_caffeine/modules/environments/repositories/environment_repos
 import 'package:api_caffeine/modules/environments/repositories/environment_repository_impl.dart';
 import 'package:api_caffeine/modules/environments/services/environment_service.dart';
 import 'package:api_caffeine/modules/environments/services/variable_resolver.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 final environmentRepositoryProvider = Provider<EnvironmentRepository>(
   (ref) => EnvironmentRepositoryImpl(ref.watch(supabaseClientProvider)),
@@ -21,7 +22,7 @@ final environmentServiceProvider = Provider<EnvironmentService>(
   ),
 );
 
-/// Environments of the current workspace. Errors carry a `Failure`.
+/// Environments of the current project. Errors carry a `Failure`.
 final environmentsProvider =
     AsyncNotifierProvider<EnvironmentsNotifier, List<Environment>>(
       EnvironmentsNotifier.new,
@@ -35,30 +36,60 @@ class EnvironmentsNotifier extends AsyncNotifier<List<Environment>> {
 
   @override
   Future<List<Environment>> build() async {
-    final workspace = await ref.watch(currentWorkspaceProvider.future);
-    final result = await ref
-        .watch(environmentServiceProvider)
-        .list(workspace.id);
+    final refresh = Debouncer();
+    ref.onDispose(refresh.cancel);
+    ref.listen(projectChangesProvider, (_, next) {
+      final change = next.value;
+      if (change == null) return;
+      if (change.table != 'environments' && change.table != 'env_vars') return;
+      // Deletes of environments we do not hold are not ours to refresh for.
+      if (change.type == ChangeType.delete &&
+          change.table == 'environments' &&
+          !_current.any((e) => e.id == change.id)) {
+        return;
+      }
+      refresh.run(_refresh);
+    });
+    final project = await ref.watch(currentProjectProvider.future);
+    final result = await ref.watch(environmentServiceProvider).list(project.id);
     return result.when(
       success: (environments) => environments,
       failure: (failure) => throw failure,
     );
   }
 
+  /// Reloads silently (no loading state) after a teammate's change.
+  Future<void> _refresh() async {
+    if (!ref.mounted || state.value == null) return;
+    final project = await ref.read(currentProjectProvider.future);
+    final result = await _service.list(project.id);
+    if (!ref.mounted) return;
+    if (result case Success(:final value)) state = AsyncData(value);
+  }
+
   Future<Result<Environment>> create(String name) async {
-    final workspace = await ref.read(currentWorkspaceProvider.future);
-    final result = await _service.create(workspaceId: workspace.id, name: name);
+    final project = await ref.read(currentProjectProvider.future);
+    final result = await _service.create(projectId: project.id, name: name);
     if (result case Success(:final value)) {
       state = AsyncData([..._current, value]);
     }
     return result;
   }
 
+  int? _versionOf(String id) =>
+      _current.where((e) => e.id == id).firstOrNull?.version;
+
   Future<Result<Environment>> rename(String id, String name) =>
-      _replace(_service.rename(id, name));
+      _replace(_service.rename(id, name, expectedVersion: _versionOf(id)));
 
   Future<Result<Environment>> setProduction(String id, bool isProduction) =>
-      _replace(_service.setProduction(id, isProduction));
+      _replace(
+        _service.setProduction(
+          id,
+          isProduction,
+          expectedVersion: _versionOf(id),
+        ),
+      );
 
   Future<Result<Environment>> saveVariables(
     String id,

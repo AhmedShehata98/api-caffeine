@@ -31,7 +31,7 @@ McpTrustRecord digestMcpLaunch({
               jsonEncode([
                 1,
                 context.userId,
-                context.workspaceId,
+                context.projectId,
                 serverId,
                 name,
                 fields[name],

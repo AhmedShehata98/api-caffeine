@@ -20,7 +20,7 @@ const _request = SavedRequest(
 
 Pipeline _pipeline(Map<String, dynamic> definition) => Pipeline(
   id: 'profile',
-  workspaceId: 'fixture',
+  projectId: 'fixture',
   name: 'Editor profile',
   formatVersion: 1,
   revision: 1,

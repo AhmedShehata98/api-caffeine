@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:api_caffeine/modules/project/project.dart';
+import 'package:api_caffeine/app/services/invite_link_listener.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:api_caffeine/app/di/app_overrides.dart';
 import 'package:api_caffeine/app/router/app_router.dart';
@@ -13,13 +15,13 @@ import 'package:api_caffeine/modules/settings/settings.dart';
 
 import 'fake_backend.dart';
 
-/// Sample workspace: two collections, three requests.
+/// Sample project: two collections, three requests.
 FakeStore sampleStore() => FakeStore(
   collections: [
-    const Collection(id: 'c1', workspaceId: 'ws-1', name: 'Users API'),
+    const Collection(id: 'c1', projectId: 'ws-1', name: 'Users API'),
     const Collection(
       id: 'c2',
-      workspaceId: 'ws-1',
+      projectId: 'ws-1',
       name: 'Billing',
       position: 1,
     ),
@@ -59,6 +61,7 @@ Future<ProviderContainer> pumpApp(
   List<Override> extraOverrides = const [],
   SettingsRepository? settings,
   AuthRepository? auth,
+  ProjectRepository? projects,
 }) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
@@ -69,7 +72,15 @@ Future<ProviderContainer> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...fakeBackend(store: store, settings: settings, auth: auth),
+        // No OS links in widget tests.
+        appLinksProvider.overrideWithValue(const Stream<Uri>.empty()),
+        initialAppLinkProvider.overrideWith((ref) async => null),
+        ...fakeBackend(
+          store: store,
+          settings: settings,
+          auth: auth,
+          projects: projects,
+        ),
         ...appOverrides(preferences),
         ...extraOverrides,
       ],

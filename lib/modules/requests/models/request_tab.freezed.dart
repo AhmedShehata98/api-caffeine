@@ -16,7 +16,9 @@ T _$identity<T>(T value) => value;
 mixin _$RequestTab {
 
  String get id; String get name; HttpRequestDraft get draft;/// What is stored in the database; null while the tab was never saved.
- HttpRequestDraft? get savedDraft; String? get savedRequestId;/// Collection the request is saved in, or the one a new request is meant for.
+ HttpRequestDraft? get savedDraft; String? get savedRequestId;/// `version` of the saved request this tab was opened or last saved at;
+/// the next save fails with a conflict if someone changed it since.
+ int get savedVersion;/// Collection the request is saved in, or the one a new request is meant for.
  String? get collectionId; SendState get sendState;
 /// Create a copy of RequestTab
 /// with the given fields replaced by the non-null parameter values.
@@ -29,20 +31,20 @@ $RequestTabCopyWith<RequestTab> get copyWith => _$RequestTabCopyWithImpl<Request
 @override
 bool operator ==(Object other) {
   final _this = this as RequestTab;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RequestTab&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.draft, _this.draft) || other.draft == _this.draft)&&(identical(other.savedDraft, _this.savedDraft) || other.savedDraft == _this.savedDraft)&&(identical(other.savedRequestId, _this.savedRequestId) || other.savedRequestId == _this.savedRequestId)&&(identical(other.collectionId, _this.collectionId) || other.collectionId == _this.collectionId)&&(identical(other.sendState, _this.sendState) || other.sendState == _this.sendState));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RequestTab&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.draft, _this.draft) || other.draft == _this.draft)&&(identical(other.savedDraft, _this.savedDraft) || other.savedDraft == _this.savedDraft)&&(identical(other.savedRequestId, _this.savedRequestId) || other.savedRequestId == _this.savedRequestId)&&(identical(other.savedVersion, _this.savedVersion) || other.savedVersion == _this.savedVersion)&&(identical(other.collectionId, _this.collectionId) || other.collectionId == _this.collectionId)&&(identical(other.sendState, _this.sendState) || other.sendState == _this.sendState));
 }
 
 
 @override
 int get hashCode {
   final _this = this as RequestTab;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.draft,_this.savedDraft,_this.savedRequestId,_this.collectionId,_this.sendState);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.draft,_this.savedDraft,_this.savedRequestId,_this.savedVersion,_this.collectionId,_this.sendState);
 }
 
 @override
 String toString() {
   final _this = this as RequestTab;
-  return 'RequestTab(id: ${_this.id}, name: ${_this.name}, draft: ${_this.draft}, savedDraft: ${_this.savedDraft}, savedRequestId: ${_this.savedRequestId}, collectionId: ${_this.collectionId}, sendState: ${_this.sendState})';
+  return 'RequestTab(id: ${_this.id}, name: ${_this.name}, draft: ${_this.draft}, savedDraft: ${_this.savedDraft}, savedRequestId: ${_this.savedRequestId}, savedVersion: ${_this.savedVersion}, collectionId: ${_this.collectionId}, sendState: ${_this.sendState})';
 }
 
 
@@ -53,7 +55,7 @@ abstract mixin class $RequestTabCopyWith<$Res>  {
   factory $RequestTabCopyWith(RequestTab value, $Res Function(RequestTab) _then) = _$RequestTabCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, HttpRequestDraft draft, HttpRequestDraft? savedDraft, String? savedRequestId, String? collectionId, SendState sendState
+ String id, String name, HttpRequestDraft draft, HttpRequestDraft? savedDraft, String? savedRequestId, int savedVersion, String? collectionId, SendState sendState
 });
 
 
@@ -70,14 +72,15 @@ class _$RequestTabCopyWithImpl<$Res>
 
 /// Create a copy of RequestTab
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? draft = null,Object? savedDraft = freezed,Object? savedRequestId = freezed,Object? collectionId = freezed,Object? sendState = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? draft = null,Object? savedDraft = freezed,Object? savedRequestId = freezed,Object? savedVersion = null,Object? collectionId = freezed,Object? sendState = null,}) {
   return _then(RequestTab(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,draft: null == draft ? _self.draft : draft // ignore: cast_nullable_to_non_nullable
 as HttpRequestDraft,savedDraft: freezed == savedDraft ? _self.savedDraft : savedDraft // ignore: cast_nullable_to_non_nullable
 as HttpRequestDraft?,savedRequestId: freezed == savedRequestId ? _self.savedRequestId : savedRequestId // ignore: cast_nullable_to_non_nullable
-as String?,collectionId: freezed == collectionId ? _self.collectionId : collectionId // ignore: cast_nullable_to_non_nullable
+as String?,savedVersion: null == savedVersion ? _self.savedVersion : savedVersion // ignore: cast_nullable_to_non_nullable
+as int,collectionId: freezed == collectionId ? _self.collectionId : collectionId // ignore: cast_nullable_to_non_nullable
 as String?,sendState: null == sendState ? _self.sendState : sendState // ignore: cast_nullable_to_non_nullable
 as SendState,
   ));
@@ -185,10 +188,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  HttpRequestDraft draft,  HttpRequestDraft? savedDraft,  String? savedRequestId,  String? collectionId,  SendState sendState)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  HttpRequestDraft draft,  HttpRequestDraft? savedDraft,  String? savedRequestId,  int savedVersion,  String? collectionId,  SendState sendState)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RequestTab() when $default != null:
-return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequestId,_that.collectionId,_that.sendState);case _:
+return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequestId,_that.savedVersion,_that.collectionId,_that.sendState);case _:
   return orElse();
 
 }
@@ -206,10 +209,10 @@ return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequ
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  HttpRequestDraft draft,  HttpRequestDraft? savedDraft,  String? savedRequestId,  String? collectionId,  SendState sendState)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  HttpRequestDraft draft,  HttpRequestDraft? savedDraft,  String? savedRequestId,  int savedVersion,  String? collectionId,  SendState sendState)  $default,) {final _that = this;
 switch (_that) {
 case _RequestTab():
-return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequestId,_that.collectionId,_that.sendState);case _:
+return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequestId,_that.savedVersion,_that.collectionId,_that.sendState);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -226,10 +229,10 @@ return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequ
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  HttpRequestDraft draft,  HttpRequestDraft? savedDraft,  String? savedRequestId,  String? collectionId,  SendState sendState)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  HttpRequestDraft draft,  HttpRequestDraft? savedDraft,  String? savedRequestId,  int savedVersion,  String? collectionId,  SendState sendState)?  $default,) {final _that = this;
 switch (_that) {
 case _RequestTab() when $default != null:
-return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequestId,_that.collectionId,_that.sendState);case _:
+return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequestId,_that.savedVersion,_that.collectionId,_that.sendState);case _:
   return null;
 
 }
@@ -241,7 +244,7 @@ return $default(_that.id,_that.name,_that.draft,_that.savedDraft,_that.savedRequ
 
 
 class _RequestTab extends RequestTab {
-  const _RequestTab({required this.id, required this.name, required this.draft, this.savedDraft, this.savedRequestId, this.collectionId, this.sendState = const SendIdle()}): super._();
+  const _RequestTab({required this.id, required this.name, required this.draft, this.savedDraft, this.savedRequestId, this.savedVersion = 1, this.collectionId, this.sendState = const SendIdle()}): super._();
   
 
 @override final  String id;
@@ -250,6 +253,9 @@ class _RequestTab extends RequestTab {
 /// What is stored in the database; null while the tab was never saved.
 @override final  HttpRequestDraft? savedDraft;
 @override final  String? savedRequestId;
+/// `version` of the saved request this tab was opened or last saved at;
+/// the next save fails with a conflict if someone changed it since.
+@override@JsonKey() final  int savedVersion;
 /// Collection the request is saved in, or the one a new request is meant for.
 @override final  String? collectionId;
 @override@JsonKey() final  SendState sendState;
@@ -264,18 +270,18 @@ _$RequestTabCopyWith<_RequestTab> get copyWith => __$RequestTabCopyWithImpl<_Req
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RequestTab&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.savedDraft, savedDraft) || other.savedDraft == savedDraft)&&(identical(other.savedRequestId, savedRequestId) || other.savedRequestId == savedRequestId)&&(identical(other.collectionId, collectionId) || other.collectionId == collectionId)&&(identical(other.sendState, sendState) || other.sendState == sendState));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RequestTab&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.savedDraft, savedDraft) || other.savedDraft == savedDraft)&&(identical(other.savedRequestId, savedRequestId) || other.savedRequestId == savedRequestId)&&(identical(other.savedVersion, savedVersion) || other.savedVersion == savedVersion)&&(identical(other.collectionId, collectionId) || other.collectionId == collectionId)&&(identical(other.sendState, sendState) || other.sendState == sendState));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,draft,savedDraft,savedRequestId,collectionId,sendState);
+    return Object.hash(runtimeType,id,name,draft,savedDraft,savedRequestId,savedVersion,collectionId,sendState);
 }
 
 @override
 String toString() {
-    return 'RequestTab(id: $id, name: $name, draft: $draft, savedDraft: $savedDraft, savedRequestId: $savedRequestId, collectionId: $collectionId, sendState: $sendState)';
+    return 'RequestTab(id: $id, name: $name, draft: $draft, savedDraft: $savedDraft, savedRequestId: $savedRequestId, savedVersion: $savedVersion, collectionId: $collectionId, sendState: $sendState)';
 }
 
 
@@ -286,7 +292,7 @@ abstract mixin class _$RequestTabCopyWith<$Res> implements $RequestTabCopyWith<$
   factory _$RequestTabCopyWith(_RequestTab value, $Res Function(_RequestTab) _then) = __$RequestTabCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, HttpRequestDraft draft, HttpRequestDraft? savedDraft, String? savedRequestId, String? collectionId, SendState sendState
+ String id, String name, HttpRequestDraft draft, HttpRequestDraft? savedDraft, String? savedRequestId, int savedVersion, String? collectionId, SendState sendState
 });
 
 
@@ -303,14 +309,15 @@ class __$RequestTabCopyWithImpl<$Res>
 
 /// Create a copy of RequestTab
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? draft = null,Object? savedDraft = freezed,Object? savedRequestId = freezed,Object? collectionId = freezed,Object? sendState = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? draft = null,Object? savedDraft = freezed,Object? savedRequestId = freezed,Object? savedVersion = null,Object? collectionId = freezed,Object? sendState = null,}) {
   return _then(_RequestTab(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,draft: null == draft ? _self.draft : draft // ignore: cast_nullable_to_non_nullable
 as HttpRequestDraft,savedDraft: freezed == savedDraft ? _self.savedDraft : savedDraft // ignore: cast_nullable_to_non_nullable
 as HttpRequestDraft?,savedRequestId: freezed == savedRequestId ? _self.savedRequestId : savedRequestId // ignore: cast_nullable_to_non_nullable
-as String?,collectionId: freezed == collectionId ? _self.collectionId : collectionId // ignore: cast_nullable_to_non_nullable
+as String?,savedVersion: null == savedVersion ? _self.savedVersion : savedVersion // ignore: cast_nullable_to_non_nullable
+as int,collectionId: freezed == collectionId ? _self.collectionId : collectionId // ignore: cast_nullable_to_non_nullable
 as String?,sendState: null == sendState ? _self.sendState : sendState // ignore: cast_nullable_to_non_nullable
 as SendState,
   ));

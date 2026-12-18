@@ -21,7 +21,7 @@ import 'package:api_caffeine/modules/pipelines/services/pipeline_assertions.dart
 import 'package:api_caffeine/modules/pipelines/services/pipeline_request_diagnostics.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 import 'package:api_caffeine/modules/auth/auth.dart';
 
@@ -37,13 +37,13 @@ class _PipelineRepository implements PipelineRepository {
 
   @override
   Future<Result<List<Pipeline>>> list(
-    String workspaceId, {
+    String projectId, {
     String? pipelineId,
   }) async => Result.success(
     pipelines
         .where(
           (p) =>
-              p.workspaceId == workspaceId &&
+              p.projectId == projectId &&
               (pipelineId == null || p.id == pipelineId),
         )
         .toList(),
@@ -51,14 +51,14 @@ class _PipelineRepository implements PipelineRepository {
 
   @override
   Future<Result<Pipeline>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
     Map<String, dynamic>? definition,
   }) async {
     if (createFailure case final failure?) return Result.failure(failure);
     final pipeline = Pipeline(
       id: '${++nextId}',
-      workspaceId: workspaceId,
+      projectId: projectId,
       name: name,
       formatVersion: 1,
       revision: 1,
@@ -78,7 +78,7 @@ class _PipelineRepository implements PipelineRepository {
     if (saveFailure case final failure?) return Result.failure(failure);
     final saved = Pipeline(
       id: pipeline.id,
-      workspaceId: pipeline.workspaceId,
+      projectId: pipeline.projectId,
       name: name,
       formatVersion: pipeline.formatVersion,
       revision: pipeline.revision + 1,
@@ -90,10 +90,10 @@ class _PipelineRepository implements PipelineRepository {
 
   @override
   Future<Result<void>> delete({
-    required String workspaceId,
+    required String projectId,
     required String id,
   }) async {
-    pipelines.removeWhere((p) => p.id == id && p.workspaceId == workspaceId);
+    pipelines.removeWhere((p) => p.id == id && p.projectId == projectId);
     return const Result.success(null);
   }
 }
@@ -146,7 +146,7 @@ Future<void> _selectInspectorTab(WidgetTester tester, String label) async {
 void main() {
   const savedFlow = Pipeline(
     id: 'flow',
-    workspaceId: 'ws-1',
+    projectId: 'ws-1',
     name: 'Flow',
     formatVersion: 1,
     revision: 1,
@@ -266,7 +266,7 @@ void main() {
         savedFlow,
         const Pipeline(
           id: 'two',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Other',
           formatVersion: 1,
           revision: 1,
@@ -312,7 +312,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -377,7 +377,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -411,7 +411,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -429,7 +429,7 @@ void main() {
     await openRequestMenu(tester);
     repository.pipelines[0] = Pipeline(
       id: 'p',
-      workspaceId: 'ws-1',
+      projectId: 'ws-1',
       name: 'Flow',
       formatVersion: 1,
       revision: 2,
@@ -459,7 +459,7 @@ void main() {
     expect(repository.pipelines.single.revision, 3);
   });
 
-  testWidgets('rejects a request launch from another workspace', (
+  testWidgets('rejects a request launch from another project', (
     tester,
   ) async {
     final repository = _PipelineRepository();
@@ -475,18 +475,18 @@ void main() {
         .go(
           '/pipelines',
           extra: const PipelineRequestLaunch(
-            workspaceId: 'other',
+            projectId: 'other',
             collectionId: 'c1',
             requestId: 'r1',
           ),
         );
     await tester.pumpAndSettle();
-    expect(find.text('Workspace changed. Try again.'), findsOneWidget);
+    expect(find.text('Project changed. Try again.'), findsOneWidget);
     expect(find.text('Add request to pipeline'), findsNothing);
     expect(repository.pipelines, isEmpty);
   });
 
-  testWidgets('rejects a collection launch from another workspace', (
+  testWidgets('rejects a collection launch from another project', (
     tester,
   ) async {
     final repository = _PipelineRepository();
@@ -502,12 +502,12 @@ void main() {
         .go(
           '/pipelines',
           extra: const PipelineCollectionLaunch(
-            workspaceId: 'other',
+            projectId: 'other',
             collectionId: 'c1',
           ),
         );
     await tester.pumpAndSettle();
-    expect(find.text('Workspace changed. Try again.'), findsOneWidget);
+    expect(find.text('Project changed. Try again.'), findsOneWidget);
     expect(find.text('New pipeline'), findsNothing);
     expect(repository.pipelines, isEmpty);
   });
@@ -719,7 +719,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -769,11 +769,11 @@ void main() {
     expect(find.text('Rename pipeline'), findsNothing);
   });
 
-  testWidgets('does not rename a pipeline after switching workspaces', (
+  testWidgets('does not rename a pipeline after switching projects', (
     tester,
   ) async {
     final repository = _PipelineRepository();
-    var workspace = const Workspace(
+    var project = const Project(
       id: 'ws-1',
       organizationId: 'org-1',
       name: 'First',
@@ -781,7 +781,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -793,7 +793,7 @@ void main() {
       sampleStore(),
       extraOverrides: [
         pipelineRepositoryProvider.overrideWithValue(repository),
-        currentWorkspaceProvider.overrideWith((ref) async => workspace),
+        currentProjectProvider.overrideWith((ref) async => project),
       ],
     );
     await tester.tap(find.text('Pipelines'));
@@ -806,17 +806,17 @@ void main() {
       find.widgetWithText(TextField, 'Pipeline name'),
       'Changed',
     );
-    workspace = const Workspace(
+    project = const Project(
       id: 'ws-2',
       organizationId: 'org-1',
       name: 'Second',
     );
-    container.invalidate(currentWorkspaceProvider);
+    container.invalidate(currentProjectProvider);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Workspace changed. Close this dialog and try again.'),
+      find.text('Project changed. Close this dialog and try again.'),
       findsOneWidget,
     );
     expect(repository.pipelines.single.name, 'Flow');
@@ -882,7 +882,7 @@ void main() {
       repository.pipelines.add(
         Pipeline(
           id: 'p',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Flow',
           formatVersion: 1,
           revision: 1,
@@ -985,7 +985,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1034,7 +1034,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1112,7 +1112,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1167,7 +1167,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1226,7 +1226,7 @@ void main() {
       repository.pipelines.add(
         Pipeline(
           id: 'p',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Flow',
           formatVersion: 1,
           revision: 1,
@@ -1269,7 +1269,7 @@ void main() {
 
   for (final moved in [false, true]) {
     testWidgets(
-      'rejects a request ${moved ? 'moved to another workspace' : 'removed'} while the picker is open',
+      'rejects a request ${moved ? 'moved to another project' : 'removed'} while the picker is open',
       (tester) async {
         final repository = _PipelineRepository();
         final store = sampleStore();
@@ -1294,7 +1294,7 @@ void main() {
             (item) => item.id == request.collectionId,
           );
           store.collections[index] = store.collections[index].copyWith(
-            workspaceId: 'other-workspace',
+            projectId: 'other-project',
           );
         } else {
           store.requests.removeWhere((request) => request.id == 'r1');
@@ -1320,7 +1320,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1334,7 +1334,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'other',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Other',
         formatVersion: 1,
         revision: 1,
@@ -1442,7 +1442,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1506,7 +1506,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1574,7 +1574,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1630,7 +1630,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1709,7 +1709,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1796,7 +1796,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1878,7 +1878,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -1959,7 +1959,7 @@ void main() {
         repository.pipelines.add(
           Pipeline(
             id: 'p',
-            workspaceId: 'ws-1',
+            projectId: 'ws-1',
             name: 'Flow',
             formatVersion: 1,
             revision: 1,
@@ -2032,7 +2032,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2088,7 +2088,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2135,7 +2135,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2184,7 +2184,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2240,7 +2240,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2312,7 +2312,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2358,7 +2358,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'empty',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Empty',
         formatVersion: 1,
         revision: 1,
@@ -2368,7 +2368,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'valid',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Valid',
         formatVersion: 1,
         revision: 1,
@@ -2412,7 +2412,7 @@ void main() {
       store.environments.add(
         const Environment(
           id: 'dev',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Development',
           variables: [
             EnvironmentVariable(key: 'baseUrl', value: 'https://example.test'),
@@ -2422,7 +2422,7 @@ void main() {
       repository.pipelines.add(
         Pipeline(
           id: 'p',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Flow',
           formatVersion: 1,
           revision: 1,
@@ -2562,7 +2562,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2574,7 +2574,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'bad',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Invalid',
         formatVersion: 1,
         revision: 1,
@@ -2642,7 +2642,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2736,7 +2736,7 @@ void main() {
     store.environments.add(
       const Environment(
         id: 'prod',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Production',
         isProduction: true,
       ),
@@ -2744,7 +2744,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2800,7 +2800,7 @@ void main() {
     store.environments.add(
       const Environment(
         id: 'prod',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Production',
         isProduction: true,
       ),
@@ -2808,7 +2808,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -2839,17 +2839,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(execution.calls, 0);
     expect(
-      find.text('Workspace or environment changed. Try again.'),
+      find.text('Project or environment changed. Try again.'),
       findsOneWidget,
     );
   });
 
   testWidgets(
-    'workspace changes cancel an active run and discard its results',
+    'project changes cancel an active run and discard its results',
     (tester) async {
       final repository = _PipelineRepository();
       final execution = _UiExecution();
-      var workspace = const Workspace(
+      var project = const Project(
         id: 'ws-1',
         organizationId: 'org-1',
         name: 'First',
@@ -2857,7 +2857,7 @@ void main() {
       repository.pipelines.add(
         Pipeline(
           id: 'p',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Flow',
           formatVersion: 1,
           revision: 1,
@@ -2872,7 +2872,7 @@ void main() {
         extraOverrides: [
           pipelineRepositoryProvider.overrideWithValue(repository),
           pipelineExecutionServiceProvider.overrideWithValue(execution),
-          currentWorkspaceProvider.overrideWith((ref) async => workspace),
+          currentProjectProvider.overrideWith((ref) async => project),
         ],
       );
       await tester.tap(find.text('Pipelines'));
@@ -2883,12 +2883,12 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(execution.calls, 1);
-      workspace = const Workspace(
+      project = const Project(
         id: 'ws-2',
         organizationId: 'org-1',
         name: 'Other',
       );
-      container.invalidate(currentWorkspaceProvider);
+      container.invalidate(currentProjectProvider);
       await tester.pumpAndSettle();
       expect(execution.signal!.isCancelled, isTrue);
       execution.pending.complete(
@@ -2907,7 +2907,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -3026,7 +3026,7 @@ void main() {
       repository.pipelines.add(
         Pipeline(
           id: 'p',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Flow',
           formatVersion: 1,
           revision: 1,
@@ -3109,7 +3109,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -3170,7 +3170,7 @@ void main() {
         repository.pipelines.add(
           Pipeline(
             id: 'p',
-            workspaceId: 'ws-1',
+            projectId: 'ws-1',
             name: 'Flow',
             formatVersion: 1,
             revision: 1,
@@ -3270,7 +3270,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -3371,7 +3371,7 @@ void main() {
       repository.pipelines.add(
         Pipeline(
           id: 'p',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Flow',
           formatVersion: 1,
           revision: 1,
@@ -3437,7 +3437,7 @@ void main() {
       store.environments.add(
         const Environment(
           id: 'dev',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Development',
           variables: [
             EnvironmentVariable(
@@ -3451,7 +3451,7 @@ void main() {
       repository.pipelines.add(
         Pipeline(
           id: 'p',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Flow',
           formatVersion: 1,
           revision: 1,
@@ -3659,7 +3659,7 @@ void main() {
     store.environments.add(
       const Environment(
         id: 'dev',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Development',
         variables: [
           EnvironmentVariable(
@@ -3673,7 +3673,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -3778,7 +3778,7 @@ void main() {
     store.environments.add(
       const Environment(
         id: 'dev',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Development',
         variables: [
           EnvironmentVariable(key: 'BASE_URL', value: 'https://example.test'),
@@ -3788,7 +3788,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -3903,7 +3903,7 @@ void main() {
       store.environments.add(
         const Environment(
           id: 'dev',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Development',
           variables: [
             EnvironmentVariable(
@@ -3917,7 +3917,7 @@ void main() {
       repository.pipelines.add(
         Pipeline(
           id: 'p',
-          workspaceId: 'ws-1',
+          projectId: 'ws-1',
           name: 'Flow',
           formatVersion: 1,
           revision: 1,
@@ -4184,7 +4184,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -4250,7 +4250,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -4321,7 +4321,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -4409,7 +4409,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -4513,7 +4513,7 @@ void main() {
     repository.pipelines.add(
       Pipeline(
         id: 'p',
-        workspaceId: 'ws-1',
+        projectId: 'ws-1',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,

@@ -39,18 +39,18 @@ class _Repository implements PipelineRepository {
 
   @override
   Future<Result<Pipeline>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
     Map<String, dynamic>? definition,
   }) => throw UnimplementedError();
   @override
   Future<Result<void>> delete({
-    required String workspaceId,
+    required String projectId,
     required String id,
   }) => throw UnimplementedError();
   @override
   Future<Result<List<Pipeline>>> list(
-    String workspaceId, {
+    String projectId, {
     String? pipelineId,
   }) => throw UnimplementedError();
 }
@@ -61,7 +61,7 @@ Pipeline _pipeline(
   Map<String, dynamic> definition,
 ) => Pipeline(
   id: 'p',
-  workspaceId: 'w',
+  projectId: 'w',
   name: name,
   formatVersion: 1,
   revision: revision,

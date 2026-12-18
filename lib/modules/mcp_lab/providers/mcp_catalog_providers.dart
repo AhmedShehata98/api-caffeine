@@ -19,7 +19,7 @@ final mcpCatalogProvider =
 class McpCatalogNotifier extends Notifier<AsyncValue<List<McpServer>>> {
   var _revision = 0;
   static const _stale = McpAuthFailure(
-    'The account or workspace changed. Reload the server catalog.',
+    'The account or project changed. Reload the server catalog.',
   );
 
   @override
@@ -155,7 +155,7 @@ class McpSelectedServer extends Notifier<String?> {
     if (id == null ||
         (context != null &&
             rows.any(
-              (row) => row.id == id && row.workspaceId == context.workspaceId,
+              (row) => row.id == id && row.projectId == context.projectId,
             ))) {
       state = id;
     }

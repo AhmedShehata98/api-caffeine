@@ -12,7 +12,7 @@ void main() {
   test('measures a 100-step reorder and preflight pass', () {
     final pipeline = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'Benchmark',
       formatVersion: 1,
       revision: 1,
@@ -42,7 +42,7 @@ void main() {
       final definition = PipelineDefinition.fromPipeline(
         Pipeline(
           id: pipeline.id,
-          workspaceId: pipeline.workspaceId,
+          projectId: pipeline.projectId,
           name: pipeline.name,
           formatVersion: pipeline.formatVersion,
           revision: pipeline.revision,

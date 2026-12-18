@@ -12,6 +12,7 @@ import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/core/ui/widgets/context_menu.dart';
 import 'package:api_caffeine/core/ui/widgets/method_pill.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/modules/import/import.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
@@ -201,7 +202,7 @@ class _Header extends ConsumerWidget {
                   Icons.create_new_folder_outlined,
                   size: 18,
                 ),
-                onPressed: actions.create,
+                onPressed: ref.watch(canEditProvider) ? actions.create : null,
                 child: const Text('New collection'),
               ),
             ],
@@ -387,7 +388,7 @@ class _CollectionNode extends ConsumerWidget {
               for (final request in group.requests)
                 _RequestNode(
                   request: request,
-                  workspaceId: collection.workspaceId,
+                  projectId: collection.projectId,
                   selected: request.id == activeSavedId,
                 ),
             ],
@@ -402,12 +403,12 @@ class _RequestNode extends ConsumerWidget {
   const _RequestNode({
     required this.request,
     required this.selected,
-    required this.workspaceId,
+    required this.projectId,
   });
 
   final SavedRequest request;
   final bool selected;
-  final String workspaceId;
+  final String projectId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -419,7 +420,7 @@ class _RequestNode extends ConsumerWidget {
         ContextMenuItem(
           label: 'Add to pipeline',
           icon: Icons.alt_route_outlined,
-          onPressed: () => actions.addToPipeline(request, workspaceId),
+          onPressed: () => actions.addToPipeline(request, projectId),
         ),
         ContextMenuItem(
           label: 'Rename',

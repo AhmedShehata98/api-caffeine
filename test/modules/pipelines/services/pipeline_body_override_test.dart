@@ -134,7 +134,7 @@ void main() {
   test('set and reset only affect body overrides', () {
     final pipeline = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 1,
@@ -167,7 +167,7 @@ void main() {
     );
     final updated = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 2,

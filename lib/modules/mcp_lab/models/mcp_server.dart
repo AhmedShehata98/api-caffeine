@@ -59,7 +59,7 @@ abstract class McpServer with _$McpServer {
   @JsonSerializable(fieldRename: FieldRename.none)
   const factory McpServer({
     required String id,
-    required String workspaceId,
+    required String projectId,
     required McpServerDraft draft,
     int? position,
     @Default({}) Map<String, SecretValueState> secretStates,

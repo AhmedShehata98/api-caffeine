@@ -24,7 +24,7 @@ class PipelineDraftController extends ChangeNotifier {
   Pipeline get committed => _committed;
   Pipeline get visible => Pipeline(
     id: _committed.id,
-    workspaceId: _committed.workspaceId,
+    projectId: _committed.projectId,
     name: _name,
     formatVersion: _committed.formatVersion,
     revision: _committed.revision,

@@ -49,7 +49,7 @@ class _FileExport implements McpResourceExportRepository {
 Future<void> main() async {
   const context = McpAccessContext(
     userId: 'u',
-    workspaceId: 'w',
+    projectId: 'w',
     generation: 1,
   );
   final output = File('.dart_tool/mcp_large_payload.bin');
@@ -89,7 +89,7 @@ Future<void> main() async {
     final opened = await repository.connect(
       McpConnectTarget(
         context: context,
-        server: McpServer(id: mode, workspaceId: 'w', draft: draft),
+        server: McpServer(id: mode, projectId: 'w', draft: draft),
         launch: launch,
         timeout: const Duration(seconds: 60),
       ),

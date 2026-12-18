@@ -29,12 +29,12 @@ class PipelineDraftRegistry extends ChangeNotifier {
   ];
 
   bool hasPending(Pipeline pipeline) {
-    final draft = _drafts[(pipeline.workspaceId, pipeline.id)];
+    final draft = _drafts[(pipeline.projectId, pipeline.id)];
     return draft != null && (draft.dirty || draft.saving);
   }
 
   PipelineDraftController forPipeline(Pipeline pipeline) {
-    final key = (pipeline.workspaceId, pipeline.id);
+    final key = (pipeline.projectId, pipeline.id);
     var draft = _drafts[key];
     if (draft != null &&
         !draft.dirty &&

@@ -17,12 +17,12 @@ class _Targets extends Mock implements McpTargetRepository {}
 void main() {
   const context = McpAccessContext(
     userId: 'u',
-    workspaceId: 'w',
+    projectId: 'w',
     generation: 1,
   );
   const server = McpServer(
     id: 's',
-    workspaceId: 'w',
+    projectId: 'w',
     draft: McpServerDraft(
       name: 'Fixture',
       transport: McpTransport.http,

@@ -1,12 +1,12 @@
-/// Captured account/workspace generation; never reuse after a boundary change.
+/// Captured account/project generation; never reuse after a boundary change.
 class McpAccessContext {
   const McpAccessContext({
     required this.userId,
-    required this.workspaceId,
+    required this.projectId,
     required this.generation,
   });
   final String userId;
-  final String workspaceId;
+  final String projectId;
   final int generation;
 }
 

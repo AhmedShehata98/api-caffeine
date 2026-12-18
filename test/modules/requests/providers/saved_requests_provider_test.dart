@@ -6,7 +6,7 @@ import 'package:api_caffeine/modules/requests/requests.dart';
 
 import '../../../support/fake_backend.dart';
 
-const _users = Collection(id: 'c1', workspaceId: 'ws-1', name: 'Users');
+const _users = Collection(id: 'c1', projectId: 'ws-1', name: 'Users');
 const _draft = HttpRequestDraft(
   method: HttpMethod.post,
   url: 'http://a.test/users',

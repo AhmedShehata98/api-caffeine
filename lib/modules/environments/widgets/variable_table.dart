@@ -80,7 +80,7 @@ class _VariableRowState extends State<_VariableRow> {
         builder: (context) => AlertDialog(
           title: const Text('Stop keeping this value secret?'),
           content: const Text(
-            'The value will be saved to your workspace in plain text and '
+            'The value will be saved to your project in plain text and '
             'shown to everyone who can open this environment.',
           ),
           actions: [

@@ -628,7 +628,7 @@ $McpServerSettingsCopyWith<$Res> get settings {
 /// @nodoc
 mixin _$McpServer {
 
- String get id; String get workspaceId; McpServerDraft get draft; int? get position; Map<String, SecretValueState> get secretStates;
+ String get id; String get projectId; McpServerDraft get draft; int? get position; Map<String, SecretValueState> get secretStates;
 /// Create a copy of McpServer
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -642,20 +642,20 @@ $McpServerCopyWith<McpServer> get copyWith => _$McpServerCopyWithImpl<McpServer>
 @override
 bool operator ==(Object other) {
   final _this = this as McpServer;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is McpServer&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.workspaceId, _this.workspaceId) || other.workspaceId == _this.workspaceId)&&(identical(other.draft, _this.draft) || other.draft == _this.draft)&&(identical(other.position, _this.position) || other.position == _this.position)&&const DeepCollectionEquality().equals(other.secretStates, _this.secretStates));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is McpServer&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.projectId, _this.projectId) || other.projectId == _this.projectId)&&(identical(other.draft, _this.draft) || other.draft == _this.draft)&&(identical(other.position, _this.position) || other.position == _this.position)&&const DeepCollectionEquality().equals(other.secretStates, _this.secretStates));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as McpServer;
-  return Object.hash(runtimeType,_this.id,_this.workspaceId,_this.draft,_this.position,const DeepCollectionEquality().hash(_this.secretStates));
+  return Object.hash(runtimeType,_this.id,_this.projectId,_this.draft,_this.position,const DeepCollectionEquality().hash(_this.secretStates));
 }
 
 @override
 String toString() {
   final _this = this as McpServer;
-  return 'McpServer(id: ${_this.id}, workspaceId: ${_this.workspaceId}, draft: ${_this.draft}, position: ${_this.position}, secretStates: ${_this.secretStates})';
+  return 'McpServer(id: ${_this.id}, projectId: ${_this.projectId}, draft: ${_this.draft}, position: ${_this.position}, secretStates: ${_this.secretStates})';
 }
 
 
@@ -666,7 +666,7 @@ abstract mixin class $McpServerCopyWith<$Res>  {
   factory $McpServerCopyWith(McpServer value, $Res Function(McpServer) _then) = _$McpServerCopyWithImpl;
 @useResult
 $Res call({
- String id, String workspaceId, McpServerDraft draft, int? position, Map<String, SecretValueState> secretStates
+ String id, String projectId, McpServerDraft draft, int? position, Map<String, SecretValueState> secretStates
 });
 
 
@@ -683,10 +683,10 @@ class _$McpServerCopyWithImpl<$Res>
 
 /// Create a copy of McpServer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? workspaceId = null,Object? draft = null,Object? position = freezed,Object? secretStates = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? projectId = null,Object? draft = null,Object? position = freezed,Object? secretStates = null,}) {
   return _then(McpServer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,workspaceId: null == workspaceId ? _self.workspaceId : workspaceId // ignore: cast_nullable_to_non_nullable
+as String,projectId: null == projectId ? _self.projectId : projectId // ignore: cast_nullable_to_non_nullable
 as String,draft: null == draft ? _self.draft : draft // ignore: cast_nullable_to_non_nullable
 as McpServerDraft,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as int?,secretStates: null == secretStates ? _self.secretStates : secretStates // ignore: cast_nullable_to_non_nullable
@@ -784,10 +784,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String workspaceId,  McpServerDraft draft,  int? position,  Map<String, SecretValueState> secretStates)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String projectId,  McpServerDraft draft,  int? position,  Map<String, SecretValueState> secretStates)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _McpServer() when $default != null:
-return $default(_that.id,_that.workspaceId,_that.draft,_that.position,_that.secretStates);case _:
+return $default(_that.id,_that.projectId,_that.draft,_that.position,_that.secretStates);case _:
   return orElse();
 
 }
@@ -805,10 +805,10 @@ return $default(_that.id,_that.workspaceId,_that.draft,_that.position,_that.secr
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String workspaceId,  McpServerDraft draft,  int? position,  Map<String, SecretValueState> secretStates)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String projectId,  McpServerDraft draft,  int? position,  Map<String, SecretValueState> secretStates)  $default,) {final _that = this;
 switch (_that) {
 case _McpServer():
-return $default(_that.id,_that.workspaceId,_that.draft,_that.position,_that.secretStates);case _:
+return $default(_that.id,_that.projectId,_that.draft,_that.position,_that.secretStates);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -825,10 +825,10 @@ return $default(_that.id,_that.workspaceId,_that.draft,_that.position,_that.secr
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String workspaceId,  McpServerDraft draft,  int? position,  Map<String, SecretValueState> secretStates)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String projectId,  McpServerDraft draft,  int? position,  Map<String, SecretValueState> secretStates)?  $default,) {final _that = this;
 switch (_that) {
 case _McpServer() when $default != null:
-return $default(_that.id,_that.workspaceId,_that.draft,_that.position,_that.secretStates);case _:
+return $default(_that.id,_that.projectId,_that.draft,_that.position,_that.secretStates);case _:
   return null;
 
 }
@@ -840,11 +840,11 @@ return $default(_that.id,_that.workspaceId,_that.draft,_that.position,_that.secr
 
 @JsonSerializable(fieldRename: FieldRename.none)
 class _McpServer implements McpServer {
-  const _McpServer({required this.id, required this.workspaceId, required this.draft, this.position,  Map<String, SecretValueState> secretStates = const {}}): _secretStates = secretStates;
+  const _McpServer({required this.id, required this.projectId, required this.draft, this.position,  Map<String, SecretValueState> secretStates = const {}}): _secretStates = secretStates;
   factory _McpServer.fromJson(Map<String, dynamic> json) => _$McpServerFromJson(json);
 
 @override final  String id;
-@override final  String workspaceId;
+@override final  String projectId;
 @override final  McpServerDraft draft;
 @override final  int? position;
  final  Map<String, SecretValueState> _secretStates;
@@ -868,18 +868,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _McpServer&&(identical(other.id, id) || other.id == id)&&(identical(other.workspaceId, workspaceId) || other.workspaceId == workspaceId)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.position, position) || other.position == position)&&const DeepCollectionEquality().equals(other.secretStates, _secretStates));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _McpServer&&(identical(other.id, id) || other.id == id)&&(identical(other.projectId, projectId) || other.projectId == projectId)&&(identical(other.draft, draft) || other.draft == draft)&&(identical(other.position, position) || other.position == position)&&const DeepCollectionEquality().equals(other.secretStates, _secretStates));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,workspaceId,draft,position,const DeepCollectionEquality().hash(_secretStates));
+    return Object.hash(runtimeType,id,projectId,draft,position,const DeepCollectionEquality().hash(_secretStates));
 }
 
 @override
 String toString() {
-    return 'McpServer(id: $id, workspaceId: $workspaceId, draft: $draft, position: $position, secretStates: $secretStates)';
+    return 'McpServer(id: $id, projectId: $projectId, draft: $draft, position: $position, secretStates: $secretStates)';
 }
 
 
@@ -890,7 +890,7 @@ abstract mixin class _$McpServerCopyWith<$Res> implements $McpServerCopyWith<$Re
   factory _$McpServerCopyWith(_McpServer value, $Res Function(_McpServer) _then) = __$McpServerCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String workspaceId, McpServerDraft draft, int? position, Map<String, SecretValueState> secretStates
+ String id, String projectId, McpServerDraft draft, int? position, Map<String, SecretValueState> secretStates
 });
 
 
@@ -907,10 +907,10 @@ class __$McpServerCopyWithImpl<$Res>
 
 /// Create a copy of McpServer
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? workspaceId = null,Object? draft = null,Object? position = freezed,Object? secretStates = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? projectId = null,Object? draft = null,Object? position = freezed,Object? secretStates = null,}) {
   return _then(_McpServer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,workspaceId: null == workspaceId ? _self.workspaceId : workspaceId // ignore: cast_nullable_to_non_nullable
+as String,projectId: null == projectId ? _self.projectId : projectId // ignore: cast_nullable_to_non_nullable
 as String,draft: null == draft ? _self.draft : draft // ignore: cast_nullable_to_non_nullable
 as McpServerDraft,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as int?,secretStates: null == secretStates ? _self._secretStates : secretStates // ignore: cast_nullable_to_non_nullable

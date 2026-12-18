@@ -2,23 +2,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/database/supabase_client_provider.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
+import 'package:api_caffeine/core/preferences/last_selection_store.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/requests/models/http_request_draft.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/modules/requests/models/saved_request.dart';
 import 'package:api_caffeine/modules/requests/providers/request_tabs_providers.dart';
+import 'package:api_caffeine/modules/requests/repositories/request_row_mapper.dart';
 import 'package:api_caffeine/modules/requests/repositories/saved_request_repository.dart';
 import 'package:api_caffeine/modules/requests/repositories/saved_request_repository_impl.dart';
+import 'package:api_caffeine/modules/requests/services/request_draft_recovery.dart';
 import 'package:api_caffeine/modules/requests/services/saved_request_service.dart';
 
 final savedRequestRepositoryProvider = Provider<SavedRequestRepository>(
   (ref) => SavedRequestRepositoryImpl(ref.watch(supabaseClientProvider)),
 );
 
+final requestDraftRecoveryProvider = Provider<RequestDraftRecovery>(
+  (ref) => RequestDraftRecovery(ref.watch(lastSelectionStoreProvider)),
+);
+
 final savedRequestServiceProvider = Provider<SavedRequestService>(
   (ref) => SavedRequestService(ref.watch(savedRequestRepositoryProvider)),
 );
 
-/// All saved requests in the current workspace's collections.
+/// All saved requests in the current project's collections.
 /// Reloads when the set of collections changes. Errors carry a `Failure`.
 final savedRequestsProvider =
     AsyncNotifierProvider<SavedRequestsNotifier, List<SavedRequest>>(
@@ -33,6 +41,11 @@ class SavedRequestsNotifier extends AsyncNotifier<List<SavedRequest>> {
 
   @override
   Future<List<SavedRequest>> build() async {
+    ref.listen(projectChangesProvider, (_, next) {
+      final change = next.value;
+      if (change != null && change.table == 'requests') _apply(change);
+    });
+
     // Keep open tabs in step with the stored requests (renames, deletes).
     listenSelf((_, next) {
       final requests = next.value;
@@ -61,6 +74,9 @@ class SavedRequestsNotifier extends AsyncNotifier<List<SavedRequest>> {
     String tabId, {
     String? collectionId,
     String? name,
+
+    /// Save over a teammate's newer version (after the conflict dialog).
+    bool overwrite = false,
   }) async {
     final tab = ref
         .read(requestTabsProvider)
@@ -74,10 +90,19 @@ class SavedRequestsNotifier extends AsyncNotifier<List<SavedRequest>> {
     final existingId = tab.savedRequestId;
     final Result<SavedRequest> result;
     if (existingId != null) {
+      var expected = tab.savedVersion;
+      if (overwrite) {
+        final latest = await _latest(existingId, tab.collectionId);
+        if (latest.failureOrNull case final failure?) {
+          return Result.failure(failure);
+        }
+        expected = latest.valueOrNull!.version;
+      }
       result = await _service.update(
         existingId,
         name: name ?? tab.name,
         draft: tab.draft,
+        expectedVersion: expected,
       );
     } else if (collectionId == null) {
       return const Result.failure(
@@ -97,6 +122,40 @@ class SavedRequestsNotifier extends AsyncNotifier<List<SavedRequest>> {
       ref.read(requestTabsProvider.notifier).markSaved(tabId, value);
     }
     return result;
+  }
+
+  /// Drops the edits of the tab and shows what is stored now.
+  Future<Result<SavedRequest>> reloadTab(String tabId) async {
+    final tab = ref
+        .read(requestTabsProvider)
+        .tabs
+        .where((t) => t.id == tabId)
+        .firstOrNull;
+    final id = tab?.savedRequestId;
+    if (tab == null || id == null) {
+      return const Result.failure(ValidationFailure('This tab was closed.'));
+    }
+    final latest = await _latest(id, tab.collectionId);
+    if (latest case Success(:final value)) {
+      _upsert(value);
+      ref.read(requestTabsProvider.notifier).resetToSaved(tabId, value);
+    }
+    return latest;
+  }
+
+  Future<Result<SavedRequest>> _latest(String id, String? collectionId) async {
+    final result = await ref
+        .read(savedRequestRepositoryProvider)
+        .listByCollections([?collectionId], requestId: id);
+    return switch (result) {
+      Success(:final value) when value.isNotEmpty => Result.success(
+        value.first,
+      ),
+      Success() => const Result.failure(
+        StorageFailure('This request was deleted by someone else.'),
+      ),
+      Err(:final failure) => Result.failure(failure),
+    };
   }
 
   /// Creates a collection named [collectionName], then saves the tab in it.
@@ -159,6 +218,28 @@ class SavedRequestsNotifier extends AsyncNotifier<List<SavedRequest>> {
       ]);
     }
     return result;
+  }
+
+  /// Applies a teammate's change. Deletes of ids we do not hold are ignored,
+  /// and so are requests of collections we do not hold.
+  void _apply(ProjectChange change) {
+    final current = state.value;
+    if (current == null) return;
+    if (change.type == ChangeType.delete) {
+      if (current.any((r) => r.id == change.id)) {
+        state = AsyncData([
+          for (final r in current)
+            if (r.id != change.id) r,
+        ]);
+      }
+      return;
+    }
+    final incoming = RequestRowMapper.fromRow(change.record);
+    final collections = ref.read(collectionsProvider).value ?? const [];
+    if (!collections.any((c) => c.id == incoming.collectionId)) return;
+    final known = current.where((r) => r.id == incoming.id).firstOrNull;
+    if (known != null && known.version > incoming.version) return;
+    _upsert(incoming);
   }
 
   void _upsert(SavedRequest saved) {

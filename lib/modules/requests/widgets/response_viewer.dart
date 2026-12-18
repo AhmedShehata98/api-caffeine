@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:api_caffeine/core/error/failure.dart';
+import 'package:api_caffeine/core/ui/widgets/notice_banner.dart';
 import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +24,21 @@ class ResponseViewer extends ConsumerWidget {
         text: 'Send a request to see the response.',
       ),
       SendLoading() => const _Loading(),
+      SendFailed(:final failure) when failure is MissingSecretFailure =>
+        MotionReveal(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: NoticeBanner(
+                icon: Icons.visibility_off_outlined,
+                message: failure.message,
+                actionLabel: 'Open Environments',
+                onAction: () => context.go('/environments'),
+              ),
+            ),
+          ),
+        ),
       SendFailed(:final failure) => MotionReveal(
         child: _Message(
           icon: Icons.error_outline,

@@ -16,7 +16,7 @@ Future<void> main() async {
 
   const context = McpAccessContext(
     userId: 'user',
-    workspaceId: 'workspace',
+    projectId: 'project',
     generation: 1,
   );
   for (final era in [McpProtocolEra.legacy, McpProtocolEra.modern]) {
@@ -30,7 +30,7 @@ Future<void> main() async {
       try {
         final server = McpServer(
           id: 'completion',
-          workspaceId: 'workspace',
+          projectId: 'project',
           draft: McpServerDraft(
             name: 'Completion fixture',
             transport: McpTransport.http,

@@ -120,7 +120,7 @@ class PipelineRunner {
     try {
       final snapshot = Pipeline(
         id: pipeline.id,
-        workspaceId: pipeline.workspaceId,
+        projectId: pipeline.projectId,
         name: pipeline.name,
         formatVersion: pipeline.formatVersion,
         revision: pipeline.revision,

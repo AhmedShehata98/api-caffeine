@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
+import 'package:api_caffeine/core/ui/widgets/conflict_dialog.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
 import 'package:api_caffeine/modules/requests/models/saved_request.dart';
 import 'package:api_caffeine/modules/requests/providers/request_tabs_providers.dart';
@@ -13,14 +16,42 @@ import 'package:api_caffeine/modules/requests/widgets/save_request_dialog.dart';
 Future<void> saveActiveRequest(BuildContext context, WidgetRef ref) async {
   final tab = ref.read(requestTabsProvider).active;
   if (tab == null) return;
+  if (!ref.read(canEditProvider)) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(viewerTooltip)));
+    return;
+  }
   final saved = ref.read(savedRequestsProvider.notifier);
 
-  final result = tab.isSaved
+  var result = tab.isSaved
       ? await saved.saveTab(tab.id)
       : await _saveNew(context, saved, tab.id, tab.name, tab.collectionId);
 
   if (!context.mounted) return;
-  final failure = result?.failureOrNull;
+  var failure = result?.failureOrNull;
+  if (failure is ConflictFailure) {
+    // Someone saved this request after it was opened here.
+    final choice = await showConflictDialog(
+      context,
+      itemLabel: 'request "${tab.name}"',
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case ConflictChoice.reload:
+        result = await saved.reloadTab(tab.id);
+      case ConflictChoice.overwrite:
+        result = await saved.saveTab(tab.id, overwrite: true);
+      case null:
+        return;
+    }
+    if (!context.mounted) return;
+    failure = result.failureOrNull;
+  }
+  if (failure is PermissionFailure) {
+    // The role may have changed: let the banner and removal flow find out.
+    ref.invalidate(currentProjectRoleProvider);
+  }
   if (failure != null) showFailureSnackBar(context, failure);
 }
 

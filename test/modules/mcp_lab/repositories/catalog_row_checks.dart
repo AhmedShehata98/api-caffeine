@@ -42,12 +42,12 @@ void main() {
     final decoded = mcpServerFromRow({
       ...jsonDecode(wire) as Map<String, dynamic>,
       'id': 'server',
-      'workspace_id': 'workspace',
+      'project_id': 'project',
       'position': 2,
     });
     check(
       decoded.id == 'server' &&
-          decoded.workspaceId == 'workspace' &&
+          decoded.projectId == 'project' &&
           decoded.position == 2,
       'Catalog identity lost',
     );

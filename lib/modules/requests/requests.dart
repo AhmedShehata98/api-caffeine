@@ -19,5 +19,6 @@ export 'repositories/http_request_repository.dart'; // abstract contract only
 export 'repositories/saved_request_repository.dart'; // abstract contract only
 export 'services/headless_request_service.dart';
 export 'services/request_builder.dart' show RequestBuilder;
+export 'services/request_draft_recovery.dart' show RecoveredDraft;
 export 'requests_routes.dart';
 export 'widgets/request_tab_bar.dart';

@@ -12,7 +12,7 @@ import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/theme/app_theme.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 import '../../support/fake_backend.dart';
 
@@ -69,38 +69,38 @@ void main() {
     expect(find.text('Follow redirects'), findsOneWidget);
   });
 
-  testWidgets('shows a skeleton while the workspace loads', (tester) async {
+  testWidgets('shows a skeleton while the project loads', (tester) async {
     _useDesktopSize(tester);
-    final pending = Completer<Result<Workspace>>();
-    final workspaces = MockWorkspaceRepository();
-    when(() => workspaces.loadDefault()).thenAnswer((_) => pending.future);
+    final pending = Completer<Result<Project>>();
+    final projects = MockProjectRepository();
+    when(() => projects.loadDefault()).thenAnswer((_) => pending.future);
 
     await tester.pumpWidget(
-      _app(AppTheme.dark, overrides: fakeBackend(workspaces: workspaces)),
+      _app(AppTheme.dark, overrides: fakeBackend(projects: projects)),
     );
     await tester.pump();
 
-    expect(find.bySemanticsLabel('Loading workspace'), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading project'), findsOneWidget);
     expect(find.text('Welcome to API Caffeine'), findsNothing);
   });
 
-  testWidgets('shows the failure and retries loading the workspace', (
+  testWidgets('shows the failure and retries loading the project', (
     tester,
   ) async {
     _useDesktopSize(tester);
-    final workspaces = stubWorkspaces(
+    final projects = stubProjects(
       const Result.failure(NetworkFailure('Cannot reach the server.')),
     );
 
     await tester.pumpWidget(
-      _app(AppTheme.dark, overrides: fakeBackend(workspaces: workspaces)),
+      _app(AppTheme.dark, overrides: fakeBackend(projects: projects)),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Cannot reach the server.'), findsOneWidget);
 
-    when(() => workspaces.loadDefault())
-        .thenAnswer((_) async => const Result.success(testWorkspace));
+    when(() => projects.loadDefault())
+        .thenAnswer((_) async => const Result.success(testProject));
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 

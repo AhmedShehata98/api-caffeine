@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter/services.dart';
+import 'package:api_caffeine/app/services/invite_link_listener.dart';
 import 'package:api_caffeine/app/shell/nav_rail.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/app/shell/sidebar/sidebar.dart';
 import 'package:api_caffeine/app/shell/status_bar.dart';
 import 'package:api_caffeine/app/shell/top_bar.dart';
-import 'package:api_caffeine/app/shell/workspace_gate.dart';
+import 'package:api_caffeine/app/shell/project_access_guard.dart';
+import 'package:api_caffeine/app/shell/project_gate.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 class _FocusFilterIntent extends Intent {
   const _FocusFilterIntent();
 }
 
-/// Workspace shell: nav rail, top bar, sidebar, page content and status bar.
+/// Project shell: nav rail, top bar, sidebar, page content and status bar.
 class AppShell extends StatefulWidget {
   const AppShell({required this.location, required this.child, super.key});
 
@@ -55,35 +58,41 @@ class _AppShellState extends State<AppShell> {
         },
         child: Focus(
           autofocus: true,
-          child: AuthCallbackErrorListener(
-            child: Scaffold(
-              body: Row(
-                children: [
-                  ShellNavRail(location: widget.location),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        const ShellTopBar(),
-                        Expanded(
-                          child: WorkspaceGate(
-                            child: Row(
-                              children: [
-                                MotionExpansion(
-                                  open: _showSidebar,
-                                  axis: Axis.horizontal,
-                                  builder: (_) =>
-                                      ShellSidebar(filterFocus: _filterFocus),
+          child: InviteLinkListener(
+            child: AuthCallbackErrorListener(
+              child: Scaffold(
+                body: Row(
+                  children: [
+                    ShellNavRail(location: widget.location),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          const ShellTopBar(),
+                          const ProjectRoleBanner(),
+                          Expanded(
+                            child: ProjectGate(
+                              child: ProjectAccessGuard(
+                                child: Row(
+                                  children: [
+                                    MotionExpansion(
+                                      open: _showSidebar,
+                                      axis: Axis.horizontal,
+                                      builder: (_) => ShellSidebar(
+                                        filterFocus: _filterFocus,
+                                      ),
+                                    ),
+                                    Expanded(child: widget.child),
+                                  ],
                                 ),
-                                Expanded(child: widget.child),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                        const ShellStatusBar(),
-                      ],
+                          const ShellStatusBar(),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

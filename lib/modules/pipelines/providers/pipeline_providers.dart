@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/database/supabase_client_provider.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/error/failure.dart';
+import 'package:api_caffeine/core/realtime/debouncer.dart';
 import 'package:api_caffeine/core/utils/names.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
@@ -14,10 +15,10 @@ import 'package:api_caffeine/modules/pipelines/repositories/pipeline_repository_
 import 'package:api_caffeine/modules/pipelines/services/pipeline_runner.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_duplicator.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_creation.dart';
-import 'package:api_caffeine/modules/pipelines/services/pipeline_workspace_access.dart';
+import 'package:api_caffeine/modules/pipelines/services/pipeline_project_access.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_execution_service.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
 
 final pipelineRepositoryProvider = Provider<PipelineRepository>(
@@ -28,8 +29,8 @@ final pipelineRunnerProvider = Provider<PipelineRunner>(
   (ref) => PipelineRunner(ref.watch(headlessRequestServiceProvider)),
 );
 
-final pipelineWorkspaceAccessProvider = Provider<PipelineWorkspaceAccess>(
-  (ref) => PipelineWorkspaceAccess(
+final pipelineProjectAccessProvider = Provider<PipelineProjectAccess>(
+  (ref) => PipelineProjectAccess(
     ref.watch(pipelineRepositoryProvider),
     ref.watch(collectionRepositoryProvider),
     ref.watch(savedRequestRepositoryProvider),
@@ -38,7 +39,7 @@ final pipelineWorkspaceAccessProvider = Provider<PipelineWorkspaceAccess>(
 
 final pipelineExecutionServiceProvider = Provider<PipelineExecutionService>(
   (ref) => PipelineExecutionService(
-    ref.watch(pipelineWorkspaceAccessProvider),
+    ref.watch(pipelineProjectAccessProvider),
     ref.watch(environmentServiceProvider),
     ref.watch(pipelineRunnerProvider),
   ),
@@ -48,11 +49,11 @@ final pipelineRunControllerProvider = Provider<PipelineRunController>((ref) {
   final controller = PipelineRunController(
     ref.watch(pipelineExecutionServiceProvider),
   );
-  ref.listen(currentWorkspaceProvider, (previous, next) {
-    final workspace = next.value;
-    if (workspace != null &&
-        controller.workspaceId != null &&
-        workspace.id != controller.workspaceId) {
+  ref.listen(currentProjectProvider, (previous, next) {
+    final project = next.value;
+    if (project != null &&
+        controller.projectId != null &&
+        project.id != controller.projectId) {
       controller.clear();
     }
   });
@@ -100,21 +101,42 @@ final pipelinesProvider =
 class PipelinesNotifier extends AsyncNotifier<List<Pipeline>> {
   @override
   Future<List<Pipeline>> build() async {
-    final workspace = await ref.watch(currentWorkspaceProvider.future);
+    final refresh = Debouncer();
+    ref.onDispose(refresh.cancel);
+    ref.listen(projectChangesProvider, (_, next) {
+      final change = next.value;
+      if (change == null || change.table != 'pipelines') return;
+      // Deletes of ids we do not hold are not ours to refresh for.
+      if (change.type == ChangeType.delete &&
+          !(state.value ?? const []).any((p) => p.id == change.id)) {
+        return;
+      }
+      refresh.run(_refresh);
+    });
+    final project = await ref.watch(currentProjectProvider.future);
     final result = await ref
         .watch(pipelineRepositoryProvider)
-        .list(workspace.id);
+        .list(project.id);
     return result.when(
       success: (value) => value,
       failure: (failure) => throw failure,
     );
   }
 
+  /// Reloads silently (no loading state) after a teammate's change.
+  Future<void> _refresh() async {
+    if (!ref.mounted || state.value == null) return;
+    final project = await ref.read(currentProjectProvider.future);
+    final result = await ref.read(pipelineRepositoryProvider).list(project.id);
+    if (!ref.mounted) return;
+    if (result case Success(:final value)) state = AsyncData(value);
+  }
+
   Future<Result<Pipeline>> create(String name) async {
-    final workspace = await ref.read(currentWorkspaceProvider.future);
+    final project = await ref.read(currentProjectProvider.future);
     final result = await ref
         .read(pipelineRepositoryProvider)
-        .create(workspaceId: workspace.id, name: name);
+        .create(projectId: project.id, name: name);
     if (result is Success<Pipeline> && ref.mounted) {
       ref.invalidateSelf();
     }
@@ -123,7 +145,7 @@ class PipelinesNotifier extends AsyncNotifier<List<Pipeline>> {
 
   Future<Result<Pipeline>> createFromCollection({
     required String name,
-    required String workspaceId,
+    required String projectId,
     required String collectionId,
     required List<String> requestIds,
   }) async {
@@ -142,15 +164,15 @@ class PipelinesNotifier extends AsyncNotifier<List<Pipeline>> {
       );
     }
     try {
-      final current = await ref.read(currentWorkspaceProvider.future);
-      if (!ref.mounted || current.id != workspaceId) {
+      final current = await ref.read(currentProjectProvider.future);
+      if (!ref.mounted || current.id != projectId) {
         return const Result.failure(
-          StorageFailure('Workspace changed. Close this dialog and try again.'),
+          StorageFailure('Project changed. Close this dialog and try again.'),
         );
       }
       final available = await ref
-          .read(pipelineWorkspaceAccessProvider)
-          .collectionRequests(workspaceId, collectionId);
+          .read(pipelineProjectAccessProvider)
+          .collectionRequests(projectId, collectionId);
       if (available case Err(:final failure)) return Result.failure(failure);
       if (!ref.mounted) {
         return const Result.failure(StorageFailure('Screen closed.'));
@@ -160,18 +182,18 @@ class PipelinesNotifier extends AsyncNotifier<List<Pipeline>> {
         available.valueOrNull!,
       );
       if (definition case Err(:final failure)) return Result.failure(failure);
-      final refreshedWorkspace = await ref.read(
-        currentWorkspaceProvider.future,
+      final refreshedProject = await ref.read(
+        currentProjectProvider.future,
       );
-      if (!ref.mounted || refreshedWorkspace.id != workspaceId) {
+      if (!ref.mounted || refreshedProject.id != projectId) {
         return const Result.failure(
-          StorageFailure('Workspace changed. Close this dialog and try again.'),
+          StorageFailure('Project changed. Close this dialog and try again.'),
         );
       }
       final saved = await ref
           .read(pipelineRepositoryProvider)
           .create(
-            workspaceId: workspaceId,
+            projectId: projectId,
             name: valid.name!,
             definition: definition.valueOrNull!,
           );
@@ -209,7 +231,7 @@ class PipelinesNotifier extends AsyncNotifier<List<Pipeline>> {
     final result = await ref
         .read(pipelineRepositoryProvider)
         .create(
-          workspaceId: pipeline.workspaceId,
+          projectId: pipeline.projectId,
           name: nextCopyName(pipeline.name, existing.map((item) => item.name)),
           definition: definition,
         );
@@ -220,7 +242,7 @@ class PipelinesNotifier extends AsyncNotifier<List<Pipeline>> {
   Future<Result<void>> delete(Pipeline pipeline) async {
     final result = await ref
         .read(pipelineRepositoryProvider)
-        .delete(workspaceId: pipeline.workspaceId, id: pipeline.id);
+        .delete(projectId: pipeline.projectId, id: pipeline.id);
     if (result.isSuccess && ref.mounted) ref.invalidateSelf();
     return result;
   }

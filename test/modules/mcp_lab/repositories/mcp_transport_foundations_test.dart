@@ -344,16 +344,16 @@ void main() {
   });
 
   test(
-    'connection targets reject workspace mismatches and unresolved stdio',
+    'connection targets reject project mismatches and unresolved stdio',
     () {
       const context = McpAccessContext(
         userId: 'user',
-        workspaceId: 'workspace',
+        projectId: 'project',
         generation: 1,
       );
       const server = McpServer(
         id: 'server',
-        workspaceId: 'workspace',
+        projectId: 'project',
         draft: McpServerDraft(
           name: 'Fixture',
           transport: McpTransport.stdio,
@@ -371,14 +371,14 @@ void main() {
       final launch = McpLaunchSnapshot(
         command: 'dart',
         executable: '/sdk/dart',
-        cwd: '/workspace',
+        cwd: '/project',
         args: [],
         environment: {},
       );
       expect(
         () => McpConnectTarget(
           context: context,
-          server: server.copyWith(workspaceId: 'other'),
+          server: server.copyWith(projectId: 'other'),
           launch: launch,
           timeout: const Duration(seconds: 5),
         ),

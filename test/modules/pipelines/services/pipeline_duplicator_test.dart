@@ -26,7 +26,7 @@ void main() {
     ]);
     final pipeline = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'Flow',
       formatVersion: 1,
       revision: 1,
@@ -82,7 +82,7 @@ void main() {
     ]);
     final pipeline = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'Flow',
       formatVersion: 1,
       revision: 1,

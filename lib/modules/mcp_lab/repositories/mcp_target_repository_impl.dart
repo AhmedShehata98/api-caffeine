@@ -22,7 +22,7 @@ class McpTargetRepositoryImpl implements McpTargetRepository {
   final bool Function(McpAccessContext, String serverId) isAuthorized;
   final Map<String, String> _environment;
   static const _accessFailure = McpAuthFailure(
-    'The account or workspace changed. Resolve the server again.',
+    'The account or project changed. Resolve the server again.',
   );
 
   @override
@@ -32,7 +32,7 @@ class McpTargetRepositoryImpl implements McpTargetRepository {
     McpTargetSettings settings,
   ) async {
     bool active() =>
-        server.workspaceId == context.workspaceId &&
+        server.projectId == context.projectId &&
         isAuthorized(context, server.id);
     if (!active()) return const Result.failure(_accessFailure);
     final draft = server.draft;

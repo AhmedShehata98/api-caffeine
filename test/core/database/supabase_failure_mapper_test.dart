@@ -21,6 +21,46 @@ void main() {
     expect(failure.message, 'boom');
   });
 
+  test('an RLS detail that quotes the row is never shown', () {
+    final failure = mapSupabaseError(
+      const PostgrestException(
+        message: 'new row violates row-level security policy for table "x"',
+        code: '42501',
+        details: 'Failing row contains (a1, secret-looking value).',
+      ),
+    );
+
+    expect(failure.message, 'Permission denied for this action');
+    expect((failure as PermissionFailure).code, 'permission_denied');
+  });
+
+  test('maps RLS rejection (42501) to a friendly PermissionFailure', () {
+    final failure = mapSupabaseError(
+      const PostgrestException(
+        message: 'new row violates row-level security policy for table "x"',
+        code: '42501',
+      ),
+    );
+
+    expect(failure, isA<PermissionFailure>());
+    expect(failure.message, 'Permission denied for this action');
+    expect((failure as PermissionFailure).code, 'permission_denied');
+  });
+
+  test('keeps the message and code of an RPC permission error', () {
+    final failure = mapSupabaseError(
+      const PostgrestException(
+        message: 'Only the owner can delete the organization.',
+        code: '42501',
+        details: 'owner_protected',
+      ),
+    );
+
+    expect(failure, isA<PermissionFailure>());
+    expect(failure.message, 'Only the owner can delete the organization.');
+    expect((failure as PermissionFailure).code, 'owner_protected');
+  });
+
   test('maps retryable auth fetch errors to NetworkFailure', () {
     final failure = mapSupabaseError(AuthRetryableFetchException());
 

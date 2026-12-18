@@ -41,7 +41,7 @@ void main() {
       expect(find.text('You are using API Caffeine as a guest.'), findsOneWidget);
       expect(_github, findsOneWidget);
       expect(
-        find.text('Signing in with GitHub keeps your guest workspace.'),
+        find.text('Signing in with GitHub keeps your guest project.'),
         findsOneWidget,
       );
       expect(

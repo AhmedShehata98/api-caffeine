@@ -5,7 +5,7 @@ McpServer mcpServerFromRow(Map<String, dynamic> row) {
   final secretKeys = (row['secret_keys'] as List).cast<String>();
   return McpServer(
     id: row['id'] as String,
-    workspaceId: row['workspace_id'] as String,
+    projectId: row['project_id'] as String,
     position: row['position'] as int?,
     draft: McpServerDraft.fromJson({
       'name': row['name'],

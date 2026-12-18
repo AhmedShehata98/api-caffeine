@@ -15,10 +15,13 @@ abstract interface class SavedRequestRepository {
     required HttpRequestDraft draft,
   });
 
+  /// With [expectedVersion] the save only applies when nobody changed the
+  /// request since; otherwise it fails with `ConflictFailure`.
   Future<Result<SavedRequest>> update(
     String id, {
     required String name,
     required HttpRequestDraft draft,
+    int? expectedVersion,
   });
 
   Future<Result<SavedRequest>> rename(String id, String name);

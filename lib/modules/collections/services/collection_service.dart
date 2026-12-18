@@ -9,11 +9,11 @@ class CollectionService {
 
   final CollectionRepository _repository;
 
-  Future<Result<List<Collection>>> list(String workspaceId) =>
-      _repository.list(workspaceId);
+  Future<Result<List<Collection>>> list(String projectId) =>
+      _repository.list(projectId);
 
   Future<Result<Collection>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
     required List<Collection> existing,
   }) {
@@ -25,18 +25,26 @@ class CollectionService {
         ? 0
         : existing.map((c) => c.position).reduce((a, b) => a > b ? a : b) + 1;
     return _repository.create(
-      workspaceId: workspaceId,
+      projectId: projectId,
       name: valid.name!,
       position: position,
     );
   }
 
-  Future<Result<Collection>> rename(String id, String name) {
+  Future<Result<Collection>> rename(
+    String id,
+    String name, {
+    int? expectedVersion,
+  }) {
     final valid = validateName(name, label: 'Collection name');
     if (valid.failure != null) {
       return Future.value(Result.failure(valid.failure!));
     }
-    return _repository.rename(id, valid.name!);
+    return _repository.rename(
+      id,
+      valid.name!,
+      expectedVersion: expectedVersion,
+    );
   }
 
   Future<Result<void>> delete(String id) => _repository.delete(id);

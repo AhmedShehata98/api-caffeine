@@ -45,13 +45,13 @@ void main() {
   test('launch snapshot and trust digest invariants', digest_checks.main);
   const context = McpAccessContext(
     userId: 'user-a',
-    workspaceId: 'workspace',
+    projectId: 'project',
     generation: 1,
   );
   McpLaunchSnapshot snapshot([String token = 'canary']) => McpLaunchSnapshot(
     command: 'dart',
     executable: '/sdk/dart',
-    cwd: '/workspace',
+    cwd: '/project',
     args: ['server.dart'],
     environment: {'TOKEN': token},
   );

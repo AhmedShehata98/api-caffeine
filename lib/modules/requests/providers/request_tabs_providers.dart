@@ -107,6 +107,7 @@ class RequestTabsNotifier extends Notifier<RequestTabsState> {
       draft: request.draft,
       savedDraft: request.draft,
       savedRequestId: request.id,
+      savedVersion: request.version,
       collectionId: request.collectionId,
     );
     state = state.copyWith(tabs: [...state.tabs, tab], activeId: id);
@@ -140,6 +141,20 @@ class RequestTabsNotifier extends Notifier<RequestTabsState> {
   void setSendState(String id, SendState sendState) =>
       _update(id, (tab) => tab.copyWith(sendState: sendState));
 
+  /// Replaces the edits of tab [id] with [saved] (the teammate's version after
+  /// a conflict).
+  void resetToSaved(String id, SavedRequest saved) => _update(
+    id,
+    (tab) => tab.copyWith(
+      name: saved.name,
+      draft: saved.draft,
+      savedDraft: saved.draft,
+      savedRequestId: saved.id,
+      savedVersion: saved.version,
+      collectionId: saved.collectionId,
+    ),
+  );
+
   /// Links tab [id] to [saved] after a successful save.
   void markSaved(String id, SavedRequest saved) => _update(
     id,
@@ -147,6 +162,7 @@ class RequestTabsNotifier extends Notifier<RequestTabsState> {
       name: saved.name,
       savedRequestId: saved.id,
       savedDraft: saved.draft,
+      savedVersion: saved.version,
       collectionId: saved.collectionId,
     ),
   );

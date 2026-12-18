@@ -25,7 +25,7 @@ class McpOwnedSessions {
   final Map<String, McpSessionDiagnostics> diagnostics;
 }
 
-/// Owns live sessions and approval tickets across account/workspace generations.
+/// Owns live sessions and approval tickets across account/project generations.
 /// Boundary invalidation is synchronous; readiness waits for old work to stop.
 class McpSessionOwner {
   McpSessionOwner({this.limit = 8, this.createDiagnostics});
@@ -61,13 +61,13 @@ class McpSessionOwner {
       _context != null &&
       context.generation == _generation &&
       context.userId == _context!.userId &&
-      context.workspaceId == _context!.workspaceId;
+      context.projectId == _context!.projectId;
 
   void _publish() {
     if (!_disposed) _changes.add(state);
   }
 
-  Future<void> switchScope(String? userId, String? workspaceId) {
+  Future<void> switchScope(String? userId, String? projectId) {
     final generation = ++_generation;
     _context = null;
     _revoked.clear();
@@ -97,10 +97,10 @@ class McpSessionOwner {
           generation == _generation &&
           !_exiting &&
           userId != null &&
-          workspaceId != null) {
+          projectId != null) {
         _context = McpAccessContext(
           userId: userId,
-          workspaceId: workspaceId,
+          projectId: projectId,
           generation: generation,
         );
       }
@@ -159,7 +159,7 @@ class McpSessionOwner {
     final captured = _context;
     if (captured == null || !isAuthorized(captured, serverId)) {
       return const Result.failure(
-        McpAuthFailure('Wait for the current workspace to become ready.'),
+        McpAuthFailure('Wait for the current project to become ready.'),
       );
     }
     if (_busy.contains(serverId) ||
@@ -186,7 +186,7 @@ class McpSessionOwner {
         }
         return const Result.failure(
           McpAuthFailure(
-            'The account or workspace changed. Reconnect from the current workspace.',
+            'The account or project changed. Reconnect from the current project.',
           ),
         );
       }
@@ -251,7 +251,7 @@ class McpSessionOwner {
   ) async {
     if (!isAuthorized(captured, '')) {
       return const Result.failure(
-        McpAuthFailure('The workspace changed. Reload the catalog.'),
+        McpAuthFailure('The project changed. Reload the catalog.'),
       );
     }
     _revoked.removeAll(ids);
@@ -282,14 +282,14 @@ class McpSessionOwner {
     await Future.wait(closing);
     if (!isAuthorized(captured, '')) {
       return const Result.failure(
-        McpAuthFailure('The workspace changed. Reload the catalog.'),
+        McpAuthFailure('The project changed. Reload the catalog.'),
       );
     }
     if (_cleanupFailureCount > count) return Result.failure(_failures.last);
     return const Result.success(null);
   }
 
-  /// Terminal boundary: auth/workspace updates cannot enable new sessions again.
+  /// Terminal boundary: auth/project updates cannot enable new sessions again.
   /// The desktop coordinator applies the overall exit deadline.
   Future<Result<void>> shutdownForExit() {
     if (_exit != null) return _exit!;

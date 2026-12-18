@@ -21,12 +21,12 @@ Future<void> main() async {
       McpConnectTarget(
         context: const McpAccessContext(
           userId: 'u',
-          workspaceId: 'w',
+          projectId: 'w',
           generation: 1,
         ),
         server: McpServer(
           id: 's',
-          workspaceId: 'w',
+          projectId: 'w',
           draft: McpServerDraft(
             name: 'notifications',
             transport: McpTransport.http,

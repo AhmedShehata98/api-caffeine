@@ -34,7 +34,7 @@ class _Execution implements PipelineExecutionService {
 void main() {
   final pipeline = Pipeline(
     id: 'p',
-    workspaceId: 'w',
+    projectId: 'w',
     name: 'P',
     formatVersion: 1,
     revision: 1,

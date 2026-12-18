@@ -77,7 +77,7 @@ class SessionNotifier extends AsyncNotifier<AuthUser?> {
   /// `GitHubAccountExistsFailure` if that GitHub account is already registered.
   Future<Result<AuthUser>> linkGitHub() => _adopt(_repository.linkGitHub());
 
-  /// Signs in to the account that owns the GitHub identity. The workspace,
+  /// Signs in to the account that owns the GitHub identity. The project,
   /// collections and environments reload for the new user.
   Future<Result<AuthUser>> signInWithGitHub() =>
       _adopt(_repository.signInWithGitHub());

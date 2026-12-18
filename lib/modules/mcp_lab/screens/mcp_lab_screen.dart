@@ -10,7 +10,7 @@ import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/ui/theme/app_fonts.dart';
 import 'package:api_caffeine/core/ui/theme/http_colors.dart';
 import 'package:api_caffeine/core/ui/widgets/confirm_dialog.dart';
-import 'package:api_caffeine/core/ui/widgets/workspace_prompt.dart';
+import 'package:api_caffeine/core/ui/widgets/project_prompt.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
 import 'package:api_caffeine/core/ui/widgets/resizable_split_pane.dart';
 
@@ -65,7 +65,7 @@ class _McpLabScreenState extends ConsumerState<McpLabScreen> {
       context,
       title: 'Delete MCP server',
       message:
-          'Disconnect and delete "${server.draft.name}" from this workspace?',
+          'Disconnect and delete "${server.draft.name}" from this project?',
       confirmLabel: 'Delete',
       destructive: true,
     );
@@ -332,9 +332,9 @@ class _McpLabScreenState extends ConsumerState<McpLabScreen> {
             ),
           ),
           second: server == null
-              ? const WorkspacePrompt(
+              ? const ProjectPrompt(
                   icon: Icons.hub_outlined,
-                  title: 'Your MCP workspace',
+                  title: 'Your MCP project',
                   message: 'Add a server or select one to review its connection settings.',
                 )
               : _details(server),

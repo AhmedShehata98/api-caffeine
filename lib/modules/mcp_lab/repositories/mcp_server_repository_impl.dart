@@ -11,12 +11,12 @@ class McpServerRepositoryImpl implements McpServerRepository {
   final SupabaseClient _client;
 
   @override
-  Future<Result<List<McpServer>>> list(String workspaceId) async {
+  Future<Result<List<McpServer>>> list(String projectId) async {
     try {
       final rows = await _client
           .from('mcp_servers')
           .select()
-          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
           .order('position', nullsFirst: false)
           .order('created_at')
           .order('id');
@@ -28,7 +28,7 @@ class McpServerRepositoryImpl implements McpServerRepository {
 
   @override
   Future<Result<McpServer>> create({
-    required String workspaceId,
+    required String projectId,
     required McpServerDraft draft,
     int? position,
   }) async {
@@ -37,7 +37,7 @@ class McpServerRepositoryImpl implements McpServerRepository {
           .from('mcp_servers')
           .insert({
             ...mcpServerValues(draft),
-            'workspace_id': workspaceId,
+            'project_id': projectId,
             'position': position,
           })
           .select()
@@ -50,7 +50,7 @@ class McpServerRepositoryImpl implements McpServerRepository {
 
   @override
   Future<Result<McpServer>> update({
-    required String workspaceId,
+    required String projectId,
     required String id,
     required McpServerDraft draft,
     int? position,
@@ -59,7 +59,7 @@ class McpServerRepositoryImpl implements McpServerRepository {
       final row = await _client
           .from('mcp_servers')
           .update({...mcpServerValues(draft), 'position': ?position})
-          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
           .eq('id', id)
           .select()
           .single();
@@ -71,14 +71,14 @@ class McpServerRepositoryImpl implements McpServerRepository {
 
   @override
   Future<Result<void>> delete({
-    required String workspaceId,
+    required String projectId,
     required String id,
   }) async {
     try {
       await _client
           .from('mcp_servers')
           .delete()
-          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
           .eq('id', id);
       return const Result.success(null);
     } on Object catch (error) {

@@ -9,7 +9,7 @@ import 'package:api_caffeine/modules/collections/services/collection_service.dar
 class MockCollectionRepository extends Mock implements CollectionRepository {}
 
 Collection _collection(String id, String name, [int position = 0]) =>
-    Collection(id: id, workspaceId: 'ws', name: name, position: position);
+    Collection(id: id, projectId: 'ws', name: name, position: position);
 
 void main() {
   late MockCollectionRepository repository;
@@ -23,7 +23,7 @@ void main() {
   group('create', () {
     void stubCreate() => when(
       () => repository.create(
-        workspaceId: any(named: 'workspaceId'),
+        projectId: any(named: 'projectId'),
         name: any(named: 'name'),
         position: any(named: 'position'),
       ),
@@ -31,7 +31,7 @@ void main() {
 
     test('rejects a blank name without calling the repository', () async {
       final result = await service.create(
-        workspaceId: 'ws',
+        projectId: 'ws',
         name: '  ',
         existing: const [],
       );
@@ -40,7 +40,7 @@ void main() {
       expect(result.failureOrNull!.message, 'Collection name is required.');
       verifyNever(
         () => repository.create(
-          workspaceId: any(named: 'workspaceId'),
+          projectId: any(named: 'projectId'),
           name: any(named: 'name'),
           position: any(named: 'position'),
         ),
@@ -51,13 +51,13 @@ void main() {
       stubCreate();
 
       await service.create(
-        workspaceId: 'ws',
+        projectId: 'ws',
         name: ' Users ',
         existing: const [],
       );
 
       verify(
-        () => repository.create(workspaceId: 'ws', name: 'Users', position: 0),
+        () => repository.create(projectId: 'ws', name: 'Users', position: 0),
       );
     });
 
@@ -65,13 +65,13 @@ void main() {
       stubCreate();
 
       await service.create(
-        workspaceId: 'ws',
+        projectId: 'ws',
         name: 'Users',
         existing: [_collection('a', 'A', 4), _collection('b', 'B', 1)],
       );
 
       verify(
-        () => repository.create(workspaceId: 'ws', name: 'Users', position: 5),
+        () => repository.create(projectId: 'ws', name: 'Users', position: 5),
       );
     });
   });

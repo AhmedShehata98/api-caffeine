@@ -13,14 +13,14 @@ class PipelineRepositoryImpl implements PipelineRepository {
 
   @override
   Future<Result<List<Pipeline>>> list(
-    String workspaceId, {
+    String projectId, {
     String? pipelineId,
   }) async {
     try {
       final query = _client
           .from('pipelines')
           .select()
-          .eq('workspace_id', workspaceId);
+          .eq('project_id', projectId);
       final rows =
           await (pipelineId == null ? query : query.eq('id', pipelineId))
               .order('created_at')
@@ -33,7 +33,7 @@ class PipelineRepositoryImpl implements PipelineRepository {
 
   @override
   Future<Result<Pipeline>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
     Map<String, dynamic>? definition,
   }) async {
@@ -43,7 +43,7 @@ class PipelineRepositoryImpl implements PipelineRepository {
       final row = await _client
           .from('pipelines')
           .insert({
-            'workspace_id': workspaceId,
+            'project_id': projectId,
             'name': valid.name!,
             'definition': ?definition,
           })
@@ -74,11 +74,11 @@ class PipelineRepositoryImpl implements PipelineRepository {
           .update({
             'name': valid.name!,
             'definition': definition,
-            'revision': pipeline.revision + 1,
+            'version': pipeline.revision + 1,
           })
-          .eq('workspace_id', pipeline.workspaceId)
+          .eq('project_id', pipeline.projectId)
           .eq('id', pipeline.id)
-          .eq('revision', pipeline.revision)
+          .eq('version', pipeline.revision)
           .select()
           .maybeSingle();
       if (row == null) {
@@ -96,14 +96,14 @@ class PipelineRepositoryImpl implements PipelineRepository {
 
   @override
   Future<Result<void>> delete({
-    required String workspaceId,
+    required String projectId,
     required String id,
   }) async {
     try {
       await _client
           .from('pipelines')
           .delete()
-          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
           .eq('id', id);
       return const Result.success(null);
     } on Object catch (error) {

@@ -74,10 +74,10 @@ SavedRequest _request(
 
 FakeStore _petstore() => FakeStore(
   collections: [
-    const Collection(id: 'c1', workspaceId: 'ws-1', name: 'Petstore API'),
+    const Collection(id: 'c1', projectId: 'ws-1', name: 'Petstore API'),
     const Collection(
       id: 'c2',
-      workspaceId: 'ws-1',
+      projectId: 'ws-1',
       name: 'Authentication',
       position: 1,
     ),
@@ -114,7 +114,7 @@ FakeStore _petstore() => FakeStore(
   environments: [
     const Environment(
       id: 'e1',
-      workspaceId: 'ws-1',
+      projectId: 'ws-1',
       name: 'Development',
       variables: [
         EnvironmentVariable(
@@ -125,7 +125,7 @@ FakeStore _petstore() => FakeStore(
         EnvironmentVariable(key: 'petId', value: '42'),
       ],
     ),
-    const Environment(id: 'e2', workspaceId: 'ws-1', name: 'Staging'),
+    const Environment(id: 'e2', projectId: 'ws-1', name: 'Staging'),
   ],
 );
 
@@ -232,7 +232,7 @@ class _Catalog extends McpCatalogNotifier {
   AsyncValue<List<McpServer>> build() => const AsyncData([
     McpServer(
       id: 'weather',
-      workspaceId: 'ws-1',
+      projectId: 'ws-1',
       draft: McpServerDraft(
         name: 'Weather server',
         transport: McpTransport.stdio,
@@ -264,7 +264,7 @@ void main() {
           (_) async => const Result.success([
             Pipeline(
               id: 'pets',
-              workspaceId: 'ws-1',
+              projectId: 'ws-1',
               name: 'Petstore smoke test',
               formatVersion: 1,
               revision: 1,

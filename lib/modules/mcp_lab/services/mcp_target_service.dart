@@ -21,7 +21,7 @@ class McpTargetService {
   final McpTargetRepository _targets;
   final bool Function(McpAccessContext, String serverId) isAuthorized;
   static const _accessFailure = McpAuthFailure(
-    'The account or workspace changed. Resolve the server again.',
+    'The account or project changed. Resolve the server again.',
   );
 
   Future<Result<McpConnectTarget>> resolve(

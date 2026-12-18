@@ -5,9 +5,9 @@ import 'package:api_caffeine/modules/pipelines/models/pipeline.dart';
 import 'package:api_caffeine/modules/pipelines/repositories/pipeline_repository.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
-/// Rechecks workspace access before dispatching each pipeline request.
-class PipelineWorkspaceAccess {
-  const PipelineWorkspaceAccess(
+/// Rechecks project access before dispatching each pipeline request.
+class PipelineProjectAccess {
+  const PipelineProjectAccess(
     this._pipelines,
     this._collections,
     this._requests,
@@ -18,13 +18,13 @@ class PipelineWorkspaceAccess {
   final SavedRequestRepository _requests;
 
   Future<Result<List<SavedRequest>>> collectionRequests(
-    String workspaceId,
+    String projectId,
     String collectionId,
   ) async {
-    final collections = await _collections.list(workspaceId);
+    final collections = await _collections.list(projectId);
     if (collections case Err(:final failure)) return Result.failure(failure);
     if (!(collections.valueOrNull ?? []).any(
-      (item) => item.id == collectionId && item.workspaceId == workspaceId,
+      (item) => item.id == collectionId && item.projectId == projectId,
     )) {
       return const Result.failure(
         ValidationFailure('Collection is missing or inaccessible.'),
@@ -46,7 +46,7 @@ class PipelineWorkspaceAccess {
     String? requestId,
   }) async {
     final pipelines = await _pipelines.list(
-      pipeline.workspaceId,
+      pipeline.projectId,
       pipelineId: pipeline.id,
     );
     if (pipelines case Err(:final failure)) return Result.failure(failure);
@@ -54,7 +54,7 @@ class PipelineWorkspaceAccess {
         .where(
           (item) =>
               item.id == pipeline.id &&
-              item.workspaceId == pipeline.workspaceId,
+              item.projectId == pipeline.projectId,
         )
         .firstOrNull;
     if (current == null) {
@@ -68,11 +68,11 @@ class PipelineWorkspaceAccess {
       );
     }
 
-    final collections = await _collections.list(pipeline.workspaceId);
+    final collections = await _collections.list(pipeline.projectId);
     if (collections case Err(:final failure)) return Result.failure(failure);
     final ids = {
       for (final item in (collections as Success<List<Collection>>).value)
-        if (item.workspaceId == pipeline.workspaceId) item.id,
+        if (item.projectId == pipeline.projectId) item.id,
     };
     if (ids.isEmpty) {
       return Result.success((

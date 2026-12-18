@@ -9,7 +9,7 @@ import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/core/utils/names.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/core/ui/widgets/confirm_dialog.dart';
-import 'package:api_caffeine/core/ui/widgets/workspace_prompt.dart';
+import 'package:api_caffeine/core/ui/widgets/project_prompt.dart';
 import 'package:api_caffeine/core/ui/widgets/failure_snackbar.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
@@ -37,7 +37,7 @@ import 'package:api_caffeine/modules/pipelines/widgets/pipeline_sensitive_paths_
 import 'package:api_caffeine/modules/pipelines/widgets/pipeline_text_edit_dialog.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_body_override.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
 
@@ -150,12 +150,12 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
     setState(() => _busy = true);
     var createNew = false;
     try {
-      final workspace = await ref.read(currentWorkspaceProvider.future);
+      final project = await ref.read(currentProjectProvider.future);
       if (!mounted) return;
-      if (workspace.id != launch.workspaceId) {
+      if (project.id != launch.projectId) {
         showFailureSnackBar(
           context,
-          const ValidationFailure('Workspace changed. Try again.'),
+          const ValidationFailure('Project changed. Try again.'),
         );
         return;
       }
@@ -167,8 +167,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
       if (!mounted || choice == null) return;
       createNew = choice.createNew;
       if (choice.pipeline case final pipeline?) {
-        final current = await ref.read(currentWorkspaceProvider.future);
-        if (!mounted || current.id != launch.workspaceId) return;
+        final current = await ref.read(currentProjectProvider.future);
+        if (!mounted || current.id != launch.projectId) return;
         final run = ref.read(pipelineRunControllerProvider);
         if (!run.running && run.pipelineId == pipeline.id) run.clear();
         setState(() {
@@ -188,7 +188,7 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
     if (mounted && createNew) {
       await _create(
         launch: PipelineCollectionLaunch(
-          workspaceId: launch.workspaceId,
+          projectId: launch.projectId,
           collectionId: launch.collectionId,
         ),
         initialRequestId: launch.requestId,
@@ -206,15 +206,15 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
         StorageFailure('Save pipeline changes before adding a request.'),
       );
     }
-    if (pipeline.workspaceId != launch.workspaceId ||
+    if (pipeline.projectId != launch.projectId ||
         ref.read(pipelineRunControllerProvider).running) {
       return const Result.failure(
-        ValidationFailure('Pipeline is unavailable in this workspace.'),
+        ValidationFailure('Pipeline is unavailable in this project.'),
       );
     }
-    final access = ref.read(pipelineWorkspaceAccessProvider);
+    final access = ref.read(pipelineProjectAccessProvider);
     final available = await access.collectionRequests(
-      launch.workspaceId,
+      launch.projectId,
       launch.collectionId,
     );
     if (available case Err(:final failure)) return Result.failure(failure);
@@ -238,12 +238,12 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
       );
     }
     if (!mounted) return const Result.failure(StorageFailure('Screen closed.'));
-    final current = await ref.read(currentWorkspaceProvider.future);
+    final current = await ref.read(currentProjectProvider.future);
     if (!mounted ||
-        current.id != launch.workspaceId ||
+        current.id != launch.projectId ||
         ref.read(pipelineRunControllerProvider).running) {
       return const Result.failure(
-        StorageFailure('Workspace or run state changed. Try again.'),
+        StorageFailure('Project or run state changed. Try again.'),
       );
     }
     final definition = PipelineStepEditor().add(
@@ -282,7 +282,7 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
             .where(
               (candidate) =>
                   candidate.id == environmentId &&
-                  candidate.workspaceId == pipeline.workspaceId,
+                  candidate.projectId == pipeline.projectId,
             )
             .firstOrNull;
         if (environment == null) {
@@ -303,15 +303,15 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
           if (!productionConfirmed || !mounted) return;
         }
       }
-      final workspace = await ref.read(currentWorkspaceProvider.future);
+      final project = await ref.read(currentProjectProvider.future);
       if (!mounted) return;
-      if (workspace.id != pipeline.workspaceId ||
+      if (project.id != pipeline.projectId ||
           _selectedId != pipeline.id ||
           ref.read(activeEnvironmentIdProvider) != environmentId) {
         showFailureSnackBar(
           context,
           const ValidationFailure(
-            'Workspace or environment changed. Try again.',
+            'Project or environment changed. Try again.',
           ),
         );
         return;
@@ -349,12 +349,12 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
     }
     setState(() => _busy = true);
     try {
-      final workspace = await ref.read(currentWorkspaceProvider.future);
+      final project = await ref.read(currentProjectProvider.future);
       if (!mounted) return;
-      if (launch != null && launch.workspaceId != workspace.id) {
+      if (launch != null && launch.projectId != project.id) {
         showFailureSnackBar(
           context,
-          const ValidationFailure('Workspace changed. Try again.'),
+          const ValidationFailure('Project changed. Try again.'),
         );
         return;
       }
@@ -363,11 +363,11 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
           initialCollectionId: launch?.collectionId,
           initialRequestId: initialRequestId,
           create: (name, collectionId, requestIds) async {
-            final current = await ref.read(currentWorkspaceProvider.future);
-            if (!mounted || current.id != workspace.id) {
+            final current = await ref.read(currentProjectProvider.future);
+            if (!mounted || current.id != project.id) {
               return const Result.failure(
                 StorageFailure(
-                  'Workspace changed. Close this dialog and try again.',
+                  'Project changed. Close this dialog and try again.',
                 ),
               );
             }
@@ -376,7 +376,7 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
                 ? notifier.create(name)
                 : notifier.createFromCollection(
                     name: name,
-                    workspaceId: workspace.id,
+                    projectId: project.id,
                     collectionId: collectionId,
                     requestIds: requestIds,
                   );
@@ -384,8 +384,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
         ),
       );
       if (!mounted || created == null) return;
-      final current = await ref.read(currentWorkspaceProvider.future);
-      if (!mounted || current.id != workspace.id) return;
+      final current = await ref.read(currentProjectProvider.future);
+      if (!mounted || current.id != project.id) return;
       setState(() {
         _selectedId = created.id;
         _selectedStepId = null;
@@ -423,10 +423,10 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
     final valid = validateName(input, label: 'Pipeline name');
     if (valid.failure case final failure?) return Result.failure(failure);
     if (valid.name == pipeline.name) return const Result.success(null);
-    final workspace = await ref.read(currentWorkspaceProvider.future);
-    if (!mounted || workspace.id != pipeline.workspaceId) {
+    final project = await ref.read(currentProjectProvider.future);
+    if (!mounted || project.id != pipeline.projectId) {
       return const Result.failure(
-        StorageFailure('Workspace changed. Close this dialog and try again.'),
+        StorageFailure('Project changed. Close this dialog and try again.'),
       );
     }
     final saved = await ref
@@ -438,8 +438,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
         );
     if (saved case Err(:final failure)) return Result.failure(failure);
     if (!mounted) return const Result.success(null);
-    final current = ref.read(currentWorkspaceProvider).value;
-    if (current?.id == pipeline.workspaceId) {
+    final current = ref.read(currentProjectProvider).value;
+    if (current?.id == pipeline.projectId) {
       final run = ref.read(pipelineRunControllerProvider);
       if (!run.running && run.pipelineId == pipeline.id) run.clear();
       setState(() {
@@ -515,12 +515,12 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
     Pipeline pipeline,
     Result<Map<String, dynamic>> definition,
   ) async {
-    final workspace = await ref.read(currentWorkspaceProvider.future);
+    final project = await ref.read(currentProjectProvider.future);
     if (!mounted ||
-        workspace.id != pipeline.workspaceId ||
+        project.id != pipeline.projectId ||
         _selectedId != pipeline.id) {
       return const Result.failure(
-        StorageFailure('Workspace changed. Close this dialog and try again.'),
+        StorageFailure('Project changed. Close this dialog and try again.'),
       );
     }
     if (definition case Err(:final failure)) return Result.failure(failure);
@@ -635,7 +635,7 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
     Map<String, dynamic> override,
   ) async {
     final snapshot = await ref
-        .read(pipelineWorkspaceAccessProvider)
+        .read(pipelineProjectAccessProvider)
         .snapshot(pipeline, requireCurrentRevision: true);
     if (snapshot case Err(:final failure)) return Result.failure(failure);
     if (!mounted) return const Result.failure(StorageFailure('Screen closed.'));
@@ -766,15 +766,15 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
       showFailureSnackBar(context, failure);
       return;
     }
-    final workspace = ref.read(currentWorkspaceProvider).value;
+    final project = ref.read(currentProjectProvider).value;
     final draft = ref.read(pipelineDraftRegistryProvider).forPipeline(pipeline);
-    if (workspace?.id != pipeline.workspaceId ||
+    if (project?.id != pipeline.projectId ||
         draft.dirty ||
         draft.saving ||
         draft.committed.revision != pipeline.revision) {
       showFailureSnackBar(
         context,
-        const StorageFailure('Workspace or draft changed. Try again.'),
+        const StorageFailure('Project or draft changed. Try again.'),
       );
       return;
     }
@@ -816,8 +816,8 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
     if (_busy ||
         run.running ||
         _selectedId != draft.committed.id ||
-        ref.read(currentWorkspaceProvider).value?.id !=
-            draft.committed.workspaceId) {
+        ref.read(currentProjectProvider).value?.id !=
+            draft.committed.projectId) {
       return;
     }
     final pipeline = draft.visible;
@@ -851,14 +851,14 @@ class _PipelinesScreenState extends ConsumerState<PipelinesScreen>
               );
               if (!confirmed || !mounted) return null;
             }
-            final workspace = await ref.read(currentWorkspaceProvider.future);
-            if (!mounted || workspace.id != pipeline.workspaceId) {
+            final project = await ref.read(currentProjectProvider.future);
+            if (!mounted || project.id != pipeline.projectId) {
               return const Result.failure(
-                StorageFailure('Workspace changed. Try again.'),
+                StorageFailure('Project changed. Try again.'),
               );
             }
             final access = await ref
-                .read(pipelineWorkspaceAccessProvider)
+                .read(pipelineProjectAccessProvider)
                 .authorize(pipeline, request.id);
             if (access case Err(:final failure)) return Result.failure(failure);
             if (!mounted) {
@@ -1306,7 +1306,7 @@ class _PipelineOverview extends ConsumerWidget {
     if (current == null) {
       final hasPipelines =
           ref.watch(pipelinesProvider).value?.isNotEmpty ?? false;
-      return WorkspacePrompt(
+      return ProjectPrompt(
         icon: Icons.alt_route_outlined,
         title: 'Connect your requests',
         message: hasPipelines
@@ -1533,7 +1533,7 @@ class _PipelineOverview extends ConsumerWidget {
                       final inspector = selectedStep == null
                           ? null
                           : PipelineStepInspector(
-                              workspaceId: current.workspaceId,
+                              projectId: current.projectId,
                               step: selectedStep,
                               lastRequest: runSteps[selectedStep.id]?.request,
                               lastResponse:

@@ -82,12 +82,12 @@ void main() {
     );
     const context = McpAccessContext(
       userId: 'user',
-      workspaceId: 'workspace',
+      projectId: 'project',
       generation: 1,
     );
     const server = McpServer(
       id: 'server',
-      workspaceId: 'workspace',
+      projectId: 'project',
       draft: McpServerDraft(
         name: 'Fixture',
         transport: McpTransport.stdio,

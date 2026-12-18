@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 
-/// Guidance shown while no item is selected in a workspace.
-class WorkspacePrompt extends StatelessWidget {
-  const WorkspacePrompt({
+/// Guidance shown while no item is selected in a project.
+class ProjectPrompt extends StatelessWidget {
+  const ProjectPrompt({
     required this.icon,
     required this.title,
     required this.message,

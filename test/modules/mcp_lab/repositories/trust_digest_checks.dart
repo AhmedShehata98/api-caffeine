@@ -11,7 +11,7 @@ void main() {
 
   const context = McpAccessContext(
     userId: 'user-a',
-    workspaceId: 'ws-a',
+    projectId: 'ws-a',
     generation: 1,
   );
   final args = ['--token=argument-canary'];
@@ -19,7 +19,7 @@ void main() {
   final snapshot = McpLaunchSnapshot(
     command: 'node',
     executable: '/approved/bin/node',
-    cwd: '/workspace',
+    cwd: '/project',
     args: args,
     environment: env,
   );
@@ -127,12 +127,12 @@ void main() {
   for (final changedScope in [
     const McpAccessContext(
       userId: 'user-b',
-      workspaceId: 'ws-a',
+      projectId: 'ws-a',
       generation: 1,
     ),
     const McpAccessContext(
       userId: 'user-a',
-      workspaceId: 'ws-b',
+      projectId: 'ws-b',
       generation: 1,
     ),
   ]) {
@@ -141,7 +141,7 @@ void main() {
         approved,
         digest(snapshot, scope: changedScope),
       ).approved,
-      'Cross-account/workspace approval reused',
+      'Cross-account/project approval reused',
     );
   }
   check(
@@ -162,19 +162,19 @@ void main() {
         snapshot,
         scope: const McpAccessContext(
           userId: 'user-a',
-          workspaceId: 'ws-a',
+          projectId: 'ws-a',
           generation: 2,
         ),
       ),
     ).approved,
-    'Same account returning to authorized workspace must retain local approval',
+    'Same account returning to authorized project must retain local approval',
   );
   final preferences = jsonEncode(stored.toJson());
   for (final forbidden in [
     'argument-canary',
     'environment-canary',
     '/approved/bin',
-    '/workspace',
+    '/project',
     '--token',
   ]) {
     check(

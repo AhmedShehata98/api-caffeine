@@ -22,7 +22,7 @@ void main() {
     final requests = <({String method, Uri uri, Object? body})>[];
     final row = <String, dynamic>{
       'id': 'server',
-      'workspace_id': 'workspace',
+      'project_id': 'project',
       'name': 'Fixture',
       'transport': 'stdio',
       'command': 'dart',
@@ -64,10 +64,10 @@ void main() {
     addTearDown(client.dispose);
     final repository = McpServerRepositoryImpl(client);
     expect(
-      (await repository.list('workspace')).valueOrNull!.single.id,
+      (await repository.list('project')).valueOrNull!.single.id,
       'server',
     );
-    expect(requests.last.uri.queryParameters['workspace_id'], 'eq.workspace');
+    expect(requests.last.uri.queryParameters['project_id'], 'eq.project');
     expect(requests.last.uri.queryParameters['order'], contains('position'));
     const draft = McpServerDraft(
       name: 'Fixture',
@@ -78,59 +78,59 @@ void main() {
     );
     expect(
       (await repository.create(
-        workspaceId: 'workspace',
+        projectId: 'project',
         draft: draft,
       )).isSuccess,
       isTrue,
     );
     expect((requests.last.body as Map)['env'], {'TOKEN': ''});
-    expect((requests.last.body as Map)['workspace_id'], 'workspace');
+    expect((requests.last.body as Map)['project_id'], 'project');
     expect(
       (await repository.update(
-        workspaceId: 'workspace',
+        projectId: 'project',
         id: 'server',
         draft: draft,
         position: 3,
       )).valueOrNull!.position,
       3,
     );
-    expect(requests.last.uri.queryParameters['workspace_id'], 'eq.workspace');
+    expect(requests.last.uri.queryParameters['project_id'], 'eq.project');
     expect(requests.last.uri.queryParameters['id'], 'eq.server');
     expect(
       (await repository.delete(
-        workspaceId: 'workspace',
+        projectId: 'project',
         id: 'server',
       )).isSuccess,
       isTrue,
     );
-    expect(requests.last.uri.queryParameters['workspace_id'], 'eq.workspace');
+    expect(requests.last.uri.queryParameters['project_id'], 'eq.project');
     expect(requests.last.uri.queryParameters['id'], 'eq.server');
     fail = true;
     expect(
-      (await repository.list('workspace')).failureOrNull,
-      isA<StorageFailure>(),
+      (await repository.list('project')).failureOrNull,
+      isA<PermissionFailure>(),
     );
     expect(
       (await repository.create(
-        workspaceId: 'workspace',
+        projectId: 'project',
         draft: draft,
       )).failureOrNull,
-      isA<StorageFailure>(),
+      isA<PermissionFailure>(),
     );
     expect(
       (await repository.update(
-        workspaceId: 'workspace',
+        projectId: 'project',
         id: 'server',
         draft: draft,
       )).failureOrNull,
-      isA<StorageFailure>(),
+      isA<PermissionFailure>(),
     );
     expect(
       (await repository.delete(
-        workspaceId: 'workspace',
+        projectId: 'project',
         id: 'server',
       )).failureOrNull,
-      isA<StorageFailure>(),
+      isA<PermissionFailure>(),
     );
   });
 }

@@ -9,7 +9,7 @@ import '../models/mcp_server.dart';
 import '../repositories/mcp_server_repository.dart';
 import 'mcp_server_validator.dart';
 
-/// Authorization checks the captured current user/workspace/generation.
+/// Authorization checks the captured current user/project/generation.
 typedef McpCatalogAuthorization = bool Function(McpAccessContext context);
 
 class McpCatalogService {
@@ -23,7 +23,7 @@ class McpCatalogService {
   final McpCatalogAuthorization isAuthorized;
   Future<void> _queue = Future.value();
   static const _accessFailure = McpAuthFailure(
-    'The account or workspace changed. Reload the server catalog.',
+    'The account or project changed. Reload the server catalog.',
   );
   static const _storageFailure = McpStorageFailure(
     'Could not access MCP secrets on this device.',
@@ -84,14 +84,14 @@ class McpCatalogService {
     final clean = valid.valueOrNull!;
     final local = _extract(clean, const {}, const {});
     final created = await _repository.create(
-      workspaceId: context.workspaceId,
+      projectId: context.projectId,
       draft: _placeholders(clean),
       position: position,
     );
     if (!isAuthorized(context)) return const Result.failure(_accessFailure);
     if (created case Err(:final failure)) return Result.failure(failure);
     final server = created.valueOrNull!;
-    if (server.workspaceId != context.workspaceId) {
+    if (server.projectId != context.projectId) {
       return const Result.failure(_accessFailure);
     }
     if (local.isNotEmpty) {
@@ -99,7 +99,7 @@ class McpCatalogService {
       if (saved case Err(:final failure)) {
         if (!isAuthorized(context)) return const Result.failure(_accessFailure);
         final rollback = await _repository.delete(
-          workspaceId: context.workspaceId,
+          projectId: context.projectId,
           id: server.id,
         );
         if (!isAuthorized(context)) return const Result.failure(_accessFailure);
@@ -122,7 +122,7 @@ class McpCatalogService {
     McpServer edited, {
     Set<String> confirmedPlaintextHeaders = const {},
   }) => _run(() async {
-    if (edited.workspaceId != context.workspaceId) {
+    if (edited.projectId != context.projectId) {
       return const Result.failure(_accessFailure);
     }
     final valid = validateMcpServerDraft(
@@ -138,7 +138,7 @@ class McpCatalogService {
     final clean = valid.valueOrNull!;
     final local = _extract(clean, old.valueOrNull!, edited.secretStates);
     final saved = await _repository.update(
-      workspaceId: context.workspaceId,
+      projectId: context.projectId,
       id: edited.id,
       draft: _placeholders(clean),
       position: edited.position,
@@ -146,7 +146,7 @@ class McpCatalogService {
     if (!isAuthorized(context)) return const Result.failure(_accessFailure);
     if (saved case Err(:final failure)) return Result.failure(failure);
     final server = saved.valueOrNull!;
-    if (server.workspaceId != context.workspaceId) {
+    if (server.projectId != context.projectId) {
       return const Result.failure(_accessFailure);
     }
     // Database first: failed remote saves cannot overwrite existing device values.
@@ -178,7 +178,7 @@ class McpCatalogService {
           if (cleared case Err(:final failure)) return Result.failure(failure);
         }
         final deleted = await _repository.delete(
-          workspaceId: context.workspaceId,
+          projectId: context.projectId,
           id: serverId,
         );
         if (!isAuthorized(context)) return const Result.failure(_accessFailure);
@@ -193,10 +193,10 @@ class McpCatalogService {
     McpAccessContext context,
   ) async {
     if (!isAuthorized(context)) return const Result.failure(_accessFailure);
-    final result = await _repository.list(context.workspaceId);
+    final result = await _repository.list(context.projectId);
     if (!isAuthorized(context)) return const Result.failure(_accessFailure);
     if (result case Success(:final value)
-        when value.any((row) => row.workspaceId != context.workspaceId)) {
+        when value.any((row) => row.projectId != context.projectId)) {
       return const Result.failure(_accessFailure);
     }
     return result;
@@ -213,7 +213,7 @@ class McpCatalogService {
     }
     return const Result.failure(
       McpValidationFailure(
-        'Server is no longer available in this workspace.',
+        'Server is no longer available in this project.',
         code: McpErrorCode.invalidParams,
       ),
     );
@@ -223,7 +223,7 @@ class McpCatalogService {
     McpAccessContext context,
     McpServer server,
   ) async {
-    if (!isAuthorized(context) || server.workspaceId != context.workspaceId) {
+    if (!isAuthorized(context) || server.projectId != context.projectId) {
       return const Result.failure(_accessFailure);
     }
     if (server.draft.secretKeys.isEmpty) return const Result.success({});

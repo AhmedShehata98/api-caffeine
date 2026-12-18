@@ -15,7 +15,7 @@ import '../support/pump_app.dart';
 /// state hints) is listed in [_proseStartsWith].
 const _proseStartsWith = [
   'This request does not use authorization',
-  'Your guest workspace will not be carried over',
+  'Your guest project will not be carried over',
   'This GitHub account already has',
   'Paste a cURL command',
   'Choose a Postman',
@@ -84,7 +84,7 @@ void main() {
     'light': AppTheme.light,
   }.entries) {
     group('no wrapping (${entry.key})', () {
-      testWidgets('workspace shell with open request', (tester) async {
+      testWidgets('project shell with open request', (tester) async {
         await _pumpMinimum(tester, theme: entry.value);
         await _openRequest(tester);
         expect(_wrappedTexts(tester), isEmpty);

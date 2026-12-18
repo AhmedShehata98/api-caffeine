@@ -74,7 +74,7 @@ class McpSessionDiagnostics {
     network.dispose();
     console.dispose();
     // Replace any retained StreamProvider snapshot before closing. A paused
-    // monitor listener must not delay account/workspace shutdown.
+    // monitor listener must not delay account/project shutdown.
     _changes.add(null);
     unawaited(_changes.close());
     return _closing = Future.wait(

@@ -8,7 +8,7 @@ import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
 import 'package:api_caffeine/modules/pipelines/repositories/pipeline_repository.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_execution_service.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_runner.dart';
-import 'package:api_caffeine/modules/pipelines/services/pipeline_workspace_access.dart';
+import 'package:api_caffeine/modules/pipelines/services/pipeline_project_access.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/requests/services/response_schema_worker.dart';
 
@@ -47,7 +47,7 @@ void main() {
   ]);
   final pipeline = Pipeline(
     id: 'p',
-    workspaceId: 'w',
+    projectId: 'w',
     name: 'P',
     formatVersion: 1,
     revision: 2,
@@ -69,7 +69,7 @@ void main() {
         .thenAnswer((_) async => Result.success([pipeline]));
     when(() => collections.list('w')).thenAnswer(
       (_) async => const Result.success([
-        Collection(id: 'c', workspaceId: 'w', name: 'C'),
+        Collection(id: 'c', projectId: 'w', name: 'C'),
       ]),
     );
     const saved = [
@@ -85,14 +85,14 @@ void main() {
     when(() => requests.listByCollections(['c'], requestId: 'request'))
         .thenAnswer((_) async => const Result.success(saved));
     service = PipelineExecutionService(
-      PipelineWorkspaceAccess(pipelines, collections, requests),
+      PipelineProjectAccess(pipelines, collections, requests),
       environments,
       PipelineRunner(HeadlessRequestService(transport, ResponseSchemaWorker())),
     );
   });
 
   test(
-    'runs committed workspace requests with per-step access recheck',
+    'runs committed project requests with per-step access recheck',
     () async {
       final result = await service.run(
         pipeline: pipeline,
@@ -113,7 +113,7 @@ void main() {
   test('uses the stored definition instead of caller-supplied edits', () async {
     const forged = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 2,
@@ -133,7 +133,7 @@ void main() {
   test('blocks stale definitions and missing requests', () async {
     final stale = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 1,
@@ -186,7 +186,7 @@ void main() {
         (_) async => const Result.success([
           Environment(
             id: 'dev',
-            workspaceId: 'w',
+            projectId: 'w',
             name: 'Development',
             variables: [
               EnvironmentVariable(key: 'TOKEN', value: 'secret', secret: true),
@@ -227,7 +227,7 @@ void main() {
         (_) async => const Result.success([
           Environment(
             id: 'prod',
-            workspaceId: 'w',
+            projectId: 'w',
             name: 'Production',
             isProduction: true,
           ),

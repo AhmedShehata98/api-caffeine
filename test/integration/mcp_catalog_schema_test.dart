@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:api_caffeine/modules/mcp_lab/mcp_lab.dart';
 import 'package:api_caffeine/modules/mcp_lab/repositories/mcp_server_repository_impl.dart';
-import 'package:api_caffeine/modules/workspaces/repositories/workspace_repository_impl.dart';
+import 'package:api_caffeine/modules/project/repositories/project_repository_impl.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -24,21 +24,21 @@ String? get _skipReason {
 }
 
 void main() {
-  test('MCP catalog constraints, round trip and workspace isolation', () async {
+  test('MCP catalog constraints, round trip and project isolation', () async {
     final owner = SupabaseClient(_url, _key);
     final outsider = SupabaseClient(_url, _key);
     addTearDown(owner.dispose);
     addTearDown(outsider.dispose);
     await owner.auth.signInAnonymously();
     await outsider.auth.signInAnonymously();
-    final workspace = (await WorkspaceRepositoryImpl(
+    final project = (await ProjectRepositoryImpl(
       owner,
     ).loadDefault()).valueOrNull!;
-    final otherWorkspace = (await WorkspaceRepositoryImpl(
+    final otherProject = (await ProjectRepositoryImpl(
       outsider,
     ).loadDefault()).valueOrNull!;
     final draft = <String, dynamic>{
-      'workspace_id': workspace.id,
+      'project_id': project.id,
       'name': 'MCP schema test',
       'transport': 'stdio',
       'command': 'dart',
@@ -59,12 +59,12 @@ void main() {
     await expectLater(
       owner
           .from('mcp_servers')
-          .update({'workspace_id': otherWorkspace.id})
+          .update({'project_id': otherProject.id})
           .eq('id', row['id']),
       throwsA(
         isA<PostgrestException>().having(
           (error) => error.code,
-          'workspace transfer RLS',
+          'project transfer RLS',
           '42501',
         ),
       ),
@@ -72,10 +72,10 @@ void main() {
     expect(
       (await owner
           .from('mcp_servers')
-          .select('workspace_id')
+          .select('project_id')
           .eq('id', row['id'])
-          .single())['workspace_id'],
-      workspace.id,
+          .single())['project_id'],
+      project.id,
     );
     expect(
       await outsider.from('mcp_servers').select().eq('id', row['id']),
@@ -182,7 +182,7 @@ void main() {
     final client = SupabaseClient(_url, _key);
     addTearDown(client.dispose);
     await client.auth.signInAnonymously();
-    final workspace = (await WorkspaceRepositoryImpl(
+    final project = (await ProjectRepositoryImpl(
       client,
     ).loadDefault()).valueOrNull!;
     final repository = McpServerRepositoryImpl(client);
@@ -200,7 +200,7 @@ void main() {
       ),
     );
     final created = await repository.create(
-      workspaceId: workspace.id,
+      projectId: project.id,
       draft: draft,
       position: 3,
     );
@@ -213,10 +213,10 @@ void main() {
     expect(server.draft.cwd, draft.cwd);
     expect(server.draft.settings, draft.settings);
     expect(server.position, 3);
-    final listed = await repository.list(workspace.id);
+    final listed = await repository.list(project.id);
     expect(listed.valueOrNull!.single.id, server.id);
     final remote = await repository.update(
-      workspaceId: workspace.id,
+      projectId: project.id,
       id: server.id,
       draft: const McpServerDraft(
         name: 'Remote integration',
@@ -233,19 +233,19 @@ void main() {
     expect(remote.valueOrNull!.draft.headers['authorization'], '');
     expect(remote.valueOrNull!.position, 7);
     final deprecated = await repository.update(
-      workspaceId: workspace.id,
+      projectId: project.id,
       id: server.id,
       draft: remote.valueOrNull!.draft.copyWith(transport: McpTransport.sse),
     );
     expect(deprecated.valueOrNull!.draft.transport, McpTransport.sse);
     expect(
       (await repository.delete(
-        workspaceId: workspace.id,
+        projectId: project.id,
         id: server.id,
       )).isSuccess,
       isTrue,
     );
-    expect((await repository.list(workspace.id)).valueOrNull, isEmpty);
+    expect((await repository.list(project.id)).valueOrNull, isEmpty);
   }, skip: _skipReason);
 
   test(
@@ -256,11 +256,11 @@ void main() {
       addTearDown(owner.dispose);
       addTearDown(unauthenticated.dispose);
       await owner.auth.signInAnonymously();
-      final workspace = (await WorkspaceRepositoryImpl(
+      final project = (await ProjectRepositoryImpl(
         owner,
       ).loadDefault()).valueOrNull!;
       final values = {
-        'workspace_id': workspace.id,
+        'project_id': project.id,
         'name': 'Anonymous denial',
         'transport': 'stdio',
         'command': 'dart',

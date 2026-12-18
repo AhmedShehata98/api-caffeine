@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,9 +61,10 @@ class _RequestBarState extends ConsumerState<RequestBar> {
       onChanged: draft.setUrl,
       onSubmitted: sender.send,
     );
+    final canEdit = ref.watch(canEditProvider);
     final save = IconButton(
-      tooltip: 'Save (Ctrl+S)',
-      onPressed: () => saveActiveRequest(context, ref),
+      tooltip: canEdit ? 'Save (Ctrl+S)' : viewerTooltip,
+      onPressed: canEdit ? () => saveActiveRequest(context, ref) : null,
       icon: const Icon(Icons.save_outlined),
     );
 

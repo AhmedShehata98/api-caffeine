@@ -12,5 +12,8 @@ abstract class SavedRequest with _$SavedRequest {
     required String name,
     required HttpRequestDraft draft,
     @Default(0) int position,
+
+    /// Row version for optimistic concurrency (bumped by the database).
+    @Default(1) int version,
   }) = _SavedRequest;
 }

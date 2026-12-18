@@ -81,7 +81,7 @@ void main() {
   ]);
   Pipeline pipeline() => Pipeline(
     id: 'p',
-    workspaceId: 'w',
+    projectId: 'w',
     name: 'Flow',
     formatVersion: 1,
     revision: 1,
@@ -98,7 +98,7 @@ void main() {
     () async {
       final single = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -149,7 +149,7 @@ void main() {
   test('retains schema outcome when another assertion fails', () async {
     final single = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'Flow',
       formatVersion: 1,
       revision: 1,
@@ -195,7 +195,7 @@ void main() {
     () async {
       final single = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -282,7 +282,7 @@ void main() {
   test('does not publish a marked response status', () async {
     final marked = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'Flow',
       formatVersion: 1,
       revision: 1,
@@ -323,7 +323,7 @@ void main() {
   test('publishes assertion outcomes without raw JSON values', () async {
     final checked = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'Flow',
       formatVersion: 1,
       revision: 1,
@@ -367,7 +367,7 @@ void main() {
     () async {
       final single = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,
@@ -413,7 +413,7 @@ void main() {
     () async {
       final single = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'Flow',
         formatVersion: 1,
         revision: 1,

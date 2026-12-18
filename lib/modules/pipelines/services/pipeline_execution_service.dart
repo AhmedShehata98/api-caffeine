@@ -5,17 +5,17 @@ import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
 import 'package:api_caffeine/modules/pipelines/models/pipeline.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_runner.dart';
-import 'package:api_caffeine/modules/pipelines/services/pipeline_workspace_access.dart';
+import 'package:api_caffeine/modules/pipelines/services/pipeline_project_access.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
-/// Loads committed workspace data before handing a snapshot to the runner.
+/// Loads committed project data before handing a snapshot to the runner.
 class PipelineExecutionService {
   const PipelineExecutionService(
     this._access,
     this._environments,
     this._runner,
   );
-  final PipelineWorkspaceAccess _access;
+  final PipelineProjectAccess _access;
   final EnvironmentService _environments;
   final PipelineRunner _runner;
 
@@ -48,7 +48,7 @@ class PipelineExecutionService {
     Environment? environment;
     if (environmentId != null) {
       final environments = await _wait(
-        _environments.list(pipeline.workspaceId),
+        _environments.list(pipeline.projectId),
         cancellation,
       );
       if (environments == null) {
@@ -59,7 +59,7 @@ class PipelineExecutionService {
           .where(
             (item) =>
                 item.id == environmentId &&
-                item.workspaceId == committed.pipeline.workspaceId,
+                item.projectId == committed.pipeline.projectId,
           )
           .firstOrNull;
       if (environment == null) {

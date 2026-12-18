@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:api_caffeine/core/database/supabase_failure_mapper.dart';
+import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/collections/models/collection.dart';
 import 'package:api_caffeine/modules/collections/repositories/collection_repository.dart';
@@ -10,12 +11,12 @@ class CollectionRepositoryImpl implements CollectionRepository {
   final SupabaseClient _client;
 
   @override
-  Future<Result<List<Collection>>> list(String workspaceId) async {
+  Future<Result<List<Collection>>> list(String projectId) async {
     try {
       final rows = await _client
           .from('collections')
           .select()
-          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
           .order('position')
           .order('created_at');
       return Result.success(rows.map(Collection.fromJson).toList());
@@ -26,7 +27,7 @@ class CollectionRepositoryImpl implements CollectionRepository {
 
   @override
   Future<Result<Collection>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
     required int position,
   }) async {
@@ -34,7 +35,7 @@ class CollectionRepositoryImpl implements CollectionRepository {
       final row = await _client
           .from('collections')
           .insert({
-            'workspace_id': workspaceId,
+            'project_id': projectId,
             'name': name,
             'position': position,
           })
@@ -47,15 +48,25 @@ class CollectionRepositoryImpl implements CollectionRepository {
   }
 
   @override
-  Future<Result<Collection>> rename(String id, String name) async {
+  Future<Result<Collection>> rename(
+    String id,
+    String name, {
+    int? expectedVersion,
+  }) async {
     try {
-      final row = await _client
-          .from('collections')
-          .update({'name': name})
-          .eq('id', id)
-          .select()
-          .single();
-      return Result.success(Collection.fromJson(row));
+      var query = _client.from('collections').update({'name': name}).eq('id', id);
+      if (expectedVersion != null) {
+        query = query.eq('version', expectedVersion);
+      }
+      final rows = await query.select();
+      if (rows.isEmpty) {
+        return Result.failure(
+          expectedVersion == null
+              ? const StorageFailure('Collection not found.')
+              : const ConflictFailure(),
+        );
+      }
+      return Result.success(Collection.fromJson(rows.first));
     } on Object catch (error) {
       return Result.failure(mapSupabaseError(error));
     }

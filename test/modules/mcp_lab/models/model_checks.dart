@@ -43,7 +43,7 @@ void main() {
   roundTrip(draft, draft.toJson, McpServerDraft.fromJson);
   const server = McpServer(
     id: 'server',
-    workspaceId: 'workspace',
+    projectId: 'project',
     draft: draft,
     secretStates: {'env.TOKEN': SecretValueState.missingOnDevice},
   );

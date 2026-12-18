@@ -38,7 +38,7 @@ void main() {
   test('sets and resets only URL overrides', () {
     final pipeline = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 1,
@@ -75,7 +75,7 @@ void main() {
     expect(overrides.last['value']['text'], '{{env.BASE_URL}}/users');
     final updated = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 2,

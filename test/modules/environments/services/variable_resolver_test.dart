@@ -47,7 +47,7 @@ void main() {
     test('skips disabled and unnamed rows; secrets still resolve', () {
       const environment = Environment(
         id: 'e',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'Dev',
         variables: [
           EnvironmentVariable(key: 'a', value: '1'),

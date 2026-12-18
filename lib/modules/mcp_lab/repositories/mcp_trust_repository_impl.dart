@@ -10,7 +10,7 @@ import '../models/mcp_launch_trust.dart';
 import 'mcp_trust_digest.dart';
 import 'mcp_trust_repository.dart';
 
-/// Authorization must check current user/workspace/generation and server access.
+/// Authorization must check current user/project/generation and server access.
 typedef McpTrustAuthorization = bool Function(
   McpAccessContext context,
   String serverId,
@@ -34,7 +34,7 @@ class McpTrustRepositoryImpl implements McpTrustRepository {
     'Could not access launch approvals on this device.',
   );
   static const _accessFailure = McpAuthFailure(
-    'The account or workspace changed. Reload the server before connecting.',
+    'The account or project changed. Reload the server before connecting.',
   );
 
   // Serialize key creation and preference writes within this device repository.

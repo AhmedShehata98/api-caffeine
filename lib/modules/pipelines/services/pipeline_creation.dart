@@ -4,7 +4,7 @@ import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_duplicator.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
-/// Builds an ordered definition from the current workspace's saved requests.
+/// Builds an ordered definition from the current project's saved requests.
 class PipelineCreation {
   PipelineCreation() : _ids = PipelineDuplicator();
   final PipelineDuplicator _ids;

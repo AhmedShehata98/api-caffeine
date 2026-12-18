@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:api_caffeine/core/network/network_settings.dart';
+import 'package:api_caffeine/core/preferences/last_selection_store.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
+import 'package:api_caffeine/modules/organization/organization.dart';
 import 'package:api_caffeine/modules/pipelines/pipelines.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
 
@@ -25,6 +28,12 @@ List<Override> moduleWiring() => [
   requestPanesStackedProvider.overrideWith(
     (ref) => ref.watch(settingsProvider.select((s) => s.stackedLayout)),
   ),
+  // An accepted invitation opens the project it granted.
+  selectProjectProvider.overrideWith(
+    (ref) =>
+        (projectId) =>
+            ref.read(selectedProjectIdProvider.notifier).select(projectId),
+  ),
   confirmAccountChangeProvider.overrideWithValue(confirmLeavingPipelines),
   // Signing in to another account discards the guest's work: `auth` asks
   // whether there is any.
@@ -41,5 +50,8 @@ List<Override> moduleWiring() => [
 /// [moduleWiring] plus the device preferences loaded in `main()`.
 List<Override> appOverrides(SharedPreferences preferences) => [
   sharedPreferencesProvider.overrideWithValue(preferences),
+  lastSelectionStoreProvider.overrideWithValue(
+    PreferencesLastSelectionStore(preferences),
+  ),
   ...moduleWiring(),
 ];

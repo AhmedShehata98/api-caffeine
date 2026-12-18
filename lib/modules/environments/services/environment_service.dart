@@ -24,8 +24,8 @@ class EnvironmentService {
   static String secretsKey(String environmentId) =>
       'environment-secrets:$environmentId';
 
-  Future<Result<List<Environment>>> list(String workspaceId) async {
-    final result = await _repository.list(workspaceId);
+  Future<Result<List<Environment>>> list(String projectId) async {
+    final result = await _repository.list(projectId);
     final environments = result.valueOrNull;
     if (environments == null) return result;
     final loaded = <Environment>[];
@@ -41,20 +41,28 @@ class EnvironmentService {
   }
 
   Future<Result<Environment>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
   }) {
     final valid = validateName(name, label: 'Environment name');
     if (valid.failure != null) {
       return Future.value(Result.failure(valid.failure!));
     }
-    return _repository.create(workspaceId: workspaceId, name: valid.name!);
+    return _repository.create(projectId: projectId, name: valid.name!);
   }
 
-  Future<Result<Environment>> rename(String id, String name) async {
+  Future<Result<Environment>> rename(
+    String id,
+    String name, {
+    int? expectedVersion,
+  }) async {
     final valid = validateName(name, label: 'Environment name');
     if (valid.failure != null) return Result.failure(valid.failure!);
-    return switch (await _repository.rename(id, valid.name!)) {
+    return switch (await _repository.rename(
+      id,
+      valid.name!,
+      expectedVersion: expectedVersion,
+    )) {
       Success(:final value) => _attachSecrets(value),
       Err(:final failure) => Result.failure(failure),
     };
@@ -62,9 +70,14 @@ class EnvironmentService {
 
   Future<Result<Environment>> setProduction(
     String id,
-    bool isProduction,
-  ) async {
-    return switch (await _repository.setProduction(id, isProduction)) {
+    bool isProduction, {
+    int? expectedVersion,
+  }) async {
+    return switch (await _repository.setProduction(
+      id,
+      isProduction,
+      expectedVersion: expectedVersion,
+    )) {
       Success(:final value) => _attachSecrets(value),
       Err(:final failure) => Result.failure(failure),
     };

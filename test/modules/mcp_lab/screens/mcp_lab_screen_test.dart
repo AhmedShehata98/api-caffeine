@@ -33,7 +33,7 @@ class _LiveSession extends Mock implements McpSession {}
 void main() {
   const server = McpServer(
     id: 's',
-    workspaceId: 'w',
+    projectId: 'w',
     draft: McpServerDraft(
       name: 'Weather server',
       transport: McpTransport.stdio,

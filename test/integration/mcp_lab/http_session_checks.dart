@@ -17,7 +17,7 @@ Future<void> main() async {
 
   const context = McpAccessContext(
     userId: 'user',
-    workspaceId: 'workspace',
+    projectId: 'project',
     generation: 1,
   );
   var authorized = true;
@@ -29,7 +29,7 @@ Future<void> main() async {
   Future<McpSession> connect(McpHttpPeer peer, {bool modern = false}) async {
     final server = McpServer(
       id: 'http',
-      workspaceId: context.workspaceId,
+      projectId: context.projectId,
       draft: McpServerDraft(
         name: 'HTTP',
         transport: McpTransport.http,

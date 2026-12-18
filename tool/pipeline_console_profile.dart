@@ -51,7 +51,7 @@ Future<void> main() async {
     await controller.run(
       pipeline: Pipeline(
         id: 'profile',
-        workspaceId: 'fixture',
+        projectId: 'fixture',
         name: 'Console profile',
         formatVersion: 1,
         revision: 1,

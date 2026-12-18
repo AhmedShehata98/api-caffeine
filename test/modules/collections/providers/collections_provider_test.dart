@@ -7,7 +7,7 @@ import 'package:api_caffeine/modules/requests/requests.dart';
 import '../../../support/fake_backend.dart';
 
 Collection _col(String id, String name, [int position = 0]) =>
-    Collection(id: id, workspaceId: 'ws-1', name: name, position: position);
+    Collection(id: id, projectId: 'ws-1', name: name, position: position);
 
 ProviderContainer _container(FakeStore store) =>
     ProviderContainer.test(overrides: fakeBackend(store: store));
@@ -17,7 +17,7 @@ Future<List<String>> _names(ProviderContainer container) async => [
 ];
 
 void main() {
-  test('loads the collections of the current workspace', () async {
+  test('loads the collections of the current project', () async {
     final container = _container(
       FakeStore(collections: [_col('c1', 'Users'), _col('c2', 'Billing')]),
     );

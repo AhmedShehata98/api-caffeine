@@ -52,11 +52,11 @@ class McpConnectService {
   final void Function(McpAccessContext, String, McpSession)? onSessionOpened;
 
   static const _accessFailure = McpAuthFailure(
-    'The account or workspace changed. Reconnect from the current workspace.',
+    'The account or project changed. Reconnect from the current project.',
   );
 
   Failure? _validate(McpConnectTarget target) {
-    if (target.context.workspaceId != target.server.workspaceId ||
+    if (target.context.projectId != target.server.projectId ||
         !isAuthorized(target.context, target.server.id)) {
       return _accessFailure;
     }

@@ -103,7 +103,7 @@ Future<void> main() async {
     for (final era in [McpProtocolEra.legacy, McpProtocolEra.modern]) {
       const context = McpAccessContext(
         userId: 'u',
-        workspaceId: 'w',
+        projectId: 'w',
         generation: 1,
       );
       final repository = McpHttpConnectionRepository(
@@ -115,7 +115,7 @@ Future<void> main() async {
         timeout: const Duration(seconds: 3),
         server: McpServer(
           id: 's',
-          workspaceId: 'w',
+          projectId: 'w',
           draft: McpServerDraft(
             name: 'Fixture',
             transport: McpTransport.http,

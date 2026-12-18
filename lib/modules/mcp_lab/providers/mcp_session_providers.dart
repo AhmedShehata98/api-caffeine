@@ -7,7 +7,7 @@ import 'package:api_caffeine/core/network/network_settings.dart';
 import 'package:api_caffeine/core/secrets/secret_store.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 import '../models/mcp_failure.dart';
 import '../models/mcp_target_settings.dart';
@@ -60,13 +60,13 @@ final mcpLifecycleProvider = Provider<void>((ref) {
   (String?, String?)? previous;
   void update() {
     final user = ref.read(sessionProvider);
-    final workspace = ref.read(currentWorkspaceProvider);
+    final project = ref.read(currentProjectProvider);
     final scope =
         (!user.isLoading &&
             !user.hasError &&
-            !workspace.isLoading &&
-            !workspace.hasError)
-        ? (user.value?.id, workspace.value?.id)
+            !project.isLoading &&
+            !project.hasError)
+        ? (user.value?.id, project.value?.id)
         : (null, null);
     if (scope == previous) return;
     previous = scope;
@@ -75,7 +75,7 @@ final mcpLifecycleProvider = Provider<void>((ref) {
   }
 
   ref.listen(sessionProvider, (_, _) => update());
-  ref.listen(currentWorkspaceProvider, (_, _) => update());
+  ref.listen(currentProjectProvider, (_, _) => update());
   update();
   ref.onDispose(() => accessRefresh?.cancel());
 });

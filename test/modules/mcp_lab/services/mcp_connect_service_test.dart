@@ -13,7 +13,7 @@ class _Session extends Mock implements McpSession {}
 void main() {
   const context = McpAccessContext(
     userId: 'u',
-    workspaceId: 'w',
+    projectId: 'w',
     generation: 1,
   );
   late _Connections connections;
@@ -28,7 +28,7 @@ void main() {
         context: context,
         server: McpServer(
           id: 's',
-          workspaceId: 'w',
+          projectId: 'w',
           draft: McpServerDraft(
             name: 'Fixture',
             transport: transport,

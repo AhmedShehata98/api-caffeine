@@ -8,7 +8,7 @@ void main() {
   test('edits a copy and permits repeated request references', () {
     final pipeline = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 1,
@@ -44,7 +44,7 @@ void main() {
     expect((timed['steps'] as List).single['timeoutMs'], 1200);
     final withTimeout = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 1,
@@ -81,7 +81,7 @@ void main() {
     ]);
     final pipeline = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 1,
@@ -98,7 +98,7 @@ void main() {
     () {
       final pipeline = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'P',
         formatVersion: 1,
         revision: 1,
@@ -137,7 +137,7 @@ void main() {
       }).valueOrNull!;
       final updatedPipeline = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'P',
         formatVersion: 1,
         revision: 2,
@@ -154,7 +154,7 @@ void main() {
       expect(step['overrides'], hasLength(1));
       final finalPipeline = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'P',
         formatVersion: 1,
         revision: 3,

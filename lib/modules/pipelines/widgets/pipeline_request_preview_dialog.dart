@@ -5,33 +5,33 @@ import 'package:api_caffeine/modules/pipelines/models/pipeline_definition.dart';
 import 'package:api_caffeine/modules/pipelines/services/pipeline_request_preview.dart';
 import 'package:api_caffeine/modules/pipelines/widgets/pipeline_request_diagnostics_view.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 class PipelineRequestPreviewDialog extends ConsumerWidget {
   const PipelineRequestPreviewDialog({
-    required this.workspaceId,
+    required this.projectId,
     required this.step,
     required this.draft,
     super.key,
   });
   final PipelineStep step;
-  final String workspaceId;
+  final String projectId;
   final HttpRequestDraft draft;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final environmentId = ref.watch(activeEnvironmentIdProvider);
-    final workspace = ref.watch(currentWorkspaceProvider);
-    final workspaceMatches =
-        !workspace.isLoading && workspace.asData?.value.id == workspaceId;
-    final environments = environmentId == null || !workspaceMatches
+    final project = ref.watch(currentProjectProvider);
+    final projectMatches =
+        !project.isLoading && project.asData?.value.id == projectId;
+    final environments = environmentId == null || !projectMatches
         ? null
         : ref.watch(environmentsProvider);
     Widget content;
-    if (workspace.isLoading || (environments?.isLoading ?? false)) {
+    if (project.isLoading || (environments?.isLoading ?? false)) {
       content = const Center(child: CircularProgressIndicator());
-    } else if (!workspaceMatches) {
-      content = const Text('The pipeline workspace is no longer active.');
+    } else if (!projectMatches) {
+      content = const Text('The pipeline project is no longer active.');
     } else if (environments?.hasError ?? false) {
       content = Column(
         mainAxisSize: MainAxisSize.min,
@@ -50,7 +50,7 @@ class PipelineRequestPreviewDialog extends ConsumerWidget {
                 .where(
                   (item) =>
                       item.id == environmentId &&
-                      item.workspaceId == workspaceId,
+                      item.projectId == projectId,
                 )
                 .firstOrNull;
       if (environmentId != null && environment == null) {

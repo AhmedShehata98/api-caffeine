@@ -11,8 +11,9 @@ import 'package:api_caffeine/modules/environments/models/environment.dart';
 import 'package:api_caffeine/modules/environments/models/environment_variable.dart';
 import 'package:api_caffeine/modules/environments/providers/environment_providers.dart';
 import 'package:api_caffeine/modules/environments/widgets/variable_table.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
-/// Lists the workspace's environments and edits the selected one's variables.
+/// Lists the project's environments and edits the selected one's variables.
 class EnvironmentsScreen extends ConsumerStatefulWidget {
   const EnvironmentsScreen({super.key});
 
@@ -123,6 +124,7 @@ class _EnvironmentsScreenState extends ConsumerState<EnvironmentsScreen> {
         child: Text(error is Failure ? error.message : 'Could not load.'),
       ),
       data: (environments) {
+        final canEdit = ref.watch(canEditProvider);
         final selected = environments
             .where((e) => e.id == _selectedId)
             .firstOrNull;
@@ -143,6 +145,7 @@ class _EnvironmentsScreenState extends ConsumerState<EnvironmentsScreen> {
                     environments: environments,
                     selectedId: selected?.id,
                     onSelect: _select,
+                    canEdit: canEdit,
                     onCreate: _create,
                     onRename: _rename,
                     onDelete: _delete,
@@ -157,6 +160,7 @@ class _EnvironmentsScreenState extends ConsumerState<EnvironmentsScreen> {
                       environment: selected,
                       variables: _edits ?? selected.variables,
                       dirty: _edits != null,
+                      canEdit: canEdit,
                       onChanged: (v) => setState(() => _edits = v),
                       onSave: () => _save(selected),
                       onProductionChanged: (value) =>
@@ -175,6 +179,7 @@ class _EnvironmentList extends StatelessWidget {
     required this.environments,
     required this.selectedId,
     required this.onSelect,
+    required this.canEdit,
     required this.onCreate,
     required this.onRename,
     required this.onDelete,
@@ -183,6 +188,7 @@ class _EnvironmentList extends StatelessWidget {
   final List<Environment> environments;
   final String? selectedId;
   final ValueChanged<Environment> onSelect;
+  final bool canEdit;
   final VoidCallback onCreate;
   final ValueChanged<Environment> onRename;
   final ValueChanged<Environment> onDelete;
@@ -217,8 +223,8 @@ class _EnvironmentList extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'New environment',
-                onPressed: onCreate,
+                tooltip: canEdit ? 'New environment' : viewerTooltip,
+                onPressed: canEdit ? onCreate : null,
                 icon: const Icon(Icons.add),
               ),
             ],
@@ -251,11 +257,11 @@ class _EnvironmentList extends StatelessWidget {
                     animated: !AppMotion.reduceMotionOf(context),
                     menuChildren: [
                       MenuItemButton(
-                        onPressed: () => onRename(environment),
+                        onPressed: canEdit ? () => onRename(environment) : null,
                         child: const Text('Rename'),
                       ),
                       MenuItemButton(
-                        onPressed: () => onDelete(environment),
+                        onPressed: canEdit ? () => onDelete(environment) : null,
                         child: const Text('Delete'),
                       ),
                     ],
@@ -282,6 +288,7 @@ class _Editor extends StatelessWidget {
     required this.environment,
     required this.variables,
     required this.dirty,
+    required this.canEdit,
     required this.onChanged,
     required this.onSave,
     required this.onProductionChanged,
@@ -290,6 +297,7 @@ class _Editor extends StatelessWidget {
   final Environment environment;
   final List<EnvironmentVariable> variables;
   final bool dirty;
+  final bool canEdit;
   final ValueChanged<List<EnvironmentVariable>> onChanged;
   final VoidCallback onSave;
   final ValueChanged<bool> onProductionChanged;
@@ -312,7 +320,7 @@ class _Editor extends StatelessWidget {
                 ),
               ),
               FilledButton(
-                onPressed: dirty ? onSave : null,
+                onPressed: dirty && canEdit ? onSave : null,
                 child: const Text('Save'),
               ),
             ],
@@ -326,14 +334,21 @@ class _Editor extends StatelessWidget {
           ),
           subtitle: const Text('Pipeline runs require confirmation.'),
           value: environment.isProduction,
-          onChanged: onProductionChanged,
+          onChanged: canEdit ? onProductionChanged : null,
         ),
         Expanded(
           // Keyed by environment so row controllers reset when switching.
-          child: VariableTable(
-            key: ValueKey(environment.id),
-            variables: variables,
-            onChanged: onChanged,
+          // Viewers can read the table but not edit it.
+          child: ExcludeFocus(
+            excluding: !canEdit,
+            child: AbsorbPointer(
+              absorbing: !canEdit,
+              child: VariableTable(
+                key: ValueKey(environment.id),
+                variables: variables,
+                onChanged: onChanged,
+              ),
+            ),
           ),
         ),
       ],

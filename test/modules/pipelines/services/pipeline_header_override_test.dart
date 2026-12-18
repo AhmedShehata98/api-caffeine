@@ -53,7 +53,7 @@ void main() {
       ]);
       final pipeline = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'P',
         formatVersion: 1,
         revision: 1,
@@ -75,7 +75,7 @@ void main() {
       expect(overrides.last['target']['key'], 'x-test');
       final updated = Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'P',
         formatVersion: 1,
         revision: 2,

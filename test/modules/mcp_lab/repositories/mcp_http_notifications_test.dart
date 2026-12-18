@@ -84,12 +84,12 @@ void main() {
       McpConnectTarget(
         context: const McpAccessContext(
           userId: 'u',
-          workspaceId: 'w',
+          projectId: 'w',
           generation: 1,
         ),
         server: const McpServer(
           id: 's',
-          workspaceId: 'w',
+          projectId: 'w',
           draft: McpServerDraft(
             name: 'HTTP',
             transport: McpTransport.http,

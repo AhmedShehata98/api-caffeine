@@ -6,14 +6,14 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import 'package:api_caffeine/modules/collections/repositories/collection_repository_impl.dart';
 import 'package:api_caffeine/modules/environments/repositories/environment_repository_impl.dart';
 import 'package:api_caffeine/modules/pipelines/repositories/pipeline_repository_impl.dart';
-import 'package:api_caffeine/modules/pipelines/services/pipeline_workspace_access.dart';
+import 'package:api_caffeine/modules/pipelines/services/pipeline_project_access.dart';
 import 'package:api_caffeine/modules/requests/models/http_method.dart';
 import 'package:api_caffeine/modules/requests/models/http_request_draft.dart';
 import 'package:api_caffeine/modules/requests/models/key_value.dart';
 import 'package:api_caffeine/modules/requests/models/request_auth.dart';
 import 'package:api_caffeine/modules/requests/models/request_body.dart';
 import 'package:api_caffeine/modules/requests/repositories/saved_request_repository_impl.dart';
-import 'package:api_caffeine/modules/workspaces/repositories/workspace_repository_impl.dart';
+import 'package:api_caffeine/modules/project/repositories/project_repository_impl.dart';
 
 /// Runs the real repositories against a local Supabase (`supabase start`).
 /// Skipped unless the connection is given:
@@ -60,16 +60,16 @@ void main() {
       : null;
 
   test(
-    'pipeline definitions enforce workspace access and revision checks',
+    'pipeline definitions enforce project access and revision checks',
     () async {
       final client = await _guest();
       addTearDown(client.dispose);
-      final workspace = (await WorkspaceRepositoryImpl(
+      final project = (await ProjectRepositoryImpl(
         client,
       ).loadDefault()).valueOrNull!;
       final pipelines = PipelineRepositoryImpl(client);
       final created = (await pipelines.create(
-        workspaceId: workspace.id,
+        projectId: project.id,
         name: ' Checkout ',
       )).valueOrNull!;
       expect(created.name, 'Checkout');
@@ -81,7 +81,7 @@ void main() {
       )).valueOrNull!;
       expect(updated.revision, created.revision + 1);
       final copy = (await pipelines.create(
-        workspaceId: workspace.id,
+        projectId: project.id,
         name: 'Checkout copy',
         definition: {
           'steps': [
@@ -108,10 +108,10 @@ void main() {
       final other = await _guest();
       addTearDown(other.dispose);
       final otherPipelines = PipelineRepositoryImpl(other);
-      expect((await otherPipelines.list(workspace.id)).valueOrNull, isEmpty);
+      expect((await otherPipelines.list(project.id)).valueOrNull, isEmpty);
       expect(
         (await otherPipelines.create(
-          workspaceId: workspace.id,
+          projectId: project.id,
           name: 'Unauthorized',
         )).failureOrNull,
         isNotNull,
@@ -126,19 +126,19 @@ void main() {
       );
       expect(
         (await pipelines.delete(
-          workspaceId: workspace.id,
+          projectId: project.id,
           id: created.id,
         )).isSuccess,
         isTrue,
       );
       expect(
         (await pipelines.delete(
-          workspaceId: workspace.id,
+          projectId: project.id,
           id: copy.id,
         )).isSuccess,
         isTrue,
       );
-      expect((await pipelines.list(workspace.id)).valueOrNull, isEmpty);
+      expect((await pipelines.list(project.id)).valueOrNull, isEmpty);
     },
     skip: skip,
   );
@@ -146,12 +146,12 @@ void main() {
   test('production environment flag round-trips through Supabase', () async {
     final client = await _guest();
     addTearDown(client.dispose);
-    final workspace = (await WorkspaceRepositoryImpl(
+    final project = (await ProjectRepositoryImpl(
       client,
     ).loadDefault()).valueOrNull!;
     final environments = EnvironmentRepositoryImpl(client);
     final environment = (await environments.create(
-      workspaceId: workspace.id,
+      projectId: project.id,
       name: 'Production flag integration',
     )).valueOrNull!;
     expect(environment.isProduction, isFalse);
@@ -163,7 +163,7 @@ void main() {
       isTrue,
     );
     expect(
-      (await environments.list(workspace.id)).valueOrNull!.single.isProduction,
+      (await environments.list(project.id)).valueOrNull!.single.isProduction,
       isTrue,
     );
     expect((await environments.delete(environment.id)).isSuccess, isTrue);
@@ -174,7 +174,7 @@ void main() {
     () async {
       final client = await _guest();
       addTearDown(client.dispose);
-      final workspace = (await WorkspaceRepositoryImpl(
+      final project = (await ProjectRepositoryImpl(
         client,
       ).loadDefault()).valueOrNull!;
       final collections = CollectionRepositoryImpl(client);
@@ -182,18 +182,18 @@ void main() {
 
       // Collections: create, list, rename.
       final created = (await collections.create(
-        workspaceId: workspace.id,
+        projectId: project.id,
         name: 'Integration',
         position: 0,
       )).valueOrNull!;
-      expect(created.workspaceId, workspace.id);
+      expect(created.projectId, project.id);
       final renamed = (await collections.rename(
         created.id,
         'Integration 2',
       )).valueOrNull!;
       expect(renamed.name, 'Integration 2');
       expect(
-        (await collections.list(workspace.id)).valueOrNull!.map((c) => c.id),
+        (await collections.list(project.id)).valueOrNull!.map((c) => c.id),
         [created.id],
       );
 
@@ -211,10 +211,10 @@ void main() {
       expect(listed.single.name, 'Search users');
       final pipelineRepository = PipelineRepositoryImpl(client);
       final pipeline = (await pipelineRepository.create(
-        workspaceId: workspace.id,
+        projectId: project.id,
         name: 'Access test',
       )).valueOrNull!;
-      final access = PipelineWorkspaceAccess(
+      final access = PipelineProjectAccess(
         pipelineRepository,
         collections,
         requests,
@@ -265,12 +265,12 @@ void main() {
       // Another guest cannot see any of it, or duplicate it.
       final other = await _guest();
       addTearDown(other.dispose);
-      final otherWorkspace = (await WorkspaceRepositoryImpl(
+      final otherProject = (await ProjectRepositoryImpl(
         other,
       ).loadDefault()).valueOrNull!;
       final otherCollections = CollectionRepositoryImpl(other);
       final otherCollection = (await otherCollections.create(
-        workspaceId: otherWorkspace.id,
+        projectId: otherProject.id,
         name: 'Private',
         position: 0,
       )).valueOrNull!;
@@ -285,7 +285,7 @@ void main() {
         (await access.authorize(pipeline, otherRequest.id)).failureOrNull,
         isNotNull,
       );
-      final otherAccess = PipelineWorkspaceAccess(
+      final otherAccess = PipelineProjectAccess(
         PipelineRepositoryImpl(other),
         otherCollections,
         otherRequests,
@@ -299,7 +299,7 @@ void main() {
         isTrue,
       );
       expect(
-        (await CollectionRepositoryImpl(other).list(workspace.id)).valueOrNull,
+        (await CollectionRepositoryImpl(other).list(project.id)).valueOrNull,
         isEmpty,
       );
       expect(
@@ -327,14 +327,14 @@ void main() {
         isEmpty,
       );
       expect((await collections.delete(created.id)).isSuccess, isTrue);
-      expect((await collections.list(workspace.id)).valueOrNull, isEmpty);
+      expect((await collections.list(project.id)).valueOrNull, isEmpty);
       expect(
         (await access.authorize(pipeline, saved.id)).failureOrNull,
         isNotNull,
       );
       expect(
         (await pipelineRepository.delete(
-          workspaceId: workspace.id,
+          projectId: project.id,
           id: pipeline.id,
         )).isSuccess,
         isTrue,

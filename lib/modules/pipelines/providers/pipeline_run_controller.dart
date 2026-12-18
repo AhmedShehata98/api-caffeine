@@ -15,7 +15,7 @@ class PipelineRunController extends ChangeNotifier {
   CancelSignal? _signal;
   bool _disposed = false;
   String? _pipelineId;
-  String? _workspaceId;
+  String? _projectId;
   int? _pipelineRevision;
   bool _running = false;
   bool _stopping = false;
@@ -28,7 +28,7 @@ class PipelineRunController extends ChangeNotifier {
   Duration get elapsed => _elapsed.elapsed;
   final Map<String, PipelineStepResult> _steps = {};
   String? get pipelineId => _pipelineId;
-  String? get workspaceId => _workspaceId;
+  String? get projectId => _projectId;
   int? get pipelineRevision => _pipelineRevision;
   bool get running => _running;
   bool get stopping => _stopping;
@@ -53,7 +53,7 @@ class PipelineRunController extends ChangeNotifier {
       ..start();
     _signal = signal;
     _pipelineId = pipeline.id;
-    _workspaceId = pipeline.workspaceId;
+    _projectId = pipeline.projectId;
     _pipelineRevision = pipeline.revision;
     _running = true;
     _stopping = false;
@@ -136,7 +136,7 @@ class PipelineRunController extends ChangeNotifier {
     _signal?.cancel();
     _signal = null;
     _pipelineId = null;
-    _workspaceId = null;
+    _projectId = null;
     _pipelineRevision = null;
     _running = false;
     _stopping = false;

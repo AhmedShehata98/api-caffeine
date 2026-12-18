@@ -1,16 +1,16 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'workspace.freezed.dart';
-part 'workspace.g.dart';
+part 'project.freezed.dart';
+part 'project.g.dart';
 
 @freezed
-abstract class Workspace with _$Workspace {
-  const factory Workspace({
+abstract class Project with _$Project {
+  const factory Project({
     required String id,
     required String organizationId,
     required String name,
-  }) = _Workspace;
+  }) = _Project;
 
-  factory Workspace.fromJson(Map<String, dynamic> json) =>
-      _$WorkspaceFromJson(json);
+  factory Project.fromJson(Map<String, dynamic> json) =>
+      _$ProjectFromJson(json);
 }

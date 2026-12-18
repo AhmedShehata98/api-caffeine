@@ -4,7 +4,7 @@ import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
 Collection _col(String id, String name) =>
-    Collection(id: id, workspaceId: 'ws', name: name);
+    Collection(id: id, projectId: 'ws', name: name);
 
 SavedRequest _req(
   String id,

@@ -8,22 +8,26 @@ import 'package:api_caffeine/core/secrets/secret_store.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
+import 'package:api_caffeine/modules/organization/organization.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 
-class MockWorkspaceRepository extends Mock implements WorkspaceRepository {}
+class MockProjectRepository extends Mock implements ProjectRepository {}
+
+class MockOrganizationRepository extends Mock
+    implements OrganizationRepository {}
 
 const guestUser = AuthUser(id: 'guest-1', isAnonymous: true);
-const testWorkspace = Workspace(
+const testProject = Project(
   id: 'ws-1',
   organizationId: 'org-1',
   name: 'My Workspace',
 );
 
-/// Mocked auth and workspace repositories so widget tests never touch Supabase.
+/// Mocked auth and project repositories so widget tests never touch Supabase.
 MockAuthRepository stubAuth({AuthUser? user = guestUser}) {
   final repository = MockAuthRepository();
   when(() => repository.currentUser).thenReturn(user);
@@ -36,10 +40,41 @@ MockAuthRepository stubAuth({AuthUser? user = guestUser}) {
   return repository;
 }
 
-MockWorkspaceRepository stubWorkspaces([Result<Workspace>? result]) {
-  final repository = MockWorkspaceRepository();
-  when(() => repository.loadDefault())
-      .thenAnswer((_) async => result ?? const Result.success(testWorkspace));
+MockProjectRepository stubProjects([Result<Project>? result]) {
+  final repository = MockProjectRepository();
+  when(
+    () => repository.loadDefault(
+      organizationId: any(named: 'organizationId'),
+      projectId: any(named: 'projectId'),
+    ),
+  )
+      .thenAnswer((_) async => result ?? const Result.success(testProject));
+  when(() => repository.list(any()))
+      .thenAnswer((_) async => const Result.success([testProject]));
+  when(() => repository.roleOf(any()))
+      .thenAnswer((_) async => const Result.success(ProjectRole.editor));
+  return repository;
+}
+
+const testOrganization = Organization(
+  id: 'org-1',
+  name: 'Personal',
+  type: OrganizationType.personal,
+);
+
+/// One personal organization owned by the test user.
+MockOrganizationRepository stubOrganizations() {
+  final repository = MockOrganizationRepository();
+  when(() => repository.listMine()).thenAnswer(
+    (_) async => const Result.success([
+      OrganizationMembership(
+        organization: testOrganization,
+        role: OrganizationRole.owner,
+      ),
+    ]),
+  );
+  when(() => repository.members(any()))
+      .thenAnswer((_) async => const Result.success([]));
   return repository;
 }
 
@@ -80,12 +115,12 @@ class FakeCollectionRepository implements CollectionRepository {
       store.failure == null ? null : Result.failure(store.failure!);
 
   @override
-  Future<Result<List<Collection>>> list(String workspaceId) async =>
+  Future<Result<List<Collection>>> list(String projectId) async =>
       _failed() ?? Result.success([...store.collections]);
 
   @override
   Future<Result<Collection>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
     required int position,
   }) async {
@@ -93,7 +128,7 @@ class FakeCollectionRepository implements CollectionRepository {
     if (failed != null) return failed;
     final created = Collection(
       id: store.nextId('col'),
-      workspaceId: workspaceId,
+      projectId: projectId,
       name: name,
       position: position,
     );
@@ -102,7 +137,11 @@ class FakeCollectionRepository implements CollectionRepository {
   }
 
   @override
-  Future<Result<Collection>> rename(String id, String name) async {
+  Future<Result<Collection>> rename(
+    String id,
+    String name, {
+    int? expectedVersion,
+  }) async {
     final failed = _failed<Collection>();
     if (failed != null) return failed;
     final index = store.collections.indexWhere((c) => c.id == id);
@@ -185,6 +224,7 @@ class FakeSavedRequestRepository implements SavedRequestRepository {
     String id, {
     required String name,
     required HttpRequestDraft draft,
+    int? expectedVersion,
   }) async {
     final failed = _failed<SavedRequest>();
     if (failed != null) return failed;
@@ -223,19 +263,19 @@ class FakeEnvironmentRepository implements EnvironmentRepository {
       store.failure == null ? null : Result.failure(store.failure!);
 
   @override
-  Future<Result<List<Environment>>> list(String workspaceId) async =>
+  Future<Result<List<Environment>>> list(String projectId) async =>
       _failed() ?? Result.success([...store.environments]);
 
   @override
   Future<Result<Environment>> create({
-    required String workspaceId,
+    required String projectId,
     required String name,
   }) async {
     final failed = _failed<Environment>();
     if (failed != null) return failed;
     final created = Environment(
       id: store.nextId('env'),
-      workspaceId: workspaceId,
+      projectId: projectId,
       name: name,
     );
     store.environments.add(created);
@@ -254,12 +294,18 @@ class FakeEnvironmentRepository implements EnvironmentRepository {
   }
 
   @override
-  Future<Result<Environment>> rename(String id, String name) =>
-      _update(id, (e) => e.copyWith(name: name));
+  Future<Result<Environment>> rename(
+    String id,
+    String name, {
+    int? expectedVersion,
+  }) => _update(id, (e) => e.copyWith(name: name));
 
   @override
-  Future<Result<Environment>> setProduction(String id, bool isProduction) =>
-      _update(id, (e) => e.copyWith(isProduction: isProduction));
+  Future<Result<Environment>> setProduction(
+    String id,
+    bool isProduction, {
+    int? expectedVersion,
+  }) => _update(id, (e) => e.copyWith(isProduction: isProduction));
 
   @override
   Future<Result<Environment>> saveVariables(
@@ -465,15 +511,18 @@ class FakeSettingsRepository implements SettingsRepository {
 
 List<Override> fakeBackend({
   AuthRepository? auth,
-  WorkspaceRepository? workspaces,
+  ProjectRepository? projects,
   FakeStore? store,
   SettingsRepository? settings,
 }) {
   final data = store ?? FakeStore();
   return [
+    // No live channel in unit tests (the real one needs a Supabase client).
+    projectRealtimeProvider.overrideWith((ref) async => null),
+    organizationRepositoryProvider.overrideWithValue(stubOrganizations()),
     authRepositoryProvider.overrideWithValue(auth ?? stubAuth()),
-    workspaceRepositoryProvider.overrideWithValue(
-      workspaces ?? stubWorkspaces(),
+    projectRepositoryProvider.overrideWithValue(
+      projects ?? stubProjects(),
     ),
     collectionRepositoryProvider.overrideWithValue(
       FakeCollectionRepository(data),

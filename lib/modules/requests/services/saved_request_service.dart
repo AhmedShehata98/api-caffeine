@@ -35,10 +35,16 @@ class SavedRequestService {
     String id, {
     required String name,
     required HttpRequestDraft draft,
+    int? expectedVersion,
   }) {
     final valid = validateName(name, label: 'Request name');
     if (valid.failure != null) return _fail(valid.failure!);
-    return _repository.update(id, name: valid.name!, draft: draft);
+    return _repository.update(
+      id,
+      name: valid.name!,
+      draft: draft,
+      expectedVersion: expectedVersion,
+    );
   }
 
   Future<Result<SavedRequest>> rename(String id, String name) {

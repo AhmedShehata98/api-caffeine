@@ -14,7 +14,7 @@ class _Session extends Mock implements McpSession {}
 void main() {
   const server = McpServer(
     id: 's',
-    workspaceId: 'w',
+    projectId: 'w',
     draft: McpServerDraft(
       name: 'Fixture',
       transport: McpTransport.http,

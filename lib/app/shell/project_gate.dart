@@ -5,22 +5,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
-/// Shows [child] once the guest session and default workspace are ready;
+/// Shows [child] once the guest session and default project are ready;
 /// otherwise a loading or error state with a retry button.
-class WorkspaceGate extends ConsumerWidget {
-  const WorkspaceGate({required this.child, super.key});
+class ProjectGate extends ConsumerWidget {
+  const ProjectGate({required this.child, super.key});
 
   final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final workspace = ref.watch(currentWorkspaceProvider);
-    return workspace.when(
+    final project = ref.watch(currentProjectProvider);
+    return project.when(
       data: (_) => child,
       loading: () =>
-          const Center(child: SkeletonPlaceholder(label: 'Loading workspace')),
+          const Center(child: SkeletonPlaceholder(label: 'Loading project')),
       error: (error, _) => MotionReveal(
         child: _LoadError(
           message: error is Failure
@@ -30,7 +30,7 @@ class WorkspaceGate extends ConsumerWidget {
             if (ref.read(sessionProvider).hasError) {
               ref.invalidate(sessionProvider);
             } else {
-              ref.invalidate(currentWorkspaceProvider);
+              ref.invalidate(currentProjectProvider);
             }
           },
         ),

@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:api_caffeine/core/database/supabase_failure_mapper.dart';
+import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/requests/models/http_request_draft.dart';
 import 'package:api_caffeine/modules/requests/models/saved_request.dart';
@@ -59,15 +60,25 @@ class SavedRequestRepositoryImpl implements SavedRequestRepository {
     String id, {
     required String name,
     required HttpRequestDraft draft,
+    int? expectedVersion,
   }) async {
     try {
-      final row = await _client
+      var query = _client
           .from('requests')
           .update({'name': name, ...RequestRowMapper.toRow(draft)})
-          .eq('id', id)
-          .select()
-          .single();
-      return Result.success(RequestRowMapper.fromRow(row));
+          .eq('id', id);
+      if (expectedVersion != null) {
+        query = query.eq('version', expectedVersion);
+      }
+      final rows = await query.select();
+      if (rows.isEmpty) {
+        return Result.failure(
+          expectedVersion == null
+              ? const StorageFailure('Request not found.')
+              : const ConflictFailure(),
+        );
+      }
+      return Result.success(RequestRowMapper.fromRow(rows.first));
     } on Object catch (error) {
       return Result.failure(mapSupabaseError(error));
     }

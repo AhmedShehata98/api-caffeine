@@ -2,42 +2,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
-import 'package:api_caffeine/modules/workspaces/workspaces.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 
 import '../../../support/fake_backend.dart';
 
 void main() {
-  test('loads the default workspace for the session user', () async {
+  test('loads the default project for the session user', () async {
     final container = ProviderContainer.test(overrides: fakeBackend());
 
-    final workspace = await container.read(currentWorkspaceProvider.future);
+    final project = await container.read(currentProjectProvider.future);
 
-    expect(workspace, testWorkspace);
+    expect(project, testProject);
   });
 
   test('exposes the repository failure', () async {
     final container = ProviderContainer.test(
       overrides: fakeBackend(
-        workspaces: stubWorkspaces(
-          const Result.failure(StorageFailure('No workspace found.')),
+        projects: stubProjects(
+          const Result.failure(StorageFailure('No project found.')),
         ),
       ),
     );
 
     await expectLater(
-      container.read(currentWorkspaceProvider.future),
+      container.read(currentProjectProvider.future),
       throwsA(isA<StorageFailure>()),
     );
   });
 
-  test('Workspace maps from a snake_case Supabase row', () {
-    final workspace = Workspace.fromJson({
+  test('Project maps from a snake_case Supabase row', () {
+    final project = Project.fromJson({
       'id': 'ws-1',
       'organization_id': 'org-1',
       'name': 'My Workspace',
       'created_at': '2026-11-11T00:00:00Z',
     });
 
-    expect(workspace, testWorkspace);
+    expect(project, testProject);
   });
 }

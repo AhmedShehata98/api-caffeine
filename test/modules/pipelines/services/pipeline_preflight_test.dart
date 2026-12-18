@@ -8,7 +8,7 @@ void main() {
   Pipeline pipeline(Map<String, dynamic> definition, {int version = 1}) =>
       Pipeline(
         id: 'p',
-        workspaceId: 'w',
+        projectId: 'w',
         name: 'Flow',
         formatVersion: version,
         revision: 1,

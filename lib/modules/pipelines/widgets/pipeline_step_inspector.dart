@@ -48,7 +48,7 @@ enum PipelineInspectorTab {
 
 class PipelineStepInspector extends ConsumerWidget {
   const PipelineStepInspector({
-    required this.workspaceId,
+    required this.projectId,
     required this.tabs,
     required this.step,
     required this.onClose,
@@ -75,7 +75,7 @@ class PipelineStepInspector extends ConsumerWidget {
   });
 
   final PipelineStep step;
-  final String workspaceId;
+  final String projectId;
   final TabController tabs;
 
   final VoidCallback onClose;
@@ -526,7 +526,7 @@ class PipelineStepInspector extends ConsumerWidget {
                 context: context,
                 animationStyle: AppMotion.dialogStyle(context),
                 builder: (_) => PipelineRequestPreviewDialog(
-                  workspaceId: workspaceId,
+                  projectId: projectId,
                   step: step,
                   draft: request.draft,
                 ),

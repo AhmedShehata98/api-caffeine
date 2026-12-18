@@ -74,7 +74,7 @@ void main() {
       expect(find.text('List invoices'), findsOneWidget);
     });
 
-    testWidgets('an empty workspace offers to create a collection', (
+    testWidgets('an empty project offers to create a collection', (
       tester,
     ) async {
       final store = FakeStore();

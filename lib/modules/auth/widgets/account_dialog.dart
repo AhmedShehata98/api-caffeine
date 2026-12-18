@@ -7,7 +7,7 @@ import 'package:api_caffeine/modules/auth/providers/auth_providers.dart';
 import 'package:api_caffeine/modules/auth/widgets/guest_data_warning_dialog.dart';
 import 'package:api_caffeine/modules/auth/widgets/signed_in_dialog.dart';
 
-/// Opens the Account dialog over the workspace: Continue with GitHub for a
+/// Opens the Account dialog over the project: Continue with GitHub for a
 /// guest, the account and Sign out for a signed-in user.
 Future<void> showAccountDialog(BuildContext context, WidgetRef ref) {
   final user = ref.read(sessionProvider).value;
@@ -179,7 +179,7 @@ class _GuestDialogState extends ConsumerState<_GuestDialog> {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
-                'Signing in with GitHub keeps your guest workspace.',
+                'Signing in with GitHub keeps your guest project.',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: muted,

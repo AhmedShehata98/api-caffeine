@@ -23,7 +23,7 @@ void main() {
   test('query names are case-sensitive and preserve other overrides', () {
     final pipeline = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 1,
@@ -66,7 +66,7 @@ void main() {
     expect(overrides[2]['target']['key'], 'page');
     final updated = Pipeline(
       id: 'p',
-      workspaceId: 'w',
+      projectId: 'w',
       name: 'P',
       formatVersion: 1,
       revision: 2,

@@ -32,7 +32,7 @@ final pipelinePreflightProvider = Provider.autoDispose
                 .where(
                   (item) =>
                       item.id == environmentId &&
-                      item.workspaceId == pipeline.workspaceId,
+                      item.projectId == pipeline.projectId,
                 )
                 .firstOrNull;
       if (environmentId != null && environment == null) {

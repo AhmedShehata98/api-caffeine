@@ -1,10 +1,10 @@
 class PipelineRequestLaunch {
   const PipelineRequestLaunch({
-    required this.workspaceId,
+    required this.projectId,
     required this.collectionId,
     required this.requestId,
   });
-  final String workspaceId;
+  final String projectId;
   final String collectionId;
   final String requestId;
 }

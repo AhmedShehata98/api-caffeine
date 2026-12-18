@@ -135,7 +135,7 @@ class McpOperationController<D, T> {
     // Replace the last StreamProvider value before it merges a replacement
     // stream's loading state with previous data.
     _changes.add(const McpOperationState());
-    // A paused UI listener must not hold up account/workspace shutdown.
+    // A paused UI listener must not hold up account/project shutdown.
     unawaited(_changes.close());
     return _closing = Future.value();
   }

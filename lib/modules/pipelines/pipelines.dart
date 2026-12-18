@@ -10,7 +10,7 @@ export 'providers/pipeline_providers.dart';
 export 'providers/pipeline_draft_controller.dart';
 export 'repositories/pipeline_repository.dart';
 export 'services/pipeline_runner.dart';
-export 'services/pipeline_workspace_access.dart';
+export 'services/pipeline_project_access.dart';
 export 'services/pipeline_execution_service.dart';
 export 'services/pipeline_response_redactor.dart' show PipelineResponsePreview;
 export 'widgets/pipeline_leave_dialog.dart' show confirmLeavingPipelines;

@@ -67,7 +67,7 @@ class _SignedInDialogState extends ConsumerState<SignedInDialog> {
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   Text(
-                    'Your workspace is saved to this account.',
+                    'Your project is saved to this account.',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

@@ -686,7 +686,7 @@ void main() {
     session.complete = () => pending.future;
     await suggest(tester, settle: false);
     await tester.runAsync(
-      () => owner.switchScope('another-user', 'another-workspace'),
+      () => owner.switchScope('another-user', 'another-project'),
     );
     await tester.pump();
     pending.complete(

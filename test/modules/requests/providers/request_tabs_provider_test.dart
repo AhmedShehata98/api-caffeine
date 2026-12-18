@@ -12,7 +12,7 @@ import '../../../support/fake_backend.dart';
 
 class MockHttpRequestRepository extends Mock implements HttpRequestRepository {}
 
-const _users = Collection(id: 'c1', workspaceId: 'ws-1', name: 'Users');
+const _users = Collection(id: 'c1', projectId: 'ws-1', name: 'Users');
 const _ok = HttpResponseResult(
   statusCode: 200,
   headers: {},

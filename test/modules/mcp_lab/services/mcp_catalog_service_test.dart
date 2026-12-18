@@ -15,20 +15,20 @@ class _Repository implements McpServerRepository {
   bool failDeletes = false;
   int nextId = 0;
   @override
-  Future<Result<List<McpServer>>> list(String workspaceId) async =>
+  Future<Result<List<McpServer>>> list(String projectId) async =>
       Result.success(
-        rows.values.where((row) => row.workspaceId == workspaceId).toList(),
+        rows.values.where((row) => row.projectId == projectId).toList(),
       );
   @override
   Future<Result<McpServer>> create({
-    required String workspaceId,
+    required String projectId,
     required McpServerDraft draft,
     int? position,
   }) async {
     sent.add(draft);
     final server = McpServer(
       id: 's${nextId++}',
-      workspaceId: workspaceId,
+      projectId: projectId,
       draft: draft,
       position: position,
     );
@@ -38,7 +38,7 @@ class _Repository implements McpServerRepository {
 
   @override
   Future<Result<McpServer>> update({
-    required String workspaceId,
+    required String projectId,
     required String id,
     required McpServerDraft draft,
     int? position,
@@ -54,7 +54,7 @@ class _Repository implements McpServerRepository {
 
   @override
   Future<Result<void>> delete({
-    required String workspaceId,
+    required String projectId,
     required String id,
   }) async {
     if (failDeletes) {
@@ -103,7 +103,7 @@ class _Secrets implements SecretStore {
 void main() {
   const context = McpAccessContext(
     userId: 'user-a',
-    workspaceId: 'workspace',
+    projectId: 'project',
     generation: 1,
   );
   const draft = McpServerDraft(
@@ -172,7 +172,7 @@ void main() {
     final created = (await service.create(context, draft)).valueOrNull!;
     const other = McpAccessContext(
       userId: 'user-b',
-      workspaceId: 'workspace',
+      projectId: 'project',
       generation: 2,
     );
     final loaded = (await service.list(other)).valueOrNull!.single;
@@ -306,7 +306,7 @@ void main() {
   });
 
   test('foreign or nonexistent servers never trigger secret lookups', () async {
-    const forged = McpServer(id: 'foreign', workspaceId: 'other', draft: draft);
+    const forged = McpServer(id: 'foreign', projectId: 'other', draft: draft);
     expect(
       (await service.update(context, forged)).failureOrNull,
       isA<McpAuthFailure>(),

@@ -13,6 +13,7 @@ import 'package:api_caffeine/modules/requests/repositories/http_request_reposito
 import 'package:api_caffeine/modules/requests/repositories/http_request_repository_impl.dart';
 import 'package:api_caffeine/modules/requests/services/send_request_service.dart';
 import 'package:api_caffeine/modules/requests/services/headless_request_service.dart';
+import 'package:api_caffeine/modules/requests/services/missing_secret_check.dart';
 import 'package:api_caffeine/modules/requests/services/response_schema_worker.dart';
 import 'package:api_caffeine/modules/requests/services/url_params_sync.dart';
 
@@ -116,6 +117,17 @@ class SendNotifier extends Notifier<SendState> {
     final tabs = ref.read(requestTabsProvider.notifier);
     final tab = ref.read(requestTabsProvider).active;
     if (tab == null || tab.sendState is SendLoading) return;
+
+    // A secret set on another computer is unresolved here: do not send the
+    // literal `{{name}}`; say what is missing instead.
+    final blocked = missingSecretFailure(
+      tab.draft,
+      missingSecretNames(ref.read(activeEnvironmentProvider)),
+    );
+    if (blocked != null) {
+      tabs.setSendState(tab.id, SendFailed(blocked));
+      return;
+    }
 
     _signals.remove(tab.id)?.cancel();
     final signal = CancelSignal();

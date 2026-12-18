@@ -16,6 +16,10 @@ abstract class RequestTab with _$RequestTab {
     HttpRequestDraft? savedDraft,
     String? savedRequestId,
 
+    /// `version` of the saved request this tab was opened or last saved at;
+    /// the next save fails with a conflict if someone changed it since.
+    @Default(1) int savedVersion,
+
     /// Collection the request is saved in, or the one a new request is meant for.
     String? collectionId,
     @Default(SendIdle()) SendState sendState,

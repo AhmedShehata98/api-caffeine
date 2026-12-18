@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Collection {
 
- String get id; String get workspaceId; String get name; int get position;
+ String get id; String get projectId; String get name; int get position;/// Row version for optimistic concurrency (bumped by the database).
+ int get version;
 /// Create a copy of Collection
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +31,20 @@ $CollectionCopyWith<Collection> get copyWith => _$CollectionCopyWithImpl<Collect
 @override
 bool operator ==(Object other) {
   final _this = this as Collection;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Collection&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.workspaceId, _this.workspaceId) || other.workspaceId == _this.workspaceId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.position, _this.position) || other.position == _this.position));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Collection&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.projectId, _this.projectId) || other.projectId == _this.projectId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.version, _this.version) || other.version == _this.version));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Collection;
-  return Object.hash(runtimeType,_this.id,_this.workspaceId,_this.name,_this.position);
+  return Object.hash(runtimeType,_this.id,_this.projectId,_this.name,_this.position,_this.version);
 }
 
 @override
 String toString() {
   final _this = this as Collection;
-  return 'Collection(id: ${_this.id}, workspaceId: ${_this.workspaceId}, name: ${_this.name}, position: ${_this.position})';
+  return 'Collection(id: ${_this.id}, projectId: ${_this.projectId}, name: ${_this.name}, position: ${_this.position}, version: ${_this.version})';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $CollectionCopyWith<$Res>  {
   factory $CollectionCopyWith(Collection value, $Res Function(Collection) _then) = _$CollectionCopyWithImpl;
 @useResult
 $Res call({
- String id, String workspaceId, String name, int position
+ String id, String projectId, String name, int position, int version
 });
 
 
@@ -71,12 +72,13 @@ class _$CollectionCopyWithImpl<$Res>
 
 /// Create a copy of Collection
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? workspaceId = null,Object? name = null,Object? position = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? projectId = null,Object? name = null,Object? position = null,Object? version = null,}) {
   return _then(Collection(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,workspaceId: null == workspaceId ? _self.workspaceId : workspaceId // ignore: cast_nullable_to_non_nullable
+as String,projectId: null == projectId ? _self.projectId : projectId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -162,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String workspaceId,  String name,  int position)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String projectId,  String name,  int position,  int version)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Collection() when $default != null:
-return $default(_that.id,_that.workspaceId,_that.name,_that.position);case _:
+return $default(_that.id,_that.projectId,_that.name,_that.position,_that.version);case _:
   return orElse();
 
 }
@@ -183,10 +185,10 @@ return $default(_that.id,_that.workspaceId,_that.name,_that.position);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String workspaceId,  String name,  int position)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String projectId,  String name,  int position,  int version)  $default,) {final _that = this;
 switch (_that) {
 case _Collection():
-return $default(_that.id,_that.workspaceId,_that.name,_that.position);case _:
+return $default(_that.id,_that.projectId,_that.name,_that.position,_that.version);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +205,10 @@ return $default(_that.id,_that.workspaceId,_that.name,_that.position);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String workspaceId,  String name,  int position)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String projectId,  String name,  int position,  int version)?  $default,) {final _that = this;
 switch (_that) {
 case _Collection() when $default != null:
-return $default(_that.id,_that.workspaceId,_that.name,_that.position);case _:
+return $default(_that.id,_that.projectId,_that.name,_that.position,_that.version);case _:
   return null;
 
 }
@@ -218,13 +220,15 @@ return $default(_that.id,_that.workspaceId,_that.name,_that.position);case _:
 @JsonSerializable()
 
 class _Collection implements Collection {
-  const _Collection({required this.id, required this.workspaceId, required this.name, this.position = 0});
+  const _Collection({required this.id, required this.projectId, required this.name, this.position = 0, this.version = 1});
   factory _Collection.fromJson(Map<String, dynamic> json) => _$CollectionFromJson(json);
 
 @override final  String id;
-@override final  String workspaceId;
+@override final  String projectId;
 @override final  String name;
 @override@JsonKey() final  int position;
+/// Row version for optimistic concurrency (bumped by the database).
+@override@JsonKey() final  int version;
 
 /// Create a copy of Collection
 /// with the given fields replaced by the non-null parameter values.
@@ -239,18 +243,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Collection&&(identical(other.id, id) || other.id == id)&&(identical(other.workspaceId, workspaceId) || other.workspaceId == workspaceId)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Collection&&(identical(other.id, id) || other.id == id)&&(identical(other.projectId, projectId) || other.projectId == projectId)&&(identical(other.name, name) || other.name == name)&&(identical(other.position, position) || other.position == position)&&(identical(other.version, version) || other.version == version));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,workspaceId,name,position);
+    return Object.hash(runtimeType,id,projectId,name,position,version);
 }
 
 @override
 String toString() {
-    return 'Collection(id: $id, workspaceId: $workspaceId, name: $name, position: $position)';
+    return 'Collection(id: $id, projectId: $projectId, name: $name, position: $position, version: $version)';
 }
 
 
@@ -261,7 +265,7 @@ abstract mixin class _$CollectionCopyWith<$Res> implements $CollectionCopyWith<$
   factory _$CollectionCopyWith(_Collection value, $Res Function(_Collection) _then) = __$CollectionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String workspaceId, String name, int position
+ String id, String projectId, String name, int position, int version
 });
 
 
@@ -278,12 +282,13 @@ class __$CollectionCopyWithImpl<$Res>
 
 /// Create a copy of Collection
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? workspaceId = null,Object? name = null,Object? position = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? projectId = null,Object? name = null,Object? position = null,Object? version = null,}) {
   return _then(_Collection(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,workspaceId: null == workspaceId ? _self.workspaceId : workspaceId // ignore: cast_nullable_to_non_nullable
+as String,projectId: null == projectId ? _self.projectId : projectId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

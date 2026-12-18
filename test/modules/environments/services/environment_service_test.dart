@@ -13,7 +13,7 @@ void main() {
   setUp(() {
     store = FakeStore(
       environments: const [
-        Environment(id: 'e1', workspaceId: 'ws-1', name: 'Dev'),
+        Environment(id: 'e1', projectId: 'ws-1', name: 'Dev'),
       ],
     );
     service = EnvironmentService(
@@ -33,10 +33,10 @@ void main() {
   }
 
   test('create trims the name and rejects blanks', () async {
-    final ok = await service.create(workspaceId: 'ws-1', name: '  Staging ');
+    final ok = await service.create(projectId: 'ws-1', name: '  Staging ');
     expect(ok.valueOrNull!.name, 'Staging');
 
-    final blank = await service.create(workspaceId: 'ws-1', name: ' ');
+    final blank = await service.create(projectId: 'ws-1', name: ' ');
     expect(blank.failureOrNull, isA<ValidationFailure>());
     expect(store.environments, hasLength(2));
   });

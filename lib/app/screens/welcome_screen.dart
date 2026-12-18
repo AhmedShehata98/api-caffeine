@@ -7,7 +7,7 @@ import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:api_caffeine/modules/import/import.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
-/// Shown when the workspace has no collections yet.
+/// Shown when the project has no collections yet.
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 

@@ -13,9 +13,9 @@ class McpConnectTarget {
     this.launch,
     this.proxy,
   }) {
-    if (server.workspaceId != context.workspaceId || timeout <= Duration.zero) {
+    if (server.projectId != context.projectId || timeout <= Duration.zero) {
       throw ArgumentError(
-        'A current workspace and positive timeout are required.',
+        'A current project and positive timeout are required.',
       );
     }
     if ((server.draft.transport == McpTransport.stdio) != (launch != null)) {
