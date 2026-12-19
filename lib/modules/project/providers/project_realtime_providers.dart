@@ -17,7 +17,8 @@ final projectRealtimeProvider = FutureProvider<ProjectRealtime?>((ref) async {
   realtime.start(
     self: PresenceUser(
       userId: user.id,
-      name: user.label ?? 'Guest',
+      name: user.label ?? 'Unnamed',
+      avatarUrl: user.avatarUrl,
     ),
   );
   ref.onDispose(() => unawaited(realtime.dispose()));

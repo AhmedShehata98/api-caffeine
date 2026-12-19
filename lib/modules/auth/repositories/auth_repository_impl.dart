@@ -6,6 +6,9 @@ import 'package:api_caffeine/core/database/supabase_failure_mapper.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
 import 'package:api_caffeine/modules/auth/models/auth_user.dart';
+import 'package:api_caffeine/modules/auth/models/avatar_image.dart';
+import 'package:api_caffeine/modules/auth/models/email_code_purpose.dart';
+import 'package:api_caffeine/modules/auth/models/email_not_confirmed_failure.dart';
 import 'package:api_caffeine/modules/auth/models/github_account_exists_failure.dart';
 import 'package:api_caffeine/modules/auth/repositories/auth_repository.dart';
 
@@ -19,6 +22,15 @@ const _browserTimeout = Duration(minutes: 5);
 /// How long a plain Supabase auth call may take before it counts as a network
 /// failure. Without it a blocked connection leaves the app loading forever.
 const _requestTimeout = Duration(seconds: 20);
+
+/// A picture upload can be slower than a plain auth call.
+const _uploadTimeout = Duration(seconds: 60);
+
+const _avatarBucket = 'avatars';
+
+const _emailTaken = AuthFailure(
+  'That email already has an account. Log in instead.',
+);
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this._client) {
@@ -81,21 +93,115 @@ class AuthRepositoryImpl implements AuthRepository {
   Stream<Failure> get callbackErrors => _callbackErrors.stream;
 
   @override
-  Future<Result<AuthUser>> signInAnonymously() async {
+  Future<Result<void>> signUp({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
     try {
-      final response = await _client.auth.signInAnonymously().timeout(
-        _requestTimeout,
-      );
-      final user = _toAuthUser(response.user);
-      if (user == null) {
-        return const Result.failure(
-          AuthFailure('Could not start a guest session.'),
-        );
+      final response = await _client.auth
+          .signUp(
+            email: email,
+            password: password,
+            data: {'full_name': fullName},
+          )
+          .timeout(_requestTimeout);
+      // For a registered email Supabase reports success, sends no code and
+      // returns a user without identities. Waiting for a code would be a dead
+      // end, so say what happened.
+      if (response.user?.identities?.isEmpty ?? false) {
+        return const Result.failure(_emailTaken);
       }
-      return Result.success(user);
+      return const Result.success(null);
     } on Object catch (error) {
-      return Result.failure(_mapError(error));
+      return Result.failure(mapEmailAuthError(error));
     }
+  }
+
+  @override
+  Future<Result<void>> upgradeGuest({
+    required String fullName,
+    required String email,
+  }) => _send(
+    () => _client.auth.updateUser(
+      supabase.UserAttributes(email: email, data: {'full_name': fullName}),
+    ),
+  );
+
+  @override
+  Future<Result<void>> sendPasswordReset(String email) =>
+      _send(() => _client.auth.resetPasswordForEmail(email));
+
+  @override
+  Future<Result<void>> resendEmailCode({
+    required String email,
+    required EmailCodePurpose purpose,
+  }) => switch (purpose) {
+    EmailCodePurpose.passwordReset => sendPasswordReset(email),
+    EmailCodePurpose.signUp || EmailCodePurpose.guestUpgrade => _send(
+      () => _client.auth.resend(email: email, type: _otpType(purpose)),
+    ),
+  };
+
+  @override
+  Future<Result<AuthUser>> verifyEmailCode({
+    required String email,
+    required String code,
+    required EmailCodePurpose purpose,
+  }) => _fetchUser(
+    () async => (await _client.auth.verifyOTP(
+      email: email,
+      token: code,
+      type: _otpType(purpose),
+    )).user,
+  );
+
+  @override
+  Future<Result<AuthUser>> signInWithPassword({
+    required String email,
+    required String password,
+  }) => _fetchUser(
+    () async => (await _client.auth.signInWithPassword(
+      email: email,
+      password: password,
+    )).user,
+  );
+
+  @override
+  Future<Result<AuthUser>> updatePassword(String password) => _fetchUser(
+    () async => (await _client.auth.updateUser(
+      supabase.UserAttributes(password: password),
+    )).user,
+  );
+
+  @override
+  Future<Result<AuthUser>> uploadAvatar(AvatarImage image) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      return const Result.failure(AuthFailure('No active session.'));
+    }
+    final bucket = _client.storage.from(_avatarBucket);
+    // A new name per upload, so a replaced picture is never served from cache.
+    final path =
+        '$userId/${DateTime.now().millisecondsSinceEpoch}.${image.extension}';
+    try {
+      await bucket
+          .uploadBinary(
+            path,
+            image.bytes,
+            fileOptions: supabase.FileOptions(contentType: image.mimeType),
+          )
+          .timeout(_uploadTimeout);
+    } on Object catch (error) {
+      return Result.failure(mapEmailAuthError(error));
+    }
+    return _fetchUser(
+      () async => (await _client.auth.updateUser(
+        supabase.UserAttributes(
+          data: {'avatar_url': bucket.getPublicUrl(path)},
+        ),
+      )).user,
+    );
   }
 
   @override
@@ -126,6 +232,36 @@ class AuthRepositoryImpl implements AuthRepository {
       return const Result.success(null);
     } on Object catch (error) {
       return Result.failure(_mapError(error));
+    }
+  }
+
+  supabase.OtpType _otpType(EmailCodePurpose purpose) => switch (purpose) {
+    EmailCodePurpose.signUp => supabase.OtpType.signup,
+    EmailCodePurpose.guestUpgrade => supabase.OtpType.emailChange,
+    EmailCodePurpose.passwordReset => supabase.OtpType.recovery,
+  };
+
+  /// Runs an email call whose answer carries nothing the app needs.
+  Future<Result<void>> _send(Future<Object?> Function() call) async {
+    try {
+      await call().timeout(_requestTimeout);
+      return const Result.success(null);
+    } on Object catch (error) {
+      return Result.failure(mapEmailAuthError(error));
+    }
+  }
+
+  /// Runs an email or password call that answers with the session user.
+  Future<Result<AuthUser>> _fetchUser(
+    Future<supabase.User?> Function() call,
+  ) async {
+    try {
+      final user = _toAuthUser(await call().timeout(_requestTimeout));
+      return user == null
+          ? const Result.failure(UnexpectedFailure())
+          : Result.success(user);
+    } on Object catch (error) {
+      return Result.failure(mapEmailAuthError(error));
     }
   }
 
@@ -175,14 +311,54 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthUser? _toAuthUser(supabase.User? user) {
     if (user == null) return null;
     final metadata = user.userMetadata ?? const <String, dynamic>{};
-    final name = metadata['user_name'] ?? metadata['full_name'];
+    // Same order as the database trigger that fills `users.full_name`.
+    String? first(List<String> keys) {
+      for (final key in keys) {
+        final value = metadata[key];
+        if (value is String && value.isNotEmpty) return value;
+      }
+      return null;
+    }
+
     return AuthUser(
       id: user.id,
       isAnonymous: user.isAnonymous,
       email: user.email,
-      name: name is String ? name : null,
+      fullName: first(['full_name', 'name', 'user_name']),
+      avatarUrl: first(['avatar_url']),
     );
   }
+}
+
+/// Like [mapAuthError], for the email and password calls. An email that is
+/// already registered is not a GitHub conflict here.
+@visibleForTesting
+Failure mapEmailAuthError(Object error) {
+  if (error is supabase.AuthException) {
+    switch (error.code) {
+      case 'invalid_credentials':
+        return const AuthFailure('Wrong email or password.');
+      case 'email_not_confirmed':
+        return const EmailNotConfirmedFailure();
+      case 'otp_expired':
+        return const AuthFailure('That code is wrong or has expired.');
+      case 'weak_password':
+        return const ValidationFailure('Choose a stronger password.');
+      case 'same_password':
+        return const ValidationFailure(
+          'Choose a password that is different from the old one.',
+        );
+      case 'email_exists' || 'user_already_exists':
+        return _emailTaken;
+      case 'email_address_invalid' || 'validation_failed':
+        return const ValidationFailure('Enter a valid email address.');
+      case 'over_email_send_rate_limit' || 'over_request_rate_limit':
+        return const AuthFailure('Too many attempts. Try again in a minute.');
+      case 'signup_disabled' || 'email_provider_disabled':
+        return const AuthFailure('Email sign-up is not available right now.');
+    }
+  }
+  return mapSupabaseError(error);
 }
 
 /// Turns a Supabase error into a `Failure` with a clear message. Public only

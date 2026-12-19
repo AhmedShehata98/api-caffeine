@@ -4,6 +4,7 @@ import 'package:api_caffeine/app/screens/collection_overview_screen.dart';
 import 'package:api_caffeine/app/screens/organization_screen.dart';
 import 'package:api_caffeine/app/screens/welcome_screen.dart';
 import 'package:api_caffeine/app/shell/app_shell.dart';
+import 'package:api_caffeine/app/shell/session_gate.dart';
 import 'package:api_caffeine/modules/environments/environments.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 import 'package:api_caffeine/modules/settings/settings.dart';
@@ -15,8 +16,9 @@ final appRouterProvider = Provider<GoRouter>(
     initialLocation: '/collections',
     routes: [
       ShellRoute(
-        builder: (context, state, child) =>
-            AppShell(location: state.uri.path, child: child),
+        builder: (context, state, child) => SessionGate(
+          child: AppShell(location: state.uri.path, child: child),
+        ),
         routes: [
           GoRoute(
             path: '/collections',

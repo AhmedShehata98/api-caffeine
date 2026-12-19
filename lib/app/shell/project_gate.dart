@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:api_caffeine/core/ui/widgets/skeleton_placeholder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:api_caffeine/core/error/failure.dart';
-import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
-import 'package:api_caffeine/modules/auth/auth.dart';
+import 'package:api_caffeine/app/shell/load_error.dart';
 import 'package:api_caffeine/modules/project/project.dart';
 
-/// Shows [child] once the guest session and default project are ready;
+/// Shows [child] once the project is ready;
 /// otherwise a loading or error state with a retry button.
 class ProjectGate extends ConsumerWidget {
   const ProjectGate({required this.child, super.key});
@@ -22,51 +20,10 @@ class ProjectGate extends ConsumerWidget {
       loading: () =>
           const Center(child: SkeletonPlaceholder(label: 'Loading project')),
       error: (error, _) => MotionReveal(
-        child: _LoadError(
-          message: error is Failure
-              ? error.message
-              : const UnexpectedFailure().message,
-          onRetry: () {
-            if (ref.read(sessionProvider).hasError) {
-              ref.invalidate(sessionProvider);
-            } else {
-              ref.invalidate(currentProjectProvider);
-            }
-          },
+        child: LoadError(
+          error: error,
+          onRetry: () => ref.invalidate(currentProjectProvider),
         ),
-      ),
-    );
-  }
-}
-
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.cloud_off_outlined,
-            size: 40,
-            color: theme.colorScheme.error,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            message,
-            style: theme.textTheme.bodyMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          FilledButton(onPressed: onRetry, child: const Text('Retry')),
-        ],
       ),
     );
   }

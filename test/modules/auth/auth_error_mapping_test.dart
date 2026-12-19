@@ -5,6 +5,40 @@ import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/modules/auth/repositories/auth_repository_impl.dart';
 
 void main() {
+  group('mapEmailAuthError', () {
+    String message(String code) =>
+        mapEmailAuthError(AuthException('raw server text', code: code)).message;
+
+    test('known codes get clear messages', () {
+      expect(message('invalid_credentials'), 'Wrong email or password.');
+      expect(message('otp_expired'), 'That code is wrong or has expired.');
+      expect(
+        message('over_email_send_rate_limit'),
+        'Too many attempts. Try again in a minute.',
+      );
+      for (final code in ['weak_password', 'same_password']) {
+        expect(message(code), isNot(contains('raw')));
+      }
+    });
+
+    test('an unconfirmed email can be told apart', () {
+      expect(
+        mapEmailAuthError(
+          const AuthException('x', code: 'email_not_confirmed'),
+        ),
+        isA<EmailNotConfirmedFailure>(),
+      );
+    });
+
+    test('a registered email is not reported as a GitHub conflict', () {
+      for (final code in ['email_exists', 'user_already_exists']) {
+        final failure = mapEmailAuthError(AuthException('x', code: code));
+        expect(failure, isNot(isA<GitHubAccountExistsFailure>()));
+        expect(failure.message, contains('already has an account'));
+      }
+    });
+  });
+
   group('mapAuthError', () {
     test('an already-registered GitHub account is recognised', () {
       // What a failed redirect produces (see gotrue getSessionFromUrl).

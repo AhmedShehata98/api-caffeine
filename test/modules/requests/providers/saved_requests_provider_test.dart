@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
 import '../../../support/fake_backend.dart';
@@ -204,6 +207,36 @@ void main() {
       expect(store.requests, isEmpty);
     },
   );
+
+  for (final (table, id) in [('requests', 'r1'), ('collections', 'c1')]) {
+    test("a teammate's delete in $table closes the tab", () async {
+      final changes = StreamController<ProjectChange>.broadcast();
+      addTearDown(changes.close);
+      final container = ProviderContainer.test(
+        overrides: [
+          ...fakeBackend(
+            store: FakeStore(
+              collections: [_users],
+              requests: [_saved('r1', 'List')],
+            ),
+          ),
+          projectChangesProvider.overrideWith((ref) => changes.stream),
+        ],
+      );
+      container.listen(requestTabsProvider, (_, _) {});
+      container.listen(savedRequestsProvider, (_, _) {});
+      final saved = await container.read(savedRequestsProvider.future);
+      container.read(requestTabsProvider.notifier)
+        ..openSaved(saved.single)
+        ..editActive((d) => d.copyWith(url: 'http://edited.test'));
+
+      changes.add(ProjectChange(table: table, type: ChangeType.delete, id: id));
+      await Future<void>.delayed(Duration.zero);
+      await container.pump();
+
+      expect(container.read(requestTabsProvider).tabs, isEmpty);
+    });
+  }
 
   test('rename, duplicate and delete update the list', () async {
     final store = FakeStore(

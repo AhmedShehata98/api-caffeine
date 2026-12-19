@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/database/supabase_client_provider.dart';
 import 'package:api_caffeine/core/error/failure.dart';
@@ -123,6 +124,7 @@ class OrganizationController {
     if (result case Success(:final value)) {
       _refreshOrganizations();
       await _open(value.id);
+      await _ref.read(selectProjectProvider)(null); // its default project
     }
     return result;
   }
@@ -201,6 +203,14 @@ class OrganizationController {
     return result;
   }
 }
+
+/// Asks whether the open project may be left, since that closes its request
+/// tabs. The app wires it to the `requests` module in `app/di/`.
+final confirmProjectSwitchProvider =
+    Provider<Future<bool> Function(BuildContext)>(
+      (ref) =>
+          (_) async => true,
+    );
 
 /// Selects a project after an invitation. The `project` module owns that
 /// selection and imports this module, so the app wires it in `app/di/`

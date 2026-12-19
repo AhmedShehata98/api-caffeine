@@ -82,8 +82,13 @@ Workspace-scoped MCP Lab catalog, introduced by
 Profile row for every `auth.users` entry, created by the `on_auth_user_created` trigger.
 
 - `id`: UUID, Primary Key, references `auth.users(id)`
-- `email`: VARCHAR(255), Unique, **nullable** (guests have no email; copied from `auth.users` by `on_auth_user_updated` when a guest connects GitHub; a GitHub account may hide its email, so it can stay null)
-- `name`: VARCHAR(255), nullable
+- `email`: VARCHAR(255), Unique, **nullable** (a GitHub account may hide its email; guest rows from older app versions have none)
+- `full_name`: VARCHAR(255), nullable. Entered at sign-up, or taken from GitHub (`full_name`, `name`, then `user_name`); cut to 255 characters
+- `avatar_url`: TEXT, nullable. The picture chosen at sign-up, or the GitHub avatar
+
+Only the auth triggers write this table; clients can read their own row and those of coworkers. The app changes a profile through Supabase Auth user metadata.
+
+**Avatar pictures** live in the public storage bucket `avatars` (PNG, JPEG or WebP, up to 2 MB) under `<user id>/<file>`. A user can write only in their own folder.
 
 ### organizations
 
@@ -142,17 +147,17 @@ Profile row for every `auth.users` entry, created by the `on_auth_user_created` 
 
 ## Auth bootstrap and RLS
 
-- **`on_auth_user_created`** (after insert on `auth.users`, including anonymous
-  sign-ins): inserts the `users` row, a personal `organizations` row,
+- **`on_auth_user_created`** (after insert on `auth.users`): inserts the `users` row, a personal `organizations` row,
   an `organization_members` row with role `owner`, and a default workspace
   named "My Workspace".
-- **`on_auth_user_updated`**: copies a changed email into `users.email`.
+- **`on_auth_user_updated`**: copies a changed email, full name or avatar into `users`.
 - **Policies:** a user can read and write rows only in organizations they are a
   member of. Membership checks use the `security definer` helpers
   `is_org_member`, `is_workspace_member` and `is_collection_member`.
   `users`, `organizations` and `organization_members` are written only by the
-  triggers (clients can read them; `users` and `organizations` can be updated).
-  Guests use the `authenticated` role, so they follow the same policies.
+  triggers (clients can read them; only `organizations` can be updated).
+  Anonymous sign-in is turned off. Guest sessions from older app versions use the
+  `authenticated` role, so they follow the same policies until they sign up.
 
 ## Collaboration (migrations `20261218000000` and `20261218010000`)
 

@@ -107,14 +107,8 @@ void main() {
     expect(find.text('Welcome to API Caffeine'), findsOneWidget);
   });
 
-  testWidgets('avatar shows a guest icon, then the initial when signed in', (
-    tester,
-  ) async {
+  testWidgets('avatar shows the initial of the signed-in user', (tester) async {
     _useDesktopSize(tester);
-
-    await tester.pumpWidget(_app(AppTheme.dark));
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.person_outline), findsOneWidget);
 
     const account = AuthUser(id: 'u2', isAnonymous: false, email: 'ann@x.co');
     await tester.pumpWidget(

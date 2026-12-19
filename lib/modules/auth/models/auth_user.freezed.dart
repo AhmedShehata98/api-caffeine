@@ -15,8 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AuthUser {
 
- String get id; bool get isAnonymous; String? get email;/// GitHub user name or full name, when the provider shares it.
- String? get name;
+ String get id; bool get isAnonymous; String? get email;/// Full name given at sign-up, or what GitHub shares.
+ String? get fullName;/// Profile picture, when there is one.
+ String? get avatarUrl;
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,20 +29,20 @@ $AuthUserCopyWith<AuthUser> get copyWith => _$AuthUserCopyWithImpl<AuthUser>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as AuthUser;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.isAnonymous, _this.isAnonymous) || other.isAnonymous == _this.isAnonymous)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.name, _this.name) || other.name == _this.name));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.isAnonymous, _this.isAnonymous) || other.isAnonymous == _this.isAnonymous)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.avatarUrl, _this.avatarUrl) || other.avatarUrl == _this.avatarUrl));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AuthUser;
-  return Object.hash(runtimeType,_this.id,_this.isAnonymous,_this.email,_this.name);
+  return Object.hash(runtimeType,_this.id,_this.isAnonymous,_this.email,_this.fullName,_this.avatarUrl);
 }
 
 @override
 String toString() {
   final _this = this as AuthUser;
-  return 'AuthUser(id: ${_this.id}, isAnonymous: ${_this.isAnonymous}, email: ${_this.email}, name: ${_this.name})';
+  return 'AuthUser(id: ${_this.id}, isAnonymous: ${_this.isAnonymous}, email: ${_this.email}, fullName: ${_this.fullName}, avatarUrl: ${_this.avatarUrl})';
 }
 
 
@@ -52,7 +53,7 @@ abstract mixin class $AuthUserCopyWith<$Res>  {
   factory $AuthUserCopyWith(AuthUser value, $Res Function(AuthUser) _then) = _$AuthUserCopyWithImpl;
 @useResult
 $Res call({
- String id, bool isAnonymous, String? email, String? name
+ String id, bool isAnonymous, String? email, String? fullName, String? avatarUrl
 });
 
 
@@ -69,12 +70,13 @@ class _$AuthUserCopyWithImpl<$Res>
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? isAnonymous = null,Object? email = freezed,Object? name = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? isAnonymous = null,Object? email = freezed,Object? fullName = freezed,Object? avatarUrl = freezed,}) {
   return _then(AuthUser(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,isAnonymous: null == isAnonymous ? _self.isAnonymous : isAnonymous // ignore: cast_nullable_to_non_nullable
 as bool,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
-as String?,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
+as String?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -160,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  bool isAnonymous,  String? email,  String? name)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  bool isAnonymous,  String? email,  String? fullName,  String? avatarUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuthUser() when $default != null:
-return $default(_that.id,_that.isAnonymous,_that.email,_that.name);case _:
+return $default(_that.id,_that.isAnonymous,_that.email,_that.fullName,_that.avatarUrl);case _:
   return orElse();
 
 }
@@ -181,10 +183,10 @@ return $default(_that.id,_that.isAnonymous,_that.email,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  bool isAnonymous,  String? email,  String? name)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  bool isAnonymous,  String? email,  String? fullName,  String? avatarUrl)  $default,) {final _that = this;
 switch (_that) {
 case _AuthUser():
-return $default(_that.id,_that.isAnonymous,_that.email,_that.name);case _:
+return $default(_that.id,_that.isAnonymous,_that.email,_that.fullName,_that.avatarUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +203,10 @@ return $default(_that.id,_that.isAnonymous,_that.email,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  bool isAnonymous,  String? email,  String? name)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  bool isAnonymous,  String? email,  String? fullName,  String? avatarUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _AuthUser() when $default != null:
-return $default(_that.id,_that.isAnonymous,_that.email,_that.name);case _:
+return $default(_that.id,_that.isAnonymous,_that.email,_that.fullName,_that.avatarUrl);case _:
   return null;
 
 }
@@ -216,14 +218,16 @@ return $default(_that.id,_that.isAnonymous,_that.email,_that.name);case _:
 
 
 class _AuthUser extends AuthUser {
-  const _AuthUser({required this.id, required this.isAnonymous, this.email, this.name}): super._();
+  const _AuthUser({required this.id, required this.isAnonymous, this.email, this.fullName, this.avatarUrl}): super._();
   
 
 @override final  String id;
 @override final  bool isAnonymous;
 @override final  String? email;
-/// GitHub user name or full name, when the provider shares it.
-@override final  String? name;
+/// Full name given at sign-up, or what GitHub shares.
+@override final  String? fullName;
+/// Profile picture, when there is one.
+@override final  String? avatarUrl;
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
@@ -235,18 +239,18 @@ _$AuthUserCopyWith<_AuthUser> get copyWith => __$AuthUserCopyWithImpl<_AuthUser>
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.isAnonymous, isAnonymous) || other.isAnonymous == isAnonymous)&&(identical(other.email, email) || other.email == email)&&(identical(other.name, name) || other.name == name));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.isAnonymous, isAnonymous) || other.isAnonymous == isAnonymous)&&(identical(other.email, email) || other.email == email)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,isAnonymous,email,name);
+    return Object.hash(runtimeType,id,isAnonymous,email,fullName,avatarUrl);
 }
 
 @override
 String toString() {
-    return 'AuthUser(id: $id, isAnonymous: $isAnonymous, email: $email, name: $name)';
+    return 'AuthUser(id: $id, isAnonymous: $isAnonymous, email: $email, fullName: $fullName, avatarUrl: $avatarUrl)';
 }
 
 
@@ -257,7 +261,7 @@ abstract mixin class _$AuthUserCopyWith<$Res> implements $AuthUserCopyWith<$Res>
   factory _$AuthUserCopyWith(_AuthUser value, $Res Function(_AuthUser) _then) = __$AuthUserCopyWithImpl;
 @override @useResult
 $Res call({
- String id, bool isAnonymous, String? email, String? name
+ String id, bool isAnonymous, String? email, String? fullName, String? avatarUrl
 });
 
 
@@ -274,12 +278,13 @@ class __$AuthUserCopyWithImpl<$Res>
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? isAnonymous = null,Object? email = freezed,Object? name = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? isAnonymous = null,Object? email = freezed,Object? fullName = freezed,Object? avatarUrl = freezed,}) {
   return _then(_AuthUser(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,isAnonymous: null == isAnonymous ? _self.isAnonymous : isAnonymous // ignore: cast_nullable_to_non_nullable
 as bool,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
-as String?,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
+as String?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

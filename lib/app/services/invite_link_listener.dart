@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/modules/organization/organization.dart';
 
 /// Links the OS hands to the app (`api-caffeine://...`). Overridden in tests,
@@ -19,7 +20,8 @@ final initialAppLinkProvider = FutureProvider<Uri?>(
 
 /// Opens the "Join with invitation link" dialog when the app receives an
 /// `api-caffeine://invite/<token>` link. Other links (sign-in callbacks) are
-/// left to the auth module.
+/// left to the auth module. A link that arrives while signed out waits until
+/// the user has signed in.
 class InviteLinkListener extends ConsumerStatefulWidget {
   const InviteLinkListener({required this.child, super.key});
 
@@ -31,6 +33,7 @@ class InviteLinkListener extends ConsumerStatefulWidget {
 
 class _InviteLinkListenerState extends ConsumerState<InviteLinkListener> {
   StreamSubscription<Uri>? _subscription;
+  Uri? _waiting;
 
   @override
   void initState() {
@@ -43,8 +46,16 @@ class _InviteLinkListenerState extends ConsumerState<InviteLinkListener> {
 
   void _open(Uri uri) {
     if (inviteTokenFromUri(uri) == null || !mounted) return;
+    if (!_signedIn(ref.read(sessionProvider))) {
+      _waiting = uri;
+      return;
+    }
+    _waiting = null;
     showJoinInvitationDialog(context, initialLink: uri.toString());
   }
+
+  bool _signedIn(AsyncValue<AuthUser?> session) =>
+      session.value?.isAnonymous == false;
 
   @override
   void dispose() {
@@ -53,5 +64,11 @@ class _InviteLinkListenerState extends ConsumerState<InviteLinkListener> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(sessionProvider, (_, next) {
+      final waiting = _waiting;
+      if (waiting != null && _signedIn(next)) _open(waiting);
+    });
+    return widget.child;
+  }
 }

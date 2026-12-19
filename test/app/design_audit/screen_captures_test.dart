@@ -477,35 +477,59 @@ void main() {
         await _capture(tester, '12_snackbar', name);
       });
 
-      testWidgets('13 account guest', (tester) async {
-        await _open(tester, theme, auth: FakeAuthRepository());
-        await tester.tap(find.byType(UserAvatar));
-        await tester.pumpAndSettle();
-        await _capture(tester, '13_account_guest', name);
-      });
+      for (final size in const [Size(1280, 800), Size(1024, 640)]) {
+        testWidgets('13 sign-in steps ${size.width.toInt()}', (tester) async {
+          final auth = FakeAuthRepository.signedOut();
+          await _open(tester, theme, auth: auth);
+          tester.view.physicalSize = size;
+          await tester.pumpAndSettle();
+          Future<void> capture(String step) async {
+            await tester.pumpAndSettle();
+            await _capture(tester, '13_${step}_${size.width.toInt()}', name);
+          }
 
-      testWidgets('13 account waiting', (tester) async {
-        final auth = FakeAuthRepository()..holdBrowser = true;
-        await _open(tester, theme, auth: auth);
-        await tester.tap(find.byType(UserAvatar));
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.widgetWithText(OutlinedButton, 'Continue with GitHub'),
-        );
-        await tester.pump();
-        await _capture(tester, '13_account_waiting', name);
-      });
+          Future<void> tap(Finder finder) async {
+            await tester.ensureVisible(finder);
+            await tester.tap(finder);
+            await tester.pumpAndSettle();
+          }
 
-      testWidgets('13 account guest data warning', (tester) async {
-        final auth = FakeAuthRepository()..githubAccountExists = true;
-        await _open(tester, theme, auth: auth);
-        await tester.tap(find.byType(UserAvatar));
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.widgetWithText(OutlinedButton, 'Continue with GitHub'),
-        );
-        await tester.pumpAndSettle();
-        await _capture(tester, '13_account_warning', name);
+          await capture('log_in');
+          await tap(find.text('Forgot password?'));
+          await tester.enterText(find.byType(TextFormField), 'maya@acme.dev');
+          await capture('forgot_password');
+          await tap(find.text('Send code'));
+          await capture('new_password');
+          await tap(find.text('Back'));
+          await tap(find.text('Back'));
+          await tap(find.text('Create an account'));
+          await capture('sign_up');
+          await tester.enterText(find.byType(TextFormField).at(0), 'Maya Lin');
+          await tester.enterText(
+            find.byType(TextFormField).at(2),
+            'long-enough',
+          );
+          await tap(find.text('Create account'));
+          await tester.enterText(find.byType(TextFormField), '000000');
+          await tap(find.text('Confirm email'));
+          await capture('confirm_email_error');
+          await tap(find.text('Back'));
+          auth.holdBrowser = true;
+          await tester.ensureVisible(find.text('Continue with GitHub'));
+          await tester.tap(find.text('Continue with GitHub'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          await _capture(
+            tester,
+            '13_waiting_for_github_${size.width.toInt()}',
+            name,
+          );
+        });
+      }
+
+      testWidgets('13 stored guest', (tester) async {
+        await _open(tester, theme, auth: FakeAuthRepository(user: guestUser));
+        await _capture(tester, '13_stored_guest', name);
       });
 
       testWidgets('13 account signed in', (tester) async {

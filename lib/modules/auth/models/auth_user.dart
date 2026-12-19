@@ -2,7 +2,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'auth_user.freezed.dart';
 
-/// The user of the current session: a guest (anonymous) or a signed-in account.
+/// The user of the current session. [isAnonymous] marks a guest session stored
+/// by an older version of the app; it has to sign up or log in to continue.
 @freezed
 abstract class AuthUser with _$AuthUser {
   const factory AuthUser({
@@ -10,23 +11,20 @@ abstract class AuthUser with _$AuthUser {
     required bool isAnonymous,
     String? email,
 
-    /// GitHub user name or full name, when the provider shares it.
-    String? name,
+    /// Full name given at sign-up, or what GitHub shares.
+    String? fullName,
+
+    /// Profile picture, when there is one.
+    String? avatarUrl,
   }) = _AuthUser;
 
   const AuthUser._();
 
-  /// What the Account dialog and avatar tooltip show for a signed-in user.
+  /// What the Account dialog and the avatar show for a signed-in user.
   String? get label {
-    for (final value in [name, email]) {
+    for (final value in [fullName, email]) {
       if (value != null && value.isNotEmpty) return value;
     }
     return null;
-  }
-
-  /// Letter shown in the avatar for signed-in users.
-  String get initial {
-    final value = label;
-    return value == null ? '?' : value[0].toUpperCase();
   }
 }

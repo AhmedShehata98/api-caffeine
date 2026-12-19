@@ -25,7 +25,7 @@ const navDestinations = [
   NavDestination('Settings', Icons.settings_outlined, '/settings'),
 ];
 
-/// Compact navigation rail: logo, section items, guest avatar at the bottom.
+/// Compact navigation rail: logo, section items, user avatar at the bottom.
 class ShellNavRail extends ConsumerWidget {
   const ShellNavRail({required this.location, super.key});
 

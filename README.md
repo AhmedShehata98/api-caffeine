@@ -25,15 +25,15 @@ testing HTTP requests. Built with Flutter for Windows, macOS and Linux.
 - **Import:** paste a cURL command or choose a Postman v2.1 collection file.
 - **[Pipelines](docs/features/pipelines/README.md):** run saved requests in order
   and pass values from one response to the next request.
-- **Accounts:** start as a guest, then continue with GitHub to keep your work and
-  open it on another computer.
+- **Accounts:** sign up with GitHub or your email, and open your work on another
+  computer.
+- **Team collaboration:** organizations, teams, roles, invitation links, an audit
+  log and live updates. See the
+  [checklist](docs/features/collaboration/e2e-checklist.md).
 - **Dark and light themes**, plus proxy, timeout and redirect settings.
 
 ### In development
 
-- **Team collaboration:** organizations, teams, roles, invitation links, an audit
-  log and live updates. It is in the source but not in v1.31.2. See the
-  [checklist](docs/features/collaboration/e2e-checklist.md).
 - **MCP Lab:** connect to MCP servers over stdio or HTTP, call tools, read
   resources and prompts, and inspect the JSON-RPC traffic. OAuth for remote
   servers is not available yet. See the
@@ -100,7 +100,9 @@ the anon key, never the service-role key.
 
 ### GitHub sign-in (optional)
 
-Guest mode works without this. To test sign-in against local Supabase:
+Email sign-up works without this. Local Supabase does not send real emails: open
+<http://127.0.0.1:54324> to read the 6-digit codes. To test GitHub sign-in against
+local Supabase:
 
 1. Create a GitHub OAuth app with the callback URL
    `http://127.0.0.1:54321/auth/v1/callback`.
@@ -118,9 +120,14 @@ Guest mode works without this. To test sign-in against local Supabase:
    powershell -File windows\register_url_scheme.ps1
    ```
 
-A hosted Supabase project also needs anonymous sign-ins, manual identity linking
-and the GitHub provider enabled, with `api-caffeine://auth-callback` in its
-redirect URLs.
+A hosted Supabase project also needs:
+
+- the GitHub provider and manual identity linking enabled, with
+  `api-caffeine://auth-callback` in its redirect URLs
+- email confirmation enabled, a minimum password length of 8 and anonymous
+  sign-ins disabled
+- its own SMTP server, and the email templates from `supabase/templates/`, which
+  show the 6-digit code
 
 ## Test and build
 

@@ -4,7 +4,7 @@
 --   dev@api-caffeine.local  / password123  owns the company "Dev Team"
 --   dev2@api-caffeine.local / password123  is a plain member of "Dev Team" with a
 --                                          viewer role on its "Platform" project
--- Email/password exists only for local development; the app signs in with GitHub.
+-- These accounts and their password are for local development only.
 
 insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,

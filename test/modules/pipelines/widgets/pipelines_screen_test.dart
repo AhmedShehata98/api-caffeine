@@ -203,45 +203,11 @@ void main() {
       repository.saveGate!.complete();
       await tester.pumpAndSettle();
       expect(repository.pipelines.single.name, 'Local name');
-      expect(auth.calls, ['signOut', 'guest']);
+      expect(auth.calls, ['signOut']);
       expect(registry.pending, isEmpty);
       expect(registry.forPipeline(savedFlow), isNot(same(draft)));
     },
   );
-
-  testWidgets('guest can keep a failed draft after the account warning', (
-    tester,
-  ) async {
-    final auth = FakeAuthRepository();
-    final repository = _PipelineRepository()
-      ..pipelines.add(savedFlow)
-      ..saveFailure = const StorageFailure('Offline');
-    final container = await pumpApp(
-      tester,
-      sampleStore(),
-      auth: auth,
-      extraOverrides: [
-        pipelineRepositoryProvider.overrideWithValue(repository),
-      ],
-    );
-    final draft = container
-        .read(pipelineDraftRegistryProvider)
-        .forPipeline(savedFlow);
-    draft.edit(name: 'Local name', definition: savedFlow.definition);
-    await draft.flush();
-    await tester.tap(find.byType(UserAvatar));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Already have an account? Sign in with GitHub'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in anyway'));
-    await tester.pumpAndSettle();
-    expect(find.text('Local name'), findsOneWidget);
-    await tester.tap(find.text('Stay'));
-    await tester.pumpAndSettle();
-    expect(auth.calls, isEmpty);
-    expect(draft.dirty, isTrue);
-    expect(container.read(sessionProvider).value?.isAnonymous, isTrue);
-  });
 
   testWidgets(
     'desktop guard can discard multiple failed drafts outside the editor',

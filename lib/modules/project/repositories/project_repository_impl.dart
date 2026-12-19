@@ -105,7 +105,7 @@ class ProjectRepositoryImpl implements ProjectRepository {
       _guard(() async {
         final rows = await _client
             .from('project_members')
-            .select('user_id, role, users(name, email, avatar_url)')
+            .select('user_id, role, users(name:full_name, email, avatar_url)')
             .eq('project_id', projectId)
             .order('created_at');
         return [

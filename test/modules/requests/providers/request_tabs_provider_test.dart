@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:api_caffeine/core/error/failure.dart';
 import 'package:api_caffeine/core/error/result.dart';
+import 'package:api_caffeine/core/preferences/last_selection_store.dart';
 import 'package:api_caffeine/modules/collections/collections.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/modules/requests/models/send_state.dart';
 import 'package:api_caffeine/modules/requests/requests.dart';
 
@@ -29,10 +32,15 @@ SavedRequest _saved(String id, String name, {String url = 'http://a.test'}) =>
       draft: HttpRequestDraft(url: url),
     );
 
-ProviderContainer _container({FakeStore? store, HttpRequestRepository? http}) {
+ProviderContainer _container({
+  FakeStore? store,
+  HttpRequestRepository? http,
+  ProjectRepository? projects,
+}) {
   final container = ProviderContainer.test(
     overrides: [
-      ...fakeBackend(store: store),
+      ...fakeBackend(store: store, projects: projects),
+      lastSelectionStoreProvider.overrideWithValue(InMemoryLastSelectionStore()),
       if (http != null) httpRequestRepositoryProvider.overrideWithValue(http),
     ],
   );
@@ -189,7 +197,79 @@ void main() {
       expect(_state(container).active!.name, 'List all');
     });
 
-    test('a deleted request leaves its tab open as unsaved work', () async {
+    test('deleting a request closes its tab, edited or not', () async {
+      for (final edited in [false, true]) {
+        final container = _container(
+          store: FakeStore(
+            collections: [_users],
+            requests: [_saved('r1', 'List')],
+          ),
+        );
+        final saved = await container.read(savedRequestsProvider.future);
+        _tabs(container).openSaved(saved.single);
+        if (edited) {
+          container.read(requestDraftProvider.notifier).setUrl('http://b.test');
+        }
+
+        await container.read(savedRequestsProvider.notifier).delete('r1');
+
+        expect(_state(container).tabs, isEmpty);
+        expect(_state(container).activeId, isNull);
+      }
+    });
+
+    test('a failed delete keeps the tab', () async {
+      final store = FakeStore(
+        collections: [_users],
+        requests: [_saved('r1', 'List')],
+      );
+      final container = _container(store: store);
+      final saved = await container.read(savedRequestsProvider.future);
+      _tabs(container).openSaved(saved.single);
+      store.failure = const NetworkFailure('offline');
+
+      await container.read(savedRequestsProvider.notifier).delete('r1');
+      await container.read(collectionsProvider.notifier).delete('c1');
+      await container.pump();
+
+      expect(_state(container).active!.savedRequestId, 'r1');
+    });
+
+    test('deleting a collection closes only its own tabs', () async {
+      final store = FakeStore(
+        collections: [
+          _users,
+          const Collection(id: 'c2', projectId: 'ws-1', name: 'Billing'),
+        ],
+        requests: [
+          _saved('r1', 'List'),
+          _saved('r2', 'Create'),
+          _saved('r3', 'Invoices').copyWith(collectionId: 'c2'),
+        ],
+      );
+      final container = _container(store: store);
+      final saved = await container.read(savedRequestsProvider.future);
+      _tabs(container).openSaved(saved[0]);
+      _tabs(container).openSaved(saved[2]);
+      final kept = _state(container).activeId;
+      final untitled = _tabs(container).openNew();
+      _tabs(container).openNew(collectionId: 'c1');
+      _tabs(container).openSaved(saved[1]);
+      final signal = CancelSignal();
+      container.read(inFlightRequestsProvider)[_state(container).activeId!] =
+          signal;
+
+      await container.read(collectionsProvider.notifier).delete('c1');
+      await container.pump();
+      await container.read(savedRequestsProvider.future);
+
+      expect([for (final t in _state(container).tabs) t.id], [kept, untitled]);
+      expect(_state(container).tabs.first.savedRequestId, 'r3');
+      expect(_state(container).activeId, untitled);
+      expect(signal.isCancelled, isTrue);
+    });
+
+    test('a request only missing from a reload keeps its content', () async {
       final store = FakeStore(
         collections: [_users],
         requests: [_saved('r1', 'List', url: 'http://keep.me')],
@@ -198,29 +278,45 @@ void main() {
       final saved = await container.read(savedRequestsProvider.future);
       _tabs(container).openSaved(saved.single);
 
-      await container.read(savedRequestsProvider.notifier).delete('r1');
+      store.requests.clear();
+      container.invalidate(savedRequestsProvider);
+      await container.read(savedRequestsProvider.future);
 
       final tab = _state(container).active!;
       expect(tab.isSaved, isFalse);
       expect(tab.draft.url, 'http://keep.me');
-      expect(tab.isDirty, isTrue);
     });
 
-    test('deleting the collection detaches tabs of its requests', () async {
-      final store = FakeStore(
-        collections: [_users],
-        requests: [_saved('r1', 'List')],
+    test('opening another project closes all tabs; a reload does not', () async {
+      final projects = stubProjects();
+      when(
+        () => projects.loadDefault(
+          organizationId: any(named: 'organizationId'),
+          projectId: 'ws-2',
+        ),
+      ).thenAnswer(
+        (_) async => Result.success(testProject.copyWith(id: 'ws-2')),
       );
-      final container = _container(store: store);
+      final container = _container(
+        store: FakeStore(
+          collections: [_users],
+          requests: [_saved('r1', 'List')],
+        ),
+        projects: projects,
+      );
       final saved = await container.read(savedRequestsProvider.future);
       _tabs(container).openSaved(saved.single);
+      _tabs(container).openNew();
 
-      await container.read(collectionsProvider.notifier).delete('c1');
+      container.invalidate(currentProjectProvider);
+      await container.read(currentProjectProvider.future);
       await container.pump();
-      await container.read(savedRequestsProvider.future);
+      expect(_state(container).tabs, hasLength(2));
 
-      expect(_state(container).tabs, hasLength(1));
-      expect(_state(container).active!.isSaved, isFalse);
+      await container.read(selectedProjectIdProvider.notifier).select('ws-2');
+      await container.read(currentProjectProvider.future);
+      await container.pump();
+      expect(_state(container).tabs, isEmpty);
     });
   });
 

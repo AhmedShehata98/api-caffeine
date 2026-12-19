@@ -20,7 +20,16 @@ class MockProjectRepository extends Mock implements ProjectRepository {}
 class MockOrganizationRepository extends Mock
     implements OrganizationRepository {}
 
+/// A guest session stored by an older version of the app.
 const guestUser = AuthUser(id: 'guest-1', isAnonymous: true);
+
+/// The account tests are signed in to by default.
+const testUser = AuthUser(
+  id: 'user-1',
+  isAnonymous: false,
+  email: 'dev@test.dev',
+  fullName: 'Dev User',
+);
 const testProject = Project(
   id: 'ws-1',
   organizationId: 'org-1',
@@ -28,15 +37,13 @@ const testProject = Project(
 );
 
 /// Mocked auth and project repositories so widget tests never touch Supabase.
-MockAuthRepository stubAuth({AuthUser? user = guestUser}) {
+MockAuthRepository stubAuth({AuthUser? user = testUser}) {
   final repository = MockAuthRepository();
   when(() => repository.currentUser).thenReturn(user);
   when(() => repository.restoreSession())
       .thenAnswer((_) async => Result.success(repository.currentUser));
   when(() => repository.userChanges).thenAnswer((_) => const Stream.empty());
   when(() => repository.callbackErrors).thenAnswer((_) => const Stream.empty());
-  when(() => repository.signInAnonymously())
-      .thenAnswer((_) async => const Result.success(guestUser));
   return repository;
 }
 
@@ -47,8 +54,7 @@ MockProjectRepository stubProjects([Result<Project>? result]) {
       organizationId: any(named: 'organizationId'),
       projectId: any(named: 'projectId'),
     ),
-  )
-      .thenAnswer((_) async => result ?? const Result.success(testProject));
+  ).thenAnswer((_) async => result ?? const Result.success(testProject));
   when(() => repository.list(any()))
       .thenAnswer((_) async => const Result.success([testProject]));
   when(() => repository.roleOf(any()))
@@ -75,6 +81,8 @@ MockOrganizationRepository stubOrganizations() {
   );
   when(() => repository.members(any()))
       .thenAnswer((_) async => const Result.success([]));
+  when(() => repository.previewInvitation(any()))
+      .thenAnswer((_) async => const Result.failure(NetworkFailure('Offline')));
   return repository;
 }
 
@@ -361,12 +369,18 @@ class FakeSecretStore implements SecretStore {
   }
 }
 
-/// In-memory auth backend: guests, GitHub link / sign-in and sign-out.
+/// In-memory auth backend: GitHub, email and password, and stored guests.
+/// The emailed code is always [validCode].
 ///
 /// With [holdBrowser] the GitHub calls wait, like the real browser round trip,
 /// until [finishBrowser] or `cancelPendingGitHub` is called.
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({this._user = guestUser});
+  FakeAuthRepository({this._user = testUser});
+
+  /// Nobody is signed in: the app shows the sign-in screen.
+  FakeAuthRepository.signedOut() : _user = null;
+
+  static const validCode = '123456';
 
   AuthUser? _user;
   final _changes = StreamController<AuthUser?>.broadcast();
@@ -382,13 +396,19 @@ class FakeAuthRepository implements AuthRepository {
   final calls = <String>[];
   Completer<void>? _browser;
   Completer<Failure?>? _cancelled;
-  int _guests = 0;
+
+  /// Failures for single steps, by call name (for example `updatePassword`).
+  /// Each is used once.
+  final failures = <String, Failure>{};
+
+  /// The account a sign-up or reset is about to open.
+  AuthUser? _pendingUser;
 
   static const githubUser = AuthUser(
     id: 'acct-github',
     isAnonymous: false,
     email: 'rex@test.dev',
-    name: 'rex',
+    fullName: 'rex',
   );
 
   void _emit(AuthUser? user) {
@@ -431,12 +451,111 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Stream<Failure> get callbackErrors => const Stream.empty();
 
+  Failure? _step(String call) {
+    calls.add(call);
+    final failure = failures.remove(call) ?? nextFailure;
+    nextFailure = null;
+    return failure;
+  }
+
   @override
-  Future<Result<AuthUser>> signInAnonymously() async {
-    calls.add('guest');
-    final guest = AuthUser(id: 'guest-${++_guests + 1}', isAnonymous: true);
-    _emit(guest);
-    return Result.success(guest);
+  Future<Result<void>> signUp({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    final failed = _step('signUp');
+    if (failed != null) return Result.failure(failed);
+    _pendingUser = AuthUser(
+      id: 'acct-new',
+      isAnonymous: false,
+      email: email,
+      fullName: fullName,
+    );
+    return const Result.success(null);
+  }
+
+  @override
+  Future<Result<void>> upgradeGuest({
+    required String fullName,
+    required String email,
+  }) async {
+    final failed = _step('upgradeGuest');
+    if (failed != null) return Result.failure(failed);
+    _pendingUser = AuthUser(
+      id: _user!.id,
+      isAnonymous: false,
+      email: email,
+      fullName: fullName,
+    );
+    return const Result.success(null);
+  }
+
+  @override
+  Future<Result<void>> sendPasswordReset(String email) async {
+    final failed = _step('sendPasswordReset');
+    if (failed != null) return Result.failure(failed);
+    _pendingUser = testUser;
+    return const Result.success(null);
+  }
+
+  @override
+  Future<Result<void>> resendEmailCode({
+    required String email,
+    required EmailCodePurpose purpose,
+  }) async {
+    final failed = _step('resend ${purpose.name}');
+    if (failed != null) return Result.failure(failed);
+    _pendingUser ??= testUser;
+    return const Result.success(null);
+  }
+
+  @override
+  Future<Result<AuthUser>> verifyEmailCode({
+    required String email,
+    required String code,
+    required EmailCodePurpose purpose,
+  }) async {
+    final failed = _step('verify ${purpose.name}');
+    if (failed != null) return Result.failure(failed);
+    final user = _pendingUser;
+    if (code != validCode || user == null) {
+      return const Result.failure(
+        AuthFailure('That code is wrong or has expired.'),
+      );
+    }
+    _pendingUser = null; // a code works once
+    _emit(user);
+    return Result.success(user);
+  }
+
+  @override
+  Future<Result<AuthUser>> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    final failed = _step('password');
+    if (failed != null) return Result.failure(failed);
+    final user = testUser.copyWith(email: email);
+    _emit(user);
+    return Result.success(user);
+  }
+
+  @override
+  Future<Result<AuthUser>> updatePassword(String password) async {
+    final failed = _step('updatePassword');
+    if (failed != null) return Result.failure(failed);
+    _emit(_user);
+    return Result.success(_user!);
+  }
+
+  @override
+  Future<Result<AuthUser>> uploadAvatar(AvatarImage image) async {
+    final failed = _step('uploadAvatar');
+    if (failed != null) return Result.failure(failed);
+    final user = _user!.copyWith(avatarUrl: 'https://avatars.test/new.png');
+    _emit(user);
+    return Result.success(user);
   }
 
   @override
@@ -453,7 +572,7 @@ class FakeAuthRepository implements AuthRepository {
       id: _user!.id,
       isAnonymous: false,
       email: githubUser.email,
-      name: githubUser.name,
+      fullName: githubUser.fullName,
     );
     _emit(upgraded);
     return Result.success(upgraded);
@@ -521,9 +640,7 @@ List<Override> fakeBackend({
     projectRealtimeProvider.overrideWith((ref) async => null),
     organizationRepositoryProvider.overrideWithValue(stubOrganizations()),
     authRepositoryProvider.overrideWithValue(auth ?? stubAuth()),
-    projectRepositoryProvider.overrideWithValue(
-      projects ?? stubProjects(),
-    ),
+    projectRepositoryProvider.overrideWithValue(projects ?? stubProjects()),
     collectionRepositoryProvider.overrideWithValue(
       FakeCollectionRepository(data),
     ),

@@ -121,6 +121,21 @@ void main() {
         await tester.pumpAndSettle();
         expect(_wrappedTexts(tester), isEmpty, reason: 'account');
       });
+
+      testWidgets('log in and sign up', (tester) async {
+        await _pumpMinimum(
+          tester,
+          theme: entry.value,
+          auth: FakeAuthRepository.signedOut(),
+        );
+        // The sample JSON body is meant to span lines.
+        Iterable<String> wrapped() =>
+            _wrappedTexts(tester).where((t) => !t.contains('"id"'));
+        expect(wrapped(), isEmpty, reason: 'log in');
+        await tester.tap(find.text('Create an account'));
+        await tester.pumpAndSettle();
+        expect(wrapped(), isEmpty, reason: 'sign up');
+      });
     });
   }
 }

@@ -35,7 +35,9 @@ Future<void> showCreateOrganizationDialog(
     confirmLabel: 'Create',
     label: 'Organization name',
   );
-  if (name == null) return;
+  if (name == null || !context.mounted) return;
+  final canLeave = await ref.read(confirmProjectSwitchProvider)(context);
+  if (!canLeave || !context.mounted) return;
   final result = await ref.read(organizationControllerProvider).create(name);
   if (context.mounted) _report(context, result);
 }
@@ -345,8 +347,7 @@ class _CreateInvitationDialogState
       ),
       const SizedBox(height: AppSpacing.md),
       const Text(
-        'Anyone with the link who signs in with GitHub can join once. '
-        'Guests cannot accept invitations.',
+        'The link works once, for anyone who logs in to API Caffeine.',
       ),
       if (_failure != null) ...[
         const SizedBox(height: AppSpacing.md),
@@ -447,6 +448,8 @@ class _JoinInvitationDialogState extends ConsumerState<_JoinInvitationDialog> {
   }
 
   Future<void> _join() async {
+    final canLeave = await ref.read(confirmProjectSwitchProvider)(context);
+    if (!canLeave || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;

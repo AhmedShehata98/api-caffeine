@@ -34,16 +34,18 @@ List<Override> moduleWiring() => [
         (projectId) =>
             ref.read(selectedProjectIdProvider.notifier).select(projectId),
   ),
+  // Leaving a project closes its request tabs: ask when edits would be lost.
+  confirmProjectSwitchProvider.overrideWithValue(confirmDiscardUnsavedTabs),
   confirmAccountChangeProvider.overrideWithValue(confirmLeavingPipelines),
   // Signing in to another account discards the guest's work: `auth` asks
   // whether there is any.
-  guestHasDataProvider.overrideWith((ref) {
-    final collections = ref.watch(collectionsProvider).value ?? const [];
-    final environments = ref.watch(environmentsProvider).value ?? const [];
-    final pipelines = ref.watch(pipelinesProvider).value ?? const [];
-    return collections.isNotEmpty ||
-        environments.isNotEmpty ||
-        pipelines.isNotEmpty;
+  guestHasDataProvider.overrideWith((ref) async {
+    final lists = await Future.wait<List<Object>>([
+      ref.watch(collectionsProvider.future),
+      ref.watch(environmentsProvider.future),
+      ref.watch(pipelinesProvider.future),
+    ]);
+    return lists.any((list) => list.isNotEmpty);
   }),
 ];
 

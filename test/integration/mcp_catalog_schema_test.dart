@@ -7,6 +7,8 @@ import 'package:api_caffeine/modules/mcp_lab/mcp_lab.dart';
 import 'package:api_caffeine/modules/mcp_lab/repositories/mcp_server_repository_impl.dart';
 import 'package:api_caffeine/modules/project/repositories/project_repository_impl.dart';
 
+import 'support/local_account.dart';
+
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
 
@@ -25,12 +27,10 @@ String? get _skipReason {
 
 void main() {
   test('MCP catalog constraints, round trip and project isolation', () async {
-    final owner = SupabaseClient(_url, _key);
-    final outsider = SupabaseClient(_url, _key);
+    final owner = await signUpLocalAccount(_url, _key);
+    final outsider = await signUpLocalAccount(_url, _key);
     addTearDown(owner.dispose);
     addTearDown(outsider.dispose);
-    await owner.auth.signInAnonymously();
-    await outsider.auth.signInAnonymously();
     final project = (await ProjectRepositoryImpl(
       owner,
     ).loadDefault()).valueOrNull!;
@@ -179,9 +179,8 @@ void main() {
   }, skip: _skipReason);
 
   test('real MCP repository CRUD preserves transport fields and strips marked secrets', () async {
-    final client = SupabaseClient(_url, _key);
+    final client = await signUpLocalAccount(_url, _key);
     addTearDown(client.dispose);
-    await client.auth.signInAnonymously();
     final project = (await ProjectRepositoryImpl(
       client,
     ).loadDefault()).valueOrNull!;
@@ -239,10 +238,7 @@ void main() {
     );
     expect(deprecated.valueOrNull!.draft.transport, McpTransport.sse);
     expect(
-      (await repository.delete(
-        projectId: project.id,
-        id: server.id,
-      )).isSuccess,
+      (await repository.delete(projectId: project.id, id: server.id)).isSuccess,
       isTrue,
     );
     expect((await repository.list(project.id)).valueOrNull, isEmpty);
@@ -251,11 +247,10 @@ void main() {
   test(
     'unauthenticated client cannot read or write another guest catalog',
     () async {
-      final owner = SupabaseClient(_url, _key);
+      final owner = await signUpLocalAccount(_url, _key);
       final unauthenticated = SupabaseClient(_url, _key);
       addTearDown(owner.dispose);
       addTearDown(unauthenticated.dispose);
-      await owner.auth.signInAnonymously();
       final project = (await ProjectRepositoryImpl(
         owner,
       ).loadDefault()).valueOrNull!;

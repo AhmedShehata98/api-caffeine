@@ -362,7 +362,7 @@ void main() {
       expect(store.requests, hasLength(4));
     });
 
-    testWidgets('delete asks first and keeps its tab open as unsaved', (
+    testWidgets('delete asks first and closes its tab', (
       tester,
     ) async {
       final store = sampleStore();
@@ -377,9 +377,7 @@ void main() {
       await _tapInDialog(tester, 'Delete');
 
       expect(store.requests.map((r) => r.id), isNot(contains('r3')));
-      final tab = container.read(requestTabsProvider).active!;
-      expect(tab.isSaved, isFalse);
-      expect(tab.draft.url, 'https://a.test/invoices');
+      expect(container.read(requestTabsProvider).tabs, isEmpty);
     });
   });
 

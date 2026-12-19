@@ -58,7 +58,7 @@ class TeamRepositoryImpl implements TeamRepository {
   Future<Result<List<TeamMember>>> members(String teamId) => _guard(() async {
     final rows = await _client
         .from('team_members')
-        .select('user_id, role, users(name, email, avatar_url)')
+        .select('user_id, role, users(name:full_name, email, avatar_url)')
         .eq('team_id', teamId)
         .order('created_at');
     return [

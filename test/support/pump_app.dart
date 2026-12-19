@@ -19,12 +19,7 @@ import 'fake_backend.dart';
 FakeStore sampleStore() => FakeStore(
   collections: [
     const Collection(id: 'c1', projectId: 'ws-1', name: 'Users API'),
-    const Collection(
-      id: 'c2',
-      projectId: 'ws-1',
-      name: 'Billing',
-      position: 1,
-    ),
+    const Collection(id: 'c2', projectId: 'ws-1', name: 'Billing', position: 1),
   ],
   requests: [
     const SavedRequest(
@@ -62,6 +57,7 @@ Future<ProviderContainer> pumpApp(
   SettingsRepository? settings,
   AuthRepository? auth,
   ProjectRepository? projects,
+  Stream<Uri> appLinks = const Stream.empty(),
 }) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
@@ -72,8 +68,8 @@ Future<ProviderContainer> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        // No OS links in widget tests.
-        appLinksProvider.overrideWithValue(const Stream<Uri>.empty()),
+        // No OS links in widget tests, unless a test sends them.
+        appLinksProvider.overrideWithValue(appLinks),
         initialAppLinkProvider.overrideWith((ref) async => null),
         ...fakeBackend(
           store: store,

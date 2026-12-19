@@ -13,6 +13,8 @@ import 'package:api_caffeine/modules/organization/services/organization_service.
 import 'package:api_caffeine/modules/project/models/project_role.dart';
 import 'package:api_caffeine/modules/project/repositories/project_repository_impl.dart';
 
+import 'support/local_account.dart';
+
 /// Real PostgREST/Realtime JWT checks of the collaboration rules against a
 /// local Supabase that was seeded by `supabase db reset` (never production):
 ///
@@ -34,11 +36,7 @@ Future<SupabaseClient> _signIn(String email) async {
   return client;
 }
 
-Future<SupabaseClient> _guest() async {
-  final client = SupabaseClient(_url, _key);
-  await client.auth.signInAnonymously();
-  return client;
-}
+Future<SupabaseClient> _newUser() => signUpLocalAccount(_url, _key);
 
 void main() {
   final skip = _url.isEmpty || _key.isEmpty
@@ -48,7 +46,7 @@ void main() {
   test('roles decide what each user can read and write', () async {
     final dev = await _signIn('dev@api-caffeine.local');
     final viewer = await _signIn('dev2@api-caffeine.local');
-    final guest = await _guest();
+    final guest = await _newUser();
     addTearDown(() async {
       await dev.dispose();
       await viewer.dispose();
@@ -142,15 +140,20 @@ void main() {
   }, skip: skip);
 
   test('RPC errors carry a friendly message and code', () async {
-    final guest = await _guest();
-    addTearDown(guest.dispose);
+    final user = await _newUser();
+    addTearDown(user.dispose);
+    final repository = OrganizationRepositoryImpl(user);
+    final personal = (await repository.listMine()).valueOrNull!.single;
 
-    final result = await OrganizationRepositoryImpl(guest).create('Acme');
+    final result = await repository.softDelete(
+      personal.organization.id,
+      personal.organization.name,
+    );
 
     expect(result.failureOrNull, isA<PermissionFailure>());
     expect(
       (result.failureOrNull! as PermissionFailure).code,
-      'github_required',
+      'personal_protected',
     );
   }, skip: skip);
 
@@ -159,7 +162,7 @@ void main() {
     () async {
       final dev = await _signIn('dev@api-caffeine.local');
       final viewer = await _signIn('dev2@api-caffeine.local');
-      final guest = await _guest();
+      final guest = await _newUser();
       addTearDown(() async {
         await dev.dispose();
         await viewer.dispose();

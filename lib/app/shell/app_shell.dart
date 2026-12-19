@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:api_caffeine/core/ui/widgets/motion_reveal.dart';
 import 'package:flutter/services.dart';
-import 'package:api_caffeine/app/services/invite_link_listener.dart';
 import 'package:api_caffeine/app/shell/nav_rail.dart';
-import 'package:api_caffeine/modules/auth/auth.dart';
 import 'package:api_caffeine/app/shell/sidebar/sidebar.dart';
 import 'package:api_caffeine/app/shell/status_bar.dart';
 import 'package:api_caffeine/app/shell/top_bar.dart';
@@ -58,42 +56,37 @@ class _AppShellState extends State<AppShell> {
         },
         child: Focus(
           autofocus: true,
-          child: InviteLinkListener(
-            child: AuthCallbackErrorListener(
-              child: Scaffold(
-                body: Row(
-                  children: [
-                    ShellNavRail(location: widget.location),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          const ShellTopBar(),
-                          const ProjectRoleBanner(),
-                          Expanded(
-                            child: ProjectGate(
-                              child: ProjectAccessGuard(
-                                child: Row(
-                                  children: [
-                                    MotionExpansion(
-                                      open: _showSidebar,
-                                      axis: Axis.horizontal,
-                                      builder: (_) => ShellSidebar(
-                                        filterFocus: _filterFocus,
-                                      ),
-                                    ),
-                                    Expanded(child: widget.child),
-                                  ],
+          child: Scaffold(
+            body: Row(
+              children: [
+                ShellNavRail(location: widget.location),
+                Expanded(
+                  child: Column(
+                    children: [
+                      const ShellTopBar(),
+                      const ProjectRoleBanner(),
+                      Expanded(
+                        child: ProjectGate(
+                          child: ProjectAccessGuard(
+                            child: Row(
+                              children: [
+                                MotionExpansion(
+                                  open: _showSidebar,
+                                  axis: Axis.horizontal,
+                                  builder: (_) =>
+                                      ShellSidebar(filterFocus: _filterFocus),
                                 ),
-                              ),
+                                Expanded(child: widget.child),
+                              ],
                             ),
                           ),
-                          const ShellStatusBar(),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                      const ShellStatusBar(),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

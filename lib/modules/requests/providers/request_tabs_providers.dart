@@ -1,8 +1,8 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/modules/auth/auth.dart';
+import 'package:api_caffeine/modules/collections/collections.dart';
+import 'package:api_caffeine/modules/project/project.dart';
 import 'package:api_caffeine/modules/requests/models/http_request_draft.dart';
 import 'package:api_caffeine/modules/requests/models/request_tab.dart';
 import 'package:api_caffeine/modules/requests/models/saved_request.dart';
@@ -41,16 +41,39 @@ class RequestTabsNotifier extends Notifier<RequestTabsState> {
   /// The session user the open tabs belong to.
   String? _userId;
 
+  /// The project the open tabs belong to.
+  String? _projectId;
+
   @override
   RequestTabsState build() {
     // Tabs hold one user's requests: drop them when another user takes over.
-    // Upgrading a guest keeps the same id, so nothing is lost then.
+    // Signing up from a stored guest session keeps the id, so nothing is lost.
     ref.listen(sessionProvider.select((s) => s.value?.id), (_, id) {
-      if (id == null) return; // signing out: the guest session follows
       final previous = _userId;
       _userId = id;
       if (previous != null && previous != id) _closeAll();
     }, fireImmediately: true);
+
+    // Tabs hold one project's requests: drop them once another project opens.
+    ref.listen(currentProjectProvider, (_, next) {
+      if (next case AsyncData(:final value, isLoading: false)) {
+        final previous = _projectId;
+        _projectId = value.id;
+        if (previous != null && previous != value.id) _closeAll();
+      }
+    }, fireImmediately: true);
+
+    // Deleting a collection (here or by a teammate) deletes its requests.
+    ref.listen(collectionsProvider, (previous, next) {
+      final before = previous?.value;
+      if (before == null) return;
+      if (next case AsyncData(:final value, isLoading: false)) {
+        final deleted = before.map((c) => c.id).toSet()
+          ..removeAll(value.map((c) => c.id));
+        if (deleted.isEmpty) return;
+        _closeWhere((tab) => deleted.contains(tab.collectionId));
+      }
+    });
     return const RequestTabsState();
   }
 
@@ -119,14 +142,37 @@ class RequestTabsNotifier extends Notifier<RequestTabsState> {
     }
   }
 
-  void close(String id) {
-    final index = state.tabs.indexWhere((t) => t.id == id);
-    if (index == -1) return;
-    ref.read(inFlightRequestsProvider).remove(id)?.cancel();
-    final remaining = [...state.tabs]..removeAt(index);
+  void close(String id) => _closeWhere((tab) => tab.id == id);
+
+  /// Closes the tab of a request that was deleted, dropping unsaved edits.
+  void closeDeletedRequest(String requestId) =>
+      _closeWhere((tab) => tab.savedRequestId == requestId);
+
+  /// Closes the matching tabs and cancels their in-flight requests. If the
+  /// active tab closes, its nearest left neighbour takes over, else the first.
+  void _closeWhere(bool Function(RequestTab tab) test) {
+    final closing = {
+      for (final tab in state.tabs)
+        if (test(tab)) tab.id,
+    };
+    if (closing.isEmpty) return;
+    final signals = ref.read(inFlightRequestsProvider);
+    for (final id in closing) {
+      signals.remove(id)?.cancel();
+    }
+    final remaining = [
+      for (final tab in state.tabs)
+        if (!closing.contains(tab.id)) tab,
+    ];
     var activeId = state.activeId;
-    if (activeId == id) {
-      activeId = remaining.isEmpty ? null : remaining[max(0, index - 1)].id;
+    if (closing.contains(activeId)) {
+      activeId =
+          state.tabs
+              .takeWhile((t) => t.id != activeId)
+              .where((t) => !closing.contains(t.id))
+              .lastOrNull
+              ?.id ??
+          remaining.firstOrNull?.id;
     }
     state = RequestTabsState(tabs: remaining, activeId: activeId);
   }
@@ -174,8 +220,10 @@ class RequestTabsNotifier extends Notifier<RequestTabsState> {
   }
 
   /// Called by the saved-requests provider (never the other way round, which
-  /// would be a circular dependency). Follows renames; a tab whose request was
-  /// deleted keeps its content as an unsaved request instead of disappearing.
+  /// would be a circular dependency). Follows renames. Known deletes close
+  /// their tab (see [closeDeletedRequest]); a request that is only missing from
+  /// a reload keeps its content as an unsaved request, because a reload can
+  /// race with a save.
   void reconcile(List<SavedRequest> saved) {
     final byId = {for (final s in saved) s.id: s};
     final tabs = [

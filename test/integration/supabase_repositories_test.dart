@@ -15,6 +15,8 @@ import 'package:api_caffeine/modules/requests/models/request_body.dart';
 import 'package:api_caffeine/modules/requests/repositories/saved_request_repository_impl.dart';
 import 'package:api_caffeine/modules/project/repositories/project_repository_impl.dart';
 
+import 'support/local_account.dart';
+
 /// Runs the real repositories against a local Supabase (`supabase start`).
 /// Skipped unless the connection is given:
 ///
@@ -48,11 +50,7 @@ const _draft = HttpRequestDraft(
   responseSchemaSource: ' {\r\n  "type": "object"\r\n}\r\n ',
 );
 
-Future<SupabaseClient> _guest() async {
-  final client = SupabaseClient(_url, _key);
-  await client.auth.signInAnonymously();
-  return client;
-}
+Future<SupabaseClient> _newUser() => signUpLocalAccount(_url, _key);
 
 void main() {
   final skip = _url.isEmpty || _key.isEmpty
@@ -62,7 +60,7 @@ void main() {
   test(
     'pipeline definitions enforce project access and revision checks',
     () async {
-      final client = await _guest();
+      final client = await _newUser();
       addTearDown(client.dispose);
       final project = (await ProjectRepositoryImpl(
         client,
@@ -105,7 +103,7 @@ void main() {
         isNotNull,
       );
 
-      final other = await _guest();
+      final other = await _newUser();
       addTearDown(other.dispose);
       final otherPipelines = PipelineRepositoryImpl(other);
       expect((await otherPipelines.list(project.id)).valueOrNull, isEmpty);
@@ -132,10 +130,7 @@ void main() {
         isTrue,
       );
       expect(
-        (await pipelines.delete(
-          projectId: project.id,
-          id: copy.id,
-        )).isSuccess,
+        (await pipelines.delete(projectId: project.id, id: copy.id)).isSuccess,
         isTrue,
       );
       expect((await pipelines.list(project.id)).valueOrNull, isEmpty);
@@ -144,7 +139,7 @@ void main() {
   );
 
   test('production environment flag round-trips through Supabase', () async {
-    final client = await _guest();
+    final client = await _newUser();
     addTearDown(client.dispose);
     final project = (await ProjectRepositoryImpl(
       client,
@@ -172,7 +167,7 @@ void main() {
   test(
     'collections and requests round-trip through the real database',
     () async {
-      final client = await _guest();
+      final client = await _newUser();
       addTearDown(client.dispose);
       final project = (await ProjectRepositoryImpl(
         client,
@@ -251,19 +246,18 @@ void main() {
         (await requests.listByCollections([created.id, copy.id])).valueOrNull,
         hasLength(2),
       );
-      final scoped = await requests.listByCollections(
-        [created.id, copy.id],
-        requestId: saved.id,
-      );
+      final scoped = await requests.listByCollections([
+        created.id,
+        copy.id,
+      ], requestId: saved.id);
       expect(scoped.valueOrNull?.map((item) => item.id), [saved.id]);
-      final outsideScope = await requests.listByCollections(
-        [copy.id],
-        requestId: saved.id,
-      );
+      final outsideScope = await requests.listByCollections([
+        copy.id,
+      ], requestId: saved.id);
       expect(outsideScope.valueOrNull, isEmpty);
 
       // Another guest cannot see any of it, or duplicate it.
-      final other = await _guest();
+      final other = await _newUser();
       addTearDown(other.dispose);
       final otherProject = (await ProjectRepositoryImpl(
         other,

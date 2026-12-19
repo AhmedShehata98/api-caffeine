@@ -164,7 +164,11 @@ class _ProjectSettingsDialog extends ConsumerWidget {
                 confirmLabel: 'Leave',
                 destructive: true,
               );
-              if (!ok) return;
+              if (!ok || !context.mounted) return;
+              final canLeave = await ref.read(confirmProjectSwitchProvider)(
+                context,
+              );
+              if (!canLeave) return;
               final result = await controller.leave(project);
               if (context.mounted) {
                 _report(context, result);

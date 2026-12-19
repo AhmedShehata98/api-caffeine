@@ -1,44 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:api_caffeine/core/ui/widgets/person_avatar.dart';
 import 'package:api_caffeine/modules/auth/providers/auth_providers.dart';
 import 'package:api_caffeine/modules/auth/widgets/account_dialog.dart';
 
-/// Avatar for the nav rail: a person icon for guests, the initial once signed
-/// in. Clicking it opens the Account dialog.
+/// The signed-in user's picture or initial, for the nav rail. Clicking it
+/// opens the Account dialog.
 class UserAvatar extends ConsumerWidget {
   const UserAvatar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
     final user = ref.watch(sessionProvider).value;
-    final signedIn = user != null && !user.isAnonymous;
-
+    if (user == null) return const SizedBox.shrink();
     return Tooltip(
-      message: signedIn ? user.label ?? 'Account' : 'Guest',
+      message: user.label ?? 'Account',
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: () => showAccountDialog(context, ref),
+        onTap: () => showAccountDialog(context, user),
         child: Padding(
           padding: const EdgeInsets.all(4),
-          child: CircleAvatar(
+          child: PersonAvatar(
+            name: user.label ?? '',
+            seed: user.id,
+            imageUrl: user.avatarUrl,
             radius: 16,
-            backgroundColor: signedIn
-                ? scheme.primaryContainer
-                : scheme.surfaceContainerHigh,
-            child: signedIn
-                ? Text(
-                    user.initial,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: scheme.onPrimaryContainer,
-                    ),
-                  )
-                : Icon(
-                    Icons.person_outline,
-                    size: 18,
-                    color: scheme.onSurfaceVariant,
-                  ),
           ),
         ),
       ),

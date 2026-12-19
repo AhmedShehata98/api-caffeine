@@ -30,7 +30,12 @@ class OrganizationSwitcher extends ConsumerWidget {
             trailingIcon: m.organization.type.isPersonal
                 ? const Text('Personal')
                 : null,
-            onPressed: () {
+            onPressed: () async {
+              if (m.organization.id == current.organization.id) return;
+              final canLeave = await ref.read(confirmProjectSwitchProvider)(
+                context,
+              );
+              if (!canLeave || !context.mounted) return;
               ref
                   .read(selectedOrganizationIdProvider.notifier)
                   .select(m.organization.id);

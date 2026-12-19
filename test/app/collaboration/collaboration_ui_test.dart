@@ -8,6 +8,7 @@ import 'package:api_caffeine/core/ui/widgets/conflict_dialog.dart';
 import 'package:api_caffeine/core/ui/widgets/notice_banner.dart';
 import 'package:api_caffeine/modules/organization/organization.dart';
 import 'package:api_caffeine/modules/project/project.dart';
+import 'package:api_caffeine/modules/requests/requests.dart';
 
 import '../../support/fake_backend.dart';
 import '../../support/pump_app.dart';
@@ -81,6 +82,90 @@ void main() {
     await _pump(tester, _projects([ProjectRole.editor]));
 
     expect(find.text('Personal'), findsWidgets);
+  });
+
+  group('switching organization', () {
+    Future<ProviderContainer> pumpTwoOrganizations(WidgetTester tester) async {
+      final projects = stubProjects();
+      when(
+        () => projects.loadDefault(
+          organizationId: 'org-2',
+          projectId: any(named: 'projectId'),
+        ),
+      ).thenAnswer(
+        (_) async => const Result.success(
+          Project(id: 'ws-2', organizationId: 'org-2', name: 'Acme project'),
+        ),
+      );
+      return pumpApp(
+        tester,
+        sampleStore(),
+        projects: projects,
+        extraOverrides: [
+          organizationsProvider.overrideWith(
+            (ref) async => const [
+              OrganizationMembership(
+                organization: testOrganization,
+                role: OrganizationRole.owner,
+              ),
+              OrganizationMembership(
+                organization: Organization(
+                  id: 'org-2',
+                  name: 'Acme',
+                  type: OrganizationType.company,
+                ),
+                role: OrganizationRole.member,
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    Future<void> pickAcme(WidgetTester tester) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(OrganizationSwitcher),
+          matching: find.text('Personal'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Acme'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('closes clean tabs without asking', (tester) async {
+      final container = await pumpTwoOrganizations(tester);
+      container.read(requestTabsProvider.notifier).openNew();
+      await tester.pumpAndSettle();
+
+      await pickAcme(tester);
+
+      expect(find.text('Discard unsaved changes?'), findsNothing);
+      expect(container.read(currentProjectProvider).value!.id, 'ws-2');
+      expect(container.read(requestTabsProvider).tabs, isEmpty);
+    });
+
+    testWidgets('asks first when a tab has unsaved edits', (tester) async {
+      final container = await pumpTwoOrganizations(tester);
+      container
+          .read(requestTabsProvider.notifier)
+          .openDraft(const HttpRequestDraft(url: 'http://a.test'));
+      await tester.pumpAndSettle();
+
+      await pickAcme(tester);
+      expect(find.textContaining('1 request has unsaved'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(container.read(currentProjectProvider).value!.id, 'ws-1');
+      expect(container.read(requestTabsProvider).tabs, hasLength(1));
+
+      await pickAcme(tester);
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(container.read(currentProjectProvider).value!.id, 'ws-2');
+      expect(container.read(requestTabsProvider).tabs, isEmpty);
+    });
   });
 
   testWidgets('conflict dialog offers load theirs and overwrite', (

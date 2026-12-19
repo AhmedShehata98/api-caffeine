@@ -212,6 +212,8 @@ class SavedRequestsNotifier extends AsyncNotifier<List<SavedRequest>> {
   Future<Result<void>> delete(String id) async {
     final result = await _service.delete(id);
     if (result.isSuccess) {
+      // Before the list changes: reconciling would detach the tab instead.
+      ref.read(requestTabsProvider.notifier).closeDeletedRequest(id);
       state = AsyncData([
         for (final r in _current)
           if (r.id != id) r,
@@ -223,6 +225,9 @@ class SavedRequestsNotifier extends AsyncNotifier<List<SavedRequest>> {
   /// Applies a teammate's change. Deletes of ids we do not hold are ignored,
   /// and so are requests of collections we do not hold.
   void _apply(ProjectChange change) {
+    if (change.type == ChangeType.delete) {
+      ref.read(requestTabsProvider.notifier).closeDeletedRequest(change.id);
+    }
     final current = state.value;
     if (current == null) return;
     if (change.type == ChangeType.delete) {

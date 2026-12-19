@@ -70,6 +70,16 @@ Shape: cards 12–16px, dialogs 28px, pill buttons, tags 6px, inputs 12px. Spaci
 | —   | Fallback generation of #5 (sent 2026-11-10)            | —                                  | Never appeared. If a second "Response — Error & Loading states" shows up later, delete it and keep `a8e02c1a…`                                                                                                                                                                                                                                   |
 | L1  | Response Success (Light), early variant                | `19efbd895bee44e4bcc073fc8c6bd39b` | Made too early; regenerate after the dark screens are fixed                                                                                                                                                                                                                                                                                      |
 
+## Sign-in screens (2026-12-19)
+
+These replace screen 13: sign-in is now required and there is no guest mode. The app uses its own logo and theme colors, not the ones Stitch drew.
+
+| Screen | Screen ID | Status |
+| --- | --- | --- |
+| Log in & Sign up | `b419a8198521476a92889c81ff2239e8` | Approved and built in Flutter |
+| Auth states & Account dialog | — | Sent at 10:33 UTC; do not resend. Built in Flutter in the style of the log in screen |
+| Log in & Sign up (light) | — | Not generated; built from the light theme tokens |
+
 ## MCP Lab screens (Phase 8, started 2026-11-15)
 
 Spec: [../features/mcp-lab/feature-specification.md](../features/mcp-lab/feature-specification.md). Dark design system `assets/1955584032106423519`.

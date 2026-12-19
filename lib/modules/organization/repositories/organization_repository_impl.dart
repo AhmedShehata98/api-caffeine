@@ -56,7 +56,7 @@ class OrganizationRepositoryImpl implements OrganizationRepository {
     try {
       final rows = await _client
           .from('organization_members')
-          .select('user_id, role, users(name, email, avatar_url)')
+          .select('user_id, role, users(name:full_name, email, avatar_url)')
           .eq('organization_id', organizationId)
           .order('created_at');
       return Result.success([

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_caffeine/core/ui/theme/app_motion.dart';
 import 'package:api_caffeine/core/ui/theme/app_spacing.dart';
+import 'package:api_caffeine/modules/organization/organization.dart';
 import 'package:api_caffeine/modules/project/providers/project_providers.dart';
 
 /// Top-bar menu that switches between the projects of the current
@@ -39,8 +40,16 @@ class ProjectSwitcher extends ConsumerWidget {
               project.id == current.id ? Icons.check : null,
               size: 18,
             ),
-            onPressed: () =>
-                ref.read(selectedProjectIdProvider.notifier).select(project.id),
+            onPressed: () async {
+              if (project.id == current.id) return;
+              final canLeave = await ref.read(confirmProjectSwitchProvider)(
+                context,
+              );
+              if (!canLeave || !context.mounted) return;
+              await ref
+                  .read(selectedProjectIdProvider.notifier)
+                  .select(project.id);
+            },
             child: Text(project.name),
           ),
       ],

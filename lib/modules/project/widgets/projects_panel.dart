@@ -73,6 +73,12 @@ class ProjectsPanel extends ConsumerWidget {
                     title: Text(project.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: project.id == current?.id ? const Text('Open now') : null,
                     onTap: () async {
+                      if (project.id != current?.id) {
+                        final canLeave = await ref.read(
+                          confirmProjectSwitchProvider,
+                        )(context);
+                        if (!canLeave || !context.mounted) return;
+                      }
                       await ref
                           .read(selectedProjectIdProvider.notifier)
                           .select(project.id);

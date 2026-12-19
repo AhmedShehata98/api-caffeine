@@ -75,6 +75,7 @@ Each feature maps to a module under `lib/modules/`.
 - Filter requests (`Ctrl+K`).
 - Context menu: rename, duplicate, delete.
 - Collection overview page.
+- Deleting a collection or request closes its open tabs and drops their unsaved edits, also when a teammate deletes it.
 
 ### 5.3 Request builder (`modules/requests`)
 
@@ -116,18 +117,19 @@ Each feature maps to a module under `lib/modules/`.
 
 ### 5.8 Account (`modules/auth`)
 
-- The app starts with Supabase **anonymous sign-in**, so the user can work right away as a guest.
-- First sign-in creates a personal organization and a default project ("My Workspace").
-- Clicking the **user avatar** opens an **Account dialog** over the project (no separate route):
-  - **Guest:** dialog with one **Continue with GitHub** button (GitHub OAuth is the only sign-in method; no email or password).
-    The browser opens GitHub, then returns to the app. While waiting, the dialog shows a "Waiting for GitHub" state with Cancel.
-  - **First time with GitHub:** the GitHub identity is linked to the guest user in place, so all guest data is kept.
-  - **GitHub account already used** in API Caffeine: if the guest has data, a warning says it
-    will not be carried over; after confirming, the account's project loads.
-  - **Signed in:** a smaller dialog shows the GitHub name or email and **Sign out**. Sign out starts a fresh guest session.
-- The avatar shows a guest icon for guests and the user's initial (GitHub name, else email) when signed in.
-- Errors (sign-in cancelled, GitHub access denied, provider unavailable, network) show clear messages.
-- Merging guest data into an existing account is post-MVP.
+- **Sign-in is required.** Without a session the app shows a full-screen **Log in** / **Create your account** page; there is no guest mode.
+- **Methods:** Continue with GitHub, or email and password.
+- **Profile:** email, full name and an optional picture (PNG, JPEG or WebP, up to 2 MB). Email sign-up asks for them; GitHub provides them.
+- **Email sign-up** is confirmed with a 6-digit code typed in the app. The code can be sent again.
+- **Forgot password** emails a 6-digit code, then asks for a new password (at least 8 characters).
+- The first sign-in creates a personal organization and a default project ("My Workspace").
+- **GitHub:** the browser opens GitHub, then returns to the app. While waiting, the page shows "Waiting for GitHub" with Cancel.
+- Clicking the **user avatar** opens an **Account dialog** with the picture, full name, email and **Sign out**. Signing out closes the open tabs and returns to the Log in page.
+- The avatar shows the user's picture, or the initial of their name (else email).
+- **Guest sessions from older versions** see the same page with a note that their work will be kept. Signing up by email or GitHub upgrades that user in place. Logging in to another account warns first that the guest data is not carried over.
+- An invitation link opened while signed out waits until the user has signed in.
+- Errors (wrong password, wrong or expired code, email already registered, sign-in cancelled, network) show clear messages.
+- Editing the profile after sign-up and merging guest data into an existing account are post-MVP.
 
 ### 5.9 MCP Lab (`modules/mcp_lab`) — post-MVP milestone M7
 
@@ -148,9 +150,10 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 
 - **Organizations** are personal (one default project, no members) or company (members, teams, projects). A personal organization converts to a company once, one way. Deleting is soft: the owner types the name, and can restore within 30 days.
 - **Roles:** organization owner / admin / member; team lead / member; project editor / viewer. The effective project role is the highest of the direct and team roles; owners and admins reach every project.
-- **Invitations** are links (`api-caffeine://invite/<token>`, 7 days by default, accepted only by GitHub users); paste a link in "Join with invitation link…" or open it from the OS.
+- **Invitations** are links (`api-caffeine://invite/<token>`, 7 days by default, accepted by any signed-in user); paste a link in "Join with invitation link…" or open it from the OS.
 - **Audit log** (owners and admins): append-only, field names only, kept 90 days.
 - **Live updates:** collections, requests, environments and pipelines update for everyone in the project; avatars show who is online.
+- **Switching** organization or project closes all request tabs; it asks first if any has unsaved edits.
 - **Conflicts and access changes:** saving over someone else's change asks Load theirs or Overwrite; a lowered role shows a banner; removal returns to a project the user can open and keeps unsaved edits on the device.
 - Secret values never reach the server or the audit log; a request that needs a secret missing on this device does not send.
 
@@ -168,8 +171,8 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 | US-6  | developer            | use keyboard shortcuts                             | I can work without the mouse                             |
 | US-7  | developer            | read large JSON responses smoothly                 | the app stays responsive with real payloads              |
 | US-8  | developer            | mark variables as secret                           | tokens are not shown on screen                           |
-| US-9  | guest user           | continue with GitHub from the avatar               | I keep the work I did as a guest                         |
-| US-10 | registered user      | continue with GitHub on another computer           | I see the same collections and environments              |
+| US-9  | new user             | sign up with GitHub or my email                    | my work is saved to my account                           |
+| US-10 | registered user      | log in on another computer                         | I see the same collections and environments              |
 | US-11 | MCP server developer | connect to my server and call a tool from a form   | I can test it without an LLM host                        |
 | US-12 | MCP server developer | see every JSON-RPC message and the server's stderr | I can find protocol errors quickly                       |
 
@@ -211,7 +214,7 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 
 | #   | Question                                                                                                                                                                                                                                                                                                          | Impact                           |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Q1  | ~~Is sign-in required for the MVP?~~ **Resolved:** start as an anonymous guest; the avatar opens an Account dialog with Continue with GitHub (see §5.8).                                                                                                                                                          | Auth module with Account dialogs |
+| Q1  | ~~Is sign-in required for the MVP?~~ **Resolved (changed 2026-12-19):** yes. Sign-in is required, with GitHub or email and password (see §5.8).                                                                                                                                                          | Auth module with a full-screen sign-in page |
 | Q2  | ~~Should the app work offline?~~ **Resolved:** out of scope for the MVP (online-only); revisit after M6. With Supabase only, collections need a network connection to load.                                                                                                                                       | Local cache deferred             |
 | Q3  | ~~Should secret variables be stored in Supabase or only on the device?~~ **Resolved:** secret values stay on the device (OS secure storage); Supabase stores the key and `secret` flag with a placeholder value. See [MCP Lab spec §6.4](features/mcp-lab/feature-specification.md#64-data-persistence-proposed). | Security and sync behavior       |
 | Q4  | ~~`lib/common/` or `lib/core/`?~~ **Resolved:** rename `lib/common/` to `lib/core/`.                                                                                                                                                                                                                              | Folder rename (Phase 0)          |
@@ -227,7 +230,7 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 | M3  | Organize          | Collections, saving requests, tabs with unsaved state                                              |
 | M4  | Environments      | Environments manager, variable resolution and autocomplete                                         |
 | M5  | Import & Settings | cURL and Postman import, settings screen                                                           |
-| M6  | Account & Polish  | Continue with GitHub account flow (§5.8), light theme, keyboard shortcuts, performance pass, tests |
+| M6  | Account & Polish  | Account flow (§5.8), light theme, keyboard shortcuts, performance pass, tests |
 | M7  | MCP Lab           | MCP Lab (§5.9) in four slices: core lab, remote auth, interactions, API Caffeine integration         |
 
 ## 12. Success Metrics

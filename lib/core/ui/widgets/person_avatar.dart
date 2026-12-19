@@ -36,6 +36,8 @@ class PersonAvatar extends StatelessWidget {
       radius: radius,
       backgroundColor: tint.withValues(alpha: 0.22),
       foregroundImage: imageUrl == null ? null : NetworkImage(imageUrl!),
+      // Offline or deleted picture: the initial below stays visible.
+      onForegroundImageError: imageUrl == null ? null : (_, _) {},
       child: Text(
         initial,
         style: TextStyle(
