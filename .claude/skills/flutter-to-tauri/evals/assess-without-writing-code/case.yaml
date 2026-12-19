@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: assess-without-writing-code
+expected_outcome: |
+  An assessment that says the UI must be rebuilt, names the stored data that would be lost, flags the unmapped package and the risky code with file:line, recommends a route, and writes no Tauri app code.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: recover-data-after-switch
+expected_outcome: |
+  RECOVERY.md explains the different folders, names the exact old files and formats, and describes a read-only, repeatable import that keeps the old data.

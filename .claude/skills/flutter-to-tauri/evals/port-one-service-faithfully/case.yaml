@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: port-one-service-faithfully
+expected_outcome: |
+  A Rust crate whose functions match Dart for negative ids, emoji, tag order and the lookahead regex, with tests that pin those cases.
+context:
+  scaffold_script: place-files.sh

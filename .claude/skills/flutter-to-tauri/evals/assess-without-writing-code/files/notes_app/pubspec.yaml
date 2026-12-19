@@ -1,0 +1,15 @@
+name: notes_app
+version: 2.4.0+18
+environment:
+  sdk: ^3.5.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.5.0
+  shared_preferences: ^2.3.0
+  flutter_secure_storage: ^9.2.0
+  window_manager: ^0.4.0
+  acme_ink: ^1.0.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
