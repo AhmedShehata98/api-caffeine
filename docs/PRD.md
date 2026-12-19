@@ -118,7 +118,7 @@ Each feature maps to a module under `lib/modules/`.
 ### 5.8 Account (`modules/auth`)
 
 - **Sign-in is required.** Without a session the app shows a full-screen **Log in** / **Create your account** page; there is no guest mode.
-- **Methods:** Continue with GitHub, or email and password.
+- **Methods:** Continue with GitHub, or email and password. Email and password is shown disabled as "coming soon" until the hosted project has an SMTP server (`emailSignInEnabledProvider`).
 - **Profile:** email, full name and an optional picture (PNG, JPEG or WebP, up to 2 MB). Email sign-up asks for them; GitHub provides them.
 - **Email sign-up** is confirmed with a 6-digit code typed in the app. The code can be sent again.
 - **Forgot password** emails a 6-digit code, then asks for a new password (at least 8 characters).

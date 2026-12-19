@@ -24,6 +24,7 @@ Requirements: [docs/PRD.md](../../PRD.md) §5.8.
 | Codes typed in the app instead of email links | confirmed | approved plan; works when the email is opened on another device |
 | Only database triggers write `public.users` | confirmed | approved plan; a user could write any email into their own profile |
 | A failed picture upload never blocks sign-up | confirmed | approved plan |
+| Email and password ships disabled as "coming soon" in v2.0, until SMTP is set up | confirmed | user answer, 2026-12-19; `emailSignInEnabledProvider` |
 | Log in / sign up design | confirmed | user answer, 2026-12-19 ("Build the screens") |
 | A stored guest starts on sign up; logging in to another account warns first, also when the app cannot tell whether there is work to lose | implementation choice | avoids silent data loss |
 

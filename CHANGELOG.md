@@ -5,16 +5,16 @@
 ### Breaking changes
 
 - Sign-in is now required, and guest mode is removed. Guests from older versions
-  can sign up with GitHub or email and keep their work.
+  can continue with GitHub and keep their work.
 - v2.0 needs the new database schema. Self-hosted Supabase projects must apply
   the migrations together with the app update; older app versions do not work
   with the new schema.
 
 ### Accounts
 
-- Sign up and log in with GitHub, or with email and password.
-- Confirm an email or reset a password with a 6-digit code typed in the app.
-- Add a full name and an optional picture, shown in the Account dialog.
+- Sign up and log in with GitHub on a new full-screen page.
+- See your name, picture and email in the Account dialog.
+- Email and password sign-in is shown as "coming soon" and is not available yet.
 
 ### Team collaboration
 
@@ -34,7 +34,7 @@
   deletes it.
 
 See the [collaboration checklist](docs/features/collaboration/e2e-checklist.md)
-and the [hosted Supabase settings](README.md#github-sign-in-optional).
+and the [hosted Supabase settings](README.md#github-sign-in).
 
 ## [v1.31.2](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v1.31.2) · 2026-12-14
 

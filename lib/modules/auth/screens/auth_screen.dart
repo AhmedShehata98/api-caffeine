@@ -58,6 +58,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   bool get _isGuest => ref.read(sessionProvider).value?.isAnonymous ?? false;
 
+  bool get _emailEnabled => ref.read(emailSignInEnabledProvider);
+
   String get _emailText => _email.text.trim();
 
   @override
@@ -330,23 +332,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   List<Widget> _logInForm() => [
     _heading('Log in'),
     GitHubOption(onPressed: _busy ? null : _continueWithGitHub),
+    ..._emailComingSoon(),
     _emailField(),
     _gap,
     AuthPasswordField(
       label: 'Password',
       controller: _password,
       validator: validatePasswordGiven,
+      enabled: _emailEnabled,
       onSubmitted: _logIn,
       labelAction: AuthLink(
         label: 'Forgot password?',
-        onPressed: _busy
+        onPressed: _busy || !_emailEnabled
             ? null
             : () => _go(_Step.forgotPassword, clearPassword: true),
       ),
     ),
     _wideGap,
     ..._messages(),
-    AuthSubmitButton(label: 'Log in', busy: _busy, onPressed: _logIn),
+    AuthSubmitButton(
+      label: 'Log in',
+      busy: _busy,
+      onPressed: _emailEnabled ? _logIn : null,
+    ),
     _gap,
     AuthLinkRow(
       text: 'New to API Caffeine?',
@@ -365,10 +373,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _gap,
     ],
     GitHubOption(onPressed: _busy ? null : _continueWithGitHub),
+    ..._emailComingSoon(),
     AvatarPicker(
       image: _avatar,
       error: _avatarError,
-      onPick: _pickAvatar,
+      onPick: _emailEnabled ? _pickAvatar : null,
       onRemove: () => setState(() => _avatar = null),
     ),
     _gap,
@@ -377,6 +386,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       controller: _fullName,
       hint: 'Maya Lin',
       validator: validateFullName,
+      enabled: _emailEnabled,
       autofocus: true,
     ),
     _gap,
@@ -388,11 +398,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       hint: 'Create a password',
       helper: 'At least $minPasswordLength characters',
       validator: validateNewPassword,
+      enabled: _emailEnabled,
       onSubmitted: _signUp,
     ),
     _gap,
     ..._messages(),
-    AuthSubmitButton(label: 'Create account', busy: _busy, onPressed: _signUp),
+    AuthSubmitButton(
+      label: 'Create account',
+      busy: _busy,
+      onPressed: _emailEnabled ? _signUp : null,
+    ),
     _gap,
     AuthLinkRow(
       text: 'Already have an account?',
@@ -497,6 +512,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
   );
 
+  List<Widget> _emailComingSoon() => [
+    if (!_emailEnabled) ...[_muted('Email and password: coming soon'), _gap],
+  ];
+
   /// What went wrong, or what just happened, above the main button.
   List<Widget> _messages() => [
     if (_error ?? _notice case final message?) ...[
@@ -515,6 +534,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         controller: _email,
         hint: 'maya@acme.dev',
         validator: validateEmail,
+        enabled: _emailEnabled,
         autofocus: autofocus,
         onSubmitted: onSubmitted,
       );

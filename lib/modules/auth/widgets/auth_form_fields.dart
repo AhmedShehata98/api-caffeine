@@ -16,6 +16,7 @@ class AuthTextField extends StatelessWidget {
     this.style,
     this.obscure = false,
     this.autofocus = false,
+    this.enabled = true,
     this.inputFormatters,
     this.onSubmitted,
     super.key,
@@ -33,6 +34,7 @@ class AuthTextField extends StatelessWidget {
   final TextStyle? style;
   final bool obscure;
   final bool autofocus;
+  final bool enabled;
   final List<TextInputFormatter>? inputFormatters;
 
   /// Set on the last field, so Enter submits the form.
@@ -65,6 +67,7 @@ class AuthTextField extends StatelessWidget {
           label: label,
           child: TextFormField(
             controller: controller,
+            enabled: enabled,
             style: style,
             obscureText: obscure,
             autofocus: autofocus,
@@ -102,6 +105,7 @@ class AuthPasswordField extends StatefulWidget {
     this.hint,
     this.helper,
     this.labelAction,
+    this.enabled = true,
     super.key,
   });
 
@@ -112,6 +116,7 @@ class AuthPasswordField extends StatefulWidget {
   final String? hint;
   final String? helper;
   final Widget? labelAction;
+  final bool enabled;
 
   @override
   State<AuthPasswordField> createState() => _AuthPasswordFieldState();
@@ -129,10 +134,13 @@ class _AuthPasswordFieldState extends State<AuthPasswordField> {
     hint: widget.hint,
     helper: widget.helper,
     labelAction: widget.labelAction,
+    enabled: widget.enabled,
     obscure: !_visible,
     suffix: IconButton(
       tooltip: _visible ? 'Hide password' : 'Show password',
-      onPressed: () => setState(() => _visible = !_visible),
+      onPressed: widget.enabled
+          ? () => setState(() => _visible = !_visible)
+          : null,
       icon: Icon(
         _visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
         size: 20,
@@ -152,7 +160,7 @@ class AuthSubmitButton extends StatelessWidget {
 
   final String label;
   final bool busy;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => SizedBox(

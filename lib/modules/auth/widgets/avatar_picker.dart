@@ -15,7 +15,7 @@ class AvatarPicker extends StatelessWidget {
 
   final AvatarImage? image;
   final String? error;
-  final VoidCallback onPick;
+  final VoidCallback? onPick;
   final VoidCallback onRemove;
 
   @override

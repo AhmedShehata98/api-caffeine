@@ -58,6 +58,7 @@ Future<ProviderContainer> pumpApp(
   AuthRepository? auth,
   ProjectRepository? projects,
   Stream<Uri> appLinks = const Stream.empty(),
+  bool emailSignIn = true,
 }) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
@@ -70,6 +71,7 @@ Future<ProviderContainer> pumpApp(
       overrides: [
         // No OS links in widget tests, unless a test sends them.
         appLinksProvider.overrideWithValue(appLinks),
+        emailSignInEnabledProvider.overrideWithValue(emailSignIn),
         initialAppLinkProvider.overrideWith((ref) async => null),
         ...fakeBackend(
           store: store,

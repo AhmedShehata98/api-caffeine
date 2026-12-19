@@ -17,6 +17,10 @@ final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepositoryImpl(ref.watch(supabaseClientProvider)),
 );
 
+/// Email and password need an SMTP server on the hosted Supabase project. Until
+/// it has one, the sign-in screen shows them disabled as "coming soon".
+final emailSignInEnabledProvider = Provider<bool>((ref) => false);
+
 /// Whether the guest has work that signing in to another account would
 /// discard (collections or environments). `auth` cannot see those modules, so
 /// the app wires this in `app/di/`; the default is "no data".

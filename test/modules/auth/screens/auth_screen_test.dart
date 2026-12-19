@@ -254,6 +254,44 @@ void main() {
     });
   });
 
+  group('Email coming soon', () {
+    void expectDisabled(WidgetTester tester, String submit) {
+      expect(find.text('Email and password: coming soon'), findsOneWidget);
+      for (final field in tester.widgetList<TextFormField>(
+        find.byType(TextFormField),
+      )) {
+        expect(field.enabled, isFalse);
+      }
+      final button = find.widgetWithText(FilledButton, submit);
+      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    }
+
+    test('is the default', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(emailSignInEnabledProvider), isFalse);
+    });
+
+    testWidgets('log in and sign up are disabled, GitHub works', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository.signedOut();
+      await pumpApp(tester, FakeStore(), auth: auth, emailSignIn: false);
+      expectDisabled(tester, 'Log in');
+      final forgot = find.widgetWithText(TextButton, 'Forgot password?');
+      expect(tester.widget<TextButton>(forgot).onPressed, isNull);
+
+      await _link(tester, 'Create an account');
+      expectDisabled(tester, 'Create account');
+      final picture = find.widgetWithText(TextButton, 'Add a picture');
+      expect(tester.widget<TextButton>(picture).onPressed, isNull);
+
+      await _tap(tester, _github);
+      expect(auth.calls, ['signIn']);
+      expect(find.byType(AppShell), findsOneWidget);
+    });
+  });
+
   group('Forgot password', () {
     testWidgets('the app stays closed until the new password is saved', (
       tester,

@@ -25,8 +25,8 @@ testing HTTP requests. Built with Flutter for Windows, macOS and Linux.
 - **Import:** paste a cURL command or choose a Postman v2.1 collection file.
 - **[Pipelines](docs/features/pipelines/README.md):** run saved requests in order
   and pass values from one response to the next request.
-- **Accounts:** sign up with GitHub or your email, and open your work on another
-  computer.
+- **Accounts:** sign up with GitHub and open your work on another computer. Email
+  and password sign-in is coming soon.
 - **Team collaboration:** organizations, teams, roles, invitation links, an audit
   log and live updates. See the
   [checklist](docs/features/collaboration/e2e-checklist.md).
@@ -98,9 +98,10 @@ Use `macos` or `linux` in place of `windows` on those platforms. Both values are
 required; without them the app opens on a missing configuration screen. Use only
 the anon key, never the service-role key.
 
-### GitHub sign-in (optional)
+### GitHub sign-in
 
-Email sign-up works without this. Local Supabase does not send real emails: open
+Email sign-in is disabled until the hosted project has an SMTP server. To use it
+locally, set `emailSignInEnabledProvider` to `true` and open
 <http://127.0.0.1:54324> to read the 6-digit codes. To test GitHub sign-in against
 local Supabase:
 
@@ -126,7 +127,7 @@ A hosted Supabase project also needs:
   `api-caffeine://auth-callback` in its redirect URLs
 - email confirmation enabled, a minimum password length of 8 and anonymous
   sign-ins disabled
-- its own SMTP server, and the email templates from `supabase/templates/`, which
+- before email sign-in is enabled: its own SMTP server, and the email templates from `supabase/templates/`, which
   show the 6-digit code
 
 ## Test and build
