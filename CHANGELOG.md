@@ -1,5 +1,41 @@
 # Change log
 
+## [v2.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v2.0) · 2026-12-19
+
+### Breaking changes
+
+- Sign-in is now required, and guest mode is removed. Guests from older versions
+  can sign up with GitHub or email and keep their work.
+- v2.0 needs the new database schema. Self-hosted Supabase projects must apply
+  the migrations together with the app update; older app versions do not work
+  with the new schema.
+
+### Accounts
+
+- Sign up and log in with GitHub, or with email and password.
+- Confirm an email or reset a password with a 6-digit code typed in the app.
+- Add a full name and an optional picture, shown in the Account dialog.
+
+### Team collaboration
+
+- Work in personal or company organizations with teams, projects and roles.
+- Invite people with a link, and see who is online in a project.
+- See changes to collections, requests, environments and pipelines live. When a
+  request save conflicts, load the other version or overwrite it.
+- Review an audit log that records field names only and keeps 90 days.
+- Secret values stay on each device. A request that needs a missing secret is
+  not sent.
+
+### Request tabs
+
+- Switching organization or project closes the open tabs, and asks first when
+  edits would be lost.
+- Deleting a collection or request closes its tabs, also when a teammate
+  deletes it.
+
+See the [collaboration checklist](docs/features/collaboration/e2e-checklist.md)
+and the [hosted Supabase settings](README.md#github-sign-in-optional).
+
 ## [v1.31.2](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v1.31.2) · 2026-12-14
 
 ### Desktop motion and accessibility

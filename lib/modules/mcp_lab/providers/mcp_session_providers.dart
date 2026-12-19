@@ -117,7 +117,7 @@ final mcpTargetServiceProvider = Provider<McpTargetService>((ref) {
 });
 
 /// Inject the build version here when release metadata is wired.
-final mcpClientVersionProvider = Provider<String>((ref) => '1.31.2');
+final mcpClientVersionProvider = Provider<String>((ref) => '2.0.0');
 
 final mcpConnectServiceProvider = Provider<McpConnectService>((ref) {
   final owner = ref.watch(mcpSessionOwnerProvider);
