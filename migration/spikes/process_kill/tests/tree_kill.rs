@@ -49,14 +49,35 @@ async fn kill_after_polite_exit_still_reaches_the_orphaned_helper() {
     assert!(wait_dead(grandchild, Duration::from_secs(5)).await, "helper survived the group kill");
 }
 
+/// Dropping the handle. `KillOnDrop` only sets tokio's kill-on-drop, which signals the leader
+/// process itself: on Windows the job object then takes the tree down, on Unix the helper
+/// survives (found on Linux CI, 2026-12-22). The product never relies on a bare drop: closing a
+/// session sends the group signal first (`mcp/stdio.rs`, `mcp/launcher.rs`).
 #[tokio::test]
-async fn dropping_the_handle_kills_the_tree() {
+async fn dropping_the_handle_kills_the_leader_and_on_windows_the_tree() {
     let file = pids_file("drop");
     let child = spawn_contained(&file, "keep-alive").unwrap();
     let (parent, grandchild) = read_pids(&file).await;
     drop(child);
     assert!(wait_dead(parent, Duration::from_secs(5)).await, "parent survived the drop");
-    assert!(wait_dead(grandchild, Duration::from_secs(5)).await, "grandchild survived the drop");
+    let tree_died = wait_dead(grandchild, Duration::from_secs(5)).await;
+    println!("DROP-RESULT grandchild_gone={tree_died}");
+    if cfg!(windows) {
+        assert!(tree_died, "grandchild survived the drop");
+    }
+    force_kill(grandchild);
+}
+
+/// What the product does instead: signal the whole group, then drop.
+#[tokio::test]
+async fn signalling_the_group_before_the_drop_kills_the_tree() {
+    let file = pids_file("signal-drop");
+    let mut child = spawn_contained(&file, "keep-alive").unwrap();
+    let (parent, grandchild) = read_pids(&file).await;
+    child.start_kill().unwrap();
+    drop(child);
+    assert!(wait_dead(parent, Duration::from_secs(5)).await, "parent survived");
+    assert!(wait_dead(grandchild, Duration::from_secs(5)).await, "grandchild survived");
 }
 
 /// The app crashes (or is killed from Task Manager) while a server is running.
