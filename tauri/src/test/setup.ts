@@ -37,3 +37,13 @@ vi.stubGlobal(
     disconnect() {}
   },
 );
+
+// jsdom has no layout. CodeMirror measures text with ranges on a later frame, which can run after a
+// test ends and fail the whole run with an uncaught error (seen on CI, timing dependent).
+const emptyRects = () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList;
+const emptyRect = () => new DOMRect(0, 0, 0, 0);
+// The integration tests run in node, where there is no DOM.
+if (typeof Range !== "undefined") {
+  Range.prototype.getClientRects = emptyRects;
+  Range.prototype.getBoundingClientRect = emptyRect;
+}
