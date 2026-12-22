@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-answer-pipeline-authorization"
+description = "Enables the answer_pipeline_authorization command without any pre-configured scope."
+commands.allow = ["answer_pipeline_authorization"]
+
+[[permission]]
+identifier = "deny-answer-pipeline-authorization"
+description = "Denies the answer_pipeline_authorization command without any pre-configured scope."
+commands.deny = ["answer_pipeline_authorization"]

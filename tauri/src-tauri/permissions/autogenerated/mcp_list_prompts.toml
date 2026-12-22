@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-list-prompts"
+description = "Enables the mcp_list_prompts command without any pre-configured scope."
+commands.allow = ["mcp_list_prompts"]
+
+[[permission]]
+identifier = "deny-mcp-list-prompts"
+description = "Denies the mcp_list_prompts command without any pre-configured scope."
+commands.deny = ["mcp_list_prompts"]

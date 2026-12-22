@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-run-pipeline"
+description = "Enables the run_pipeline command without any pre-configured scope."
+commands.allow = ["run_pipeline"]
+
+[[permission]]
+identifier = "deny-run-pipeline"
+description = "Denies the run_pipeline command without any pre-configured scope."
+commands.deny = ["run_pipeline"]

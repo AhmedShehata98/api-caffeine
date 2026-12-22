@@ -1,0 +1,29 @@
+/* Bundled as assets: no runtime download. Same files as the Flutter app. */
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/Inter.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/Inter-Italic.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrainsMono";
+  src: url("../assets/fonts/JetBrainsMono.ttf") format("truetype");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "GoogleSansFlex";
+  src: url("../assets/fonts/GoogleSansFlex.ttf") format("truetype");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: block;
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-resource-uri-problem"
+description = "Enables the mcp_resource_uri_problem command without any pre-configured scope."
+commands.allow = ["mcp_resource_uri_problem"]
+
+[[permission]]
+identifier = "deny-mcp-resource-uri-problem"
+description = "Denies the mcp_resource_uri_problem command without any pre-configured scope."
+commands.deny = ["mcp_resource_uri_problem"]

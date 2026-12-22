@@ -1,0 +1,18 @@
+# Arch package built from the release binary that `tauri build --no-bundle` leaves in
+# `src-tauri/target/release`. Tauri has no pacman bundler, so CI runs makepkg on this file.
+# The workflow stages the files in `stage/` and exports PKGVER first.
+pkgname=api-caffeine
+pkgver=${PKGVER:?set PKGVER}
+pkgrel=1
+pkgdesc='Fast API client'
+arch=('x86_64')
+url='https://github.com/ahmedshehata98/api-caffeine'
+license=('custom')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'openssl')
+options=('!strip' '!debug')
+
+package() {
+  install -Dm755 "$startdir/stage/api-caffeine" "$pkgdir/usr/bin/api-caffeine"
+  install -Dm644 "$startdir/stage/api-caffeine.desktop" "$pkgdir/usr/share/applications/api-caffeine.desktop"
+  install -Dm644 "$startdir/stage/api-caffeine.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/api-caffeine.png"
+}

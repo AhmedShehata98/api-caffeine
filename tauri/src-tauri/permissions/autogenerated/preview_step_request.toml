@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preview-step-request"
+description = "Enables the preview_step_request command without any pre-configured scope."
+commands.allow = ["preview_step_request"]
+
+[[permission]]
+identifier = "deny-preview-step-request"
+description = "Denies the preview_step_request command without any pre-configured scope."
+commands.deny = ["preview_step_request"]

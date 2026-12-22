@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import "./fonts.css";
+@import "./tokens.css";
+
+@theme inline {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-headline: "GoogleSansFlex", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrainsMono", ui-monospace, monospace;
+
+  --color-primary: var(--c-primary);
+  --color-on-primary: var(--c-on-primary);
+  --color-primary-container: var(--c-primary-container);
+  --color-on-primary-container: var(--c-on-primary-container);
+  --color-error: var(--c-error);
+  --color-on-error: var(--c-on-error);
+  --color-error-container: var(--c-error-container);
+  --color-on-error-container: var(--c-on-error-container);
+  --color-surface: var(--c-surface);
+  --color-on-surface: var(--c-on-surface);
+  --color-on-surface-variant: var(--c-on-surface-variant);
+  --color-outline: var(--c-outline);
+  --color-outline-variant: var(--c-outline-variant);
+  --color-surface-lowest: var(--c-surface-container-lowest);
+  --color-surface-low: var(--c-surface-container-low);
+  --color-surface-container: var(--c-surface-container);
+  --color-surface-high: var(--c-surface-container-high);
+  --color-surface-highest: var(--c-surface-container-highest);
+  --color-inverse-surface: var(--c-inverse-surface);
+  --color-on-inverse-surface: var(--c-on-inverse-surface);
+  --color-input-border: var(--c-input-border);
+
+  --color-method-get: var(--h-get);
+  --color-method-post: var(--h-post);
+  --color-method-put: var(--h-put);
+  --color-method-patch: var(--h-patch);
+  --color-method-delete: var(--h-delete);
+  --color-method-other: var(--h-other);
+  --color-status-2xx: var(--h-status2xx);
+  --color-status-3xx: var(--h-status3xx);
+  --color-status-4xx: var(--h-status4xx);
+  --color-status-5xx: var(--h-status5xx);
+
+  --radius-tag: var(--radius-tag);
+  --radius-card: var(--radius-card);
+  --radius-card-large: var(--radius-card-large);
+  --radius-dialog: var(--radius-dialog);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-surface);
+  color: var(--c-on-surface);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  overflow: hidden;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable] {
+  user-select: text;
+}
+
+/* Keep focus visible for keyboard users in both themes. */
+:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Syntax colours of the code views (Atom One, as the Flutter app used). */
+:root {
+  --code-key: #61afef;
+  --code-string: #98c379;
+  --code-number: #d19a66;
+  --code-keyword: #c678dd;
+  --code-comment: #7f848e;
+  --code-tag: #e06c75;
+}
+
+:root[data-theme="light"] {
+  --code-key: #245da8;
+  --code-string: #50a14f;
+  --code-number: #986801;
+  --code-keyword: #a626a4;
+  --code-comment: #8b8d96;
+  --code-tag: #e45649;
+}

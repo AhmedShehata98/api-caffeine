@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sample-response-fields"
+description = "Enables the sample_response_fields command without any pre-configured scope."
+commands.allow = ["sample_response_fields"]
+
+[[permission]]
+identifier = "deny-sample-response-fields"
+description = "Denies the sample_response_fields command without any pre-configured scope."
+commands.deny = ["sample_response_fields"]

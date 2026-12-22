@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-editable-bindings"
+description = "Enables the editable_bindings command without any pre-configured scope."
+commands.allow = ["editable_bindings"]
+
+[[permission]]
+identifier = "deny-editable-bindings"
+description = "Denies the editable_bindings command without any pre-configured scope."
+commands.deny = ["editable_bindings"]

@@ -1,0 +1,318 @@
+{
+ "secrets": [
+  "s3cr3t value+/=",
+  "two\nlines-here",
+  "é\"q\\",
+  "ab"
+ ],
+ "texts": [
+  {
+   "text": "plain",
+   "result": "plain"
+  },
+  {
+   "text": "has s3cr3t value+/= inside",
+   "result": "has [REDACTED] inside"
+  },
+  {
+   "text": "s3cr3t%20value%2B%2F%3D and s3cr3t%20value%2b%2f%3d and s3cr3t+value%2B%2F%3D",
+   "result": "[REDACTED] and [REDACTED] and [REDACTED]"
+  },
+  {
+   "text": "=?base64?czNjcjN0IHZhbHVlKy89?=",
+   "result": "[REDACTED]"
+  },
+  {
+   "text": "é\\\"q\\\\ é\"q\\ %C3%A9%22q%5C lines-here two",
+   "result": "[REDACTED] [REDACTED] [REDACTED] [REDACTED] [REDACTED]"
+  },
+  {
+   "text": "http://h/p?token=abc&x=1&Access_Token=d%20e#f?key=&co%64e=9 ?%C3=1 ?a+b=2",
+   "result": "http://h/p?token=[REDACTED]&x=1&Access_Token=[REDACTED]#f?key=[REDACTED]&co%64e=[REDACTED] ?%C3=1 ?a+b=2"
+  },
+  {
+   "text": "Authorization: Bearer xyz\nnext line\r\nX-Api-Key:k",
+   "result": "Authorization: [REDACTED]\nnext line\r\nX-Api-Key:[REDACTED]"
+  },
+  {
+   "text": "x-auth-token : t1\nmy-secret:t2\nset-cookie: a=1\nProxy-Authorization:\tp",
+   "result": "x-auth-token : [REDACTED]\nmy-secret:[REDACTED]\nset-cookie: [REDACTED]\nProxy-Authorization:\t[REDACTED]"
+  },
+  {
+   "text": "xauthorization: no\ncookies: no\nthe cookie: yes",
+   "result": "xauthorization: no\ncookies: no\nthe cookie: [REDACTED]"
+  },
+  {
+   "text": "{\"authorization\":\"Bearer \\\"q\\\" tail\",\"a\":1,\"x-api-key\": 42,\n\"b\":2}",
+   "result": "{\"authorization\":\"[REDACTED]\",\"a\":1,\"x-api-key\": \"[REDACTED]\"\n\"b\":2}"
+  },
+  {
+   "text": "{\"Cookie\":\"unterminated",
+   "result": "{\"Cookie\":\"[REDACTED]\""
+  },
+  {
+   "text": "{\"auth-token\" : \"v\", \"tokens\":\"keep\"}",
+   "result": "{\"auth-token\" : \"[REDACTED]\", \"tokens\":\"keep\"}"
+  },
+  {
+   "text": "[REDACTED] ab [REDACTED]",
+   "result": "[REDACTED] [REDACTED] [REDACTED]"
+  }
+ ],
+ "frames": [
+  {
+   "wire": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"ok\":true}}",
+   "result": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"ok\":true}}",
+   "redacted": false
+  },
+  {
+   "wire": "{ \"spaced\" : \"keep\" }",
+   "result": "{ \"spaced\" : \"keep\" }",
+   "redacted": false
+  },
+  {
+   "wire": "{\"a\":\"s3cr3t value+/=\",\"n\":1.5,\"s3cr3t value+/=\":[null,false]}",
+   "result": "{\"a\":\"[REDACTED]\",\"n\":1.5,\"[REDACTED]\":[null,false]}",
+   "redacted": true
+  },
+  {
+   "wire": "{\"headers\":{\"Authorization\":\"Bearer zzz-token\",\"cookie\":[\"sid=abc123; Path=/\"]},\"echo\":\"zzz-token abc123\"}",
+   "result": "{\"headers\":{\"Authorization\":\"[REDACTED]\",\"cookie\":\"[REDACTED]\"},\"echo\":\"[REDACTED] [REDACTED]\"}",
+   "redacted": true
+  },
+  {
+   "wire": "{\"set-cookie\":\"id=q7q7q7; theme=light\",\"later\":\"q7q7q7 light\"}",
+   "result": "{\"set-cookie\":\"[REDACTED]\",\"later\":\"[REDACTED] light\"}",
+   "redacted": true
+  },
+  {
+   "wire": "{\"url\":\"http://h?password=pw\"}",
+   "result": "{\"url\":\"http://h?password=[REDACTED]\"}",
+   "redacted": true
+  },
+  {
+   "wire": "not json s3cr3t value+/=",
+   "result": "not json [REDACTED]",
+   "redacted": true
+  },
+  {
+   "wire": "\"just a string with ?secret=1\"",
+   "result": "\"just a string with ?secret=[REDACTED]\"",
+   "redacted": true
+  }
+ ],
+ "headers": [
+  {
+   "headers": {
+    "Echo": [
+     "token-123 basic-456 c1 c2 s1 Path"
+    ],
+    "Authorization": [
+     "Bearer token-123"
+    ],
+    "proxy-authorization": [
+     "  basic   basic-456  "
+    ],
+    "Cookie": [
+     "a=c1; b = c2 ;flag"
+    ],
+    "Set-Cookie": [
+     "s=s1; Path=/x"
+    ]
+   },
+   "result": {
+    "Echo": [
+     "[REDACTED] [REDACTED] [REDACTED] [REDACTED] [REDACTED] Path"
+    ],
+    "Authorization": [
+     "[REDACTED]"
+    ],
+    "proxy-authorization": [
+     "[REDACTED]"
+    ],
+    "Cookie": [
+     "[REDACTED]"
+    ],
+    "Set-Cookie": [
+     "[REDACTED]"
+    ]
+   }
+  },
+  {
+   "headers": {
+    "mcp-name": [
+     "=?base64?eyJjb29raWUiOiJrPWRlZXAtdmFsdWUtMSIsIngiOiJkZWVwLXZhbHVlLTEifQ==?=",
+     "=?base64?!!?=",
+     "deep-value-1"
+    ],
+    "x-note": [
+     "s3cr3t value+/=",
+     "url?code=5"
+    ]
+   },
+   "result": {
+    "mcp-name": [
+     "=?base64?eyJjb29raWUiOiJbUkVEQUNURURdIiwieCI6IltSRURBQ1RFRF0ifQ==?=",
+     "=?base64?!!?=",
+     "[REDACTED]"
+    ],
+    "x-note": [
+     "[REDACTED]",
+     "url?code=[REDACTED]"
+    ]
+   }
+  },
+  {
+   "headers": {
+    "my-key": [
+     "=?base64?aGlkZGVuLTk=?="
+    ],
+    "seen": [
+     "hidden-9"
+    ]
+   },
+   "result": {
+    "my-key": [
+     "[REDACTED]"
+    ],
+    "seen": [
+     "[REDACTED]"
+    ]
+   }
+  }
+ ],
+ "errors": [
+  {
+   "code": -32602,
+   "message": "Unknown tool: x",
+   "method": "tools/call",
+   "data": null,
+   "result": {
+    "message": "Unknown tool.",
+    "code": "tool_not_found",
+    "supported": null
+   }
+  },
+  {
+   "code": -32602,
+   "message": "Tool foo NOT FOUND",
+   "method": "tools/call",
+   "data": null,
+   "result": {
+    "message": "Unknown tool.",
+    "code": "tool_not_found",
+    "supported": null
+   }
+  },
+  {
+   "code": -32002,
+   "message": "No such tool",
+   "method": "tools/call",
+   "data": null,
+   "result": {
+    "message": "Unknown tool.",
+    "code": "tool_not_found",
+    "supported": null
+   }
+  },
+  {
+   "code": -32602,
+   "message": "bad",
+   "method": "tools/call",
+   "data": null,
+   "result": {
+    "message": "Invalid parameters.",
+    "code": "invalid_params",
+    "supported": null
+   }
+  },
+  {
+   "code": -32602,
+   "message": "unknown tool",
+   "method": "resources/read",
+   "data": null,
+   "result": {
+    "message": "Resource not found.",
+    "code": "invalid_params",
+    "supported": null
+   }
+  },
+  {
+   "code": -32002,
+   "message": "x",
+   "method": "resources/read",
+   "data": null,
+   "result": {
+    "message": "Resource not found.",
+    "code": "invalid_params",
+    "supported": null
+   }
+  },
+  {
+   "code": -32020,
+   "message": "x",
+   "method": "m",
+   "data": null,
+   "result": {
+    "message": "MCP request headers do not match the request.",
+    "code": "header_mismatch",
+    "supported": null
+   }
+  },
+  {
+   "code": -32021,
+   "message": "x",
+   "method": "m",
+   "data": null,
+   "result": {
+    "message": "The server requires an unsupported client capability.",
+    "code": "missing_capability",
+    "supported": null
+   }
+  },
+  {
+   "code": -32022,
+   "message": "x",
+   "method": "m",
+   "data": {
+    "supported": [
+     "2025-11-25",
+     4,
+     "ab"
+    ]
+   },
+   "result": {
+    "message": "The server does not support this protocol version.",
+    "code": "protocol_version_unsupported",
+    "supported": [
+     "2025-11-25",
+     "[REDACTED]"
+    ]
+   }
+  },
+  {
+   "code": -32022,
+   "message": "x",
+   "method": "m",
+   "data": {
+    "supported": "no"
+   },
+   "result": {
+    "message": "The server does not support this protocol version.",
+    "code": "protocol_version_unsupported",
+    "supported": null
+   }
+  },
+  {
+   "code": -32603,
+   "message": "x",
+   "method": "m",
+   "data": null,
+   "result": {
+    "message": "The MCP server rejected the request.",
+    "code": null,
+    "supported": null
+   }
+  }
+ ]
+}

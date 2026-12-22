@@ -1,0 +1,80 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Folder, Layers, Moon, Network, Route, Settings, Sun, type LucideIcon } from "lucide-react";
+
+import logo from "../assets/logo_256.png";
+import { showFailure } from "../lib/ui/toast";
+import { Tooltip } from "../lib/ui/Tooltip";
+import { UserAvatar } from "../modules/auth/auth";
+import { useSettingsStore } from "../modules/settings/settings";
+
+interface Destination {
+  label: string;
+  icon: LucideIcon;
+  to: "/collections" | "/environments" | "/pipelines" | "/mcp-lab" | "/settings";
+}
+
+export const destinations: Destination[] = [
+  { label: "Collections", icon: Folder, to: "/collections" },
+  { label: "Environments", icon: Layers, to: "/environments" },
+  { label: "Pipelines", icon: Route, to: "/pipelines" },
+  { label: "MCP Lab", icon: Network, to: "/mcp-lab" },
+  { label: "Settings", icon: Settings, to: "/settings" },
+];
+
+async function toggleTheme() {
+  const result = await useSettingsStore.getState().toggleTheme();
+  if (!result.ok) showFailure(result.failure);
+}
+
+/** Compact navigation rail: logo, section items, theme toggle at the bottom. */
+export function NavRail() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const dark = useSettingsStore((s) => s.settings.themeMode === "dark");
+
+  return (
+    <nav
+      aria-label="Sections"
+      className="flex w-24 shrink-0 flex-col items-stretch border-r border-outline-variant bg-surface-container py-3 max-[1099px]:w-[72px]"
+    >
+      <img src={logo} alt="API Caffeine" width={40} height={40} className="mx-auto" />
+      <div className="mt-4 flex flex-col">
+        {destinations.map(({ label, icon: Icon, to }) => {
+          const selected = pathname.startsWith(to);
+          return (
+            <Tooltip key={to} text={label}>
+              <Link
+                to={to}
+                aria-current={selected ? "page" : undefined}
+                className={`flex h-16 flex-col items-center justify-center gap-0.5 ${
+                  selected ? "text-primary" : "text-on-surface-variant"
+                }`}
+              >
+                <span
+                  className={`rounded-dialog px-[18px] py-2 transition-colors ${
+                    selected ? "bg-primary-container text-on-primary-container" : ""
+                  }`}
+                >
+                  <Icon size={21} aria-hidden />
+                </span>
+                <span className="max-w-full truncate px-1 text-[11px]">{label}</span>
+              </Link>
+            </Tooltip>
+          );
+        })}
+      </div>
+      <div className="mt-auto flex flex-col items-center gap-2">
+        <UserAvatar />
+        <Tooltip text={dark ? "Switch to light theme" : "Switch to dark theme"}>
+          <button
+            type="button"
+            aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+            onClick={() => void toggleTheme()}
+            className="rounded-full p-2 text-on-surface-variant hover:bg-surface-high"
+          >
+            {dark ? <Moon size={22} aria-hidden /> : <Sun size={22} aria-hidden />}
+          </button>
+        </Tooltip>
+      </div>
+    </nav>
+  );
+}

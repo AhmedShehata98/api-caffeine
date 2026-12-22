@@ -1,0 +1,202 @@
+import type { Failure } from "../../lib/failure";
+import type {
+  ApiKeyLocation,
+  BodyType,
+  HttpMethod,
+  HttpRequestDraft,
+  KeyValue,
+  RequestAuth,
+  RequestBody,
+  ResponseMeta,
+} from "../../lib/ipc/bindings/request";
+import { optBool, optNumber, optString, reqString, type Row } from "../../lib/supabase/rows";
+
+export type { ApiKeyLocation, BodyType, HttpMethod, HttpRequestDraft, KeyValue, RequestAuth, RequestBody, ResponseMeta };
+
+export const httpMethods: readonly HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+
+export const emptyDraft = (): HttpRequestDraft => ({
+  method: "GET",
+  url: "",
+  params: [],
+  headers: [],
+  auth: { type: "none" },
+  body: { type: "none", text: "", fields: [] },
+  responseSchemaEnabled: false,
+  responseSchemaSource: "",
+});
+
+export const newRow = (key = "", value = ""): KeyValue => ({ key, value, enabled: true });
+
+/** A saved request: a draft plus where it lives. Port of `SavedRequest`. */
+export interface SavedRequest {
+  id: string;
+  collectionId: string;
+  name: string;
+  draft: HttpRequestDraft;
+  position: number;
+  /** Row version for optimistic concurrency (bumped by the database). */
+  version: number;
+}
+
+export type SendState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  /** `schemaSource` is the schema the test ran with, to tell when the draft has changed since. */
+  | { kind: "success"; response: ResponseMeta; schemaSource: string }
+  | { kind: "failed"; failure: Failure };
+
+/** An open request. Port of `RequestTab`. */
+export interface RequestTab {
+  id: string;
+  name: string;
+  draft: HttpRequestDraft;
+  /** The draft as last saved, to tell what changed. `null` for a request never saved. */
+  savedDraft: HttpRequestDraft | null;
+  savedRequestId: string | null;
+  savedVersion: number;
+  collectionId: string | null;
+  sendState: SendState;
+}
+
+export const isSaved = (tab: RequestTab): boolean => tab.savedRequestId !== null;
+
+/** Two drafts are the same request. Fixed key order, so a string compare is enough. */
+export function draftsEqual(a: HttpRequestDraft, b: HttpRequestDraft): boolean {
+  return canonical(a) === canonical(b);
+}
+
+const rows = (list: KeyValue[]) => list.map((r) => [r.key, r.value, r.enabled]);
+
+function canonical(d: HttpRequestDraft): string {
+  return JSON.stringify([
+    d.method,
+    d.url,
+    rows(d.params),
+    rows(d.headers),
+    d.auth.type,
+    d.auth.type === "bearer" ? [d.auth.token] : [],
+    d.auth.type === "basic" ? [d.auth.username, d.auth.password] : [],
+    d.auth.type === "apiKey" ? [d.auth.name, d.auth.value, d.auth.location] : [],
+    d.body.type,
+    d.body.text,
+    rows(d.body.fields),
+    d.responseSchemaEnabled,
+    d.responseSchemaSource,
+  ]);
+}
+
+export const isDirty = (tab: RequestTab): boolean =>
+  tab.savedDraft === null ? !draftsEqual(tab.draft, emptyDraft()) : !draftsEqual(tab.draft, tab.savedDraft);
+
+// ---- Database rows (port of `RequestRowMapper`) ---------------------------------------
+
+const bodyTypes: readonly BodyType[] = ["none", "json", "formData", "urlEncoded", "raw"];
+
+const isRecord = (value: unknown): value is Row => typeof value === "object" && value !== null && !Array.isArray(value);
+
+function keyValuesFromJson(json: unknown): KeyValue[] {
+  if (!Array.isArray(json)) return [];
+  const out: KeyValue[] = [];
+  for (const item of json) {
+    if (!isRecord(item)) continue;
+    const r = item;
+    out.push({
+      key: typeof r["key"] === "string" ? r["key"] : "",
+      value: typeof r["value"] === "string" ? r["value"] : "",
+      enabled: typeof r["enabled"] === "boolean" ? r["enabled"] : true,
+    });
+  }
+  return out;
+}
+
+function authFromJson(json: unknown): RequestAuth {
+  if (!isRecord(json)) return { type: "none" };
+  const r = json;
+  const text = (key: string) => (typeof r[key] === "string" ? r[key] : "");
+  switch (r["type"]) {
+    case "bearer":
+      return { type: "bearer", token: text("token") };
+    case "basic":
+      return { type: "basic", username: text("username"), password: text("password") };
+    case "apiKey":
+      return { type: "apiKey", name: text("name"), value: text("value"), location: r["location"] === "query" ? "query" : "header" };
+    default:
+      return { type: "none" };
+  }
+}
+
+function tryDecode(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+export function toSavedRequest(row: Row): SavedRequest {
+  const rawType = optString(row, "body_type");
+  const type = bodyTypes.find((t) => t === rawType) ?? "none";
+  const bodyText = optString(row, "body") ?? "";
+  const isForm = type === "formData" || type === "urlEncoded";
+  const method = httpMethods.find((m) => m === row["method"]) ?? "GET";
+  return {
+    id: reqString(row, "id"),
+    collectionId: reqString(row, "collection_id"),
+    name: reqString(row, "name"),
+    position: optNumber(row, "position") ?? 0,
+    version: optNumber(row, "version") ?? 1,
+    draft: {
+      method,
+      url: optString(row, "url") ?? "",
+      params: keyValuesFromJson(row["params"]),
+      headers: keyValuesFromJson(row["headers"]),
+      auth: authFromJson(row["auth"]),
+      body: {
+        type,
+        text: isForm ? "" : bodyText,
+        fields: isForm ? keyValuesFromJson(tryDecode(bodyText)) : [],
+      },
+      responseSchemaEnabled: optBool(row, "response_schema_enabled") ?? false,
+      responseSchemaSource: optString(row, "response_schema_source") ?? "",
+    },
+  };
+}
+
+const rowsToJson = (list: KeyValue[]) => list.map((r) => ({ key: r.key, value: r.value, enabled: r.enabled }));
+
+function authToJson(auth: RequestAuth): Row {
+  switch (auth.type) {
+    case "none":
+      return { type: "none" };
+    case "bearer":
+      return { type: "bearer", token: auth.token };
+    case "basic":
+      return { type: "basic", username: auth.username, password: auth.password };
+    case "apiKey":
+      return { type: "apiKey", name: auth.name, value: auth.value, location: auth.location };
+    default:
+      return { type: "none" };
+  }
+}
+
+/** The columns a draft is stored in. */
+export function toRow(draft: HttpRequestDraft): Row {
+  const { body } = draft;
+  const isForm = body.type === "formData" || body.type === "urlEncoded";
+  let stored: string | null;
+  if (body.type === "none") stored = null;
+  else if (isForm) stored = JSON.stringify(rowsToJson(body.fields));
+  else stored = body.text;
+  return {
+    method: draft.method,
+    url: draft.url,
+    params: rowsToJson(draft.params),
+    headers: rowsToJson(draft.headers),
+    auth: authToJson(draft.auth),
+    body_type: body.type,
+    response_schema_enabled: draft.responseSchemaEnabled,
+    response_schema_source: draft.responseSchemaSource,
+    body: stored,
+  };
+}

@@ -1,0 +1,1737 @@
+{
+ "drafts": [
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Server name is required."
+  },
+  {
+   "input": {
+    "name": "   ",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Server name is required."
+  },
+  {
+   "input": {
+    "name": " x﻿",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "x",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Server name must be 255 characters or fewer."
+  },
+  {
+   "input": {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Server name must be 255 characters or fewer."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Provide either a command or a server URL."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Provide either a command or a server URL."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "  ",
+    "url": "  ",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Provide either a command or a server URL."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "  node  ",
+    "url": null,
+    "args": [
+     "a",
+     ""
+    ],
+    "cwd": "  ",
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "stdio",
+    "command": "node",
+    "url": null,
+    "args": [
+     "a",
+     ""
+    ],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "sse",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": " /tmp ",
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "stdio",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": "/tmp",
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "sse",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "sse",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "stdio",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": " https://api.test/mcp ",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "HTTP://Host/x",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "HTTP://Host/x",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "ftp://host",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "host/path",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "//host",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http:",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http:///path",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://user:pw@host",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://@host",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http:\\\\user@host",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://host/a@b",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://host/a@b",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://host?x=@",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://host?x=@",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://host#@",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://host#@",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://[::1]:80/x",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://[::1]:80/x",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://[::1",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://host:abc",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://a b/",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http://a b/",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://exa%mple",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://exa%mple",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "http:host",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "not a url",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Use an HTTP(S) server URL without embedded credentials."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "modern",
+     "timeoutSeconds": 0
+    }
+   },
+   "confirmed": [],
+   "error": "Timeout must be greater than zero."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "modern",
+     "timeoutSeconds": -1
+    }
+   },
+   "confirmed": [],
+   "error": "Timeout must be greater than zero."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "modern",
+     "timeoutSeconds": 1
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "modern",
+     "timeoutSeconds": 1
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     " X-Ok ": "v"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "x-ok": "v"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "": "v"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Every header needs a valid name."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "bad name": "v"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Every header needs a valid name."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "a:b": "v"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Every header needs a valid name."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "A": "1",
+     "a ": "2"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Header names must be unique (case-insensitive)."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "a": "line\nbreak"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Header values must stay on one line."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "a": "cr\r"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Header values must stay on one line."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "Authorization": "Bearer x",
+     "X-Api-Key": "k",
+     "my-token": "t",
+     "my-secret": "s",
+     "cookie": "c",
+     "token": "plain",
+     "Proxy-Authorization": "p"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "authorization": "Bearer x",
+     "x-api-key": "k",
+     "my-token": "t",
+     "my-secret": "s",
+     "cookie": "c",
+     "token": "plain",
+     "proxy-authorization": "p"
+    },
+    "secretKeys": [
+     "header.authorization",
+     "header.cookie",
+     "header.my-secret",
+     "header.my-token",
+     "header.proxy-authorization",
+     "header.x-api-key"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "K-key": "v"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "k-key": "v"
+    },
+    "secretKeys": [
+     "header.k-key"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "Authorization": "x",
+     "X-Key": "y"
+    },
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [
+    " AUTHORIZATION "
+   ],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "authorization": "x",
+     "x-key": "y"
+    },
+    "secretKeys": [
+     "header.x-key"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "Authorization": "x"
+    },
+    "secretKeys": [
+     "header. Authorization "
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [
+    "authorization"
+   ],
+   "ok": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {
+     "authorization": "x"
+    },
+    "secretKeys": [
+     "header.authorization"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "A": "1"
+    },
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "stdio",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "A": "1"
+    },
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "": "1"
+    },
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Environment keys must not be blank or contain whitespace or equals signs."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "A B": "1"
+    },
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Environment keys must not be blank or contain whitespace or equals signs."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "A=B": "1"
+    },
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Environment keys must not be blank or contain whitespace or equals signs."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "A\u0000": "1"
+    },
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Environment keys must not be blank or contain whitespace or equals signs."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "A﻿": "1"
+    },
+    "headers": {},
+    "secretKeys": [],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Environment keys must not be blank or contain whitespace or equals signs."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "T": "v",
+     "A": "w"
+    },
+    "headers": {},
+    "secretKeys": [
+     "env.T",
+     "env.A",
+     "env.T"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "ok": {
+    "name": "Server",
+    "transport": "stdio",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {
+     "T": "v",
+     "A": "w"
+    },
+    "headers": {},
+    "secretKeys": [
+     "env.A",
+     "env.T"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": "node",
+    "url": null,
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [
+     "env.T"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Secret keys must refer to an existing environment variable or header."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [
+     "header.x"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Secret keys must refer to an existing environment variable or header."
+  },
+  {
+   "input": {
+    "name": "Server",
+    "transport": "http",
+    "command": null,
+    "url": "https://api.test/mcp",
+    "args": [],
+    "cwd": null,
+    "env": {},
+    "headers": {},
+    "secretKeys": [
+     "other"
+    ],
+    "settings": {
+     "protocolEra": "legacy",
+     "timeoutSeconds": null
+    }
+   },
+   "confirmed": [],
+   "error": "Secret keys must refer to an existing environment variable or header."
+  }
+ ],
+ "trust": {
+  "key": [
+   0,
+   7,
+   14,
+   21,
+   28,
+   35,
+   42,
+   49,
+   56,
+   63,
+   70,
+   77,
+   84,
+   91,
+   98,
+   105,
+   112,
+   119,
+   126,
+   133,
+   140,
+   147,
+   154,
+   161,
+   168,
+   175,
+   182,
+   189,
+   196,
+   203,
+   210,
+   217
+  ],
+  "userId": "u-1",
+  "projectId": "p-1",
+  "serverId": "s-1",
+  "cases": [
+   {
+    "snapshot": {
+     "command": "node",
+     "executable": "C:\\bin\\node.exe",
+     "cwd": "C:\\w",
+     "args": [
+      "s.js"
+     ],
+     "environment": {
+      "A": "1",
+      "B": ""
+     }
+    },
+    "record": {
+     "version": 1,
+     "fields": {
+      "args": "f6d8ef498a769b81be5bcdff7cfed58df30e7d597ffff5fcbf765da29ad98b43",
+      "command": "6d11c1c4c37dd27779152fe0f535c561d6250d97b0c8ce561dfa5be07a764159",
+      "cwd": "d06f4eddb408fccfcb5d306426d7c0b532d9a1aee0203b99c64ba80192c88205",
+      "env.A": "918195d12a20796a0ae0d4a88a2e0de06d01a501ff72503deb2de31c4955f73b",
+      "env.B": "660f46f247fde9367c026070156cd91697c95642ef8b96fe2093054ecf4833b5",
+      "executable": "f1cba335575c57a774796c133eb2fc99a7f1b4bdfd35d83bb10ae43eca357852"
+     }
+    },
+    "againstFirst": []
+   },
+   {
+    "snapshot": {
+     "command": "x \"q\" \\ / \b\f\n\r\t\u0000\u001f  ",
+     "executable": "é中😀",
+     "cwd": "",
+     "args": [],
+     "environment": {
+      "z": "\u0001",
+      "￿": "b",
+      "𐀀": "a",
+      "Z": "c"
+     }
+    },
+    "record": {
+     "version": 1,
+     "fields": {
+      "args": "79b3f407b41880bd2fc0c92a394e3b0e19505ad3c34c95656ce28a50bfbb08de",
+      "command": "7b7789875c6843dbcaf4e1f313889878e542eda980cca24f337d3f1858dda113",
+      "cwd": "838faf97cf6c9939227c70fd1a8a2cbc1538269489946af7a7eae6921d7a56fb",
+      "env.Z": "6b77903b6568afe5a05f1a37c23cc949ea294a37f66c7bd6d3bcd245ede1c34d",
+      "env.z": "ce5ecb9dccab42b0d66249c2e1686ed52f8875945049426dea24ae3f988f1314",
+      "env.𐀀": "8b15c2608d0aa20ed2353a6e2e695affd7dd13a458b5e4103b242d30c8aca424",
+      "env.￿": "9a5440467581bd1b476a215debc1931f0f5ce16a1e12e1149a662a995afcc7e8",
+      "executable": "22a2d93ad30dd581a2c76dc5e954f37685a27e0d867fdb8d9e0193457fd251f3"
+     }
+    },
+    "againstFirst": [
+     "args",
+     "command",
+     "cwd",
+     "env.A",
+     "env.B",
+     "env.Z",
+     "env.z",
+     "env.𐀀",
+     "env.￿",
+     "executable"
+    ]
+   },
+   {
+    "snapshot": {
+     "command": "node",
+     "executable": "C:\\bin\\node.exe",
+     "cwd": "C:\\w",
+     "args": [
+      "s.js",
+      "-v"
+     ],
+     "environment": {
+      "B": "",
+      "C": "3"
+     }
+    },
+    "record": {
+     "version": 1,
+     "fields": {
+      "args": "eccf7e881d92b21d999d3fd0e9d4870e69558c95697f805bdd7576af52a8ea64",
+      "command": "6d11c1c4c37dd27779152fe0f535c561d6250d97b0c8ce561dfa5be07a764159",
+      "cwd": "d06f4eddb408fccfcb5d306426d7c0b532d9a1aee0203b99c64ba80192c88205",
+      "env.B": "660f46f247fde9367c026070156cd91697c95642ef8b96fe2093054ecf4833b5",
+      "env.C": "bd939db627ce8eaff40a1227425d57f94427b0d1d18ba9e0029d859f1681c3a7",
+      "executable": "f1cba335575c57a774796c133eb2fc99a7f1b4bdfd35d83bb10ae43eca357852"
+     }
+    },
+    "againstFirst": [
+     "args",
+     "env.A",
+     "env.C"
+    ]
+   }
+  ]
+ },
+ "masks": {
+  "server": {
+   "name": "n",
+   "transport": "stdio",
+   "command": null,
+   "url": null,
+   "args": [],
+   "cwd": null,
+   "env": {
+    "T": "a b/\"c\"",
+    "S": "a b",
+    "E": "",
+    "P": "plain"
+   },
+   "headers": {
+    "x-key": "é&=+"
+   },
+   "secretKeys": [
+    "env.T",
+    "env.S",
+    "env.E",
+    "env.gone",
+    "header.x-key"
+   ],
+   "settings": {
+    "protocolEra": "legacy",
+    "timeoutSeconds": null
+   }
+  },
+  "cases": [
+   {
+    "text": "a b/\"c\" a b plain",
+    "result": "[REDACTED] [REDACTED] plain"
+   },
+   {
+    "text": "a%20b%2F%22c%22 a b/\\\"c\\\" %C3%A9%26%3D%2B é&=+",
+    "result": "[REDACTED] [REDACTED] [REDACTED] [REDACTED]"
+   },
+   {
+    "text": "http://h/?token=abc&x=1&Password=p%20q#f ?code= end&api_key=1 2",
+    "result": "http://h/?token=[REDACTED]&x=1&Password=[REDACTED]#f ?code=[REDACTED] end&api_key=[REDACTED] 2"
+   },
+   {
+    "text": "token=not-a-query ?tokens=1 &secret=s&key=k",
+    "result": "token=not-a-query ?tokens=1 &secret=[REDACTED]&key=[REDACTED]"
+   }
+  ]
+ }
+}

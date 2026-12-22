@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-save-resource"
+description = "Enables the mcp_save_resource command without any pre-configured scope."
+commands.allow = ["mcp_save_resource"]
+
+[[permission]]
+identifier = "deny-mcp-save-resource"
+description = "Denies the mcp_save_resource command without any pre-configured scope."
+commands.deny = ["mcp_save_resource"]

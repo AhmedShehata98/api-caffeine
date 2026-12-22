@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-response-body"
+description = "Enables the read_response_body command without any pre-configured scope."
+commands.allow = ["read_response_body"]
+
+[[permission]]
+identifier = "deny-read-response-body"
+description = "Denies the read_response_body command without any pre-configured scope."
+commands.deny = ["read_response_body"]

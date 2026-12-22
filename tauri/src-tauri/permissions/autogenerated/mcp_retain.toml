@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-retain"
+description = "Enables the mcp_retain command without any pre-configured scope."
+commands.allow = ["mcp_retain"]
+
+[[permission]]
+identifier = "deny-mcp-retain"
+description = "Denies the mcp_retain command without any pre-configured scope."
+commands.deny = ["mcp_retain"]

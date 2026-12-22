@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-plan-schema"
+description = "Enables the mcp_plan_schema command without any pre-configured scope."
+commands.allow = ["mcp_plan_schema"]
+
+[[permission]]
+identifier = "deny-mcp-plan-schema"
+description = "Denies the mcp_plan_schema command without any pre-configured scope."
+commands.deny = ["mcp_plan_schema"]

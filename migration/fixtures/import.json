@@ -1,0 +1,9651 @@
+{
+ "curl": [
+  {
+   "input": "curl https://api.test/users",
+   "ok": true,
+   "name": "GET /users",
+   "requests": [
+    {
+     "name": "GET /users",
+     "draft": {
+      "method": "GET",
+      "url": "https://api.test/users",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -X PUT https://a.test",
+   "ok": true,
+   "name": "PUT a.test",
+   "requests": [
+    {
+     "name": "PUT a.test",
+     "draft": {
+      "method": "PUT",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -XDELETE https://a.test",
+   "ok": true,
+   "name": "DELETE a.test",
+   "requests": [
+    {
+     "name": "DELETE a.test",
+     "draft": {
+      "method": "DELETE",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl --request=PATCH https://a.test",
+   "ok": true,
+   "name": "PATCH a.test",
+   "requests": [
+    {
+     "name": "PATCH a.test",
+     "draft": {
+      "method": "PATCH",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -I https://a.test",
+   "ok": true,
+   "name": "HEAD a.test",
+   "requests": [
+    {
+     "name": "HEAD a.test",
+     "draft": {
+      "method": "HEAD",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -I -X POST https://a.test",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -X POST -X GET https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -X TRACE https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Method TRACE is not supported; using GET."
+   ]
+  },
+  {
+   "input": "curl -x GET https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option -x was ignored."
+   ]
+  },
+  {
+   "input": "curl https://a.test -H 'Accept: text/plain' -H 'X-Id:  7 ' -H 'oops' -H ':x' -H 'a:'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "Accept",
+        "value": "text/plain",
+        "enabled": true
+       },
+       {
+        "key": "X-Id",
+        "value": "7",
+        "enabled": true
+       },
+       {
+        "key": "a",
+        "value": "",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Header \"oops\" was skipped.",
+    "Header \":x\" was skipped."
+   ]
+  },
+  {
+   "input": "curl https://a.test/u -H \"Content-Type: application/json\" -d '{\"name\":\"Rex\"}'",
+   "ok": true,
+   "name": "POST /u",
+   "requests": [
+    {
+     "name": "POST /u",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "{\"name\":\"Rex\"}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test/u -H \"Content-Type: Application/JSON\" -d '{\"name\":\"Rex\"}'",
+   "ok": true,
+   "name": "POST /u",
+   "requests": [
+    {
+     "name": "POST /u",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "{\"name\":\"Rex\"}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test/u -H \"Content-Type: application/json; charset=utf-8\" -d '{\"name\":\"Rex\"}'",
+   "ok": true,
+   "name": "POST /u",
+   "requests": [
+    {
+     "name": "POST /u",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/u",
+      "params": [],
+      "headers": [
+       {
+        "key": "Content-Type",
+        "value": "application/json; charset=utf-8",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "{\"name\":\"Rex\"}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test/u -H \"content-type: application/vnd.api+json\" -d '{}'",
+   "ok": true,
+   "name": "POST /u",
+   "requests": [
+    {
+     "name": "POST /u",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/u",
+      "params": [],
+      "headers": [
+       {
+        "key": "content-type",
+        "value": "application/vnd.api+json",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "{}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test --data-raw '[1,2]'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "[1,2]",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d '  {\"a\":1}'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "  {\"a\":1}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'a=1&b=hello%20world' -d 'c=3'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        },
+        {
+         "key": "b",
+         "value": "hello world",
+         "enabled": true
+        },
+        {
+         "key": "c",
+         "value": "3",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'a=1+2&b=%E3%81%82&c=%FF&d=%zz&e'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1 2",
+         "enabled": true
+        },
+        {
+         "key": "b",
+         "value": "あ",
+         "enabled": true
+        },
+        {
+         "key": "c",
+         "value": "%FF",
+         "enabled": true
+        },
+        {
+         "key": "d",
+         "value": "%zz",
+         "enabled": true
+        },
+        {
+         "key": "e",
+         "value": "",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'a=1&&b=2&'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        },
+        {
+         "key": "b",
+         "value": "2",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'a=b=c'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "b=c",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'a=b c'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "a=b c",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'name'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "name",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'k=v w'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "k=v w",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'k=vw'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "k",
+         "value": "vw",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'k=v﻿w'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "k=v﻿w",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Content-Type: application/x-www-form-urlencoded' -d 'plain text'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "plain text",
+         "value": "",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Content-Type: text/plain' -d 'hello there'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "Content-Type",
+        "value": "text/plain",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "hello there",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Content-Type: text/xml' -d '<a/>'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "Content-Type",
+        "value": "text/xml",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "<a/>",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d hello",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "hello",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d ''",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d '' -d 'x=1'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "&x=1",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d @body.json",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Data from file \"@body.json\" was skipped."
+   ]
+  },
+  {
+   "input": "curl https://a.test --data-binary @- ",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Data from file \"@-\" was skipped."
+   ]
+  },
+  {
+   "input": "curl https://a.test --data-urlencode 'q=a b'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "q=a b",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test --data-ascii 'x=1'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "x",
+         "value": "1",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -u rex:pa:ss https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "rex",
+       "password": "pa:ss"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -u rex https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "rex",
+       "password": ""
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl --user=rex:pw https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "rex",
+       "password": "pw"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -urex:pw https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "rex",
+       "password": "pw"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Authorization: Bearer abc'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": "abc"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'authorization:   bearer   abc  '",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": "abc"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Authorization: Bearer'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "Authorization",
+        "value": "Bearer",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Authorization: Bearer '",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "Authorization",
+        "value": "Bearer",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Authorization: Basic xyz'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "Authorization",
+        "value": "Basic xyz",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -u a:b -H 'Authorization: Bearer abc'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": "abc"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -F 'title=cat' -F 'photo=@cat.png'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "formData",
+       "text": "",
+       "fields": [
+        {
+         "key": "title",
+         "value": "cat",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "File upload for \"photo\" was skipped."
+   ]
+  },
+  {
+   "input": "curl https://a.test -F 'title' -F 'x=a=b'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "formData",
+       "text": "",
+       "fields": [
+        {
+         "key": "title",
+         "value": "",
+         "enabled": true
+        },
+        {
+         "key": "x",
+         "value": "a=b",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -F 'a=1' -d 'b=2'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "formData",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -X PUT -F 'a=1'",
+   "ok": true,
+   "name": "PUT a.test",
+   "requests": [
+    {
+     "name": "PUT a.test",
+     "draft": {
+      "method": "PUT",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "formData",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -G https://a.test/s -d q=dart -d page=2",
+   "ok": true,
+   "name": "GET /s",
+   "requests": [
+    {
+     "name": "GET /s",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/s?q=dart&page=2",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -G https://a.test/s?x=1 -d q=dart",
+   "ok": true,
+   "name": "GET /s",
+   "requests": [
+    {
+     "name": "GET /s",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/s?x=1&q=dart",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -G https://a.test/s",
+   "ok": true,
+   "name": "GET /s",
+   "requests": [
+    {
+     "name": "GET /s",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/s",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl --get https://a.test/s -X POST -d q=1",
+   "ok": true,
+   "name": "POST /s",
+   "requests": [
+    {
+     "name": "POST /s",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/s?q=1",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -G -I https://a.test/s",
+   "ok": true,
+   "name": "HEAD /s",
+   "requests": [
+    {
+     "name": "HEAD /s",
+     "draft": {
+      "method": "HEAD",
+      "url": "https://a.test/s",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl \"https://a.test/x\" \\\n  -H \"X-A: say \\\"hi\\\"\" \\\n  --data-raw $'{\"t\":\"a\\nb\"}'",
+   "ok": true,
+   "name": "POST /x",
+   "requests": [
+    {
+     "name": "POST /x",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/x",
+      "params": [],
+      "headers": [
+       {
+        "key": "X-A",
+        "value": "say \"hi\"",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "{\"t\":\"a\nb\"}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl \"https://a.test/x\" \\\r\n  -H \"X-A: 1\"",
+   "ok": true,
+   "name": "GET /x",
+   "requests": [
+    {
+     "name": "GET /x",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/x",
+      "params": [],
+      "headers": [
+       {
+        "key": "X-A",
+        "value": "1",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H $'X-T: a\\tb\\rc\\\\d\\'e\\\"f\\qg'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "X-T",
+        "value": "a\tb\rc\\d'e\"fqg",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d $'caf\\u00e9 \\u0041 \\u41 \\uZZZZ \\u+041 \\u0x41 \\u00e'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "café A \\u41 \\uZZZZ A \\u0x41 \\u00e",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d $'\\u-041'",
+   "crash": "RangeError"
+  },
+  {
+   "input": "curl https://a.test -d $'\\u{1F600}'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "\\u{1F600}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d $'trailing \\",
+   "ok": false,
+   "failure": "Unclosed quote in command."
+  },
+  {
+   "input": "curl -sSL --compressed --url https://a.test -b 'k=v' -A 'tp/1' --max-time 5",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "Cookie",
+        "value": "k=v",
+        "enabled": true
+       },
+       {
+        "key": "User-Agent",
+        "value": "tp/1",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option --max-time was ignored."
+   ]
+  },
+  {
+   "input": "curl -sSL https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -sX POST https://a.test",
+   "ok": true,
+   "name": "GET post",
+   "requests": [
+    {
+     "name": "GET post",
+     "draft": {
+      "method": "GET",
+      "url": "POST",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -Ls https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -vk https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -sSLk https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -Gs https://a.test -d a=1",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test?a=1",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -kI https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -qs https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option -q was ignored."
+   ]
+  },
+  {
+   "input": "curl -Z https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option -Z was ignored."
+   ]
+  },
+  {
+   "input": "curl --foo https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option --foo was ignored."
+   ]
+  },
+  {
+   "input": "curl --foo=bar https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option --foo was ignored."
+   ]
+  },
+  {
+   "input": "curl -o out.txt https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option -o was ignored."
+   ]
+  },
+  {
+   "input": "curl -oout.txt https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option -o was ignored."
+   ]
+  },
+  {
+   "input": "curl --output=out.txt https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option --output was ignored."
+   ]
+  },
+  {
+   "input": "curl -m5 https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option -m was ignored."
+   ]
+  },
+  {
+   "input": "curl --retry 3 -e ref https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Option --retry was ignored.",
+    "Option -e was ignored."
+   ]
+  },
+  {
+   "input": "curl https://a.test -o",
+   "ok": false,
+   "failure": "\"-o\" needs a value."
+  },
+  {
+   "input": "curl https://a.test -H",
+   "ok": false,
+   "failure": "\"-H\" needs a value."
+  },
+  {
+   "input": "curl -X POST",
+   "ok": false,
+   "failure": "The cURL command has no URL."
+  },
+  {
+   "input": "curl",
+   "ok": false,
+   "failure": "The cURL command has no URL."
+  },
+  {
+   "input": "curl ",
+   "ok": false,
+   "failure": "The cURL command has no URL."
+  },
+  {
+   "input": "curl -",
+   "ok": true,
+   "name": "GET -",
+   "requests": [
+    {
+     "name": "GET -",
+     "draft": {
+      "method": "GET",
+      "url": "-",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl - https://a.test",
+   "ok": true,
+   "name": "GET -",
+   "requests": [
+    {
+     "name": "GET -",
+     "draft": {
+      "method": "GET",
+      "url": "-",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test https://b.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl --url https://a.test https://b.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test --url https://b.test",
+   "ok": true,
+   "name": "GET b.test",
+   "requests": [
+    {
+     "name": "GET b.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://b.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl --url= ",
+   "ok": false,
+   "failure": "The cURL command has no URL."
+  },
+  {
+   "input": "curl --url=",
+   "ok": false,
+   "failure": "The cURL command has no URL."
+  },
+  {
+   "input": "curl \"\" ",
+   "ok": false,
+   "failure": "The cURL command has no URL."
+  },
+  {
+   "input": "curl ''",
+   "ok": false,
+   "failure": "The cURL command has no URL."
+  },
+  {
+   "input": "curl https://a.test/users?x=1 -X POST",
+   "ok": true,
+   "name": "POST /users",
+   "requests": [
+    {
+     "name": "POST /users",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/users?x=1",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -X POST https://a.test/users?x=1",
+   "ok": true,
+   "name": "POST /users",
+   "requests": [
+    {
+     "name": "POST /users",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/users?x=1",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -X POST https://a.test",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -X POST https://a.test/",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test/",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -X POST a.test/path",
+   "ok": true,
+   "name": "POST /path",
+   "requests": [
+    {
+     "name": "POST /path",
+     "draft": {
+      "method": "POST",
+      "url": "a.test/path",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl localhost:3000/api",
+   "ok": true,
+   "name": "GET /api",
+   "requests": [
+    {
+     "name": "GET /api",
+     "draft": {
+      "method": "GET",
+      "url": "localhost:3000/api",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -X POST http://日本.jp/p",
+   "ok": true,
+   "name": "POST /p",
+   "requests": [
+    {
+     "name": "POST /p",
+     "draft": {
+      "method": "POST",
+      "url": "http://日本.jp/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h:99999/p",
+   "ok": true,
+   "name": "GET /p",
+   "requests": [
+    {
+     "name": "GET /p",
+     "draft": {
+      "method": "GET",
+      "url": "http://h:99999/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h:abc/p",
+   "ok": true,
+   "name": "GET http://h:abc/p",
+   "requests": [
+    {
+     "name": "GET http://h:abc/p",
+     "draft": {
+      "method": "GET",
+      "url": "http://h:abc/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl \"http://h/a b\"",
+   "ok": true,
+   "name": "GET /a%20b",
+   "requests": [
+    {
+     "name": "GET /a%20b",
+     "draft": {
+      "method": "GET",
+      "url": "http://h/a b",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h/a%2Fb",
+   "ok": true,
+   "name": "GET /a%2Fb",
+   "requests": [
+    {
+     "name": "GET /a%2Fb",
+     "draft": {
+      "method": "GET",
+      "url": "http://h/a%2Fb",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h/a/../b",
+   "ok": true,
+   "name": "GET /b",
+   "requests": [
+    {
+     "name": "GET /b",
+     "draft": {
+      "method": "GET",
+      "url": "http://h/a/../b",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h/./a//b",
+   "ok": true,
+   "name": "GET /a//b",
+   "requests": [
+    {
+     "name": "GET /a//b",
+     "draft": {
+      "method": "GET",
+      "url": "http://h/./a//b",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://H.EXAMPLE.com/P",
+   "ok": true,
+   "name": "GET /P",
+   "requests": [
+    {
+     "name": "GET /P",
+     "draft": {
+      "method": "GET",
+      "url": "http://H.EXAMPLE.com/P",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h/%e3%81%82",
+   "ok": true,
+   "name": "GET /%E3%81%82",
+   "requests": [
+    {
+     "name": "GET /%E3%81%82",
+     "draft": {
+      "method": "GET",
+      "url": "http://h/%e3%81%82",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h/ü",
+   "ok": true,
+   "name": "GET /%C3%BC",
+   "requests": [
+    {
+     "name": "GET /%C3%BC",
+     "draft": {
+      "method": "GET",
+      "url": "http://h/ü",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h/#frag",
+   "ok": true,
+   "name": "GET h",
+   "requests": [
+    {
+     "name": "GET h",
+     "draft": {
+      "method": "GET",
+      "url": "http://h/#frag",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h?x=1",
+   "ok": true,
+   "name": "GET h",
+   "requests": [
+    {
+     "name": "GET h",
+     "draft": {
+      "method": "GET",
+      "url": "http://h?x=1",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://h#f",
+   "ok": true,
+   "name": "GET h",
+   "requests": [
+    {
+     "name": "GET h",
+     "draft": {
+      "method": "GET",
+      "url": "http://h#f",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://user:pw@h/p",
+   "ok": true,
+   "name": "GET /p",
+   "requests": [
+    {
+     "name": "GET /p",
+     "draft": {
+      "method": "GET",
+      "url": "http://user:pw@h/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://[::1]:80/p",
+   "ok": true,
+   "name": "GET /p",
+   "requests": [
+    {
+     "name": "GET /p",
+     "draft": {
+      "method": "GET",
+      "url": "http://[::1]:80/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://[::1]/",
+   "ok": true,
+   "name": "GET ::1",
+   "requests": [
+    {
+     "name": "GET ::1",
+     "draft": {
+      "method": "GET",
+      "url": "http://[::1]/",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl ftp://h/p",
+   "ok": true,
+   "name": "GET /p",
+   "requests": [
+    {
+     "name": "GET /p",
+     "draft": {
+      "method": "GET",
+      "url": "ftp://h/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl mailto:a@b.c",
+   "ok": true,
+   "name": "GET b.c",
+   "requests": [
+    {
+     "name": "GET b.c",
+     "draft": {
+      "method": "GET",
+      "url": "mailto:a@b.c",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl //h/p",
+   "ok": true,
+   "name": "GET //h/p",
+   "requests": [
+    {
+     "name": "GET //h/p",
+     "draft": {
+      "method": "GET",
+      "url": "//h/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl /just/a/path",
+   "ok": true,
+   "name": "GET /just/a/path",
+   "requests": [
+    {
+     "name": "GET /just/a/path",
+     "draft": {
+      "method": "GET",
+      "url": "/just/a/path",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl {{baseUrl}}/u",
+   "ok": true,
+   "name": "GET /u",
+   "requests": [
+    {
+     "name": "GET /u",
+     "draft": {
+      "method": "GET",
+      "url": "{{baseUrl}}/u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl '{{baseUrl}}/u' -H 'X-T: {{token}}'",
+   "ok": true,
+   "name": "GET /u",
+   "requests": [
+    {
+     "name": "GET /u",
+     "draft": {
+      "method": "GET",
+      "url": "{{baseUrl}}/u",
+      "params": [],
+      "headers": [
+       {
+        "key": "X-T",
+        "value": "{{token}}",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl 'http://{{host}}:{{port}}/u'",
+   "ok": true,
+   "name": "GET http://{{host}}:{{port}}/u",
+   "requests": [
+    {
+     "name": "GET http://{{host}}:{{port}}/u",
+     "draft": {
+      "method": "GET",
+      "url": "http://{{host}}:{{port}}/u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://exa%20mple.com/p",
+   "ok": true,
+   "name": "GET /p",
+   "requests": [
+    {
+     "name": "GET /p",
+     "draft": {
+      "method": "GET",
+      "url": "http://exa%20mple.com/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://-/",
+   "ok": true,
+   "name": "GET -",
+   "requests": [
+    {
+     "name": "GET -",
+     "draft": {
+      "method": "GET",
+      "url": "http://-/",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl http://1.2.3.4/p",
+   "ok": true,
+   "name": "GET /p",
+   "requests": [
+    {
+     "name": "GET /p",
+     "draft": {
+      "method": "GET",
+      "url": "http://1.2.3.4/p",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl 'oops",
+   "ok": false,
+   "failure": "Unclosed quote in command."
+  },
+  {
+   "input": "curl \"oops",
+   "ok": false,
+   "failure": "Unclosed quote in command."
+  },
+  {
+   "input": "curl $'oops",
+   "ok": false,
+   "failure": "Unclosed quote in command."
+  },
+  {
+   "input": "wget https://a.test",
+   "ok": false,
+   "failure": "This does not look like a cURL command."
+  },
+  {
+   "input": "CURL https://a.test",
+   "ok": false,
+   "failure": "This does not look like a cURL command."
+  },
+  {
+   "input": "curl\thttps://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl\n https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "  curl https://a.test  ",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "﻿curl https://a.test",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "",
+   "ok": false,
+   "failure": "This does not look like a cURL command."
+  },
+  {
+   "input": "   ",
+   "ok": false,
+   "failure": "This does not look like a cURL command."
+  },
+  {
+   "input": "curl 'https://a.test'\"/x\"y",
+   "ok": true,
+   "name": "GET /xy",
+   "requests": [
+    {
+     "name": "GET /xy",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/xy",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test/a\\ b",
+   "ok": true,
+   "name": "GET /a%20b",
+   "requests": [
+    {
+     "name": "GET /a%20b",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/a b",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test/\\\"q\\\"",
+   "ok": true,
+   "name": "GET /%22q%22",
+   "requests": [
+    {
+     "name": "GET /%22q%22",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/\"q\"",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl \"https://a.test/\\n\\$x\\`y\\\\z\"",
+   "ok": true,
+   "name": "GET //n$x%60y/z",
+   "requests": [
+    {
+     "name": "GET //n$x%60y/z",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/\\n$x`y\\z",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'A: b' -H 'a: c'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "A",
+        "value": "b",
+        "enabled": true
+       },
+       {
+        "key": "a",
+        "value": "c",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -b 'a=1' -H 'Cookie: b=2'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "Cookie",
+        "value": "a=1",
+        "enabled": true
+       },
+       {
+        "key": "Cookie",
+        "value": "b=2",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'X: 1' -H 'Content-Type: application/json' -d '{}'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [
+       {
+        "key": "X",
+        "value": "1",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "{}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Content-Type: application/json' -d 'not json'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "not json",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -H 'Content-Type: application/json' -d 'a=1'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "a=1",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -X GET -d '{\"a\":1}'",
+   "ok": true,
+   "name": "GET a.test",
+   "requests": [
+    {
+     "name": "GET a.test",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "{\"a\":1}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -X HEAD -d 'a=1'",
+   "ok": true,
+   "name": "HEAD a.test",
+   "requests": [
+    {
+     "name": "HEAD a.test",
+     "draft": {
+      "method": "HEAD",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl -d 'a=1' https://a.test -I",
+   "ok": true,
+   "name": "HEAD a.test",
+   "requests": [
+    {
+     "name": "HEAD a.test",
+     "draft": {
+      "method": "HEAD",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d '[1' -d ']'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "[1&]",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "curl https://a.test -d 'a=1' -d '{}'",
+   "ok": true,
+   "name": "POST a.test",
+   "requests": [
+    {
+     "name": "POST a.test",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        },
+        {
+         "key": "{}",
+         "value": "",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  }
+ ],
+ "postman": [
+  {
+   "input": "{\n  \"info\": {\n    \"name\": \"Petstore\",\n    \"schema\": \"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"\n  },\n  \"auth\": {\n    \"type\": \"bearer\",\n    \"bearer\": [{ \"key\": \"token\", \"value\": \"{{token}}\", \"type\": \"string\" }]\n  },\n  \"item\": [\n    {\n      \"name\": \"List pets\",\n      \"request\": {\n        \"method\": \"GET\",\n        \"header\": [\n          { \"key\": \"Accept\", \"value\": \"application/json\" },\n          { \"key\": \"X-Debug\", \"value\": \"1\", \"disabled\": true }\n        ],\n        \"url\": {\n          \"raw\": \"{{baseUrl}}/pets?limit=10\",\n          \"host\": [\"{{baseUrl}}\"],\n          \"path\": [\"pets\"],\n          \"query\": [\n            { \"key\": \"limit\", \"value\": \"10\" },\n            { \"key\": \"offset\", \"value\": \"5\", \"disabled\": true }\n          ]\n        }\n      }\n    },\n    {\n      \"name\": \"Admin\",\n      \"auth\": {\n        \"type\": \"basic\",\n        \"basic\": [\n          { \"key\": \"username\", \"value\": \"admin\" },\n          { \"key\": \"password\", \"value\": \"secret\" }\n        ]\n      },\n      \"item\": [\n        {\n          \"name\": \"Users\",\n          \"item\": [\n            {\n              \"name\": \"Create user\",\n              \"request\": {\n                \"method\": \"POST\",\n                \"header\": [],\n                \"body\": {\n                  \"mode\": \"raw\",\n                  \"raw\": \"{\\\"name\\\": \\\"Rex\\\"}\",\n                  \"options\": { \"raw\": { \"language\": \"json\" } }\n                },\n                \"url\": \"{{baseUrl}}/users\"\n              }\n            },\n            {\n              \"name\": \"Login form\",\n              \"request\": {\n                \"method\": \"POST\",\n                \"auth\": { \"type\": \"noauth\" },\n                \"body\": {\n                  \"mode\": \"urlencoded\",\n                  \"urlencoded\": [\n                    { \"key\": \"user\", \"value\": \"rex\" },\n                    { \"key\": \"remember\", \"value\": \"1\", \"disabled\": true }\n                  ]\n                },\n                \"url\": \"{{baseUrl}}/login\"\n              }\n            }\n          ]\n        },\n        {\n          \"name\": \"Upload\",\n          \"event\": [\n            { \"listen\": \"test\", \"script\": { \"exec\": [\"pm.test('ok')\"] } }\n          ],\n          \"request\": {\n            \"method\": \"PUT\",\n            \"body\": {\n              \"mode\": \"formdata\",\n              \"formdata\": [\n                { \"key\": \"title\", \"value\": \"cat\", \"type\": \"text\" },\n                { \"key\": \"photo\", \"type\": \"file\", \"src\": \"cat.png\" }\n              ]\n            },\n            \"url\": { \"protocol\": \"https\", \"host\": [\"api\", \"test\"], \"path\": [\"upload\"] }\n          }\n        }\n      ]\n    },\n    {\n      \"name\": \"Search\",\n      \"request\": {\n        \"method\": \"GET\",\n        \"auth\": {\n          \"type\": \"apikey\",\n          \"apikey\": [\n            { \"key\": \"key\", \"value\": \"api_key\" },\n            { \"key\": \"value\", \"value\": \"k-123\" },\n            { \"key\": \"in\", \"value\": \"query\" }\n          ]\n        },\n        \"url\": \"{{baseUrl}}/search\"\n      }\n    },\n    {\n      \"name\": \"Graph\",\n      \"request\": {\n        \"method\": \"POST\",\n        \"auth\": { \"type\": \"oauth2\" },\n        \"body\": { \"mode\": \"graphql\", \"graphql\": { \"query\": \"{ pets }\" } },\n        \"url\": \"{{baseUrl}}/graphql\"\n      }\n    },\n    {\n      \"name\": \"Trace\",\n      \"request\": { \"method\": \"TRACE\", \"url\": \"{{baseUrl}}/trace\" }\n    }\n  ]\n}\n",
+   "ok": true,
+   "name": "Petstore",
+   "requests": [
+    {
+     "name": "List pets",
+     "draft": {
+      "method": "GET",
+      "url": "{{baseUrl}}/pets?limit=10",
+      "params": [
+       {
+        "key": "offset",
+        "value": "5",
+        "enabled": false
+       }
+      ],
+      "headers": [
+       {
+        "key": "Accept",
+        "value": "application/json",
+        "enabled": true
+       },
+       {
+        "key": "X-Debug",
+        "value": "1",
+        "enabled": false
+       }
+      ],
+      "auth": {
+       "type": "bearer",
+       "token": "{{token}}"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    },
+    {
+     "name": "Admin / Users / Create user",
+     "draft": {
+      "method": "POST",
+      "url": "{{baseUrl}}/users",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "admin",
+       "password": "secret"
+      },
+      "body": {
+       "type": "json",
+       "text": "{\"name\": \"Rex\"}",
+       "fields": []
+      }
+     }
+    },
+    {
+     "name": "Admin / Users / Login form",
+     "draft": {
+      "method": "POST",
+      "url": "{{baseUrl}}/login",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "user",
+         "value": "rex",
+         "enabled": true
+        },
+        {
+         "key": "remember",
+         "value": "1",
+         "enabled": false
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Admin / Upload",
+     "draft": {
+      "method": "PUT",
+      "url": "https://api.test/upload",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "admin",
+       "password": "secret"
+      },
+      "body": {
+       "type": "formData",
+       "text": "",
+       "fields": [
+        {
+         "key": "title",
+         "value": "cat",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Search",
+     "draft": {
+      "method": "GET",
+      "url": "{{baseUrl}}/search",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "apiKey",
+       "name": "api_key",
+       "value": "k-123",
+       "location": "query"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    },
+    {
+     "name": "Graph",
+     "draft": {
+      "method": "POST",
+      "url": "{{baseUrl}}/graphql",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": "{{token}}"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Scripts on \"Admin / Upload\" were skipped.",
+    "File field \"photo\" in \"Admin / Upload\" was skipped.",
+    "Body mode \"graphql\" in \"Graph\" is not supported.",
+    "Auth type \"oauth2\" on \"Graph\" is not supported.",
+    "\"Trace\" uses method TRACE, which is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "Imported collection",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"   \",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "Imported collection",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":null,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "Imported collection",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":5,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "5",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":true,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "true",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":1.0,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "1.0",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":[1,\"a\",null],\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "[1, a, null]",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":{\"a\":1,\"b\":[true]},\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "{a: 1, b: [true]}",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"  padded  \",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "padded",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"ü日本😀\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "ü日本😀",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"https://a.test\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"get\",\"url\":\"https://a.test\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"Post\",\"url\":\"https://a.test\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"TRACE\",\"url\":\"https://a.test\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": [
+    "\"A\" uses method TRACE, which is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"url\":\"https://a.test\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": [
+    "\"A\" uses method null, which is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":null,\"url\":\"https://a.test\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": [
+    "\"A\" uses method null, which is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":5,\"url\":\"https://a.test\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": [
+    "\"A\" uses method 5, which is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":\"https://a.test\"}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\"}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":null}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":5}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"raw\":\"\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"raw\":5}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"host\":[\"api\",\"test\"],\"path\":[\"v1\",\"u\"],\"protocol\":\"https\",\"port\":\"8080\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "https://api.test:8080/v1/u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"host\":\"api.test\",\"path\":\"v1/u\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "api.test/v1/u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"host\":\"api.test\",\"port\":8080}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "api.test:8080",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"host\":[\"{{base}}\"],\"path\":[{\"type\":\"x\",\"value\":\"v\"},\"a\",1,null]}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "{{base}}/{type: x, value: v}/a/1/null",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"host\":[\"a\"],\"path\":[],\"protocol\":\"http\",\"query\":[{\"key\":\"a\",\"value\":\"1\"},{\"key\":\"b\",\"value\":\"\",\"disabled\":true},{\"key\":\"c\"},{\"key\":null,\"value\":null},5,\"x\"]}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "http://a?a=1&c&",
+      "params": [
+       {
+        "key": "b",
+        "value": "",
+        "enabled": false
+       }
+      ],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"raw\":\"https://a.test/p?a=1&b=2\",\"query\":[{\"key\":\"a\",\"value\":\"1\"},{\"key\":\"b\",\"value\":\"2\",\"disabled\":true},{\"key\":\"z\",\"value\":\"q\",\"disabled\":false}]}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test/p?a=1&b=2",
+      "params": [
+       {
+        "key": "b",
+        "value": "2",
+        "enabled": false
+       }
+      ],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":{\"raw\":\"https://a.test\",\"query\":\"nope\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "https://a.test",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\",\"header\":[{\"key\":\"A\",\"value\":\"b\"},{\"key\":\"C\",\"value\":5},{\"key\":\"D\",\"value\":null,\"disabled\":true},{\"value\":\"nokey\"},7,null,{\"key\":\"E\",\"value\":\"x\",\"disabled\":\"yes\"}]}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [
+       {
+        "key": "A",
+        "value": "b",
+        "enabled": true
+       },
+       {
+        "key": "C",
+        "value": "5",
+        "enabled": true
+       },
+       {
+        "key": "D",
+        "value": "",
+        "enabled": false
+       },
+       {
+        "key": "",
+        "value": "nokey",
+        "enabled": true
+       },
+       {
+        "key": "E",
+        "value": "x",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\",\"header\":\"x\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\",\"header\":{\"a\":\"b\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\",\"raw\":\"{\\\"a\\\":1}\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "{\"a\":1}",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\",\"raw\":\"text\",\"options\":{\"raw\":{\"language\":\"json\"}}}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "text",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\",\"raw\":\"text\",\"options\":{\"raw\":{\"language\":\"text\"}}}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "text",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\",\"raw\":\"x\"},\"header\":[{\"key\":\"Content-Type\",\"value\":\"Application/JSON\"}]}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [
+       {
+        "key": "Content-Type",
+        "value": "Application/JSON",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "json",
+       "text": "x",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\",\"raw\":\"x\"},\"header\":[{\"key\":\"content-type\",\"value\":\"text/plain\"},{\"key\":\"Content-Type\",\"value\":\"application/json\"}]}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [
+       {
+        "key": "content-type",
+        "value": "text/plain",
+        "enabled": true
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "enabled": true
+       }
+      ],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "x",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\",\"raw\":5}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "5",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\",\"raw\":\"x\",\"options\":\"bad\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "x",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"raw\",\"raw\":\"x\",\"options\":{\"raw\":\"bad\"}}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "raw",
+       "text": "x",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"urlencoded\",\"urlencoded\":[{\"key\":\"a\",\"value\":\"1\"},{\"key\":\"b\",\"value\":\"2\",\"disabled\":true}]}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        },
+        {
+         "key": "b",
+         "value": "2",
+         "enabled": false
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"urlencoded\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "urlEncoded",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"formdata\",\"formdata\":[{\"key\":\"a\",\"value\":\"1\",\"type\":\"text\"},{\"key\":\"f\",\"type\":\"file\",\"src\":\"x\"},{\"type\":\"file\"},{\"key\":\"b\",\"value\":\"v\",\"disabled\":true},5,{\"value\":\"nokey\"}]}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "formData",
+       "text": "",
+       "fields": [
+        {
+         "key": "a",
+         "value": "1",
+         "enabled": true
+        },
+        {
+         "key": "b",
+         "value": "v",
+         "enabled": false
+        },
+        {
+         "key": "",
+         "value": "nokey",
+         "enabled": true
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "File field \"f\" in \"A\" was skipped.",
+    "File field \"null\" in \"A\" was skipped."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"formdata\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "formData",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"formdata\",\"formdata\":\"x\"}}}]}",
+   "crash": "_TypeError"
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"graphql\",\"graphql\":{}}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Body mode \"graphql\" in \"A\" is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"file\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Body mode \"file\" in \"A\" is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":5}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Body mode \"5\" in \"A\" is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"none\",\"raw\":\"x\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":\"x\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":null}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"bearer\",\"bearer\":[{\"key\":\"token\",\"value\":\"T\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": "T"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"bearer\",\"bearer\":{\"token\":\"T\"}},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": ""
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"bearer\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": ""
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"bearer\",\"bearer\":[{\"key\":\"token\",\"value\":5},{\"key\":\"token\",\"value\":\"second\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": "5"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"basic\",\"basic\":[{\"key\":\"username\",\"value\":\"u\"},{\"key\":\"password\",\"value\":\"p\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "u",
+       "password": "p"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"basic\",\"basic\":[{\"key\":\"username\",\"value\":\"u\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "u",
+       "password": ""
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"apikey\",\"apikey\":[{\"key\":\"key\",\"value\":\"k\"},{\"key\":\"value\",\"value\":\"v\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "apiKey",
+       "name": "k",
+       "value": "v",
+       "location": "header"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"apikey\",\"apikey\":[{\"key\":\"key\",\"value\":\"k\"},{\"key\":\"value\",\"value\":\"v\"},{\"key\":\"in\",\"value\":\"query\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "apiKey",
+       "name": "k",
+       "value": "v",
+       "location": "query"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"apikey\",\"apikey\":[{\"key\":\"in\",\"value\":\"header\"},{\"key\":\"in\",\"value\":\"Query\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "apiKey",
+       "name": "",
+       "value": "",
+       "location": "header"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"noauth\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"oauth2\",\"oauth2\":[]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Auth type \"oauth2\" on collection is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"digest\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Auth type \"digest\" on collection is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":null},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Auth type \"null\" on collection is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Auth type \"null\" on collection is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":\"bearer\",\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\",\"auth\":{\"type\":\"oauth1\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Auth type \"oauth1\" on \"A\" is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"bearer\",\"bearer\":[{\"key\":\"token\",\"value\":\"T\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\",\"auth\":{\"type\":\"basic\",\"basic\":[{\"key\":\"username\",\"value\":\"r\"}]}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "r",
+       "password": ""
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"bearer\",\"bearer\":[{\"key\":\"token\",\"value\":\"T\"}]},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\",\"auth\":{\"type\":\"noauth\"}}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"bearer\",\"bearer\":[{\"key\":\"token\",\"value\":\"T\"}]},\"item\":[{\"name\":\"F\",\"auth\":{\"type\":\"basic\",\"basic\":[]},\"item\":[{\"name\":\"B\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "F / B",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "",
+       "password": ""
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"F\",\"auth\":{\"type\":\"basic\",\"basic\":[]},\"item\":[{\"name\":\"G\",\"auth\":{\"type\":\"oauth2\"},\"item\":[{\"name\":\"B\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "F / G / B",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "basic",
+       "username": "",
+       "password": ""
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Auth type \"oauth2\" on \"F / G\" is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"auth\":{\"type\":\"bearer\",\"bearer\":[{\"key\":\"token\",\"value\":\"T\"}]},\"item\":[{\"name\":\"F\",\"auth\":{\"type\":\"oauth2\"},\"item\":[{\"name\":\"B\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "F / B",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "bearer",
+       "token": "T"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Auth type \"oauth2\" on \"F\" is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"\",\"auth\":{\"type\":\"oauth2\"},\"item\":[{\"name\":\"B\",\"request\":{\"method\":\"GET\",\"url\":\"u\",\"auth\":{\"type\":\"oauth2\"}}}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "B",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Auth type \"oauth2\" on an item is not supported.",
+    "Auth type \"oauth2\" on \"B\" is not supported."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"F\",\"item\":[{\"name\":\"G\",\"item\":[{\"name\":\"R\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "F / G / R",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"F\",\"item\":[{\"name\":\"\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "F",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "Untitled request",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"  \",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "Untitled request",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\" Pad \",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "Pad",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "Untitled request",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":5,\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "5",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":null,\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "Untitled request",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":[1,2],\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "[1, 2]",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"item\":[{\"name\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx / yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"F\",\"item\":\"nope\"}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"F\",\"item\":[]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"F\",\"request\":{\"method\":\"GET\",\"url\":\"u\"},\"item\":[{\"name\":\"G\",\"request\":{\"method\":\"POST\",\"url\":\"u\",\"body\":{\"mode\":\"none\"}}}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "F / G",
+     "draft": {
+      "method": "POST",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[5,\"x\",null,[1],{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"},\"event\":[]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"},\"event\":[{\"listen\":\"test\"}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Scripts on \"A\" were skipped."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"},\"event\":\"x\"}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"F\",\"event\":[{\"listen\":\"prerequest\"}],\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "F / A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Scripts on \"F\" were skipped."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"\",\"request\":{\"method\":\"GET\",\"url\":\"u\"},\"event\":[{\"listen\":\"test\"}]}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "Untitled request",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": [
+    "Scripts on an item were skipped."
+   ]
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}],\"event\":[{\"listen\":\"test\"}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}},{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"v\"}}]}",
+   "ok": true,
+   "name": "C",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    },
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "v",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.0.0/collection.json\"},\"item\":[]}",
+   "ok": false,
+   "failure": "Only Postman Collection v2.1 files are supported."
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"collection/v2.1\"},\"item\":[]}",
+   "ok": false,
+   "failure": "Only Postman Collection v2.1 files are supported."
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"x/collection/v2.1.5/y\"},\"item\":[]}",
+   "ok": true,
+   "name": "C",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":5},\"item\":[]}",
+   "ok": false,
+   "failure": "Only Postman Collection v2.1 files are supported."
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":\"\"},\"item\":[]}",
+   "ok": false,
+   "failure": "Only Postman Collection v2.1 files are supported."
+  },
+  {
+   "input": "{\"info\":{\"name\":\"C\",\"schema\":null},\"item\":[]}",
+   "ok": false,
+   "failure": "Only Postman Collection v2.1 files are supported."
+  },
+  {
+   "input": "{\"info\":{\"name\":\"x\"},\"item\":[]}",
+   "ok": false,
+   "failure": "Only Postman Collection v2.1 files are supported."
+  },
+  {
+   "input": "{\"info\":\"x\",\"item\":[]}",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "{\"info\":{\"name\":\"x\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"}}",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "{\"info\":{\"name\":\"x\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":{}}",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "{\"hello\":1}",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "[1,2]",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "\"x\"",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "5",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "null",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "true",
+   "ok": false,
+   "failure": "This file is not a Postman collection."
+  },
+  {
+   "input": "not json",
+   "ok": false,
+   "failure": "This file is not valid JSON."
+  },
+  {
+   "input": "",
+   "ok": false,
+   "failure": "This file is not valid JSON."
+  },
+  {
+   "input": " ",
+   "ok": false,
+   "failure": "This file is not valid JSON."
+  },
+  {
+   "input": "{",
+   "ok": false,
+   "failure": "This file is not valid JSON."
+  },
+  {
+   "input": "{\"a\":1,}",
+   "ok": false,
+   "failure": "This file is not valid JSON."
+  },
+  {
+   "input": "﻿{\"info\":{\"name\":\"x\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": false,
+   "failure": "This file is not valid JSON."
+  },
+  {
+   "input": " \n{\"info\":{\"name\":\"x\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}\n ",
+   "ok": true,
+   "name": "x",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"x\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[],\"item\":[{\"name\":\"A\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "x",
+   "requests": [
+    {
+     "name": "A",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"a\",\"name\":\"b\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "b",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":\"x\",\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[{\"name\":\"N\\ud83d\\ude00\\u00e9\",\"request\":{\"method\":\"GET\",\"url\":\"u\"}}]}",
+   "ok": true,
+   "name": "x",
+   "requests": [
+    {
+     "name": "N😀é",
+     "draft": {
+      "method": "GET",
+      "url": "u",
+      "params": [],
+      "headers": [],
+      "auth": {
+       "type": "none"
+      },
+      "body": {
+       "type": "none",
+       "text": "",
+       "fields": []
+      }
+     }
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":1e3,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "1000.0",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":1e21,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "1e+21",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":-0,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "0",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":12345678901234567890,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "12345678901234567000.0",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":1.5e-7,\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "1.5e-7",
+   "requests": [],
+   "skipped": []
+  },
+  {
+   "input": "{\"info\":{\"name\":{\"a\":{\"b\":[1,2.5,\"x\",null,true]}},\"schema\":\"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"},\"item\":[]}",
+   "ok": true,
+   "name": "{a: {b: [1, 2.5, x, null, true]}}",
+   "requests": [],
+   "skipped": []
+  }
+ ],
+ "names": [
+  {
+   "url": "",
+   "name": "GET "
+  },
+  {
+   "url": "h",
+   "name": "GET h"
+  },
+  {
+   "url": "h/",
+   "name": "GET h"
+  },
+  {
+   "url": "h/a/b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "h:80",
+   "name": "GET h"
+  },
+  {
+   "url": "h:80/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "h:/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "h:abc/p",
+   "name": "GET h:abc/p"
+  },
+  {
+   "url": "h:8a/p",
+   "name": "GET h:8a/p"
+  },
+  {
+   "url": "h:99999/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:-1/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:+1/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:-/p",
+   "name": "GET http://h:-/p"
+  },
+  {
+   "url": "http://h:--1/p",
+   "name": "GET http://h:--1/p"
+  },
+  {
+   "url": "http://h:1-/p",
+   "name": "GET http://h:1-/p"
+  },
+  {
+   "url": "http://h: 1/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:0x10/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:0xg/p",
+   "name": "GET http://h:0xg/p"
+  },
+  {
+   "url": "http://h:１/p",
+   "name": "GET http://h:１/p"
+  },
+  {
+   "url": "http://h:%31/p",
+   "name": "GET http://h:%31/p"
+  },
+  {
+   "url": "http://h:1.5/p",
+   "name": "GET http://h:1.5/p"
+  },
+  {
+   "url": "http://[::A]/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://[::A]",
+   "name": "GET ::a"
+  },
+  {
+   "url": "http://[FE80::1]",
+   "name": "GET fe80::1"
+  },
+  {
+   "url": "http://h\\a/b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "ftp://h/a\\b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "a\\b://h/x",
+   "name": "GET a/b://h/x"
+  },
+  {
+   "url": "http://h/a\\\\b",
+   "name": "GET /a//b"
+  },
+  {
+   "url": "http://h/x?y\\z",
+   "name": "GET /x"
+  },
+  {
+   "url": "http://h/x#y\\z",
+   "name": "GET /x"
+  },
+  {
+   "url": "h:99999999999999999999999/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "h:-1/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "h:+1/p",
+   "name": "GET /p"
+  },
+  {
+   "url": ":80/p",
+   "name": "GET /p"
+  },
+  {
+   "url": ":foo",
+   "name": "GET :foo"
+  },
+  {
+   "url": "a:b/c",
+   "name": "GET a:b/c"
+  },
+  {
+   "url": "a:b",
+   "name": "GET a:b"
+  },
+  {
+   "url": "x-y.z+w://h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "1x://h/p",
+   "name": "GET 1x://h/p"
+  },
+  {
+   "url": "://h/p",
+   "name": "GET ://h/p"
+  },
+  {
+   "url": "http:/h/p",
+   "name": "GET /h/p"
+  },
+  {
+   "url": "http:h/p",
+   "name": "GET http:h/p"
+  },
+  {
+   "url": "http:///p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http:////p",
+   "name": "GET //p"
+  },
+  {
+   "url": "http://:80/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u:p@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u@v@h/p",
+   "name": "GET http://u@v@h/p"
+  },
+  {
+   "url": "http://u:p:q@h:81/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:81:82/p",
+   "name": "GET http://h:81:82/p"
+  },
+  {
+   "url": "http://[::1]/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://[::1]:80/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://[::1]",
+   "name": "GET ::1"
+  },
+  {
+   "url": "http://[::1",
+   "name": "GET http://[::1"
+  },
+  {
+   "url": "http://::1]/p",
+   "name": "GET http://::1]/p"
+  },
+  {
+   "url": "http://[]/p",
+   "name": "GET http://[]/p"
+  },
+  {
+   "url": "http://[1:2:3:4:5:6:7:8]/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://[1:2:3:4:5:6:7:8:9]/p",
+   "name": "GET http://[1:2:3:4:5:6:7:8:9]/p"
+  },
+  {
+   "url": "http://[::ffff:1.2.3.4]/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://[fe80::1%25eth0]/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://[v1.x]/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://[::g]/p",
+   "name": "GET http://[::g]/p"
+  },
+  {
+   "url": "http://[::1]x/p",
+   "name": "GET http://[::1]x/p"
+  },
+  {
+   "url": "http://[::1]:x/p",
+   "name": "GET http://[::1]:x/p"
+  },
+  {
+   "url": "http://H.Ex%41mple.COM/P%41th",
+   "name": "GET /PAth"
+  },
+  {
+   "url": "http://h/%41%7e%2d%2f%2F%3a%zz%4/%",
+   "name": "GET /A~-%2F%2F%3A%25zz%254/%25"
+  },
+  {
+   "url": "http://h/%e3%81%82/%E3%81",
+   "name": "GET /%E3%81%82/%E3%81"
+  },
+  {
+   "url": "http://h/a b/c d",
+   "name": "GET /a%20b/c%20d"
+  },
+  {
+   "url": "http://h/a\\b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "http://h/a|b^c`d{e}f<g>h\"i",
+   "name": "GET /a%7Cb%5Ec%60d%7Be%7Df%3Cg%3Eh%22i"
+  },
+  {
+   "url": "http://h/[x]",
+   "name": "GET /%5Bx%5D"
+  },
+  {
+   "url": "http://h/ü/日本/😀",
+   "name": "GET /%C3%BC/%E6%97%A5%E6%9C%AC/%F0%9F%98%80"
+  },
+  {
+   "url": "http://h/a;b=c,d$e&f+g!h*i(j)k'l:m@n",
+   "name": "GET /a;b=c,d$e&f+g!h*i(j)k'l:m@n"
+  },
+  {
+   "url": "http://h/./a/../b/./c/..",
+   "name": "GET /b/"
+  },
+  {
+   "url": "http://h/..",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h/../..",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h/a/..",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h/a/../..",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h/.",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h//..//x",
+   "name": "GET //x"
+  },
+  {
+   "url": "http://h/a/./",
+   "name": "GET /a/"
+  },
+  {
+   "url": "http://h/a/.b/..c/...",
+   "name": "GET /a/.b/..c/..."
+  },
+  {
+   "url": "http://h?q",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h?q=/a/b",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h#f/a",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h/p?q#f",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p#f?q",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p#",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://日本.jp/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://日本.jp",
+   "name": "GET %E6%97%A5%E6%9C%AC.jp"
+  },
+  {
+   "url": "http://hé/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://HÉ/",
+   "name": "GET h%C3%89"
+  },
+  {
+   "url": "http://h%C3%A9/",
+   "name": "GET h%C3%A9"
+  },
+  {
+   "url": "http://h%c3%a9",
+   "name": "GET h%C3%A9"
+  },
+  {
+   "url": "http://h%41",
+   "name": "GET ha"
+  },
+  {
+   "url": "http://h%2",
+   "name": "GET h%252"
+  },
+  {
+   "url": "http://h%zz",
+   "name": "GET h%25zz"
+  },
+  {
+   "url": "http://h%",
+   "name": "GET h%25"
+  },
+  {
+   "url": "http://h%20x",
+   "name": "GET h%20x"
+  },
+  {
+   "url": "http://h x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h\tx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h\nx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://-/",
+   "name": "GET -"
+  },
+  {
+   "url": "http://_/",
+   "name": "GET _"
+  },
+  {
+   "url": "http://1.2.3.4",
+   "name": "GET 1.2.3.4"
+  },
+  {
+   "url": "http://1.2.3.4:5",
+   "name": "GET 1.2.3.4"
+  },
+  {
+   "url": "http://0x7f.1",
+   "name": "GET 0x7f.1"
+  },
+  {
+   "url": "http://a..b/",
+   "name": "GET a..b"
+  },
+  {
+   "url": "http://.a/",
+   "name": "GET .a"
+  },
+  {
+   "url": "http://a./",
+   "name": "GET a."
+  },
+  {
+   "url": "http://localhost",
+   "name": "GET localhost"
+  },
+  {
+   "url": "http://LOCALHOST/",
+   "name": "GET localhost"
+  },
+  {
+   "url": "HTTP://H/P",
+   "name": "GET /P"
+  },
+  {
+   "url": "ftp://h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "file:///a/b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "file://h/a",
+   "name": "GET /a"
+  },
+  {
+   "url": "file:///",
+   "name": "GET "
+  },
+  {
+   "url": "file:",
+   "name": "GET file"
+  },
+  {
+   "url": "file:a",
+   "name": "GET file:a"
+  },
+  {
+   "url": "mailto:a@b.c",
+   "name": "GET b.c"
+  },
+  {
+   "url": "urn:isbn:123",
+   "name": "GET urn:isbn:123"
+  },
+  {
+   "url": "tel:+1",
+   "name": "GET tel"
+  },
+  {
+   "url": "data:text/plain,hi",
+   "name": "GET data:text/plain,hi"
+  },
+  {
+   "url": "javascript:alert(1)",
+   "name": "GET javascript:alert(1)"
+  },
+  {
+   "url": "//h/p",
+   "name": "GET //h/p"
+  },
+  {
+   "url": "///p",
+   "name": "GET ///p"
+  },
+  {
+   "url": "/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "/",
+   "name": "GET "
+  },
+  {
+   "url": "./p",
+   "name": "GET /p"
+  },
+  {
+   "url": "../p",
+   "name": "GET /p"
+  },
+  {
+   "url": "a/../b",
+   "name": "GET /b"
+  },
+  {
+   "url": "a/./b/",
+   "name": "GET /b/"
+  },
+  {
+   "url": ".",
+   "name": "GET ."
+  },
+  {
+   "url": "..",
+   "name": "GET .."
+  },
+  {
+   "url": "?x",
+   "name": "GET "
+  },
+  {
+   "url": "#f",
+   "name": "GET "
+  },
+  {
+   "url": "{{base}}/u",
+   "name": "GET /u"
+  },
+  {
+   "url": "{{base}}://u",
+   "name": "GET {{base}}://u"
+  },
+  {
+   "url": "http://{{host}}/u",
+   "name": "GET /u"
+  },
+  {
+   "url": "http://{{host}}:{{port}}/u",
+   "name": "GET http://{{host}}:{{port}}/u"
+  },
+  {
+   "url": "http://h:{{port}}/u",
+   "name": "GET http://h:{{port}}/u"
+  },
+  {
+   "url": "http://h/{{p}}/{{q}}",
+   "name": "GET /%7B%7Bp%7D%7D/%7B%7Bq%7D%7D"
+  },
+  {
+   "url": "http://h/${a}",
+   "name": "GET /$%7Ba%7D"
+  },
+  {
+   "url": "http://h/u?x={{y}}",
+   "name": "GET /u"
+  },
+  {
+   "url": "{{a}}{{b}}",
+   "name": "GET %7B%7Ba%7D%7D%7B%7Bb%7D%7D"
+  },
+  {
+   "url": "a.test/x?u=http://y",
+   "name": "GET a.test/x"
+  },
+  {
+   "url": "a.test/x#http://y",
+   "name": "GET a.test/x"
+  },
+  {
+   "url": "a:b/x?u=http://y",
+   "name": "GET b/x"
+  },
+  {
+   "url": "/x?u=http://y",
+   "name": "GET /x"
+  },
+  {
+   "url": "x y?u=http://y/z w",
+   "name": "GET x%20y"
+  },
+  {
+   "url": " http://h/p",
+   "name": "GET  http://h/p"
+  },
+  {
+   "url": "http://h/p ",
+   "name": "GET /p%20"
+  },
+  {
+   "url": "http://h/p%20",
+   "name": "GET /p%20"
+  },
+  {
+   "url": "http://h/%",
+   "name": "GET /%25"
+  },
+  {
+   "url": "http://h/%%",
+   "name": "GET /%25%25"
+  },
+  {
+   "url": "http://h/%2",
+   "name": "GET /%252"
+  },
+  {
+   "url": "http://h/%G0",
+   "name": "GET /%25G0"
+  },
+  {
+   "url": "http://h/😀",
+   "name": "GET /%F0%9F%98%80"
+  },
+  {
+   "url": "http://h/a b",
+   "name": "GET /a%20b"
+  },
+  {
+   "url": "http://h x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u @h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8 /p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p? ",
+   "name": "GET /p"
+  },
+  {
+   "url": "a b",
+   "name": "GET a%20b"
+  },
+  {
+   "url": " a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a!b",
+   "name": "GET /a!b"
+  },
+  {
+   "url": "http://h!x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u!@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8!/p",
+   "name": "GET http://h:8!/p"
+  },
+  {
+   "url": "http://h/p?!",
+   "name": "GET /p"
+  },
+  {
+   "url": "a!b",
+   "name": "GET a!b"
+  },
+  {
+   "url": "!a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a\"b",
+   "name": "GET /a%22b"
+  },
+  {
+   "url": "http://h\"x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u\"@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8\"/p",
+   "name": "GET http://h:8\"/p"
+  },
+  {
+   "url": "http://h/p?\"",
+   "name": "GET /p"
+  },
+  {
+   "url": "a\"b",
+   "name": "GET a%22b"
+  },
+  {
+   "url": "\"a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a#b",
+   "name": "GET /a"
+  },
+  {
+   "url": "http://h#x/p",
+   "name": "GET h"
+  },
+  {
+   "url": "http://u#@h/p",
+   "name": "GET u"
+  },
+  {
+   "url": "http://h:8#/p",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h/p?#",
+   "name": "GET /p"
+  },
+  {
+   "url": "a#b",
+   "name": "GET a"
+  },
+  {
+   "url": "#a/b",
+   "name": "GET "
+  },
+  {
+   "url": "http://h/a$b",
+   "name": "GET /a$b"
+  },
+  {
+   "url": "http://h$x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u$@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8$/p",
+   "name": "GET http://h:8$/p"
+  },
+  {
+   "url": "http://h/p?$",
+   "name": "GET /p"
+  },
+  {
+   "url": "a$b",
+   "name": "GET a$b"
+  },
+  {
+   "url": "$a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a%b",
+   "name": "GET /a%25b"
+  },
+  {
+   "url": "http://h%x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u%@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8%/p",
+   "name": "GET http://h:8%/p"
+  },
+  {
+   "url": "http://h/p?%",
+   "name": "GET /p"
+  },
+  {
+   "url": "a%b",
+   "name": "GET a%25b"
+  },
+  {
+   "url": "%a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a&b",
+   "name": "GET /a&b"
+  },
+  {
+   "url": "http://h&x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u&@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8&/p",
+   "name": "GET http://h:8&/p"
+  },
+  {
+   "url": "http://h/p?&",
+   "name": "GET /p"
+  },
+  {
+   "url": "a&b",
+   "name": "GET a&b"
+  },
+  {
+   "url": "&a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a'b",
+   "name": "GET /a'b"
+  },
+  {
+   "url": "http://h'x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u'@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8'/p",
+   "name": "GET http://h:8'/p"
+  },
+  {
+   "url": "http://h/p?'",
+   "name": "GET /p"
+  },
+  {
+   "url": "a'b",
+   "name": "GET a'b"
+  },
+  {
+   "url": "'a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a(b",
+   "name": "GET /a(b"
+  },
+  {
+   "url": "http://h(x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u(@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8(/p",
+   "name": "GET http://h:8(/p"
+  },
+  {
+   "url": "http://h/p?(",
+   "name": "GET /p"
+  },
+  {
+   "url": "a(b",
+   "name": "GET a(b"
+  },
+  {
+   "url": "(a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a)b",
+   "name": "GET /a)b"
+  },
+  {
+   "url": "http://h)x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u)@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8)/p",
+   "name": "GET http://h:8)/p"
+  },
+  {
+   "url": "http://h/p?)",
+   "name": "GET /p"
+  },
+  {
+   "url": "a)b",
+   "name": "GET a)b"
+  },
+  {
+   "url": ")a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a*b",
+   "name": "GET /a*b"
+  },
+  {
+   "url": "http://h*x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u*@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8*/p",
+   "name": "GET http://h:8*/p"
+  },
+  {
+   "url": "http://h/p?*",
+   "name": "GET /p"
+  },
+  {
+   "url": "a*b",
+   "name": "GET a*b"
+  },
+  {
+   "url": "*a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a+b",
+   "name": "GET /a+b"
+  },
+  {
+   "url": "http://h+x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u+@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8+/p",
+   "name": "GET http://h:8+/p"
+  },
+  {
+   "url": "http://h/p?+",
+   "name": "GET /p"
+  },
+  {
+   "url": "a+b",
+   "name": "GET a+b"
+  },
+  {
+   "url": "+a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a,b",
+   "name": "GET /a,b"
+  },
+  {
+   "url": "http://h,x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u,@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8,/p",
+   "name": "GET http://h:8,/p"
+  },
+  {
+   "url": "http://h/p?,",
+   "name": "GET /p"
+  },
+  {
+   "url": "a,b",
+   "name": "GET a,b"
+  },
+  {
+   "url": ",a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a-b",
+   "name": "GET /a-b"
+  },
+  {
+   "url": "http://h-x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u-@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8-/p",
+   "name": "GET http://h:8-/p"
+  },
+  {
+   "url": "http://h/p?-",
+   "name": "GET /p"
+  },
+  {
+   "url": "a-b",
+   "name": "GET a-b"
+  },
+  {
+   "url": "-a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a.b",
+   "name": "GET /a.b"
+  },
+  {
+   "url": "http://h.x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u.@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8./p",
+   "name": "GET http://h:8./p"
+  },
+  {
+   "url": "http://h/p?.",
+   "name": "GET /p"
+  },
+  {
+   "url": "a.b",
+   "name": "GET a.b"
+  },
+  {
+   "url": ".a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a/b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "http://h/x/p",
+   "name": "GET /x/p"
+  },
+  {
+   "url": "http://u/@h/p",
+   "name": "GET /@h/p"
+  },
+  {
+   "url": "http://h:8//p",
+   "name": "GET //p"
+  },
+  {
+   "url": "http://h/p?/",
+   "name": "GET /p"
+  },
+  {
+   "url": "a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "/a/b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "http://h/a0b",
+   "name": "GET /a0b"
+  },
+  {
+   "url": "http://h0x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u0@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:80/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?0",
+   "name": "GET /p"
+  },
+  {
+   "url": "a0b",
+   "name": "GET a0b"
+  },
+  {
+   "url": "0a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a1b",
+   "name": "GET /a1b"
+  },
+  {
+   "url": "http://h1x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u1@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:81/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?1",
+   "name": "GET /p"
+  },
+  {
+   "url": "a1b",
+   "name": "GET a1b"
+  },
+  {
+   "url": "1a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a2b",
+   "name": "GET /a2b"
+  },
+  {
+   "url": "http://h2x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u2@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:82/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?2",
+   "name": "GET /p"
+  },
+  {
+   "url": "a2b",
+   "name": "GET a2b"
+  },
+  {
+   "url": "2a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a3b",
+   "name": "GET /a3b"
+  },
+  {
+   "url": "http://h3x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u3@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:83/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?3",
+   "name": "GET /p"
+  },
+  {
+   "url": "a3b",
+   "name": "GET a3b"
+  },
+  {
+   "url": "3a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a4b",
+   "name": "GET /a4b"
+  },
+  {
+   "url": "http://h4x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u4@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:84/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?4",
+   "name": "GET /p"
+  },
+  {
+   "url": "a4b",
+   "name": "GET a4b"
+  },
+  {
+   "url": "4a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a5b",
+   "name": "GET /a5b"
+  },
+  {
+   "url": "http://h5x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u5@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:85/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?5",
+   "name": "GET /p"
+  },
+  {
+   "url": "a5b",
+   "name": "GET a5b"
+  },
+  {
+   "url": "5a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a6b",
+   "name": "GET /a6b"
+  },
+  {
+   "url": "http://h6x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u6@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:86/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?6",
+   "name": "GET /p"
+  },
+  {
+   "url": "a6b",
+   "name": "GET a6b"
+  },
+  {
+   "url": "6a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a7b",
+   "name": "GET /a7b"
+  },
+  {
+   "url": "http://h7x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u7@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:87/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?7",
+   "name": "GET /p"
+  },
+  {
+   "url": "a7b",
+   "name": "GET a7b"
+  },
+  {
+   "url": "7a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a8b",
+   "name": "GET /a8b"
+  },
+  {
+   "url": "http://h8x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u8@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:88/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?8",
+   "name": "GET /p"
+  },
+  {
+   "url": "a8b",
+   "name": "GET a8b"
+  },
+  {
+   "url": "8a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a9b",
+   "name": "GET /a9b"
+  },
+  {
+   "url": "http://h9x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u9@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:89/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?9",
+   "name": "GET /p"
+  },
+  {
+   "url": "a9b",
+   "name": "GET a9b"
+  },
+  {
+   "url": "9a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a:b",
+   "name": "GET /a:b"
+  },
+  {
+   "url": "http://h:x/p",
+   "name": "GET http://h:x/p"
+  },
+  {
+   "url": "http://u:@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8:/p",
+   "name": "GET http://h:8:/p"
+  },
+  {
+   "url": "http://h/p?:",
+   "name": "GET /p"
+  },
+  {
+   "url": "a:b",
+   "name": "GET a:b"
+  },
+  {
+   "url": ":a/b",
+   "name": "GET :a/b"
+  },
+  {
+   "url": "http://h/a;b",
+   "name": "GET /a;b"
+  },
+  {
+   "url": "http://h;x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u;@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8;/p",
+   "name": "GET http://h:8;/p"
+  },
+  {
+   "url": "http://h/p?;",
+   "name": "GET /p"
+  },
+  {
+   "url": "a;b",
+   "name": "GET a;b"
+  },
+  {
+   "url": ";a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a<b",
+   "name": "GET /a%3Cb"
+  },
+  {
+   "url": "http://h<x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u<@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8</p",
+   "name": "GET http://h:8</p"
+  },
+  {
+   "url": "http://h/p?<",
+   "name": "GET /p"
+  },
+  {
+   "url": "a<b",
+   "name": "GET a%3Cb"
+  },
+  {
+   "url": "<a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a=b",
+   "name": "GET /a=b"
+  },
+  {
+   "url": "http://h=x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u=@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8=/p",
+   "name": "GET http://h:8=/p"
+  },
+  {
+   "url": "http://h/p?=",
+   "name": "GET /p"
+  },
+  {
+   "url": "a=b",
+   "name": "GET a=b"
+  },
+  {
+   "url": "=a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a>b",
+   "name": "GET /a%3Eb"
+  },
+  {
+   "url": "http://h>x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u>@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8>/p",
+   "name": "GET http://h:8>/p"
+  },
+  {
+   "url": "http://h/p?>",
+   "name": "GET /p"
+  },
+  {
+   "url": "a>b",
+   "name": "GET a%3Eb"
+  },
+  {
+   "url": ">a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a?b",
+   "name": "GET /a"
+  },
+  {
+   "url": "http://h?x/p",
+   "name": "GET h"
+  },
+  {
+   "url": "http://u?@h/p",
+   "name": "GET u"
+  },
+  {
+   "url": "http://h:8?/p",
+   "name": "GET h"
+  },
+  {
+   "url": "http://h/p??",
+   "name": "GET /p"
+  },
+  {
+   "url": "a?b",
+   "name": "GET a"
+  },
+  {
+   "url": "?a/b",
+   "name": "GET "
+  },
+  {
+   "url": "http://h/a@b",
+   "name": "GET /a@b"
+  },
+  {
+   "url": "http://h@x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u@@h/p",
+   "name": "GET http://u@@h/p"
+  },
+  {
+   "url": "http://h:8@/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h/p?@",
+   "name": "GET /p"
+  },
+  {
+   "url": "a@b",
+   "name": "GET b"
+  },
+  {
+   "url": "@a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aAb",
+   "name": "GET /aAb"
+  },
+  {
+   "url": "http://hAx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uA@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8A/p",
+   "name": "GET http://h:8A/p"
+  },
+  {
+   "url": "http://h/p?A",
+   "name": "GET /p"
+  },
+  {
+   "url": "aAb",
+   "name": "GET aab"
+  },
+  {
+   "url": "Aa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aBb",
+   "name": "GET /aBb"
+  },
+  {
+   "url": "http://hBx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uB@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8B/p",
+   "name": "GET http://h:8B/p"
+  },
+  {
+   "url": "http://h/p?B",
+   "name": "GET /p"
+  },
+  {
+   "url": "aBb",
+   "name": "GET abb"
+  },
+  {
+   "url": "Ba/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aCb",
+   "name": "GET /aCb"
+  },
+  {
+   "url": "http://hCx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uC@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8C/p",
+   "name": "GET http://h:8C/p"
+  },
+  {
+   "url": "http://h/p?C",
+   "name": "GET /p"
+  },
+  {
+   "url": "aCb",
+   "name": "GET acb"
+  },
+  {
+   "url": "Ca/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aDb",
+   "name": "GET /aDb"
+  },
+  {
+   "url": "http://hDx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uD@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8D/p",
+   "name": "GET http://h:8D/p"
+  },
+  {
+   "url": "http://h/p?D",
+   "name": "GET /p"
+  },
+  {
+   "url": "aDb",
+   "name": "GET adb"
+  },
+  {
+   "url": "Da/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aEb",
+   "name": "GET /aEb"
+  },
+  {
+   "url": "http://hEx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uE@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8E/p",
+   "name": "GET http://h:8E/p"
+  },
+  {
+   "url": "http://h/p?E",
+   "name": "GET /p"
+  },
+  {
+   "url": "aEb",
+   "name": "GET aeb"
+  },
+  {
+   "url": "Ea/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aFb",
+   "name": "GET /aFb"
+  },
+  {
+   "url": "http://hFx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uF@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8F/p",
+   "name": "GET http://h:8F/p"
+  },
+  {
+   "url": "http://h/p?F",
+   "name": "GET /p"
+  },
+  {
+   "url": "aFb",
+   "name": "GET afb"
+  },
+  {
+   "url": "Fa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aGb",
+   "name": "GET /aGb"
+  },
+  {
+   "url": "http://hGx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uG@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8G/p",
+   "name": "GET http://h:8G/p"
+  },
+  {
+   "url": "http://h/p?G",
+   "name": "GET /p"
+  },
+  {
+   "url": "aGb",
+   "name": "GET agb"
+  },
+  {
+   "url": "Ga/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aHb",
+   "name": "GET /aHb"
+  },
+  {
+   "url": "http://hHx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uH@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8H/p",
+   "name": "GET http://h:8H/p"
+  },
+  {
+   "url": "http://h/p?H",
+   "name": "GET /p"
+  },
+  {
+   "url": "aHb",
+   "name": "GET ahb"
+  },
+  {
+   "url": "Ha/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aIb",
+   "name": "GET /aIb"
+  },
+  {
+   "url": "http://hIx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uI@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8I/p",
+   "name": "GET http://h:8I/p"
+  },
+  {
+   "url": "http://h/p?I",
+   "name": "GET /p"
+  },
+  {
+   "url": "aIb",
+   "name": "GET aib"
+  },
+  {
+   "url": "Ia/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aJb",
+   "name": "GET /aJb"
+  },
+  {
+   "url": "http://hJx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uJ@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8J/p",
+   "name": "GET http://h:8J/p"
+  },
+  {
+   "url": "http://h/p?J",
+   "name": "GET /p"
+  },
+  {
+   "url": "aJb",
+   "name": "GET ajb"
+  },
+  {
+   "url": "Ja/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aKb",
+   "name": "GET /aKb"
+  },
+  {
+   "url": "http://hKx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uK@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8K/p",
+   "name": "GET http://h:8K/p"
+  },
+  {
+   "url": "http://h/p?K",
+   "name": "GET /p"
+  },
+  {
+   "url": "aKb",
+   "name": "GET akb"
+  },
+  {
+   "url": "Ka/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aLb",
+   "name": "GET /aLb"
+  },
+  {
+   "url": "http://hLx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uL@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8L/p",
+   "name": "GET http://h:8L/p"
+  },
+  {
+   "url": "http://h/p?L",
+   "name": "GET /p"
+  },
+  {
+   "url": "aLb",
+   "name": "GET alb"
+  },
+  {
+   "url": "La/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aMb",
+   "name": "GET /aMb"
+  },
+  {
+   "url": "http://hMx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uM@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8M/p",
+   "name": "GET http://h:8M/p"
+  },
+  {
+   "url": "http://h/p?M",
+   "name": "GET /p"
+  },
+  {
+   "url": "aMb",
+   "name": "GET amb"
+  },
+  {
+   "url": "Ma/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aNb",
+   "name": "GET /aNb"
+  },
+  {
+   "url": "http://hNx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uN@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8N/p",
+   "name": "GET http://h:8N/p"
+  },
+  {
+   "url": "http://h/p?N",
+   "name": "GET /p"
+  },
+  {
+   "url": "aNb",
+   "name": "GET anb"
+  },
+  {
+   "url": "Na/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aOb",
+   "name": "GET /aOb"
+  },
+  {
+   "url": "http://hOx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uO@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8O/p",
+   "name": "GET http://h:8O/p"
+  },
+  {
+   "url": "http://h/p?O",
+   "name": "GET /p"
+  },
+  {
+   "url": "aOb",
+   "name": "GET aob"
+  },
+  {
+   "url": "Oa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aPb",
+   "name": "GET /aPb"
+  },
+  {
+   "url": "http://hPx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uP@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8P/p",
+   "name": "GET http://h:8P/p"
+  },
+  {
+   "url": "http://h/p?P",
+   "name": "GET /p"
+  },
+  {
+   "url": "aPb",
+   "name": "GET apb"
+  },
+  {
+   "url": "Pa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aQb",
+   "name": "GET /aQb"
+  },
+  {
+   "url": "http://hQx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uQ@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8Q/p",
+   "name": "GET http://h:8Q/p"
+  },
+  {
+   "url": "http://h/p?Q",
+   "name": "GET /p"
+  },
+  {
+   "url": "aQb",
+   "name": "GET aqb"
+  },
+  {
+   "url": "Qa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aRb",
+   "name": "GET /aRb"
+  },
+  {
+   "url": "http://hRx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uR@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8R/p",
+   "name": "GET http://h:8R/p"
+  },
+  {
+   "url": "http://h/p?R",
+   "name": "GET /p"
+  },
+  {
+   "url": "aRb",
+   "name": "GET arb"
+  },
+  {
+   "url": "Ra/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aSb",
+   "name": "GET /aSb"
+  },
+  {
+   "url": "http://hSx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uS@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8S/p",
+   "name": "GET http://h:8S/p"
+  },
+  {
+   "url": "http://h/p?S",
+   "name": "GET /p"
+  },
+  {
+   "url": "aSb",
+   "name": "GET asb"
+  },
+  {
+   "url": "Sa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aTb",
+   "name": "GET /aTb"
+  },
+  {
+   "url": "http://hTx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uT@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8T/p",
+   "name": "GET http://h:8T/p"
+  },
+  {
+   "url": "http://h/p?T",
+   "name": "GET /p"
+  },
+  {
+   "url": "aTb",
+   "name": "GET atb"
+  },
+  {
+   "url": "Ta/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aUb",
+   "name": "GET /aUb"
+  },
+  {
+   "url": "http://hUx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uU@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8U/p",
+   "name": "GET http://h:8U/p"
+  },
+  {
+   "url": "http://h/p?U",
+   "name": "GET /p"
+  },
+  {
+   "url": "aUb",
+   "name": "GET aub"
+  },
+  {
+   "url": "Ua/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aVb",
+   "name": "GET /aVb"
+  },
+  {
+   "url": "http://hVx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uV@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8V/p",
+   "name": "GET http://h:8V/p"
+  },
+  {
+   "url": "http://h/p?V",
+   "name": "GET /p"
+  },
+  {
+   "url": "aVb",
+   "name": "GET avb"
+  },
+  {
+   "url": "Va/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aWb",
+   "name": "GET /aWb"
+  },
+  {
+   "url": "http://hWx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uW@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8W/p",
+   "name": "GET http://h:8W/p"
+  },
+  {
+   "url": "http://h/p?W",
+   "name": "GET /p"
+  },
+  {
+   "url": "aWb",
+   "name": "GET awb"
+  },
+  {
+   "url": "Wa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aXb",
+   "name": "GET /aXb"
+  },
+  {
+   "url": "http://hXx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uX@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8X/p",
+   "name": "GET http://h:8X/p"
+  },
+  {
+   "url": "http://h/p?X",
+   "name": "GET /p"
+  },
+  {
+   "url": "aXb",
+   "name": "GET axb"
+  },
+  {
+   "url": "Xa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aYb",
+   "name": "GET /aYb"
+  },
+  {
+   "url": "http://hYx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uY@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8Y/p",
+   "name": "GET http://h:8Y/p"
+  },
+  {
+   "url": "http://h/p?Y",
+   "name": "GET /p"
+  },
+  {
+   "url": "aYb",
+   "name": "GET ayb"
+  },
+  {
+   "url": "Ya/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aZb",
+   "name": "GET /aZb"
+  },
+  {
+   "url": "http://hZx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uZ@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8Z/p",
+   "name": "GET http://h:8Z/p"
+  },
+  {
+   "url": "http://h/p?Z",
+   "name": "GET /p"
+  },
+  {
+   "url": "aZb",
+   "name": "GET azb"
+  },
+  {
+   "url": "Za/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a[b",
+   "name": "GET /a%5Bb"
+  },
+  {
+   "url": "http://h[x/p",
+   "name": "GET http://h[x/p"
+  },
+  {
+   "url": "http://u[@h/p",
+   "name": "GET http://u[@h/p"
+  },
+  {
+   "url": "http://h:8[/p",
+   "name": "GET http://h:8[/p"
+  },
+  {
+   "url": "http://h/p?[",
+   "name": "GET /p"
+  },
+  {
+   "url": "a[b",
+   "name": "GET a[b"
+  },
+  {
+   "url": "[a/b",
+   "name": "GET [a/b"
+  },
+  {
+   "url": "http://h/a\\b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "http://h\\x/p",
+   "name": "GET /x/p"
+  },
+  {
+   "url": "http://u\\@h/p",
+   "name": "GET /@h/p"
+  },
+  {
+   "url": "http://h:8\\/p",
+   "name": "GET //p"
+  },
+  {
+   "url": "http://h/p?\\",
+   "name": "GET /p"
+  },
+  {
+   "url": "a\\b",
+   "name": "GET /b"
+  },
+  {
+   "url": "\\a/b",
+   "name": "GET /a/b"
+  },
+  {
+   "url": "http://h/a]b",
+   "name": "GET /a%5Db"
+  },
+  {
+   "url": "http://h]x/p",
+   "name": "GET http://h]x/p"
+  },
+  {
+   "url": "http://u]@h/p",
+   "name": "GET http://u]@h/p"
+  },
+  {
+   "url": "http://h:8]/p",
+   "name": "GET http://h:8]/p"
+  },
+  {
+   "url": "http://h/p?]",
+   "name": "GET /p"
+  },
+  {
+   "url": "a]b",
+   "name": "GET a]b"
+  },
+  {
+   "url": "]a/b",
+   "name": "GET ]a/b"
+  },
+  {
+   "url": "http://h/a^b",
+   "name": "GET /a%5Eb"
+  },
+  {
+   "url": "http://h^x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u^@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8^/p",
+   "name": "GET http://h:8^/p"
+  },
+  {
+   "url": "http://h/p?^",
+   "name": "GET /p"
+  },
+  {
+   "url": "a^b",
+   "name": "GET a%5Eb"
+  },
+  {
+   "url": "^a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a_b",
+   "name": "GET /a_b"
+  },
+  {
+   "url": "http://h_x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u_@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8_/p",
+   "name": "GET http://h:8_/p"
+  },
+  {
+   "url": "http://h/p?_",
+   "name": "GET /p"
+  },
+  {
+   "url": "a_b",
+   "name": "GET a_b"
+  },
+  {
+   "url": "_a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a`b",
+   "name": "GET /a%60b"
+  },
+  {
+   "url": "http://h`x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u`@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8`/p",
+   "name": "GET http://h:8`/p"
+  },
+  {
+   "url": "http://h/p?`",
+   "name": "GET /p"
+  },
+  {
+   "url": "a`b",
+   "name": "GET a%60b"
+  },
+  {
+   "url": "`a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aab",
+   "name": "GET /aab"
+  },
+  {
+   "url": "http://hax/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ua@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8a/p",
+   "name": "GET http://h:8a/p"
+  },
+  {
+   "url": "http://h/p?a",
+   "name": "GET /p"
+  },
+  {
+   "url": "aab",
+   "name": "GET aab"
+  },
+  {
+   "url": "aa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/abb",
+   "name": "GET /abb"
+  },
+  {
+   "url": "http://hbx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ub@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8b/p",
+   "name": "GET http://h:8b/p"
+  },
+  {
+   "url": "http://h/p?b",
+   "name": "GET /p"
+  },
+  {
+   "url": "abb",
+   "name": "GET abb"
+  },
+  {
+   "url": "ba/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/acb",
+   "name": "GET /acb"
+  },
+  {
+   "url": "http://hcx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uc@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8c/p",
+   "name": "GET http://h:8c/p"
+  },
+  {
+   "url": "http://h/p?c",
+   "name": "GET /p"
+  },
+  {
+   "url": "acb",
+   "name": "GET acb"
+  },
+  {
+   "url": "ca/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/adb",
+   "name": "GET /adb"
+  },
+  {
+   "url": "http://hdx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ud@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8d/p",
+   "name": "GET http://h:8d/p"
+  },
+  {
+   "url": "http://h/p?d",
+   "name": "GET /p"
+  },
+  {
+   "url": "adb",
+   "name": "GET adb"
+  },
+  {
+   "url": "da/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aeb",
+   "name": "GET /aeb"
+  },
+  {
+   "url": "http://hex/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ue@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8e/p",
+   "name": "GET http://h:8e/p"
+  },
+  {
+   "url": "http://h/p?e",
+   "name": "GET /p"
+  },
+  {
+   "url": "aeb",
+   "name": "GET aeb"
+  },
+  {
+   "url": "ea/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/afb",
+   "name": "GET /afb"
+  },
+  {
+   "url": "http://hfx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uf@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8f/p",
+   "name": "GET http://h:8f/p"
+  },
+  {
+   "url": "http://h/p?f",
+   "name": "GET /p"
+  },
+  {
+   "url": "afb",
+   "name": "GET afb"
+  },
+  {
+   "url": "fa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/agb",
+   "name": "GET /agb"
+  },
+  {
+   "url": "http://hgx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ug@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8g/p",
+   "name": "GET http://h:8g/p"
+  },
+  {
+   "url": "http://h/p?g",
+   "name": "GET /p"
+  },
+  {
+   "url": "agb",
+   "name": "GET agb"
+  },
+  {
+   "url": "ga/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/ahb",
+   "name": "GET /ahb"
+  },
+  {
+   "url": "http://hhx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uh@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8h/p",
+   "name": "GET http://h:8h/p"
+  },
+  {
+   "url": "http://h/p?h",
+   "name": "GET /p"
+  },
+  {
+   "url": "ahb",
+   "name": "GET ahb"
+  },
+  {
+   "url": "ha/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aib",
+   "name": "GET /aib"
+  },
+  {
+   "url": "http://hix/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ui@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8i/p",
+   "name": "GET http://h:8i/p"
+  },
+  {
+   "url": "http://h/p?i",
+   "name": "GET /p"
+  },
+  {
+   "url": "aib",
+   "name": "GET aib"
+  },
+  {
+   "url": "ia/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/ajb",
+   "name": "GET /ajb"
+  },
+  {
+   "url": "http://hjx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uj@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8j/p",
+   "name": "GET http://h:8j/p"
+  },
+  {
+   "url": "http://h/p?j",
+   "name": "GET /p"
+  },
+  {
+   "url": "ajb",
+   "name": "GET ajb"
+  },
+  {
+   "url": "ja/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/akb",
+   "name": "GET /akb"
+  },
+  {
+   "url": "http://hkx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uk@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8k/p",
+   "name": "GET http://h:8k/p"
+  },
+  {
+   "url": "http://h/p?k",
+   "name": "GET /p"
+  },
+  {
+   "url": "akb",
+   "name": "GET akb"
+  },
+  {
+   "url": "ka/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/alb",
+   "name": "GET /alb"
+  },
+  {
+   "url": "http://hlx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ul@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8l/p",
+   "name": "GET http://h:8l/p"
+  },
+  {
+   "url": "http://h/p?l",
+   "name": "GET /p"
+  },
+  {
+   "url": "alb",
+   "name": "GET alb"
+  },
+  {
+   "url": "la/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/amb",
+   "name": "GET /amb"
+  },
+  {
+   "url": "http://hmx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://um@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8m/p",
+   "name": "GET http://h:8m/p"
+  },
+  {
+   "url": "http://h/p?m",
+   "name": "GET /p"
+  },
+  {
+   "url": "amb",
+   "name": "GET amb"
+  },
+  {
+   "url": "ma/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/anb",
+   "name": "GET /anb"
+  },
+  {
+   "url": "http://hnx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://un@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8n/p",
+   "name": "GET http://h:8n/p"
+  },
+  {
+   "url": "http://h/p?n",
+   "name": "GET /p"
+  },
+  {
+   "url": "anb",
+   "name": "GET anb"
+  },
+  {
+   "url": "na/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aob",
+   "name": "GET /aob"
+  },
+  {
+   "url": "http://hox/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uo@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8o/p",
+   "name": "GET http://h:8o/p"
+  },
+  {
+   "url": "http://h/p?o",
+   "name": "GET /p"
+  },
+  {
+   "url": "aob",
+   "name": "GET aob"
+  },
+  {
+   "url": "oa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/apb",
+   "name": "GET /apb"
+  },
+  {
+   "url": "http://hpx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://up@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8p/p",
+   "name": "GET http://h:8p/p"
+  },
+  {
+   "url": "http://h/p?p",
+   "name": "GET /p"
+  },
+  {
+   "url": "apb",
+   "name": "GET apb"
+  },
+  {
+   "url": "pa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aqb",
+   "name": "GET /aqb"
+  },
+  {
+   "url": "http://hqx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uq@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8q/p",
+   "name": "GET http://h:8q/p"
+  },
+  {
+   "url": "http://h/p?q",
+   "name": "GET /p"
+  },
+  {
+   "url": "aqb",
+   "name": "GET aqb"
+  },
+  {
+   "url": "qa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/arb",
+   "name": "GET /arb"
+  },
+  {
+   "url": "http://hrx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ur@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8r/p",
+   "name": "GET http://h:8r/p"
+  },
+  {
+   "url": "http://h/p?r",
+   "name": "GET /p"
+  },
+  {
+   "url": "arb",
+   "name": "GET arb"
+  },
+  {
+   "url": "ra/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/asb",
+   "name": "GET /asb"
+  },
+  {
+   "url": "http://hsx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://us@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8s/p",
+   "name": "GET http://h:8s/p"
+  },
+  {
+   "url": "http://h/p?s",
+   "name": "GET /p"
+  },
+  {
+   "url": "asb",
+   "name": "GET asb"
+  },
+  {
+   "url": "sa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/atb",
+   "name": "GET /atb"
+  },
+  {
+   "url": "http://htx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ut@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8t/p",
+   "name": "GET http://h:8t/p"
+  },
+  {
+   "url": "http://h/p?t",
+   "name": "GET /p"
+  },
+  {
+   "url": "atb",
+   "name": "GET atb"
+  },
+  {
+   "url": "ta/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/aub",
+   "name": "GET /aub"
+  },
+  {
+   "url": "http://hux/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uu@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8u/p",
+   "name": "GET http://h:8u/p"
+  },
+  {
+   "url": "http://h/p?u",
+   "name": "GET /p"
+  },
+  {
+   "url": "aub",
+   "name": "GET aub"
+  },
+  {
+   "url": "ua/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/avb",
+   "name": "GET /avb"
+  },
+  {
+   "url": "http://hvx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uv@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8v/p",
+   "name": "GET http://h:8v/p"
+  },
+  {
+   "url": "http://h/p?v",
+   "name": "GET /p"
+  },
+  {
+   "url": "avb",
+   "name": "GET avb"
+  },
+  {
+   "url": "va/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/awb",
+   "name": "GET /awb"
+  },
+  {
+   "url": "http://hwx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uw@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8w/p",
+   "name": "GET http://h:8w/p"
+  },
+  {
+   "url": "http://h/p?w",
+   "name": "GET /p"
+  },
+  {
+   "url": "awb",
+   "name": "GET awb"
+  },
+  {
+   "url": "wa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/axb",
+   "name": "GET /axb"
+  },
+  {
+   "url": "http://hxx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://ux@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8x/p",
+   "name": "GET http://h:8x/p"
+  },
+  {
+   "url": "http://h/p?x",
+   "name": "GET /p"
+  },
+  {
+   "url": "axb",
+   "name": "GET axb"
+  },
+  {
+   "url": "xa/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/ayb",
+   "name": "GET /ayb"
+  },
+  {
+   "url": "http://hyx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uy@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8y/p",
+   "name": "GET http://h:8y/p"
+  },
+  {
+   "url": "http://h/p?y",
+   "name": "GET /p"
+  },
+  {
+   "url": "ayb",
+   "name": "GET ayb"
+  },
+  {
+   "url": "ya/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/azb",
+   "name": "GET /azb"
+  },
+  {
+   "url": "http://hzx/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://uz@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8z/p",
+   "name": "GET http://h:8z/p"
+  },
+  {
+   "url": "http://h/p?z",
+   "name": "GET /p"
+  },
+  {
+   "url": "azb",
+   "name": "GET azb"
+  },
+  {
+   "url": "za/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a{b",
+   "name": "GET /a%7Bb"
+  },
+  {
+   "url": "http://h{x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u{@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8{/p",
+   "name": "GET http://h:8{/p"
+  },
+  {
+   "url": "http://h/p?{",
+   "name": "GET /p"
+  },
+  {
+   "url": "a{b",
+   "name": "GET a%7Bb"
+  },
+  {
+   "url": "{a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a|b",
+   "name": "GET /a%7Cb"
+  },
+  {
+   "url": "http://h|x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u|@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8|/p",
+   "name": "GET http://h:8|/p"
+  },
+  {
+   "url": "http://h/p?|",
+   "name": "GET /p"
+  },
+  {
+   "url": "a|b",
+   "name": "GET a%7Cb"
+  },
+  {
+   "url": "|a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a}b",
+   "name": "GET /a%7Db"
+  },
+  {
+   "url": "http://h}x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u}@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8}/p",
+   "name": "GET http://h:8}/p"
+  },
+  {
+   "url": "http://h/p?}",
+   "name": "GET /p"
+  },
+  {
+   "url": "a}b",
+   "name": "GET a%7Db"
+  },
+  {
+   "url": "}a/b",
+   "name": "GET /b"
+  },
+  {
+   "url": "http://h/a~b",
+   "name": "GET /a~b"
+  },
+  {
+   "url": "http://h~x/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://u~@h/p",
+   "name": "GET /p"
+  },
+  {
+   "url": "http://h:8~/p",
+   "name": "GET http://h:8~/p"
+  },
+  {
+   "url": "http://h/p?~",
+   "name": "GET /p"
+  },
+  {
+   "url": "a~b",
+   "name": "GET a~b"
+  },
+  {
+   "url": "~a/b",
+   "name": "GET /b"
+  }
+ ]
+}

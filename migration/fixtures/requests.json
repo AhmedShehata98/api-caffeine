@@ -1,0 +1,2839 @@
+{
+  "rowsToRow": [
+    {
+      "draft": {
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "X-A",
+            "value": "1"
+          },
+          {
+            "key": "x-a",
+            "value": "2"
+          },
+          {
+            "key": "",
+            "value": "skip"
+          },
+          {
+            "key": "  ",
+            "value": "skip"
+          },
+          {
+            "key": "Off",
+            "value": "no",
+            "enabled": false
+          },
+          {
+            "key": "X-{{k}}",
+            "value": "{{tok}}"
+          }
+        ]
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [
+          {
+            "key": "X-A",
+            "value": "1",
+            "enabled": true
+          },
+          {
+            "key": "x-a",
+            "value": "2",
+            "enabled": true
+          },
+          {
+            "key": "",
+            "value": "skip",
+            "enabled": true
+          },
+          {
+            "key": "  ",
+            "value": "skip",
+            "enabled": true
+          },
+          {
+            "key": "Off",
+            "value": "no",
+            "enabled": false
+          },
+          {
+            "key": "X-{{k}}",
+            "value": "{{tok}}",
+            "enabled": true
+          }
+        ],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "authorization",
+            "value": "mine"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "token": "{{tok}}"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [
+          {
+            "key": "authorization",
+            "value": "mine",
+            "enabled": true
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "token": "{{tok}}"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "bearer",
+          "token": ""
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "bearer",
+          "token": ""
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "basic",
+          "username": "{{user}}",
+          "password": "{{pw}}"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "basic",
+          "username": "{{user}}",
+          "password": "{{pw}}"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "basic",
+          "username": "é",
+          "password": "✓"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "basic",
+          "username": "é",
+          "password": "✓"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "apiKey",
+          "name": "{{k}}",
+          "value": "{{tok}}",
+          "location": "header"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "{{k}}",
+          "value": "{{tok}}",
+          "location": "header"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "apiKey",
+          "name": "api_key",
+          "value": "{{v}}",
+          "location": "query"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "api_key",
+          "value": "{{v}}",
+          "location": "query"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?a=1&a=2&b=x%20y&c",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h/p?a=1&a=2&b=x%20y&c",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?k=old&z=1",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "new",
+          "location": "query"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h/p?k=old&z=1",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "new",
+          "location": "query"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?q=a+b&r=%E2%9C%93",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "ü",
+          "location": "query"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h/p?q=a+b&r=%E2%9C%93",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "ü",
+          "location": "query"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p#frag",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h/p#frag",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "apiKey",
+          "name": "",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "",
+          "value": "v",
+          "location": "query"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "apiKey",
+          "name": "",
+          "value": "v",
+          "location": "header"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "",
+          "value": "v",
+          "location": "header"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "json",
+          "text": "{\"a\":\"{{tok}}\"}"
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "json",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": "{\"a\":\"{{tok}}\"}"
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "json",
+          "text": "  \n "
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "json",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": "  \n "
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "content-type",
+            "value": "application/vnd.api+json"
+          }
+        ],
+        "body": {
+          "type": "json",
+          "text": "{}"
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [
+          {
+            "key": "content-type",
+            "value": "application/vnd.api+json",
+            "enabled": true
+          }
+        ],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "json",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": "{}"
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "raw",
+          "text": "hello {{user}}"
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "raw",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": "hello {{user}}"
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "raw",
+          "text": ""
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "raw",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": ""
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "urlEncoded",
+          "fields": [
+            {
+              "key": "a b",
+              "value": "c&d=e"
+            },
+            {
+              "key": "ü",
+              "value": "✓ ~-_.!*()'"
+            },
+            {
+              "key": "off",
+              "value": "x",
+              "enabled": false
+            },
+            {
+              "key": "",
+              "value": "skip"
+            },
+            {
+              "key": "k",
+              "value": "{{v}}"
+            }
+          ]
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "urlEncoded",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": "[{\"key\":\"a b\",\"value\":\"c&d=e\",\"enabled\":true},{\"key\":\"ü\",\"value\":\"✓ ~-_.!*()'\",\"enabled\":true},{\"key\":\"off\",\"value\":\"x\",\"enabled\":false},{\"key\":\"\",\"value\":\"skip\",\"enabled\":true},{\"key\":\"k\",\"value\":\"{{v}}\",\"enabled\":true}]"
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "urlEncoded",
+          "fields": []
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "urlEncoded",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": "[]"
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "x/y"
+          }
+        ],
+        "body": {
+          "type": "urlEncoded",
+          "fields": [
+            {
+              "key": "a",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "x/y",
+            "enabled": true
+          }
+        ],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "urlEncoded",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": "[{\"key\":\"a\",\"value\":\"1\",\"enabled\":true}]"
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "x/y"
+          },
+          {
+            "key": "X",
+            "value": "1"
+          }
+        ],
+        "body": {
+          "type": "formData",
+          "fields": [
+            {
+              "key": "a",
+              "value": "1"
+            },
+            {
+              "key": "a",
+              "value": "2"
+            },
+            {
+              "key": "b",
+              "value": "{{tok}}"
+            },
+            {
+              "key": "off",
+              "value": "x",
+              "enabled": false
+            }
+          ]
+        }
+      },
+      "row": {
+        "method": "POST",
+        "url": "http://h",
+        "params": [],
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "x/y",
+            "enabled": true
+          },
+          {
+            "key": "X",
+            "value": "1",
+            "enabled": true
+          }
+        ],
+        "auth": {
+          "type": "none"
+        },
+        "body_type": "formData",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": "[{\"key\":\"a\",\"value\":\"1\",\"enabled\":true},{\"key\":\"a\",\"value\":\"2\",\"enabled\":true},{\"key\":\"b\",\"value\":\"{{tok}}\",\"enabled\":true},{\"key\":\"off\",\"value\":\"x\",\"enabled\":false}]"
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?=c&&d=1=2&e=%zz",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "row": {
+        "method": "GET",
+        "url": "http://h/p?=c&&d=1=2&e=%zz",
+        "params": [],
+        "headers": [],
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        },
+        "body_type": "none",
+        "response_schema_enabled": false,
+        "response_schema_source": "",
+        "body": null
+      }
+    }
+  ],
+  "rowsFromRow": [
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n"
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "method": "TRACE",
+        "body_type": "weird",
+        "body": "x",
+        "position": 3,
+        "version": 7
+      },
+      "position": 3,
+      "version": 7,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "x",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "method": "POST",
+        "body_type": "json",
+        "body": "{\"a\":1}",
+        "url": "http://h"
+      },
+      "position": 0,
+      "version": 1,
+      "method": "POST",
+      "url": "http://h",
+      "params": [],
+      "headers": [],
+      "bodyType": "json",
+      "bodyText": "{\"a\":1}",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "body_type": "urlEncoded",
+        "body": "[{\"key\":\"a\",\"value\":\"1\"},{\"key\":\"b\"},{\"value\":\"v\",\"enabled\":false},5,\"x\"]"
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "urlEncoded",
+      "bodyText": "",
+      "bodyFields": [
+        {
+          "key": "a",
+          "value": "1",
+          "enabled": true
+        },
+        {
+          "key": "b",
+          "value": "",
+          "enabled": true
+        },
+        {
+          "key": "",
+          "value": "v",
+          "enabled": false
+        }
+      ],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "body_type": "formData",
+        "body": "not json"
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "formData",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "body_type": "formData",
+        "body": "{\"a\":1}"
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "formData",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "body_type": "raw",
+        "body": null
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "raw",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "params": "x",
+        "headers": [
+          {
+            "key": "h",
+            "value": "v",
+            "enabled": false
+          },
+          7
+        ]
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [
+        {
+          "key": "h",
+          "value": "v",
+          "enabled": false
+        }
+      ],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "auth": {
+          "type": "apiKey",
+          "name": "n",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "apiKey",
+        "name": "n",
+        "value": "v",
+        "location": "query"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "auth": {
+          "type": "apiKey",
+          "name": "n",
+          "value": "v",
+          "location": "cookie"
+        }
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "apiKey",
+        "name": "n",
+        "value": "v",
+        "location": "header"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "auth": {
+          "type": "bearer"
+        }
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "bearer",
+        "token": ""
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "auth": {
+          "type": "basic",
+          "username": "u"
+        }
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "basic",
+        "username": "u",
+        "password": ""
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "auth": "none"
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "auth": {
+          "type": "oauth"
+        }
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": false,
+      "schemaSource": "",
+      "authRow": {
+        "type": "none"
+      }
+    },
+    {
+      "row": {
+        "id": "r1",
+        "collection_id": "c1",
+        "name": "n",
+        "response_schema_enabled": true,
+        "response_schema_source": "{\"type\":\"object\"}"
+      },
+      "position": 0,
+      "version": 1,
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "bodyType": "none",
+      "bodyText": "",
+      "bodyFields": [],
+      "schemaEnabled": true,
+      "schemaSource": "{\"type\":\"object\"}",
+      "authRow": {
+        "type": "none"
+      }
+    }
+  ],
+  "env": {
+    "base": "http://h",
+    "tok": "T0K",
+    "user": "me",
+    "pw": "p:w",
+    "k": "x-key",
+    "v": "a b&c",
+    "nest": "{{base}}/n"
+  },
+  "parseUrl": [
+    {
+      "input": "",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": " ",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": "example.com",
+      "url": "http://example.com",
+      "host": "example.com",
+      "port": null
+    },
+    {
+      "input": "http://x",
+      "url": "http://x",
+      "host": "x",
+      "port": null
+    },
+    {
+      "input": "https://x:8080/p?q=1#f",
+      "url": "https://x:8080/p?q=1#f",
+      "host": "x",
+      "port": 8080
+    },
+    {
+      "input": "ftp://x",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": "http://",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": "http://ht tp",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": "http://a b/",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": "//x",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": "localhost:3000/api",
+      "url": "http://localhost:3000/api",
+      "host": "localhost",
+      "port": 3000
+    },
+    {
+      "input": "HTTP://X",
+      "url": "http://x",
+      "host": "x",
+      "port": null
+    },
+    {
+      "input": "http://[::1]:80/",
+      "url": "http://[::1]/",
+      "host": "::1",
+      "port": null
+    },
+    {
+      "input": "http://user:pw@h/",
+      "url": "http://user:pw@h/",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h/a b",
+      "url": "http://h/a%20b",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h/?q=a b&c=%zz",
+      "url": "http://h/?q=a%20b&c=%25zz",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h:99999/",
+      "url": "http://h:99999/",
+      "host": "h",
+      "port": 99999
+    },
+    {
+      "input": "http://exa%20mple.com",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": "http://ex ample",
+      "url": null,
+      "host": null,
+      "port": null
+    },
+    {
+      "input": "http://h/日本",
+      "url": "http://h/%E6%97%A5%E6%9C%AC",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://日本.jp/",
+      "url": "http://%E6%97%A5%E6%9C%AC.jp/",
+      "host": "%E6%97%A5%E6%9C%AC.jp",
+      "port": null
+    },
+    {
+      "input": "  http://h/p  ",
+      "url": "http://h/p",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h?x=1",
+      "url": "http://h?x=1",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h#frag",
+      "url": "http://h#frag",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "https://h/a%2Fb",
+      "url": "https://h/a%2Fb",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h/a//b/../c",
+      "url": "http://h/a//c",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://H.Example.COM:80/P",
+      "url": "http://h.example.com/P",
+      "host": "h.example.com",
+      "port": null
+    },
+    {
+      "input": "mailto:a@b.c",
+      "url": "http://mailto:a@b.c",
+      "host": "b.c",
+      "port": null
+    },
+    {
+      "input": "http://h/?a=1&a=2",
+      "url": "http://h/?a=1&a=2",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h/?q=ü",
+      "url": "http://h/?q=%C3%BC",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h/ a",
+      "url": "http://h/%20a",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h/'\"<>",
+      "url": "http://h/'%22%3C%3E",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://-/",
+      "url": "http://-/",
+      "host": "-",
+      "port": null
+    },
+    {
+      "input": "http://1.2.3.4/",
+      "url": "http://1.2.3.4/",
+      "host": "1.2.3.4",
+      "port": null
+    },
+    {
+      "input": "http://h:/",
+      "url": "http://h/",
+      "host": "h",
+      "port": null
+    },
+    {
+      "input": "http://h:abc/",
+      "url": null,
+      "host": null,
+      "port": null
+    }
+  ],
+  "builder": [
+    {
+      "draft": {
+        "url": "example.com"
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://example.com",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": " "
+      },
+      "ok": false,
+      "failure": "Enter a URL.",
+      "failureType": "ValidationFailure",
+      "prepared": null
+    },
+    {
+      "draft": {
+        "url": "ftp://x"
+      },
+      "ok": false,
+      "failure": "Enter a valid URL.",
+      "failureType": "ValidationFailure",
+      "prepared": null
+    },
+    {
+      "draft": {
+        "url": "{{base}}/a?x={{tok}}"
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h/a?x=T0K",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "{{missing}}/a"
+      },
+      "ok": false,
+      "failure": "Undefined variable in the URL: {{missing}}.",
+      "failureType": "ValidationFailure",
+      "prepared": null
+    },
+    {
+      "draft": {
+        "url": "{{a}}{{b}}/{{a}}"
+      },
+      "ok": false,
+      "failure": "Undefined variable in the URL: {{a}}, {{b}}.",
+      "failureType": "ValidationFailure",
+      "prepared": null
+    },
+    {
+      "draft": {
+        "url": "{{nest}}"
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h/n",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "X-A",
+            "value": "1"
+          },
+          {
+            "key": "x-a",
+            "value": "2"
+          },
+          {
+            "key": "",
+            "value": "skip"
+          },
+          {
+            "key": "  ",
+            "value": "skip"
+          },
+          {
+            "key": "Off",
+            "value": "no",
+            "enabled": false
+          },
+          {
+            "key": "X-{{k}}",
+            "value": "{{tok}}"
+          }
+        ]
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h",
+        "headers": [
+          [
+            "X-A",
+            "1"
+          ],
+          [
+            "x-a",
+            "2"
+          ],
+          [
+            "X-x-key",
+            "T0K"
+          ]
+        ],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "authorization",
+            "value": "mine"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "token": "{{tok}}"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h",
+        "headers": [
+          [
+            "Authorization",
+            "Bearer T0K"
+          ]
+        ],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "bearer",
+          "token": ""
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h",
+        "headers": [
+          [
+            "Authorization",
+            "Bearer "
+          ]
+        ],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "basic",
+          "username": "{{user}}",
+          "password": "{{pw}}"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h",
+        "headers": [
+          [
+            "Authorization",
+            "Basic bWU6cDp3"
+          ]
+        ],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "basic",
+          "username": "é",
+          "password": "✓"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h",
+        "headers": [
+          [
+            "Authorization",
+            "Basic w6k64pyT"
+          ]
+        ],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "apiKey",
+          "name": "{{k}}",
+          "value": "{{tok}}",
+          "location": "header"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h",
+        "headers": [
+          [
+            "x-key",
+            "T0K"
+          ]
+        ],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "apiKey",
+          "name": "api_key",
+          "value": "{{v}}",
+          "location": "query"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h?api_key=a+b%26c",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?a=1&a=2&b=x%20y&c",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h/p?a=1&a=2&b=x+y&c&k=v",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?k=old&z=1",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "new",
+          "location": "query"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h/p?k=new&z=1",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?q=a+b&r=%E2%9C%93",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "ü",
+          "location": "query"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h/p?q=a+b&r=%E2%9C%93&k=%C3%BC",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p#frag",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h/p?k=v#frag",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "apiKey",
+          "name": "",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "apiKey",
+          "name": "",
+          "value": "v",
+          "location": "header"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "json",
+          "text": "{\"a\":\"{{tok}}\"}"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          [
+            "Content-Type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"a\":\"T0K\"}",
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "json",
+          "text": "  \n "
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "content-type",
+            "value": "application/vnd.api+json"
+          }
+        ],
+        "body": {
+          "type": "json",
+          "text": "{}"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          [
+            "content-type",
+            "application/vnd.api+json"
+          ]
+        ],
+        "body": "{}",
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "raw",
+          "text": "hello {{user}}"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          [
+            "Content-Type",
+            "text/plain"
+          ]
+        ],
+        "body": "hello me",
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "raw",
+          "text": ""
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "urlEncoded",
+          "fields": [
+            {
+              "key": "a b",
+              "value": "c&d=e"
+            },
+            {
+              "key": "ü",
+              "value": "✓ ~-_.!*()'"
+            },
+            {
+              "key": "off",
+              "value": "x",
+              "enabled": false
+            },
+            {
+              "key": "",
+              "value": "skip"
+            },
+            {
+              "key": "k",
+              "value": "{{v}}"
+            }
+          ]
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          [
+            "Content-Type",
+            "application/x-www-form-urlencoded"
+          ]
+        ],
+        "body": "a+b=c%26d%3De&%C3%BC=%E2%9C%93+~-_.%21%2A%28%29%27&k=a+b%26c",
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "body": {
+          "type": "urlEncoded",
+          "fields": []
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          [
+            "Content-Type",
+            "application/x-www-form-urlencoded"
+          ]
+        ],
+        "body": "",
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "x/y"
+          }
+        ],
+        "body": {
+          "type": "urlEncoded",
+          "fields": [
+            {
+              "key": "a",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          [
+            "Content-Type",
+            "x/y"
+          ]
+        ],
+        "body": "a=1",
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "x/y"
+          },
+          {
+            "key": "X",
+            "value": "1"
+          }
+        ],
+        "body": {
+          "type": "formData",
+          "fields": [
+            {
+              "key": "a",
+              "value": "1"
+            },
+            {
+              "key": "a",
+              "value": "2"
+            },
+            {
+              "key": "b",
+              "value": "{{tok}}"
+            },
+            {
+              "key": "off",
+              "value": "x",
+              "enabled": false
+            }
+          ]
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "POST",
+        "url": "http://h",
+        "headers": [
+          [
+            "X",
+            "1"
+          ]
+        ],
+        "body": null,
+        "multipart": [
+          [
+            "a",
+            "2"
+          ],
+          [
+            "b",
+            "T0K"
+          ]
+        ]
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?=c&&d=1=2&e=%zz",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h/p?=c&d=1%3D2&e=%25zz&k=v",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "url": "http://h/p?a=%E2%9C%93&b=%e2%9c%93&c=%ff",
+        "auth": {
+          "type": "apiKey",
+          "name": "k",
+          "value": "v",
+          "location": "query"
+        }
+      },
+      "ok": false,
+      "threw": "FormatException",
+      "failure": null,
+      "prepared": null
+    },
+    {
+      "draft": {
+        "url": "http://h/p?a=1",
+        "auth": {
+          "type": "apiKey",
+          "name": "a b",
+          "value": "",
+          "location": "query"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "GET",
+        "url": "http://h/p?a=1&a+b",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "DELETE",
+        "url": "http://h",
+        "body": {
+          "type": "json",
+          "text": "{}"
+        }
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "DELETE",
+        "url": "http://h",
+        "headers": [
+          [
+            "Content-Type",
+            "application/json"
+          ]
+        ],
+        "body": "{}",
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "HEAD",
+        "url": "http://h"
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "HEAD",
+        "url": "http://h",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    },
+    {
+      "draft": {
+        "method": "OPTIONS",
+        "url": "http://h"
+      },
+      "ok": true,
+      "failure": null,
+      "failureType": null,
+      "prepared": {
+        "method": "OPTIONS",
+        "url": "http://h",
+        "headers": [],
+        "body": null,
+        "multipart": null
+      }
+    }
+  ],
+  "paramsFromUrl": [
+    {
+      "url": "http://h",
+      "existing": [],
+      "params": []
+    },
+    {
+      "url": "http://h",
+      "existing": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        },
+        {
+          "key": "live",
+          "value": "v"
+        }
+      ],
+      "params": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "url": "http://h?",
+      "existing": [],
+      "params": []
+    },
+    {
+      "url": "http://h?",
+      "existing": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        },
+        {
+          "key": "live",
+          "value": "v"
+        }
+      ],
+      "params": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "url": "http://h?a=1&b=2",
+      "existing": [],
+      "params": [
+        {
+          "key": "a",
+          "value": "1",
+          "enabled": true
+        },
+        {
+          "key": "b",
+          "value": "2",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "url": "http://h?a=1&b=2",
+      "existing": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        },
+        {
+          "key": "live",
+          "value": "v"
+        }
+      ],
+      "params": [
+        {
+          "key": "a",
+          "value": "1",
+          "enabled": true
+        },
+        {
+          "key": "b",
+          "value": "2",
+          "enabled": true
+        },
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "url": "http://h?a&b=&=c&&d=1=2",
+      "existing": [],
+      "params": [
+        {
+          "key": "a",
+          "value": "",
+          "enabled": true
+        },
+        {
+          "key": "b",
+          "value": "",
+          "enabled": true
+        },
+        {
+          "key": "",
+          "value": "c",
+          "enabled": true
+        },
+        {
+          "key": "d",
+          "value": "1=2",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "url": "http://h?a&b=&=c&&d=1=2",
+      "existing": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        },
+        {
+          "key": "live",
+          "value": "v"
+        }
+      ],
+      "params": [
+        {
+          "key": "a",
+          "value": "",
+          "enabled": true
+        },
+        {
+          "key": "b",
+          "value": "",
+          "enabled": true
+        },
+        {
+          "key": "",
+          "value": "c",
+          "enabled": true
+        },
+        {
+          "key": "d",
+          "value": "1=2",
+          "enabled": true
+        },
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "url": "http://h/p?x=1#frag",
+      "existing": [],
+      "params": [
+        {
+          "key": "x",
+          "value": "1",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "url": "http://h/p?x=1#frag",
+      "existing": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        },
+        {
+          "key": "live",
+          "value": "v"
+        }
+      ],
+      "params": [
+        {
+          "key": "x",
+          "value": "1",
+          "enabled": true
+        },
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "url": "http://h#frag",
+      "existing": [],
+      "params": []
+    },
+    {
+      "url": "http://h#frag",
+      "existing": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        },
+        {
+          "key": "live",
+          "value": "v"
+        }
+      ],
+      "params": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "url": "{{base}}/p?x={{v}}",
+      "existing": [],
+      "params": [
+        {
+          "key": "x",
+          "value": "{{v}}",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "url": "{{base}}/p?x={{v}}",
+      "existing": [
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        },
+        {
+          "key": "live",
+          "value": "v"
+        }
+      ],
+      "params": [
+        {
+          "key": "x",
+          "value": "{{v}}",
+          "enabled": true
+        },
+        {
+          "key": "old",
+          "value": "v",
+          "enabled": false
+        }
+      ]
+    }
+  ],
+  "urlWithParams": [
+    {
+      "url": "http://h",
+      "params": [],
+      "result": "http://h"
+    },
+    {
+      "url": "http://h",
+      "params": [
+        {
+          "key": "a",
+          "value": "1"
+        }
+      ],
+      "result": "http://h?a=1"
+    },
+    {
+      "url": "http://h",
+      "params": [
+        {
+          "key": "a",
+          "value": ""
+        },
+        {
+          "key": "b",
+          "value": "x y"
+        },
+        {
+          "key": "",
+          "value": "skip"
+        },
+        {
+          "key": "off",
+          "value": "1",
+          "enabled": false
+        }
+      ],
+      "result": "http://h?a&b=x y"
+    },
+    {
+      "url": "http://h?old=1",
+      "params": [],
+      "result": "http://h"
+    },
+    {
+      "url": "http://h?old=1",
+      "params": [
+        {
+          "key": "a",
+          "value": "1"
+        }
+      ],
+      "result": "http://h?a=1"
+    },
+    {
+      "url": "http://h?old=1",
+      "params": [
+        {
+          "key": "a",
+          "value": ""
+        },
+        {
+          "key": "b",
+          "value": "x y"
+        },
+        {
+          "key": "",
+          "value": "skip"
+        },
+        {
+          "key": "off",
+          "value": "1",
+          "enabled": false
+        }
+      ],
+      "result": "http://h?a&b=x y"
+    },
+    {
+      "url": "http://h/p?x=1#frag",
+      "params": [],
+      "result": "http://h/p#frag"
+    },
+    {
+      "url": "http://h/p?x=1#frag",
+      "params": [
+        {
+          "key": "a",
+          "value": "1"
+        }
+      ],
+      "result": "http://h/p?a=1#frag"
+    },
+    {
+      "url": "http://h/p?x=1#frag",
+      "params": [
+        {
+          "key": "a",
+          "value": ""
+        },
+        {
+          "key": "b",
+          "value": "x y"
+        },
+        {
+          "key": "",
+          "value": "skip"
+        },
+        {
+          "key": "off",
+          "value": "1",
+          "enabled": false
+        }
+      ],
+      "result": "http://h/p?a&b=x y#frag"
+    },
+    {
+      "url": "http://h#frag",
+      "params": [],
+      "result": "http://h#frag"
+    },
+    {
+      "url": "http://h#frag",
+      "params": [
+        {
+          "key": "a",
+          "value": "1"
+        }
+      ],
+      "result": "http://h?a=1#frag"
+    },
+    {
+      "url": "http://h#frag",
+      "params": [
+        {
+          "key": "a",
+          "value": ""
+        },
+        {
+          "key": "b",
+          "value": "x y"
+        },
+        {
+          "key": "",
+          "value": "skip"
+        },
+        {
+          "key": "off",
+          "value": "1",
+          "enabled": false
+        }
+      ],
+      "result": "http://h?a&b=x y#frag"
+    },
+    {
+      "url": "http://h?a=1#f?g",
+      "params": [],
+      "result": "http://h#f?g"
+    },
+    {
+      "url": "http://h?a=1#f?g",
+      "params": [
+        {
+          "key": "a",
+          "value": "1"
+        }
+      ],
+      "result": "http://h?a=1#f?g"
+    },
+    {
+      "url": "http://h?a=1#f?g",
+      "params": [
+        {
+          "key": "a",
+          "value": ""
+        },
+        {
+          "key": "b",
+          "value": "x y"
+        },
+        {
+          "key": "",
+          "value": "skip"
+        },
+        {
+          "key": "off",
+          "value": "1",
+          "enabled": false
+        }
+      ],
+      "result": "http://h?a&b=x y#f?g"
+    }
+  ],
+  "parseBulk": [
+    {
+      "text": "",
+      "items": []
+    },
+    {
+      "text": "a: 1",
+      "items": [
+        {
+          "key": "a",
+          "value": "1",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "text": "a: 1\n# b: 2\n\n  c :  3  \nnocolon\n#\n# only\nk: v: w",
+      "items": [
+        {
+          "key": "a",
+          "value": "1",
+          "enabled": true
+        },
+        {
+          "key": "b",
+          "value": "2",
+          "enabled": false
+        },
+        {
+          "key": "c",
+          "value": "3",
+          "enabled": true
+        },
+        {
+          "key": "nocolon",
+          "value": "",
+          "enabled": true
+        },
+        {
+          "key": "only",
+          "value": "",
+          "enabled": false
+        },
+        {
+          "key": "k",
+          "value": "v: w",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "text": "\r\na: 1\r\n",
+      "items": [
+        {
+          "key": "a",
+          "value": "1",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "text": "#a:1",
+      "items": [
+        {
+          "key": "a",
+          "value": "1",
+          "enabled": false
+        }
+      ]
+    }
+  ],
+  "formatBulk": [
+    {
+      "items": [],
+      "text": ""
+    },
+    {
+      "items": [
+        {
+          "key": "a",
+          "value": "1"
+        },
+        {
+          "key": "b",
+          "value": "2",
+          "enabled": false
+        },
+        {
+          "key": "",
+          "value": ""
+        },
+        {
+          "key": "",
+          "value": "v"
+        }
+      ],
+      "text": "a: 1\n# b: 2\n: v"
+    }
+  ],
+  "missingSecret": [
+    {
+      "draft": {
+        "url": "http://h/{{sec}}"
+      },
+      "failure": "Request requires a secret that is not set on this device (\"sec\"). Set it in Environments.",
+      "noneMissing": true
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "X",
+            "value": "{{sec}}"
+          }
+        ]
+      },
+      "failure": "Request requires a secret that is not set on this device (\"sec\"). Set it in Environments.",
+      "noneMissing": true
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "headers": [
+          {
+            "key": "X",
+            "value": "{{sec}}",
+            "enabled": false
+          }
+        ]
+      },
+      "failure": null,
+      "noneMissing": true
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "bearer",
+          "token": "{{sec}}"
+        }
+      },
+      "failure": "Request requires a secret that is not set on this device (\"sec\"). Set it in Environments.",
+      "noneMissing": true
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "auth": {
+          "type": "basic",
+          "username": "u",
+          "password": "a{{other}}{{sec}}"
+        }
+      },
+      "failure": "Request requires a secret that is not set on this device (\"sec\"). Set it in Environments.",
+      "noneMissing": true
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "body": {
+          "type": "json",
+          "text": "{\"a\":\"{{sec}}\"}"
+        }
+      },
+      "failure": "Request requires a secret that is not set on this device (\"sec\"). Set it in Environments.",
+      "noneMissing": true
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "body": {
+          "type": "urlEncoded",
+          "fields": [
+            {
+              "key": "{{sec}}",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "failure": "Request requires a secret that is not set on this device (\"sec\"). Set it in Environments.",
+      "noneMissing": true
+    },
+    {
+      "draft": {
+        "url": "http://h",
+        "params": [
+          {
+            "key": "q",
+            "value": "{{sec}}"
+          }
+        ]
+      },
+      "failure": "Request requires a secret that is not set on this device (\"sec\"). Set it in Environments.",
+      "noneMissing": true
+    },
+    {
+      "draft": {
+        "url": "http://h"
+      },
+      "failure": null,
+      "noneMissing": true
+    }
+  ]
+}

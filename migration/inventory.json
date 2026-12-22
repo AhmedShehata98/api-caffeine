@@ -1,0 +1,1340 @@
+{
+  "app": {
+    "name": "api_caffeine",
+    "version": "2.0.0+1"
+  },
+  "identity": {
+    "windows_company": "com.example",
+    "windows_product": "API Caffeine",
+    "macos_bundle_id": "com.example.apiCaffeine",
+    "linux_application_id": "com.example.api_caffeine",
+    "macos_sandbox": {
+      "DebugProfile.entitlements": true,
+      "Release.entitlements": true
+    },
+    "url_schemes": [
+      "api-caffeine"
+    ],
+    "data_folders": {
+      "windows": "%APPDATA%\\com.example\\API Caffeine",
+      "macos": "~/Library/Application Support/com.example.apiCaffeine",
+      "macos, sandboxed builds": "~/Library/Containers/com.example.apiCaffeine/Data/Library",
+      "linux": "~/.local/share/com.example.api_caffeine"
+    },
+    "platforms": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios",
+      "web"
+    ]
+  },
+  "modules": {
+    "(root)": {
+      "files": 1,
+      "lines": 56,
+      "widgets": 1,
+      "tests": 23,
+      "layers": {},
+      "packages": [
+        "flutter",
+        "flutter_riverpod",
+        "shared_preferences",
+        "supabase_flutter",
+        "window_manager"
+      ],
+      "uses": [
+        "app",
+        "core"
+      ]
+    },
+    "app": {
+      "files": 22,
+      "lines": 1997,
+      "widgets": 23,
+      "tests": 98,
+      "layers": {
+        "screens": 3,
+        "services": 3
+      },
+      "packages": [
+        "app_links",
+        "flutter",
+        "flutter_riverpod",
+        "go_router",
+        "shared_preferences",
+        "window_manager"
+      ],
+      "uses": [
+        "audit",
+        "auth",
+        "collections",
+        "core",
+        "environments",
+        "import",
+        "mcp_lab",
+        "organization",
+        "pipelines",
+        "project",
+        "requests",
+        "settings",
+        "team"
+      ]
+    },
+    "audit": {
+      "files": 7,
+      "lines": 431,
+      "widgets": 3,
+      "tests": 2,
+      "layers": {
+        "models": 1,
+        "providers": 1,
+        "repositories": 2,
+        "services": 1,
+        "widgets": 1
+      },
+      "packages": [
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "core"
+      ]
+    },
+    "auth": {
+      "files": 18,
+      "lines": 1817,
+      "widgets": 13,
+      "tests": 53,
+      "layers": {
+        "models": 5,
+        "providers": 1,
+        "repositories": 2,
+        "screens": 1,
+        "services": 1,
+        "widgets": 7
+      },
+      "packages": [
+        "file_picker",
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "core"
+      ]
+    },
+    "collections": {
+      "files": 6,
+      "lines": 279,
+      "widgets": 0,
+      "tests": 18,
+      "layers": {
+        "models": 1,
+        "providers": 1,
+        "repositories": 2,
+        "services": 1
+      },
+      "packages": [
+        "flutter_riverpod",
+        "freezed_annotation",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "core",
+        "project"
+      ]
+    },
+    "core": {
+      "files": 39,
+      "lines": 2016,
+      "widgets": 18,
+      "tests": 61,
+      "layers": {
+        "widgets": 19
+      },
+      "packages": [
+        "dio",
+        "flutter",
+        "flutter_riverpod",
+        "flutter_secure_storage",
+        "re_editor",
+        "re_highlight",
+        "shared_preferences",
+        "supabase_flutter"
+      ],
+      "uses": []
+    },
+    "environments": {
+      "files": 12,
+      "lines": 1133,
+      "widgets": 6,
+      "tests": 31,
+      "layers": {
+        "models": 2,
+        "providers": 1,
+        "repositories": 2,
+        "screens": 1,
+        "services": 2,
+        "widgets": 2
+      },
+      "packages": [
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "go_router",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "core",
+        "project"
+      ]
+    },
+    "import": {
+      "files": 6,
+      "lines": 928,
+      "widgets": 3,
+      "tests": 32,
+      "layers": {
+        "models": 1,
+        "providers": 1,
+        "services": 2,
+        "widgets": 1
+      },
+      "packages": [
+        "file_picker",
+        "flutter",
+        "flutter_riverpod",
+        "go_router"
+      ],
+      "uses": [
+        "collections",
+        "core",
+        "requests"
+      ]
+    },
+    "mcp_lab": {
+      "files": 84,
+      "lines": 12734,
+      "widgets": 20,
+      "tests": 367,
+      "layers": {
+        "models": 8,
+        "providers": 15,
+        "repositories": 23,
+        "screens": 1,
+        "services": 19,
+        "widgets": 15
+      },
+      "packages": [
+        "crypto",
+        "dio",
+        "file_picker",
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "go_router",
+        "json_annotation",
+        "mcp_dart",
+        "re_editor",
+        "shared_preferences",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "auth",
+        "core",
+        "project",
+        "settings"
+      ]
+    },
+    "organization": {
+      "files": 13,
+      "lines": 1483,
+      "widgets": 9,
+      "tests": 7,
+      "layers": {
+        "models": 3,
+        "providers": 1,
+        "repositories": 2,
+        "screens": 1,
+        "services": 2,
+        "widgets": 3
+      },
+      "packages": [
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "auth",
+        "core"
+      ]
+    },
+    "pipelines": {
+      "files": 76,
+      "lines": 11919,
+      "widgets": 37,
+      "tests": 199,
+      "layers": {
+        "models": 5,
+        "providers": 5,
+        "repositories": 2,
+        "screens": 1,
+        "services": 35,
+        "widgets": 26
+      },
+      "packages": [
+        "flutter",
+        "flutter_riverpod",
+        "go_router",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "auth",
+        "collections",
+        "core",
+        "environments",
+        "project",
+        "requests",
+        "settings"
+      ]
+    },
+    "project": {
+      "files": 13,
+      "lines": 993,
+      "widgets": 7,
+      "tests": 6,
+      "layers": {
+        "models": 3,
+        "providers": 2,
+        "repositories": 2,
+        "widgets": 5
+      },
+      "packages": [
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "auth",
+        "core",
+        "organization",
+        "team"
+      ]
+    },
+    "requests": {
+      "files": 54,
+      "lines": 5401,
+      "widgets": 28,
+      "tests": 179,
+      "layers": {
+        "models": 11,
+        "providers": 3,
+        "repositories": 5,
+        "screens": 1,
+        "services": 15,
+        "widgets": 17
+      },
+      "packages": [
+        "dio",
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "go_router",
+        "re_editor",
+        "supabase_flutter",
+        "xml"
+      ],
+      "uses": [
+        "auth",
+        "collections",
+        "core",
+        "environments",
+        "project"
+      ]
+    },
+    "settings": {
+      "files": 8,
+      "lines": 394,
+      "widgets": 2,
+      "tests": 13,
+      "layers": {
+        "models": 1,
+        "providers": 1,
+        "repositories": 2,
+        "screens": 1,
+        "services": 1
+      },
+      "packages": [
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "go_router",
+        "shared_preferences"
+      ],
+      "uses": [
+        "core"
+      ]
+    },
+    "team": {
+      "files": 6,
+      "lines": 464,
+      "widgets": 2,
+      "tests": 0,
+      "layers": {
+        "models": 1,
+        "providers": 1,
+        "repositories": 2,
+        "widgets": 1
+      },
+      "packages": [
+        "flutter",
+        "flutter_riverpod",
+        "freezed_annotation",
+        "supabase_flutter"
+      ],
+      "uses": [
+        "auth",
+        "core",
+        "organization"
+      ]
+    }
+  },
+  "port_order": [
+    [
+      "core"
+    ],
+    [
+      "audit"
+    ],
+    [
+      "auth"
+    ],
+    [
+      "organization"
+    ],
+    [
+      "team"
+    ],
+    [
+      "project"
+    ],
+    [
+      "collections"
+    ],
+    [
+      "environments"
+    ],
+    [
+      "requests"
+    ],
+    [
+      "import"
+    ],
+    [
+      "settings"
+    ],
+    [
+      "mcp_lab"
+    ],
+    [
+      "pipelines"
+    ],
+    [
+      "app"
+    ],
+    [
+      "(root)"
+    ]
+  ],
+  "packages": [
+    {
+      "name": "flutter_riverpod",
+      "dev": false,
+      "used_in": [
+        "(root)",
+        "app",
+        "audit",
+        "auth",
+        "collections",
+        "core",
+        "environments",
+        "import",
+        "mcp_lab",
+        "organization",
+        "pipelines",
+        "project",
+        "requests",
+        "settings",
+        "team"
+      ],
+      "where": "Web + Rust",
+      "target": "Async state: TanStack Query. View state: Zustand, signals or stores. Shared app state: Rust `State`",
+      "watch": "Don't recreate every provider; most are dependency injection, which becomes plain constructors in Rust"
+    },
+    {
+      "name": "go_router",
+      "dev": false,
+      "used_in": [
+        "app",
+        "environments",
+        "import",
+        "mcp_lab",
+        "pipelines",
+        "requests",
+        "settings"
+      ],
+      "where": "Web",
+      "target": "The framework's router",
+      "watch": "Redirect guards, nested shells, state kept alive between tabs"
+    },
+    {
+      "name": "freezed_annotation",
+      "dev": false,
+      "used_in": [
+        "audit",
+        "auth",
+        "collections",
+        "environments",
+        "mcp_lab",
+        "organization",
+        "project",
+        "requests",
+        "settings",
+        "team"
+      ],
+      "where": "Rust",
+      "target": "`struct`/`enum` with derives",
+      "watch": "Unions become enums; check the JSON tag name (`runtimeType` by default)"
+    },
+    {
+      "name": "json_annotation",
+      "dev": false,
+      "used_in": [
+        "mcp_lab"
+      ],
+      "where": "Rust",
+      "target": "`serde`, `serde_json`",
+      "watch": "Null vs absent keys, defaults, unknown enum values, key order"
+    },
+    {
+      "name": "window_manager",
+      "dev": false,
+      "used_in": [
+        "(root)",
+        "app"
+      ],
+      "where": "Rust",
+      "target": "Tauri window config and API; `tauri-plugin-window-state`",
+      "watch": "Custom title bars need a drag region and their own permissions"
+    },
+    {
+      "name": "supabase_flutter",
+      "dev": false,
+      "used_in": [
+        "(root)",
+        "audit",
+        "auth",
+        "collections",
+        "core",
+        "environments",
+        "mcp_lab",
+        "organization",
+        "pipelines",
+        "project",
+        "requests",
+        "team"
+      ],
+      "where": "Web",
+      "target": "`@supabase/supabase-js` behind repository interfaces",
+      "watch": "No official Rust client. Give it a custom auth storage adapter; add the project's https and wss origins to the CSP"
+    },
+    {
+      "name": "dio",
+      "dev": false,
+      "used_in": [
+        "core",
+        "mcp_lab",
+        "requests"
+      ],
+      "where": "Rust",
+      "target": "`reqwest`",
+      "watch": "Defaults differ for redirects, status errors, timeouts, proxies and gzip; see dart-to-rust.md"
+    },
+    {
+      "name": "re_editor",
+      "dev": false,
+      "used_in": [
+        "core",
+        "mcp_lab",
+        "requests"
+      ],
+      "where": "Web",
+      "target": "CodeMirror 6 (Monaco if IDE features are needed)",
+      "watch": "Monaco is large and uses workers (`worker-src`). Test with your largest document"
+    },
+    {
+      "name": "re_highlight",
+      "dev": false,
+      "used_in": [
+        "core"
+      ],
+      "where": "Web",
+      "target": "CodeMirror 6 (Monaco if IDE features are needed)",
+      "watch": "Monaco is large and uses workers (`worker-src`). Test with your largest document"
+    },
+    {
+      "name": "multi_split_view",
+      "dev": false,
+      "used_in": [],
+      "where": "Web",
+      "target": "`react-resizable-panels` or the framework's equivalent",
+      "watch": "Import saved ratios"
+    },
+    {
+      "name": "shared_preferences",
+      "dev": false,
+      "used_in": [
+        "(root)",
+        "app",
+        "core",
+        "mcp_lab",
+        "settings"
+      ],
+      "where": "Rust",
+      "target": "`tauri-plugin-store` or a JSON file",
+      "watch": "Existing values need importing"
+    },
+    {
+      "name": "file_picker",
+      "dev": false,
+      "used_in": [
+        "auth",
+        "import",
+        "mcp_lab"
+      ],
+      "where": "Rust",
+      "target": "`tauri-plugin-dialog`",
+      "watch": "Returns paths; read files in Rust"
+    },
+    {
+      "name": "flutter_secure_storage",
+      "dev": false,
+      "used_in": [
+        "core"
+      ],
+      "where": "Rust",
+      "target": "`keyring`, or `keyring-core` plus a platform store crate",
+      "watch": "Existing secrets need importing. Windows Credential Manager limits entry size. Stronghold needs a password and is not a drop-in"
+    },
+    {
+      "name": "mcp_dart",
+      "dev": false,
+      "used_in": [
+        "mcp_lab"
+      ],
+      "where": "Rust",
+      "target": "`rmcp` (official Rust MCP SDK)",
+      "watch": "Confirm the protocol versions and transports you support"
+    },
+    {
+      "name": "crypto",
+      "dev": false,
+      "used_in": [
+        "mcp_lab"
+      ],
+      "where": "Rust",
+      "target": "RustCrypto crates (`sha2`, `hmac`, `aes-gcm`)",
+      "watch": "Pin with known vectors; stored digests must still match"
+    },
+    {
+      "name": "xml",
+      "dev": false,
+      "used_in": [
+        "requests"
+      ],
+      "where": "Rust",
+      "target": "`quick-xml` or `roxmltree`",
+      "watch": "Whitespace and entity handling"
+    },
+    {
+      "name": "app_links",
+      "dev": false,
+      "used_in": [
+        "app"
+      ],
+      "where": "Rust",
+      "target": "`tauri-plugin-deep-link` + `tauri-plugin-single-instance`",
+      "watch": "Register single-instance first, with its `deep-link` feature. macOS schemes only work from a bundled, installed app"
+    },
+    {
+      "name": "flutter_test",
+      "dev": true,
+      "used_in": [],
+      "where": "Tooling",
+      "target": "`cargo test`, Vitest, WebdriverIO",
+      "watch": "Goldens can't be compared pixel by pixel"
+    },
+    {
+      "name": "flutter_lints",
+      "dev": true,
+      "used_in": [],
+      "where": "Tooling",
+      "target": "`cargo clippy`, `tsc`, ESLint",
+      "watch": ""
+    },
+    {
+      "name": "build_runner",
+      "dev": true,
+      "used_in": [],
+      "where": "Tooling",
+      "target": "`cargo clippy`, `tsc`, ESLint",
+      "watch": ""
+    },
+    {
+      "name": "freezed",
+      "dev": true,
+      "used_in": [],
+      "where": "Rust",
+      "target": "`struct`/`enum` with derives",
+      "watch": "Unions become enums; check the JSON tag name (`runtimeType` by default)"
+    },
+    {
+      "name": "json_serializable",
+      "dev": true,
+      "used_in": [],
+      "where": "Rust",
+      "target": "`serde`, `serde_json`",
+      "watch": "Null vs absent keys, defaults, unknown enum values, key order"
+    },
+    {
+      "name": "mocktail",
+      "dev": true,
+      "used_in": [],
+      "where": "Tooling",
+      "target": "Trait fakes in Rust; `mockIPC` in web tests",
+      "watch": ""
+    }
+  ],
+  "signals": {
+    "native": {
+      "Platform channel": [],
+      "FFI": [],
+      "Child process": [
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:137",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:276"
+      ],
+      "Isolate": [
+        "lib/modules/import/services/postman_importer.dart:24",
+        "lib/modules/mcp_lab/providers/mcp_diagnostic_providers.dart:113",
+        "lib/modules/mcp_lab/services/mcp_diagnostic_buffer.dart:261",
+        "lib/modules/mcp_lab/services/mcp_output_diagnostics.dart:31",
+        "lib/modules/mcp_lab/services/mcp_resource_export_service.dart:11",
+        "lib/modules/mcp_lab/services/mcp_resource_preview.dart:25",
+        "lib/modules/mcp_lab/widgets/mcp_json_result.dart:12",
+        "lib/modules/pipelines/services/pipeline_runner.dart:769",
+        "lib/modules/pipelines/services/pipeline_runner.dart:811",
+        "lib/modules/pipelines/services/pipeline_runner.dart:927",
+        "lib/modules/requests/repositories/http_request_repository_impl.dart:139",
+        "lib/modules/requests/services/json_formatter.dart:15",
+        "lib/modules/requests/services/response_body_formatter.dart:40",
+        "lib/modules/requests/services/response_mind_map.dart:60",
+        "lib/modules/requests/services/response_schema_worker.dart:78"
+      ],
+      "Custom painting": [
+        "lib/modules/requests/widgets/response_mind_map_view.dart:205"
+      ],
+      "Platform view": [],
+      "Keyboard shortcuts": [
+        "lib/app/shell/app_shell.dart:45",
+        "lib/modules/mcp_lab/screens/mcp_lab_screen.dart:154",
+        "lib/modules/mcp_lab/screens/mcp_lab_screen.dart:156",
+        "lib/modules/mcp_lab/widgets/mcp_monitor_view.dart:188",
+        "lib/modules/mcp_lab/widgets/mcp_monitor_view.dart:190",
+        "lib/modules/mcp_lab/widgets/mcp_prompts_view.dart:101",
+        "lib/modules/mcp_lab/widgets/mcp_prompts_view.dart:103",
+        "lib/modules/mcp_lab/widgets/mcp_resources_view.dart:129",
+        "lib/modules/mcp_lab/widgets/mcp_resources_view.dart:131",
+        "lib/modules/mcp_lab/widgets/mcp_tools_view.dart:247",
+        "lib/modules/mcp_lab/widgets/mcp_tools_view.dart:249",
+        "lib/modules/pipelines/screens/pipelines_screen.dart:1371",
+        "lib/modules/pipelines/screens/pipelines_screen.dart:1374",
+        "lib/modules/pipelines/screens/pipelines_screen.dart:1378",
+        "lib/modules/pipelines/screens/pipelines_screen.dart:1383",
+        "lib/modules/pipelines/screens/pipelines_screen.dart:1385",
+        "lib/modules/pipelines/screens/pipelines_screen.dart:1389",
+        "lib/modules/pipelines/screens/pipelines_screen.dart:1392",
+        "lib/modules/pipelines/widgets/pipeline_request_picker.dart:178",
+        "lib/modules/pipelines/widgets/pipeline_request_picker.dart:180",
+        "lib/modules/pipelines/widgets/pipeline_step_list.dart:119",
+        "lib/modules/pipelines/widgets/pipeline_step_list.dart:123",
+        "lib/modules/pipelines/widgets/pipeline_step_list.dart:128",
+        "lib/modules/pipelines/widgets/pipeline_step_list.dart:134",
+        "lib/modules/pipelines/widgets/pipeline_step_list.dart:139",
+        "lib/modules/requests/screens/request_screen.dart:34",
+        "lib/modules/requests/screens/request_screen.dart:35"
+      ],
+      "Local server or socket": [],
+      "File access": [
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:54",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:95",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:99",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:113",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:153",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:154",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:159",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:174",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:223"
+      ],
+      "Build-time define": [
+        "lib/core/database/supabase_config.dart:4",
+        "lib/core/database/supabase_config.dart:5"
+      ],
+      "OS branch": [
+        "lib/main.dart:15",
+        "lib/main.dart:29",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:64",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:72",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:81",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:91",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:104",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:116",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:162",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:177",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:198",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:269",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:270",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:273"
+      ]
+    },
+    "semantic": {
+      "Remainder (%)": [
+        "lib/core/ui/widgets/person_avatar.dart:29",
+        "lib/modules/pipelines/screens/pipelines_screen.dart:1368",
+        "lib/modules/requests/widgets/response_result_view.dart:473"
+      ],
+      "UTF-16 string indexing": [
+        "lib/core/ui/widgets/person_avatar.dart:29",
+        "lib/modules/import/services/curl_parser.dart:91",
+        "lib/modules/import/services/curl_parser.dart:92",
+        "lib/modules/import/services/curl_parser.dart:94",
+        "lib/modules/import/services/curl_parser.dart:95",
+        "lib/modules/import/services/curl_parser.dart:131",
+        "lib/modules/import/services/curl_parser.dart:165",
+        "lib/modules/import/services/curl_parser.dart:219",
+        "lib/modules/import/services/curl_parser.dart:259",
+        "lib/modules/import/services/curl_parser.dart:260",
+        "lib/modules/import/services/curl_parser.dart:264",
+        "lib/modules/import/services/curl_parser.dart:265",
+        "lib/modules/import/services/curl_parser.dart:296",
+        "lib/modules/import/services/curl_parser.dart:297",
+        "lib/modules/import/services/curl_parser.dart:300",
+        "lib/modules/import/services/curl_parser.dart:408",
+        "lib/modules/import/services/curl_parser.dart:409",
+        "lib/modules/import/services/postman_importer.dart:69",
+        "lib/modules/mcp_lab/providers/mcp_diagnostic_providers.dart:148",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:64",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:80",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:82",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:91",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:113",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:155",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:160",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:169",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:170",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:174",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:179",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:247",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:274",
+        "lib/modules/mcp_lab/repositories/mcp_error_mapper.dart:113",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:80",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:82",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:168",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:171",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:935",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:965",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:1286",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:69",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:86",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:87",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:89",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:91",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:94",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:95",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:100",
+        "lib/modules/mcp_lab/repositories/mcp_sse_parser.dart:101",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_connection_repository.dart:48",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_connection_repository.dart:50",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_connection_repository.dart:82",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_connection_repository.dart:84",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_connection_repository.dart:554",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_launcher.dart:147",
+        "lib/modules/mcp_lab/services/mcp_approval_summary.dart:10",
+        "lib/modules/mcp_lab/services/mcp_approval_summary.dart:11",
+        "lib/modules/mcp_lab/services/mcp_approval_summary.dart:14",
+        "lib/modules/mcp_lab/services/mcp_catalog_service.dart:284",
+        "lib/modules/mcp_lab/services/mcp_catalog_service.dart:285",
+        "lib/modules/mcp_lab/services/mcp_connect_service.dart:66",
+        "lib/modules/mcp_lab/services/mcp_connect_service.dart:68",
+        "lib/modules/mcp_lab/services/mcp_diagnostic_buffer.dart:308",
+        "lib/modules/mcp_lab/services/mcp_diagnostic_buffer.dart:329",
+        "lib/modules/mcp_lab/services/mcp_monitor_presentation.dart:16",
+        "lib/modules/mcp_lab/services/mcp_monitor_presentation.dart:38",
+        "lib/modules/mcp_lab/services/mcp_monitor_presentation.dart:49",
+        "lib/modules/mcp_lab/services/mcp_server_validator.dart:59",
+        "lib/modules/mcp_lab/services/mcp_server_validator.dart:62",
+        "lib/modules/mcp_lab/services/mcp_server_validator.dart:63",
+        "lib/modules/mcp_lab/services/mcp_target_service.dart:62",
+        "lib/modules/mcp_lab/services/mcp_target_service.dart:63",
+        "lib/modules/mcp_lab/services/mcp_uri_template.dart:37",
+        "lib/modules/mcp_lab/services/mcp_uri_template.dart:48",
+        "lib/modules/mcp_lab/services/mcp_uri_template.dart:60",
+        "lib/modules/mcp_lab/services/mcp_uri_template.dart:63",
+        "lib/modules/mcp_lab/services/mcp_uri_template.dart:70",
+        "lib/modules/mcp_lab/services/schema_form_builder.dart:111",
+        "lib/modules/mcp_lab/services/schema_form_builder.dart:119",
+        "lib/modules/mcp_lab/widgets/mcp_content_block_view.dart:84",
+        "lib/modules/mcp_lab/widgets/mcp_content_block_view.dart:85",
+        "lib/modules/mcp_lab/widgets/mcp_content_block_view.dart:91",
+        "lib/modules/mcp_lab/widgets/mcp_json_result.dart:58",
+        "lib/modules/mcp_lab/widgets/mcp_json_result.dart:59",
+        "lib/modules/mcp_lab/widgets/mcp_json_result.dart:62",
+        "lib/modules/mcp_lab/widgets/mcp_monitor_detail.dart:125",
+        "lib/modules/mcp_lab/widgets/mcp_resource_content_view.dart:80",
+        "lib/modules/mcp_lab/widgets/mcp_resource_content_view.dart:81",
+        "lib/modules/mcp_lab/widgets/mcp_resource_content_view.dart:84",
+        "lib/modules/organization/models/organization_member.dart:27",
+        "lib/modules/organization/screens/organization_dialogs.dart:389",
+        "lib/modules/organization/widgets/members_panel.dart:177",
+        "lib/modules/pipelines/services/pipeline_assertion_draft.dart:62",
+        "lib/modules/pipelines/services/pipeline_assertions.dart:168",
+        "lib/modules/pipelines/services/pipeline_binding_extractor.dart:99",
+        "lib/modules/pipelines/services/pipeline_bounded_json.dart:7",
+        "lib/modules/pipelines/services/pipeline_duplicator.dart:93",
+        "lib/modules/pipelines/services/pipeline_duplicator.dart:98",
+        "lib/modules/pipelines/services/pipeline_duplicator.dart:102",
+        "lib/modules/pipelines/services/pipeline_expression_parser.dart:35",
+        "lib/modules/pipelines/services/pipeline_expression_parser.dart:86",
+        "lib/modules/pipelines/services/pipeline_expression_parser.dart:111",
+        "lib/modules/pipelines/services/pipeline_expression_parser.dart:118",
+        "lib/modules/pipelines/services/pipeline_header_override.dart:68",
+        "lib/modules/pipelines/services/pipeline_inherited_url.dart:37",
+        "lib/modules/pipelines/services/pipeline_inherited_url.dart:39",
+        "lib/modules/pipelines/services/pipeline_inherited_url.dart:50",
+        "lib/modules/pipelines/services/pipeline_input_sensitivity.dart:98",
+        "lib/modules/pipelines/services/pipeline_request_diagnostics.dart:148",
+        "lib/modules/pipelines/services/pipeline_request_overrides.dart:156",
+        "lib/modules/pipelines/services/pipeline_request_overrides.dart:172",
+        "lib/modules/pipelines/services/pipeline_response_redactor.dart:76",
+        "lib/modules/pipelines/services/pipeline_url_override.dart:23",
+        "lib/modules/pipelines/services/pipeline_url_override.dart:26",
+        "lib/modules/pipelines/services/pipeline_url_override.dart:40",
+        "lib/modules/pipelines/services/pipeline_url_override.dart:44",
+        "lib/modules/pipelines/services/pipeline_value_resolver.dart:76",
+        "lib/modules/pipelines/services/pipeline_value_resolver.dart:89",
+        "lib/modules/pipelines/widgets/pipeline_binding_controls.dart:83",
+        "lib/modules/pipelines/widgets/pipeline_binding_controls.dart:139",
+        "lib/modules/pipelines/widgets/pipeline_execution_console.dart:233",
+        "lib/modules/pipelines/widgets/pipeline_execution_console.dart:234",
+        "lib/modules/pipelines/widgets/pipeline_execution_console.dart:272",
+        "lib/modules/pipelines/widgets/pipeline_variable_insertion.dart:18",
+        "lib/modules/requests/services/bulk_edit.dart:21",
+        "lib/modules/requests/services/bulk_edit.dart:29",
+        "lib/modules/requests/services/bulk_edit.dart:30",
+        "lib/modules/requests/services/response_json_location.dart:34",
+        "lib/modules/requests/services/response_json_location.dart:40",
+        "lib/modules/requests/services/response_schema_validator.dart:100",
+        "lib/modules/requests/services/response_schema_validator.dart:145",
+        "lib/modules/requests/services/url_params_sync.dart:20",
+        "lib/modules/requests/services/url_params_sync.dart:21",
+        "lib/modules/requests/services/url_params_sync.dart:25",
+        "lib/modules/requests/services/url_params_sync.dart:36",
+        "lib/modules/requests/services/url_params_sync.dart:39",
+        "lib/modules/requests/services/url_params_sync.dart:46",
+        "lib/modules/requests/widgets/response_result_view.dart:504",
+        "lib/modules/requests/widgets/url_field.dart:26",
+        "lib/modules/requests/widgets/url_field.dart:30",
+        "lib/modules/requests/widgets/url_field.dart:31",
+        "lib/modules/requests/widgets/url_field.dart:39",
+        "lib/modules/requests/widgets/variable_highlight_controller.dart:55",
+        "lib/modules/requests/widgets/variable_highlight_controller.dart:70"
+      ],
+      "Regex lookaround or backreference": [
+        "lib/modules/requests/services/response_schema_validator.dart:146"
+      ],
+      "JSON encoding": [
+        "lib/modules/environments/services/environment_service.dart:194",
+        "lib/modules/mcp_lab/providers/mcp_diagnostic_providers.dart:113",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:64",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:228",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:230",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:811",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:1513",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_connection_repository.dart:278",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_connection_repository.dart:362",
+        "lib/modules/mcp_lab/repositories/mcp_stdio_connection_repository.dart:482",
+        "lib/modules/mcp_lab/repositories/mcp_trust_digest.dart:31",
+        "lib/modules/mcp_lab/repositories/mcp_trust_repository_impl.dart:135",
+        "lib/modules/mcp_lab/screens/mcp_lab_screen.dart:641",
+        "lib/modules/mcp_lab/services/mcp_approval_summary.dart:13",
+        "lib/modules/mcp_lab/services/mcp_approval_summary.dart:39",
+        "lib/modules/mcp_lab/services/mcp_catalog_service.dart:253",
+        "lib/modules/mcp_lab/services/mcp_monitor_presentation.dart:12",
+        "lib/modules/mcp_lab/services/mcp_primitive_services.dart:243",
+        "lib/modules/mcp_lab/services/mcp_resource_preview.dart:32",
+        "lib/modules/mcp_lab/services/schema_form_values.dart:11",
+        "lib/modules/mcp_lab/widgets/mcp_json_result.dart:12",
+        "lib/modules/mcp_lab/widgets/mcp_schema_form.dart:248",
+        "lib/modules/mcp_lab/widgets/mcp_server_dialog.dart:58",
+        "lib/modules/mcp_lab/widgets/mcp_tools_view.dart:71",
+        "lib/modules/mcp_lab/widgets/mcp_tools_view.dart:105",
+        "lib/modules/mcp_lab/widgets/mcp_tools_view.dart:131",
+        "lib/modules/mcp_lab/widgets/mcp_tools_view.dart:162",
+        "lib/modules/mcp_lab/widgets/mcp_tools_view.dart:403",
+        "lib/modules/pipelines/providers/pipeline_draft_controller.dart:137",
+        "lib/modules/pipelines/services/pipeline_assertion_summary.dart:96",
+        "lib/modules/pipelines/services/pipeline_binding_extractor.dart:64",
+        "lib/modules/pipelines/services/pipeline_binding_extractor.dart:69",
+        "lib/modules/pipelines/services/pipeline_body_override.dart:110",
+        "lib/modules/pipelines/services/pipeline_body_override.dart:153",
+        "lib/modules/pipelines/services/pipeline_body_override.dart:156",
+        "lib/modules/pipelines/services/pipeline_body_override.dart:158",
+        "lib/modules/pipelines/services/pipeline_diagnostic_json.dart:39",
+        "lib/modules/pipelines/services/pipeline_duplicator.dart:25",
+        "lib/modules/pipelines/services/pipeline_duplicator.dart:48",
+        "lib/modules/pipelines/services/pipeline_duplicator.dart:53",
+        "lib/modules/pipelines/services/pipeline_duplicator.dart:107",
+        "lib/modules/pipelines/services/pipeline_duplicator.dart:109",
+        "lib/modules/pipelines/services/pipeline_expression_parser.dart:7",
+        "lib/modules/pipelines/services/pipeline_request_overrides.dart:94",
+        "lib/modules/pipelines/services/pipeline_response_redactor.dart:135",
+        "lib/modules/pipelines/services/pipeline_runner.dart:128",
+        "lib/modules/pipelines/services/pipeline_sample_fields.dart:59",
+        "lib/modules/pipelines/services/pipeline_schema_fields.dart:29",
+        "lib/modules/pipelines/services/pipeline_sensitive_paths.dart:27",
+        "lib/modules/pipelines/services/pipeline_sensitive_paths.dart:47",
+        "lib/modules/pipelines/services/pipeline_step_editor.dart:373",
+        "lib/modules/pipelines/widgets/pipeline_assertion_dialog.dart:44",
+        "lib/modules/pipelines/widgets/pipeline_binding_controls.dart:116",
+        "lib/modules/pipelines/widgets/pipeline_field_browser.dart:26",
+        "lib/modules/pipelines/widgets/pipeline_variable_insertion.dart:16",
+        "lib/modules/pipelines/widgets/pipeline_variable_picker.dart:305",
+        "lib/modules/pipelines/widgets/pipeline_variable_picker.dart:327",
+        "lib/modules/pipelines/widgets/pipeline_variable_picker.dart:353",
+        "lib/modules/requests/repositories/request_row_mapper.dart:65",
+        "lib/modules/requests/services/json_formatter.dart:22",
+        "lib/modules/requests/services/request_draft_recovery.dart:40",
+        "lib/modules/requests/widgets/response_schema_inspector.dart:19"
+      ],
+      "Number formatting": [
+        "lib/modules/requests/widgets/response_result_view.dart:936",
+        "lib/modules/requests/widgets/response_result_view.dart:941",
+        "lib/modules/requests/widgets/response_result_view.dart:942"
+      ],
+      "Date text": [
+        "lib/modules/audit/repositories/audit_repository_impl.dart:32",
+        "lib/modules/audit/repositories/audit_repository_impl.dart:36",
+        "lib/modules/mcp_lab/widgets/mcp_monitor_view.dart:164",
+        "lib/modules/organization/repositories/organization_repository_impl.dart:181",
+        "lib/modules/organization/repositories/organization_repository_impl.dart:195"
+      ],
+      "URI encoding": [
+        "lib/modules/import/services/curl_parser.dart:399",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:61",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:62",
+        "lib/modules/mcp_lab/repositories/mcp_diagnostic_sanitizer.dart:128",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:177",
+        "lib/modules/mcp_lab/repositories/mcp_http_connection_repository.dart:178",
+        "lib/modules/mcp_lab/services/mcp_approval_summary.dart:14",
+        "lib/modules/mcp_lab/services/schema_form_builder.dart:111",
+        "lib/modules/pipelines/services/pipeline_inherited_url.dart:42",
+        "lib/modules/pipelines/services/pipeline_request_diagnostics.dart:254",
+        "lib/modules/pipelines/services/pipeline_request_diagnostics.dart:255",
+        "lib/modules/pipelines/services/pipeline_request_overrides.dart:149",
+        "lib/modules/pipelines/services/pipeline_request_overrides.dart:155",
+        "lib/modules/pipelines/services/pipeline_response_redactor.dart:164",
+        "lib/modules/pipelines/services/pipeline_response_redactor.dart:165",
+        "lib/modules/pipelines/services/pipeline_response_redactor.dart:178",
+        "lib/modules/pipelines/services/pipeline_response_redactor.dart:179",
+        "lib/modules/pipelines/services/pipeline_response_redactor.dart:355",
+        "lib/modules/pipelines/services/pipeline_response_redactor.dart:356",
+        "lib/modules/pipelines/services/pipeline_url_override.dart:28",
+        "lib/modules/requests/services/request_builder.dart:72",
+        "lib/modules/requests/services/request_builder.dart:73",
+        "lib/modules/requests/services/request_builder.dart:109"
+      ],
+      "Hash or signature": [
+        "lib/modules/mcp_lab/repositories/mcp_trust_digest.dart:25"
+      ]
+    }
+  },
+  "preference_keys": {
+    "<key>": [
+      "lib/core/preferences/last_selection_store.dart:36",
+      "lib/core/preferences/last_selection_store.dart:43",
+      "lib/modules/mcp_lab/providers/mcp_lab_preferences_provider.dart:58",
+      "lib/modules/mcp_lab/providers/mcp_lab_preferences_provider.dart:91"
+    ],
+    "<recordKey(context.userId, serverId)>": [
+      "lib/modules/mcp_lab/repositories/mcp_trust_repository_impl.dart:72"
+    ],
+    "<recordName>": [
+      "lib/modules/mcp_lab/repositories/mcp_trust_repository_impl.dart:133"
+    ],
+    "mcp-lab.confirm-destructive-tools.v1": [
+      "lib/modules/mcp_lab/providers/mcp_lab_preferences_provider.dart:47"
+    ],
+    "mcp-lab.monitor-pinned.v1": [
+      "lib/modules/mcp_lab/providers/mcp_lab_preferences_provider.dart:46"
+    ],
+    "mcp-lab.sidebar-ratio.v1": [
+      "lib/modules/mcp_lab/providers/mcp_lab_preferences_provider.dart:48"
+    ],
+    "mcp-lab.tool-editor-json.v1": [
+      "lib/modules/mcp_lab/providers/mcp_lab_preferences_provider.dart:49"
+    ],
+    "settings.followRedirects": [
+      "lib/modules/settings/repositories/settings_repository_impl.dart:28",
+      "lib/modules/settings/repositories/settings_repository_impl.dart:39"
+    ],
+    "settings.proxyUrl": [
+      "lib/modules/settings/repositories/settings_repository_impl.dart:29",
+      "lib/modules/settings/repositories/settings_repository_impl.dart:45"
+    ],
+    "settings.stackedLayout": [
+      "lib/modules/settings/repositories/settings_repository_impl.dart:30",
+      "lib/modules/settings/repositories/settings_repository_impl.dart:40"
+    ],
+    "settings.themeMode": [
+      "lib/modules/settings/repositories/settings_repository_impl.dart:24",
+      "lib/modules/settings/repositories/settings_repository_impl.dart:37"
+    ],
+    "settings.timeoutSeconds": [
+      "lib/modules/settings/repositories/settings_repository_impl.dart:26",
+      "lib/modules/settings/repositories/settings_repository_impl.dart:38"
+    ]
+  },
+  "screens": [
+    {
+      "name": "CollectionOverviewScreen",
+      "module": "app",
+      "source": "lib/app/screens/collection_overview_screen.dart:12"
+    },
+    {
+      "name": "OrganizationScreen",
+      "module": "app",
+      "source": "lib/app/screens/organization_screen.dart:15"
+    },
+    {
+      "name": "WelcomeScreen",
+      "module": "app",
+      "source": "lib/app/screens/welcome_screen.dart:11"
+    },
+    {
+      "name": "CodeView",
+      "module": "core",
+      "source": "lib/core/ui/widgets/code_view.dart:13"
+    },
+    {
+      "name": "_NameDialog",
+      "module": "core",
+      "source": "lib/core/ui/widgets/name_dialog.dart:24"
+    },
+    {
+      "name": "AuthScreen",
+      "module": "auth",
+      "source": "lib/modules/auth/screens/auth_screen.dart:26"
+    },
+    {
+      "name": "_AccountDialog",
+      "module": "auth",
+      "source": "lib/modules/auth/widgets/account_dialog.dart:18"
+    },
+    {
+      "name": "EnvironmentsScreen",
+      "module": "environments",
+      "source": "lib/modules/environments/screens/environments_screen.dart:17"
+    },
+    {
+      "name": "_ImportDialog",
+      "module": "import",
+      "source": "lib/modules/import/widgets/import_dialog.dart:18"
+    },
+    {
+      "name": "_SummaryView",
+      "module": "import",
+      "source": "lib/modules/import/widgets/import_dialog.dart:185"
+    },
+    {
+      "name": "McpLabScreen",
+      "module": "mcp_lab",
+      "source": "lib/modules/mcp_lab/screens/mcp_lab_screen.dart:35"
+    },
+    {
+      "name": "McpContentBlockView",
+      "module": "mcp_lab",
+      "source": "lib/modules/mcp_lab/widgets/mcp_content_block_view.dart:9"
+    },
+    {
+      "name": "McpMonitorView",
+      "module": "mcp_lab",
+      "source": "lib/modules/mcp_lab/widgets/mcp_monitor_view.dart:14"
+    },
+    {
+      "name": "McpPromptsView",
+      "module": "mcp_lab",
+      "source": "lib/modules/mcp_lab/widgets/mcp_prompts_view.dart:17"
+    },
+    {
+      "name": "McpResourceContentView",
+      "module": "mcp_lab",
+      "source": "lib/modules/mcp_lab/widgets/mcp_resource_content_view.dart:14"
+    },
+    {
+      "name": "McpResourcesView",
+      "module": "mcp_lab",
+      "source": "lib/modules/mcp_lab/widgets/mcp_resources_view.dart:15"
+    },
+    {
+      "name": "_ServerDialog",
+      "module": "mcp_lab",
+      "source": "lib/modules/mcp_lab/widgets/mcp_server_dialog.dart:36"
+    },
+    {
+      "name": "McpToolsView",
+      "module": "mcp_lab",
+      "source": "lib/modules/mcp_lab/widgets/mcp_tools_view.dart:26"
+    },
+    {
+      "name": "_DeleteOrganizationDialog",
+      "module": "organization",
+      "source": "lib/modules/organization/screens/organization_dialogs.dart:79"
+    },
+    {
+      "name": "_DeletedOrganizationsDialog",
+      "module": "organization",
+      "source": "lib/modules/organization/screens/organization_dialogs.dart:164"
+    },
+    {
+      "name": "_CreateInvitationDialog",
+      "module": "organization",
+      "source": "lib/modules/organization/screens/organization_dialogs.dart:249"
+    },
+    {
+      "name": "_JoinInvitationDialog",
+      "module": "organization",
+      "source": "lib/modules/organization/screens/organization_dialogs.dart:401"
+    },
+    {
+      "name": "PipelinesScreen",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/screens/pipelines_screen.dart:44"
+    },
+    {
+      "name": "PipelineAssertionDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_assertion_dialog.dart:9"
+    },
+    {
+      "name": "PipelineBodyOverrideDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_body_override_dialog.dart:9"
+    },
+    {
+      "name": "PipelineCreateDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_create_dialog.dart:10"
+    },
+    {
+      "name": "_PipelineLeaveDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_leave_dialog.dart:34"
+    },
+    {
+      "name": "PipelineOutputsDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_outputs_dialog.dart:11"
+    },
+    {
+      "name": "PipelineOverrideDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_override_dialog.dart:12"
+    },
+    {
+      "name": "PipelinePreflightDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_preflight_dialog.dart:11"
+    },
+    {
+      "name": "PipelineRequestDiagnosticsView",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_request_diagnostics_view.dart:5"
+    },
+    {
+      "name": "PipelineRequestPreviewDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_request_preview_dialog.dart:10"
+    },
+    {
+      "name": "PipelineRunStatusView",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_run_status.dart:7"
+    },
+    {
+      "name": "PipelineStepStatusView",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_run_status.dart:46"
+    },
+    {
+      "name": "PipelineSensitivePathsDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_sensitive_paths_dialog.dart:6"
+    },
+    {
+      "name": "PipelineTargetDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_target_dialog.dart:8"
+    },
+    {
+      "name": "PipelineTextEditDialog",
+      "module": "pipelines",
+      "source": "lib/modules/pipelines/widgets/pipeline_text_edit_dialog.dart:5"
+    },
+    {
+      "name": "_ProjectSettingsDialog",
+      "module": "project",
+      "source": "lib/modules/project/widgets/project_settings_dialog.dart:28"
+    },
+    {
+      "name": "RequestScreen",
+      "module": "requests",
+      "source": "lib/modules/requests/screens/request_screen.dart:23"
+    },
+    {
+      "name": "ResponseMindMapView",
+      "module": "requests",
+      "source": "lib/modules/requests/widgets/response_mind_map_view.dart:14"
+    },
+    {
+      "name": "ResponseResultView",
+      "module": "requests",
+      "source": "lib/modules/requests/widgets/response_result_view.dart:29"
+    },
+    {
+      "name": "SaveRequestDialog",
+      "module": "requests",
+      "source": "lib/modules/requests/widgets/save_request_dialog.dart:24"
+    },
+    {
+      "name": "SettingsScreen",
+      "module": "settings",
+      "source": "lib/modules/settings/screens/settings_screen.dart:13"
+    }
+  ]
+}

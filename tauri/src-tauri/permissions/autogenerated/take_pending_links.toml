@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-take-pending-links"
+description = "Enables the take_pending_links command without any pre-configured scope."
+commands.allow = ["take_pending_links"]
+
+[[permission]]
+identifier = "deny-take-pending-links"
+description = "Denies the take_pending_links command without any pre-configured scope."
+commands.deny = ["take_pending_links"]

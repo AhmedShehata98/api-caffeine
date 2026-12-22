@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-monitor-export"
+description = "Enables the mcp_monitor_export command without any pre-configured scope."
+commands.allow = ["mcp_monitor_export"]
+
+[[permission]]
+identifier = "deny-mcp-monitor-export"
+description = "Denies the mcp_monitor_export command without any pre-configured scope."
+commands.deny = ["mcp_monitor_export"]

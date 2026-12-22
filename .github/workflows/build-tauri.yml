@@ -1,0 +1,237 @@
+name: Build Tauri Desktop
+
+# Checks run for changes under tauri/ and migration/fixtures/. Installers are
+# built only for tags like `tauri-v3.0.0-beta.1`, which the Flutter workflow
+# (tags `v*`) never matches. Nothing is published from here: a release needs
+# the maintainer's explicit yes.
+on:
+  push:
+    branches: [feature/tauri-migration]
+    tags: ['tauri-v*']
+    paths:
+      - 'tauri/**'
+      - 'migration/fixtures/**'
+      - 'migration/spikes/**'
+      - '.github/workflows/build-tauri.yml'
+  pull_request:
+    paths:
+      - 'tauri/**'
+      - 'migration/fixtures/**'
+      - 'migration/spikes/**'
+      - '.github/workflows/build-tauri.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '26.15.1'
+  RUST_VERSION: '1.100.1'
+
+jobs:
+  check:
+    name: Check on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: tauri
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev build-essential
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: tauri/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tauri/src-tauri
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      # The Rust shell embeds the built UI, so build it before clippy.
+      - run: npm run build
+
+      - name: Rust format
+        working-directory: tauri/src-tauri
+        run: cargo fmt --all --check
+      - name: Rust clippy
+        working-directory: tauri/src-tauri
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Rust tests
+        working-directory: tauri/src-tauri
+        run: cargo test --workspace
+
+  # Slice 2 spike: does killing a server take its whole process tree down on every OS?
+  # The last test prints CRASH-RESULT for macOS and Linux; read it in the log.
+  process-kill:
+    name: Process kill on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - name: Run spike tests
+        working-directory: migration/spikes/process_kill
+        run: cargo test -- --nocapture --test-threads=1
+
+  bundle:
+    name: Bundle on ${{ matrix.os }}
+    if: startsWith(github.ref, 'refs/tags/tauri-v')
+    needs: check
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # nsis is the .exe installer, msi the Windows Installer package.
+          - os: windows-latest
+            bundles: nsis,msi
+          - os: macos-latest
+            bundles: dmg
+          # deb for Debian and Ubuntu, rpm for Red Hat, Fedora and SUSE.
+          - os: ubuntu-latest
+            bundles: appimage,deb,rpm
+    defaults:
+      run:
+        working-directory: tauri
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev build-essential
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: tauri/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tauri/src-tauri
+
+      - run: npm ci
+
+      # Same secrets the Flutter workflow uses. Without them the app would start on its
+      # "missing Supabase values" screen, so stop here instead of shipping that.
+      - name: Check Supabase values
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets."
+            exit 1
+          fi
+
+      - name: Build installer
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: npx tauri build --bundles ${{ matrix.bundles }}
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: api-caffeine-${{ runner.os }}
+          path: tauri/src-tauri/target/release/bundle/**
+          if-no-files-found: error
+
+  # Tauri cannot make pacman packages, so build the release binary inside an Arch image
+  # and package it with makepkg (tauri/packaging/arch/PKGBUILD).
+  bundle-arch:
+    name: Bundle for Arch Linux
+    if: startsWith(github.ref, 'refs/tags/tauri-v')
+    needs: check
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    defaults:
+      run:
+        working-directory: tauri
+    steps:
+      - name: Install build tools
+        shell: bash
+        working-directory: /
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git nodejs npm rustup \
+            webkit2gtk-4.1 gtk3 libayatana-appindicator librsvg openssl xdotool patchelf
+          rustup toolchain install ${{ env.RUST_VERSION }} --profile minimal
+          rustup default ${{ env.RUST_VERSION }}
+
+      - uses: actions/checkout@v5
+
+      - name: Check Supabase values
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Build release binary
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: npx tauri build --no-bundle
+
+      - name: Package with makepkg
+        shell: bash
+        run: |
+          mkdir -p packaging/arch/stage
+          cp src-tauri/target/release/api-caffeine packaging/arch/stage/
+          cp packaging/arch/api-caffeine.desktop packaging/arch/stage/
+          cp src-tauri/icons/128x128.png packaging/arch/stage/api-caffeine.png
+          export PKGVER="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          # makepkg refuses to run as root.
+          useradd -m builder
+          chown -R builder:builder packaging/arch
+          cd packaging/arch
+          su builder -c "PKGVER=$PKGVER makepkg --nodeps --noconfirm"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: api-caffeine-Arch
+          path: tauri/packaging/arch/*.pkg.tar.zst
+          if-no-files-found: error

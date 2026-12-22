@@ -1,0 +1,1315 @@
+{
+  "prettyJson": [
+    {
+      "input": "{}",
+      "output": "{}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[]",
+      "output": "[]",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"a\":1}",
+      "output": "{\n  \"a\": 1\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[1,2,3]",
+      "output": "[\n  1,\n  2,\n  3\n]",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"a\":{\"b\":[1,{\"c\":null}]}}",
+      "output": "{\n  \"a\": {\n    \"b\": [\n      1,\n      {\n        \"c\": null\n      }\n    ]\n  }\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "  {\"a\" : 1 }  ",
+      "output": "{\n  \"a\": 1\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "\n[\n]\n",
+      "output": "[]",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "1",
+      "output": "1",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "-0",
+      "output": "0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "-0.0",
+      "output": "-0.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "0.0",
+      "output": "0.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1.0",
+      "output": "1.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1.5",
+      "output": "1.5",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e3",
+      "output": "1000.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1E3",
+      "output": "1000.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e+3",
+      "output": "1000.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e-7",
+      "output": "1e-7",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1.5e-7",
+      "output": "1.5e-7",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e21",
+      "output": "1e+21",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e20",
+      "output": "100000000000000000000.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1.0e21",
+      "output": "1e+21",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "123456789012345678901234567890",
+      "output": "1.2345678901234568e+29",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "9223372036854775807",
+      "output": "9223372036854775807",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "9223372036854775808",
+      "output": "9223372036854776000.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "-9223372036854775808",
+      "output": "-9223372036854775808",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "-9223372036854775809",
+      "output": "-9223372036854776000.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "12345678901234567890",
+      "output": "12345678901234567000.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "0.1",
+      "output": "0.1",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "0.30000000000000004",
+      "output": "0.30000000000000004",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "100000000000000000000",
+      "output": "100000000000000000000.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e22",
+      "output": "1e+22",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e-5",
+      "output": "0.00001",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "0.000001",
+      "output": "0.000001",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "0.0000001",
+      "output": "1e-7",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "123456.789e3",
+      "output": "123456789.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1.7976931348623157e308",
+      "output": "1.7976931348623157e+308",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e309",
+      "output": null,
+      "threw": "JsonUnsupportedObjectError",
+      "looksLikeJson": false
+    },
+    {
+      "input": "-1e309",
+      "output": null,
+      "threw": "JsonUnsupportedObjectError",
+      "looksLikeJson": false
+    },
+    {
+      "input": "5e-324",
+      "output": "5e-324",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "4.9e-324",
+      "output": "5e-324",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "1e-400",
+      "output": "0.0",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"str\"",
+      "output": "\"str\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "true",
+      "output": "true",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "false",
+      "output": "false",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "null",
+      "output": "null",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"\"",
+      "output": "\"\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"a\\\"b\\\\c\\/d\\b\\f\\n\\r\\t\"",
+      "output": "\"a\\\"b\\\\c/d\\b\\f\\n\\r\\t\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"\\u0000\\u001f\\u007f\\u0080\\u2028\\u2029\"",
+      "output": "\"\\u0000\\u001f  \"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"é✓😀\"",
+      "output": "\"é✓😀\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"\\ud83d\\ude00\"",
+      "output": "\"😀\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"\\ud83d\"",
+      "output": "\"\\ud83d\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"\\ude00\"",
+      "output": "\"\\ude00\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"\\u00e9\"",
+      "output": "\"é\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"\\u003c\\u003e\\u0026\"",
+      "output": "\"<>&\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "\"</script>\"",
+      "output": "\"</script>\"",
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "{\"a\":1,\"a\":2}",
+      "output": "{\n  \"a\": 2\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"b\":1,\"a\":2,\"b\":3}",
+      "output": "{\n  \"b\": 3,\n  \"a\": 2\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"\":1}",
+      "output": "{\n  \"\": 1\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"é\":\"✓\"}",
+      "output": "{\n  \"é\": \"✓\"\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"a\":[]}",
+      "output": "{\n  \"a\": []\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"a\":{}}",
+      "output": "{\n  \"a\": {}\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[[],{}]",
+      "output": "[\n  [],\n  {}\n]",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[[[[]]]]",
+      "output": "[\n  [\n    [\n      []\n    ]\n  ]\n]",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[1,]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"a\":1,}",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{a:1}",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{'a':1}",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[01]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[1.]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[.5]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[+1]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[1e]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[NaN]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[Infinity]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[-Infinity]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[\"a\nb\"]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[\"a\tb\"]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "\"\\x\"",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": " ",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "{",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"a\"",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "nul",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "true false",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": false
+    },
+    {
+      "input": "{\"a\":1} x",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[1] [2]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": " [1]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "﻿[1]",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[1] ",
+      "output": null,
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]",
+      "output": "[\n  1,\n  2,\n  3,\n  4,\n  5,\n  6,\n  7,\n  8,\n  9,\n  10,\n  11,\n  12,\n  13,\n  14,\n  15,\n  16,\n  17,\n  18,\n  19,\n  20\n]",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"a\":\"b\",\"c\":[\"d\",{\"e\":\"f\"}],\"g\":{\"h\":{\"i\":{}}}}",
+      "output": "{\n  \"a\": \"b\",\n  \"c\": [\n    \"d\",\n    {\n      \"e\": \"f\"\n    }\n  ],\n  \"g\": {\n    \"h\": {\n      \"i\": {}\n    }\n  }\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[true,false,null,\"x\",1,1.5]",
+      "output": "[\n  true,\n  false,\n  null,\n  \"x\",\n  1,\n  1.5\n]",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "{\"long\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "output": "{\n  \"long\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}",
+      "threw": null,
+      "looksLikeJson": true
+    },
+    {
+      "input": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]",
+      "output": "[\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0,\n  0\n]",
+      "threw": null,
+      "looksLikeJson": true
+    }
+  ],
+  "deep": [
+    {
+      "depth": 10,
+      "ok": true,
+      "length": 200
+    },
+    {
+      "depth": 100,
+      "ok": true,
+      "length": 20000
+    },
+    {
+      "depth": 500,
+      "ok": true,
+      "length": 500000
+    },
+    {
+      "depth": 900,
+      "ok": true,
+      "length": 1620000
+    },
+    {
+      "depth": 1000,
+      "ok": true,
+      "length": 2000000
+    },
+    {
+      "depth": 1500,
+      "ok": true,
+      "length": 4500000
+    },
+    {
+      "depth": 3000,
+      "ok": true,
+      "length": 18000000
+    },
+    {
+      "depth": 10000,
+      "ok": false,
+      "length": null
+    }
+  ],
+  "formatBody": [
+    {
+      "headers": {
+        "content-type": [
+          "application/json"
+        ]
+      },
+      "body": "{\"a\":1}",
+      "source": "json",
+      "pretty": "{\n  \"a\": 1\n}",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/json; charset=utf-8"
+        ]
+      },
+      "body": "{\"a\":1}",
+      "source": "json",
+      "pretty": "{\n  \"a\": 1\n}",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "Application/JSON"
+        ]
+      },
+      "body": "[1]",
+      "source": "json",
+      "pretty": "[\n  1\n]",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "text/json"
+        ]
+      },
+      "body": "[1]",
+      "source": "json",
+      "pretty": "[\n  1\n]",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/vnd.api+json"
+        ]
+      },
+      "body": "{\"a\":1}",
+      "source": "json",
+      "pretty": "{\n  \"a\": 1\n}",
+      "threw": null
+    },
+    {
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": "{\"a\":1}",
+      "source": "json",
+      "pretty": "{\n  \"a\": 1\n}",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/json"
+        ]
+      },
+      "body": "not json",
+      "source": "json",
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "text/plain"
+        ]
+      },
+      "body": "{\"a\":1}",
+      "source": "json",
+      "pretty": "{\n  \"a\": 1\n}",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "text/plain"
+        ]
+      },
+      "body": "  [1]",
+      "source": "json",
+      "pretty": "[\n  1\n]",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "text/plain"
+        ]
+      },
+      "body": "plain",
+      "source": null,
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          ""
+        ]
+      },
+      "body": "{\"a\":1}",
+      "source": "json",
+      "pretty": "{\n  \"a\": 1\n}",
+      "threw": null
+    },
+    {
+      "headers": {},
+      "body": "{\"a\":1}",
+      "source": "json",
+      "pretty": "{\n  \"a\": 1\n}",
+      "threw": null
+    },
+    {
+      "headers": {},
+      "body": "x",
+      "source": null,
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "text/html"
+        ]
+      },
+      "body": "<p>x</p>",
+      "source": "html",
+      "pretty": "<p>x</p>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "text/html"
+        ]
+      },
+      "body": "",
+      "source": "html",
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "text/csv"
+        ]
+      },
+      "body": "{\"a\":1}",
+      "source": null,
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/octet-stream"
+        ]
+      },
+      "body": "{\"a\":1}",
+      "source": null,
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b>1</b><c/></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>1</b>\n  <c/>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "text/xml"
+        ]
+      },
+      "body": "<?xml version=\"1.0\"?><a><b>1</b></a>",
+      "source": "xml",
+      "pretty": "<?xml version=\"1.0\"?>\n<a>\n  <b>1</b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/atom+xml"
+        ]
+      },
+      "body": "<a><b>1</b></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>1</b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>text</a>",
+      "source": "xml",
+      "pretty": "<a>text</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>  text  </a>",
+      "source": "xml",
+      "pretty": "<a>  text  </a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b>x</b> tail <c/></a>",
+      "source": "xml",
+      "pretty": "<a><b>x</b> tail <c/></a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>\n  <b>1</b>\n  <b>2</b>\n</a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>1</b>\n  <b>2</b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><![CDATA[x < y]]></a>",
+      "source": "xml",
+      "pretty": "<a><![CDATA[x < y]]></a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b><![CDATA[x]]></b><c>1</c></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b><![CDATA[x]]></b>\n  <c>1</c>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a xml:space=\"preserve\"><b> 1 </b><c>2</c></a>",
+      "source": "xml",
+      "pretty": "<a xml:space=\"preserve\"><b> 1 </b><c>2</c></a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a x=\"1\" y='2'><b/></a>",
+      "source": "xml",
+      "pretty": "<a x=\"1\" y='2'>\n  <b/>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<!-- c --><a><!-- inner --><b>1</b></a>",
+      "source": "xml",
+      "pretty": "<!-- c -->\n<a>\n  <!-- inner -->\n  <b>1</b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE a>\n<a><b>1</b></a>",
+      "source": "xml",
+      "pretty": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE a>\n<a>\n  <b>1</b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b>1</b></a><c/>",
+      "source": "xml",
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b></a>",
+      "source": "xml",
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "",
+      "source": "xml",
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>&amp; &lt; &#65;</a>",
+      "source": "xml",
+      "pretty": "<a>&amp; &lt; A</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b>é✓</b></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>é✓</b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<ns:a xmlns:ns=\"u\"><ns:b>1</ns:b></ns:a>",
+      "source": "xml",
+      "pretty": "<ns:a xmlns:ns=\"u\">\n  <ns:b>1</ns:b>\n</ns:a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b>1</b><b>2</b><b/></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>1</b>\n  <b>2</b>\n  <b/>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>\n</a>",
+      "source": "xml",
+      "pretty": "<a>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b> </b></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b> </b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/rss+xml"
+        ]
+      },
+      "body": "<rss version=\"2.0\"><channel><title>T</title></channel></rss>",
+      "source": "xml",
+      "pretty": "<rss version=\"2.0\">\n  <channel>\n    <title>T</title>\n  </channel>\n</rss>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>x &gt; y &quot; &apos;</a>",
+      "source": "xml",
+      "pretty": "<a>x > y \" '</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a b=\"&lt;&amp;&quot;&apos;&gt;&#10;&#x41;\"><c/></a>",
+      "source": "xml",
+      "pretty": "<a b=\"&lt;&amp;&quot;'>&#xA;A\">\n  <c/>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a b='x\"y'><c/></a>",
+      "source": "xml",
+      "pretty": "<a b='x\"y'>\n  <c/>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a   x = \"1\"   y=\"2\"  />",
+      "source": "xml",
+      "pretty": "<a x=\"1\" y=\"2\"/>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b/>\n\n<c/></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b/>\n  <c/>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>\r\n<b>1</b>\r\n</a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>1</b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b xml:space=\"preserve\">\n <c/>\n</b><d>\n <e/>\n</d></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b xml:space=\"preserve\">\n <c/>\n</b>\n  <d>\n    <e/>\n  </d>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>t<b>\n <c/>\n</b></a>",
+      "source": "xml",
+      "pretty": "<a>t<b>\n <c/>\n</b></a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<?xml version=\"1.0\"?><?pi data?><a/>",
+      "source": "xml",
+      "pretty": "<?xml version=\"1.0\"?>\n<?pi data?>\n<a/>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<!DOCTYPE a [<!ENTITY e \"v\">]><a>&e;</a>",
+      "source": "xml",
+      "pretty": "<!DOCTYPE a [<!ENTITY e \"v\">]>\n<a>&amp;e;</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a>&unknown;</a>",
+      "source": "xml",
+      "pretty": "<a>&amp;unknown;</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b>1</b></a>\n\n<!-- end -->\n",
+      "source": "xml",
+      "pretty": "<a>\n  <b>1</b>\n</a>\n<!-- end -->",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "  <a><b>1</b></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>1</b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b>1</b><!-- c --></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>1</b>\n  <!-- c -->\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><![CDATA[]]></a>",
+      "source": "xml",
+      "pretty": "<a><![CDATA[]]></a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b><c><d>deep</d></c></b></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b>\n    <c>\n      <d>deep</d>\n    </c>\n  </b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a x=\"1\" x=\"2\"/>",
+      "source": "xml",
+      "pretty": "<a x=\"1\" x=\"2\"/>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b></b></a>",
+      "source": "xml",
+      "pretty": "<a>\n  <b></b>\n</a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a> </a>",
+      "source": "xml",
+      "pretty": "<a> </a>",
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<1a/>",
+      "source": "xml",
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a b=1/>",
+      "source": "xml",
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/xml"
+        ]
+      },
+      "body": "<a><b>1</c></a>",
+      "source": "xml",
+      "pretty": null,
+      "threw": null
+    },
+    {
+      "headers": {
+        "content-type": [
+          "application/json",
+          "text/plain"
+        ]
+      },
+      "body": "[1]",
+      "source": "json",
+      "pretty": "[\n  1\n]",
+      "threw": null
+    },
+    {
+      "headers": {
+        "x": [
+          "1"
+        ]
+      },
+      "body": "[1]",
+      "source": "json",
+      "pretty": "[\n  1\n]",
+      "threw": null
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-saved-destinations"
+description = "Enables the saved_destinations command without any pre-configured scope."
+commands.allow = ["saved_destinations"]
+
+[[permission]]
+identifier = "deny-saved-destinations"
+description = "Denies the saved_destinations command without any pre-configured scope."
+commands.deny = ["saved_destinations"]

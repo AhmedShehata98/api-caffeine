@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-edit-pipeline-definition"
+description = "Enables the edit_pipeline_definition command without any pre-configured scope."
+commands.allow = ["edit_pipeline_definition"]
+
+[[permission]]
+identifier = "deny-edit-pipeline-definition"
+description = "Denies the edit_pipeline_definition command without any pre-configured scope."
+commands.deny = ["edit_pipeline_definition"]

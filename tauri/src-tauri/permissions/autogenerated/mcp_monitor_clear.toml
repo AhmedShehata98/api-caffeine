@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-monitor-clear"
+description = "Enables the mcp_monitor_clear command without any pre-configured scope."
+commands.allow = ["mcp_monitor_clear"]
+
+[[permission]]
+identifier = "deny-mcp-monitor-clear"
+description = "Denies the mcp_monitor_clear command without any pre-configured scope."
+commands.deny = ["mcp_monitor_clear"]

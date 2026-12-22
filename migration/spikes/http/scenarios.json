@@ -1,0 +1,410 @@
+[
+ {
+  "name": "get-plain",
+  "method": "GET",
+  "path": "/echo"
+ },
+ {
+  "name": "get-query-encoding",
+  "method": "GET",
+  "path": "/echo?q=a b&x=%E2%9C%93&y=1+2"
+ },
+ {
+  "name": "get-custom-headers",
+  "method": "GET",
+  "path": "/echo",
+  "headers": {
+   "X-One": "1",
+   "x-two": "2",
+   "Accept": "application/json",
+   "User-Agent": "custom-agent"
+  }
+ },
+ {
+  "name": "post-json-string",
+  "method": "POST",
+  "path": "/echo",
+  "headers": {
+   "Content-Type": "application/json"
+  },
+  "body": "{\"a\":1,\"\u00e9\":\"\u2713\"}"
+ },
+ {
+  "name": "post-string-no-content-type",
+  "method": "POST",
+  "path": "/echo",
+  "body": "plain text body"
+ },
+ {
+  "name": "post-empty",
+  "method": "POST",
+  "path": "/echo"
+ },
+ {
+  "name": "put-body",
+  "method": "PUT",
+  "path": "/echo",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "put body"
+ },
+ {
+  "name": "patch-body",
+  "method": "PATCH",
+  "path": "/echo",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "patch body"
+ },
+ {
+  "name": "delete-no-body",
+  "method": "DELETE",
+  "path": "/echo"
+ },
+ {
+  "name": "delete-with-body",
+  "method": "DELETE",
+  "path": "/echo",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "del body"
+ },
+ {
+  "name": "head",
+  "method": "HEAD",
+  "path": "/head-check"
+ },
+ {
+  "name": "options",
+  "method": "OPTIONS",
+  "path": "/echo"
+ },
+ {
+  "name": "form-urlencoded",
+  "method": "POST",
+  "path": "/echo",
+  "headers": {
+   "Content-Type": "application/x-www-form-urlencoded"
+  },
+  "body": "a=1&b=two%20words"
+ },
+ {
+  "name": "redirect-301-get",
+  "method": "GET",
+  "path": "/redirect/301"
+ },
+ {
+  "name": "redirect-302-get",
+  "method": "GET",
+  "path": "/redirect/302"
+ },
+ {
+  "name": "redirect-303-get",
+  "method": "GET",
+  "path": "/redirect/303"
+ },
+ {
+  "name": "redirect-307-get",
+  "method": "GET",
+  "path": "/redirect/307"
+ },
+ {
+  "name": "redirect-308-get",
+  "method": "GET",
+  "path": "/redirect/308"
+ },
+ {
+  "name": "redirect-301-post",
+  "method": "POST",
+  "path": "/redirect/301",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "post body"
+ },
+ {
+  "name": "redirect-302-post",
+  "method": "POST",
+  "path": "/redirect/302",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "post body"
+ },
+ {
+  "name": "redirect-303-post",
+  "method": "POST",
+  "path": "/redirect/303",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "post body"
+ },
+ {
+  "name": "redirect-307-post",
+  "method": "POST",
+  "path": "/redirect/307",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "post body"
+ },
+ {
+  "name": "redirect-308-post",
+  "method": "POST",
+  "path": "/redirect/308",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "post body"
+ },
+ {
+  "name": "redirect-301-put",
+  "method": "PUT",
+  "path": "/redirect/301",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "put body"
+ },
+ {
+  "name": "redirect-relative-vs-absolute",
+  "method": "GET",
+  "path": "/redirect/302?to=http://127.0.0.1:4010/echo?via=abs"
+ },
+ {
+  "name": "redirect-auth-header",
+  "method": "GET",
+  "path": "/redirect/302",
+  "headers": {
+   "Authorization": "Bearer secret"
+  }
+ },
+ {
+  "name": "redirect-off-302",
+  "method": "GET",
+  "path": "/redirect/302",
+  "followRedirects": false
+ },
+ {
+  "name": "redirect-off-307-post",
+  "method": "POST",
+  "path": "/redirect/307",
+  "followRedirects": false,
+  "body": "x"
+ },
+ {
+  "name": "loop-5",
+  "method": "GET",
+  "path": "/loop/5"
+ },
+ {
+  "name": "loop-6",
+  "method": "GET",
+  "path": "/loop/6"
+ },
+ {
+  "name": "loop-10",
+  "method": "GET",
+  "path": "/loop/10"
+ },
+ {
+  "name": "loop-11",
+  "method": "GET",
+  "path": "/loop/11"
+ },
+ {
+  "name": "status-404",
+  "method": "GET",
+  "path": "/status/404"
+ },
+ {
+  "name": "status-500",
+  "method": "GET",
+  "path": "/status/500"
+ },
+ {
+  "name": "status-204",
+  "method": "GET",
+  "path": "/status/204"
+ },
+ {
+  "name": "gzip-body",
+  "method": "GET",
+  "path": "/gzip"
+ },
+ {
+  "name": "bad-utf8-body",
+  "method": "GET",
+  "path": "/bad-utf8"
+ },
+ {
+  "name": "set-cookie-headers",
+  "method": "GET",
+  "path": "/set-cookie"
+ },
+ {
+  "name": "duplicate-headers",
+  "method": "GET",
+  "path": "/dup-headers"
+ },
+ {
+  "name": "timeout-slow-headers",
+  "method": "GET",
+  "path": "/slow-headers?ms=3000",
+  "timeoutMs": 1000
+ },
+ {
+  "name": "timeout-slow-body",
+  "method": "GET",
+  "path": "/slow-body?ms=3000",
+  "timeoutMs": 1000
+ },
+ {
+  "name": "dribble-no-timeout",
+  "method": "GET",
+  "path": "/dribble",
+  "timeoutMs": 1000
+ },
+ {
+  "name": "connection-refused",
+  "method": "GET",
+  "url": "http://127.0.0.1:1/echo",
+  "timeoutMs": 2000
+ },
+ {
+  "name": "dns-failure",
+  "method": "GET",
+  "url": "http://no-such-host.invalid/echo",
+  "timeoutMs": 3000
+ },
+ {
+  "name": "big-1mb",
+  "method": "GET",
+  "path": "/big?bytes=1000000"
+ },
+ {
+  "name": "redirect-301-delete",
+  "method": "DELETE",
+  "path": "/redirect/301"
+ },
+ {
+  "name": "redirect-303-put",
+  "method": "PUT",
+  "path": "/redirect/303",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "put body"
+ },
+ {
+  "name": "redirect-303-head",
+  "method": "HEAD",
+  "path": "/redirect/303?to=/head-check"
+ },
+ {
+  "name": "redirect-307-delete",
+  "method": "DELETE",
+  "path": "/redirect/307"
+ },
+ {
+  "name": "redirect-302-head",
+  "method": "HEAD",
+  "path": "/redirect/302?to=/head-check"
+ },
+ {
+  "name": "redirect-custom-header",
+  "method": "GET",
+  "path": "/redirect/302",
+  "headers": {
+   "X-Custom": "keep-me",
+   "Cookie": "sid=1"
+  }
+ },
+ {
+  "name": "redirect-cross-host-auth",
+  "method": "GET",
+  "path": "/redirect/302?to=http://localhost:4010/echo",
+  "headers": {
+   "Authorization": "Bearer secret",
+   "Cookie": "sid=1",
+   "X-Custom": "keep-me"
+  }
+ },
+ {
+  "name": "redirect-no-location",
+  "method": "GET",
+  "path": "/status/302"
+ },
+ {
+  "name": "explicit-accept-encoding",
+  "method": "GET",
+  "path": "/echo",
+  "headers": {
+   "Accept-Encoding": "identity"
+  }
+ },
+ {
+  "name": "explicit-content-length",
+  "method": "POST",
+  "path": "/echo",
+  "headers": {
+   "Content-Type": "text/plain",
+   "Content-Length": "3"
+  },
+  "body": "abc"
+ },
+ {
+  "name": "explicit-host-header",
+  "method": "GET",
+  "path": "/echo",
+  "headers": {
+   "Host": "example.test"
+  }
+ },
+ {
+  "name": "put-empty",
+  "method": "PUT",
+  "path": "/echo"
+ },
+ {
+  "name": "patch-empty",
+  "method": "PATCH",
+  "path": "/echo"
+ },
+ {
+  "name": "get-with-body",
+  "method": "GET",
+  "path": "/echo",
+  "headers": {
+   "Content-Type": "text/plain"
+  },
+  "body": "get body"
+ },
+ {
+  "name": "post-empty-string",
+  "method": "POST",
+  "path": "/echo",
+  "body": ""
+ },
+ {
+  "name": "post-unicode-header-value",
+  "method": "GET",
+  "path": "/echo",
+  "headers": {
+   "X-Uni": "caf\u00e9"
+  }
+ },
+ {
+  "name": "duplicate-request-header-case",
+  "method": "GET",
+  "path": "/echo",
+  "headers": {
+   "x-a": "1",
+   "X-A": "2"
+  }
+ }
+]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-check-arguments"
+description = "Enables the mcp_check_arguments command without any pre-configured scope."
+commands.allow = ["mcp_check_arguments"]
+
+[[permission]]
+identifier = "deny-mcp-check-arguments"
+description = "Denies the mcp_check_arguments command without any pre-configured scope."
+commands.deny = ["mcp_check_arguments"]

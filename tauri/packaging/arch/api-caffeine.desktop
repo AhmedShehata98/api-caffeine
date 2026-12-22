@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=API Caffeine
+Comment=Fast API client
+Exec=api-caffeine %u
+Icon=api-caffeine
+Terminal=false
+Categories=Development;
+MimeType=x-scheme-handler/api-caffeine;

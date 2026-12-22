@@ -1,0 +1,1643 @@
+{
+ "now": 1797854400000,
+ "sse": [
+  {
+   "wire": "data: a\n\ndata:b\ndata:  c\n\n",
+   "limit": 100,
+   "step": 1,
+   "events": [
+    {
+     "data": "a",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    },
+    {
+     "data": "b\n c",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "data: a\n\ndata:b\ndata:  c\n\n",
+   "limit": 100,
+   "step": 4096,
+   "events": [
+    {
+     "data": "a",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    },
+    {
+     "data": "b\n c",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "﻿id: 1\r\nretry: 42\r\ndata:\r\n\r\ndata\n\nid\n\n",
+   "limit": 100,
+   "step": 1,
+   "events": [
+    {
+     "data": "",
+     "id": "1",
+     "retry": 42,
+     "type": "message"
+    },
+    {
+     "data": "",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    },
+    {
+     "data": null,
+     "id": "",
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "﻿id: 1\r\nretry: 42\r\ndata:\r\n\r\ndata\n\nid\n\n",
+   "limit": 100,
+   "step": 4096,
+   "events": [
+    {
+     "data": "",
+     "id": "1",
+     "retry": 42,
+     "type": "message"
+    },
+    {
+     "data": "",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    },
+    {
+     "data": null,
+     "id": "",
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "event: endpoint\ndata: /m\n\ndata: {}\n\nevent:\ndata: {}\n\n",
+   "limit": 100,
+   "step": 1,
+   "events": [
+    {
+     "data": "/m",
+     "id": null,
+     "retry": null,
+     "type": "endpoint"
+    },
+    {
+     "data": "{}",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    },
+    {
+     "data": "{}",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "event: endpoint\ndata: /m\n\ndata: {}\n\nevent:\ndata: {}\n\n",
+   "limit": 100,
+   "step": 4096,
+   "events": [
+    {
+     "data": "/m",
+     "id": null,
+     "retry": null,
+     "type": "endpoint"
+    },
+    {
+     "data": "{}",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    },
+    {
+     "data": "{}",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "id: ok\nid: bad\u0000id\nretry: 3\nretry: -1\nretry: 1.5\nretry\nretry:\ndata: {}\n\n",
+   "limit": 200,
+   "step": 1,
+   "events": [
+    {
+     "data": "{}",
+     "id": "ok",
+     "retry": 3,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "id: ok\nid: bad\u0000id\nretry: 3\nretry: -1\nretry: 1.5\nretry\nretry:\ndata: {}\n\n",
+   "limit": 200,
+   "step": 4096,
+   "events": [
+    {
+     "data": "{}",
+     "id": "ok",
+     "retry": 3,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "retry: 9999999999999999999999999999999999999999\n\n",
+   "limit": 100,
+   "step": 1,
+   "events": [
+    {
+     "data": null,
+     "id": null,
+     "retry": 2147483647,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "retry: 9999999999999999999999999999999999999999\n\n",
+   "limit": 100,
+   "step": 4096,
+   "events": [
+    {
+     "data": null,
+     "id": null,
+     "retry": 2147483647,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": ": comment\nunknown: x\ndatax: y\n\nevent: lonely\n\ndata: after\n\n",
+   "limit": 100,
+   "step": 1,
+   "events": [
+    {
+     "data": "after",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": ": comment\nunknown: x\ndatax: y\n\nevent: lonely\n\ndata: after\n\n",
+   "limit": 100,
+   "step": 4096,
+   "events": [
+    {
+     "data": "after",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "data: 雪\rdata: 2\r\r",
+   "limit": 100,
+   "step": 1,
+   "events": [
+    {
+     "data": "雪\n2",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "data: 雪\rdata: 2\r\r",
+   "limit": 100,
+   "step": 4096,
+   "events": [
+    {
+     "data": "雪\n2",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "ok"
+  },
+  {
+   "wire": "id: safe\ndata:\n\nid: partial\ndata: unfinished",
+   "limit": 100,
+   "step": 1,
+   "events": [
+    {
+     "data": "",
+     "id": "safe",
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "incomplete"
+  },
+  {
+   "wire": "id: safe\ndata:\n\nid: partial\ndata: unfinished",
+   "limit": 100,
+   "step": 4096,
+   "events": [
+    {
+     "data": "",
+     "id": "safe",
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "incomplete"
+  },
+  {
+   "wire": "data: 1\n\ndata: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n",
+   "limit": 20,
+   "step": 1,
+   "events": [
+    {
+     "data": "1",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "malformed"
+  },
+  {
+   "wire": "data: 1\n\ndata: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n",
+   "limit": 20,
+   "step": 4096,
+   "events": [
+    {
+     "data": "1",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "malformed"
+  },
+  {
+   "wire": "data: 1\n\n: trailing comment",
+   "limit": 100,
+   "step": 1,
+   "events": [
+    {
+     "data": "1",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "incomplete"
+  },
+  {
+   "wire": "data: 1\n\n: trailing comment",
+   "limit": 100,
+   "step": 4096,
+   "events": [
+    {
+     "data": "1",
+     "id": null,
+     "retry": null,
+     "type": "message"
+    }
+   ],
+   "end": "incomplete"
+  }
+ ],
+ "proxies": [
+  {
+   "target": "http://example.com/x",
+   "settings": null,
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": "http://@env:1"
+  },
+  {
+   "target": "http://example.com/x",
+   "settings": "  ",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": "http://@env:1"
+  },
+  {
+   "target": "http://example.com/x",
+   "settings": " http://settings:8 ",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://example.com/x",
+   "settings": null,
+   "environment": {},
+   "result": null
+  },
+  {
+   "target": "https://example.com/x",
+   "settings": null,
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": "http://u:p%40@secure:2"
+  },
+  {
+   "target": "https://example.com/x",
+   "settings": "  ",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": "http://u:p%40@secure:2"
+  },
+  {
+   "target": "https://example.com/x",
+   "settings": " http://settings:8 ",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/x",
+   "settings": null,
+   "environment": {},
+   "result": null
+  },
+  {
+   "target": "http://localhost:9",
+   "settings": "http://settings:8",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": null
+  },
+  {
+   "target": "http://LOCALHOST./",
+   "settings": "http://settings:8",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": null
+  },
+  {
+   "target": "http://127.5.0.1/",
+   "settings": "http://settings:8",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": null
+  },
+  {
+   "target": "http://[::1]:3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": null
+  },
+  {
+   "target": "http://localhost.example/",
+   "settings": "http://settings:8",
+   "environment": {
+    "HTTP_PROXY": "http://env:1",
+    "https_proxy": "http://u:p%40@secure:2",
+    "HTTPS_PROXY": "http://upper:3"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://example.com",
+   "settings": "localhost:8080",
+   "environment": {},
+   "result": "Configure an HTTP(S) proxy URL with a host."
+  },
+  {
+   "target": "http://example.com",
+   "settings": "socks5://p:1",
+   "environment": {},
+   "result": "Configure an HTTP(S) proxy URL with a host."
+  },
+  {
+   "target": "http://example.com",
+   "settings": "http://",
+   "environment": {},
+   "result": "Configure an HTTP(S) proxy URL with a host."
+  },
+  {
+   "target": "http://example.com",
+   "settings": "nonsense",
+   "environment": {},
+   "result": "Configure an HTTP(S) proxy URL with a host."
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*"
+   },
+   "result": null
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*"
+   },
+   "result": null
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*"
+   },
+   "result": null
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ".example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ".example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ".example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ".example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ".example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*.example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*.example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*.example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*.example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "*.example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "EXAMPLE.com."
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "EXAMPLE.com."
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "EXAMPLE.com."
+   },
+   "result": null
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "EXAMPLE.com."
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "EXAMPLE.com."
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "api.example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "api.example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "api.example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "api.example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "api.example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "ample.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "ample.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "ample.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "ample.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "ample.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:80"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:80"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:80"
+   },
+   "result": null
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:80"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:80"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:8443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:8443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:8443"
+   },
+   "result": null
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:8443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:8443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:443"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "other.org, example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "other.org, example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "other.org, example.com"
+   },
+   "result": null
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "other.org, example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "other.org, example.com"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:x"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:x"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:x"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:x"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "example.com:x"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ""
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ""
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ""
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ""
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": ""
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3"
+   },
+   "result": null
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8"
+   },
+   "result": null
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/24"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/24"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/24"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/24"
+   },
+   "result": null
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/24"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3/32"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3/32"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3/32"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3/32"
+   },
+   "result": null
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.3/32"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/33"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/33"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/33"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/33"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.1.2.0/33"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "0.0.0.0/0"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "0.0.0.0/0"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "0.0.0.0/0"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "0.0.0.0/0"
+   },
+   "result": null
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "0.0.0.0/0"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8/1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8/1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8/1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8/1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "10.0.0.0/8/1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::/8"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::/8"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::/8"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::/8"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::/8"
+   },
+   "result": null
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::1"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "fd00::1"
+   },
+   "result": null
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]:8443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]:8443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]:8443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]:8443"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]:8443"
+   },
+   "result": null
+  },
+  {
+   "target": "http://api.example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://example.com:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "http://10.1.2.3/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]"
+   },
+   "result": "http://@settings:8"
+  },
+  {
+   "target": "https://[fd00::1]:8443/",
+   "settings": "http://settings:8",
+   "environment": {
+    "NO_PROXY": "[fd00::1]"
+   },
+   "result": null
+  }
+ ],
+ "statuses": [
+  {
+   "status": 401,
+   "retryAfter": null,
+   "result": {
+    "message": "Sign in to this MCP server to continue.",
+    "code": "auth_required",
+    "retryMs": null
+   }
+  },
+  {
+   "status": 403,
+   "retryAfter": null,
+   "result": {
+    "message": "Sign in to this MCP server to continue.",
+    "code": "auth_required",
+    "retryMs": null
+   }
+  },
+  {
+   "status": 404,
+   "retryAfter": null,
+   "result": {
+    "message": "MCP session expired. Reconnect to continue.",
+    "code": "unreachable",
+    "retryMs": null
+   }
+  },
+  {
+   "status": 500,
+   "retryAfter": null,
+   "result": {
+    "message": "MCP HTTP request failed (500).",
+    "code": "unreachable",
+    "retryMs": null
+   }
+  },
+  {
+   "status": 302,
+   "retryAfter": null,
+   "result": {
+    "message": "MCP HTTP request failed (302).",
+    "code": "unreachable",
+    "retryMs": null
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": null,
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": null
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "2",
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": 2000
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": " 30 ",
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": 30000
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "-1",
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": null
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "soon",
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": null
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "Mon, 21 Dec 2026 12:00:10 GMT",
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": 10000
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "Mon, 21 Dec 2026 11:00:00 GMT",
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": 0
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "Monday, 21-Dec-26 12:01:00 GMT",
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": 0
+   }
+  },
+  {
+   "status": 429,
+   "retryAfter": "Mon Dec 21 12:00:05 2026",
+   "result": {
+    "message": "The MCP server is rate limiting requests.",
+    "code": "rate_limited",
+    "retryMs": 5000
+   }
+  }
+ ],
+ "bodies": [
+  {
+   "limit": 100,
+   "parts": [
+    "a",
+    "b"
+   ],
+   "text": "a\nb\n",
+   "truncated": false
+  },
+  {
+   "limit": 4,
+   "parts": [
+    "abc"
+   ],
+   "text": "abc\n",
+   "truncated": false
+  },
+  {
+   "limit": 4,
+   "parts": [
+    "abc",
+    ""
+   ],
+   "text": "abc\n",
+   "truncated": true
+  },
+  {
+   "limit": 4,
+   "parts": [
+    "abcd"
+   ],
+   "text": "abcd",
+   "truncated": true
+  },
+  {
+   "limit": 4,
+   "parts": [
+    "ab",
+    "cd"
+   ],
+   "text": "ab\nc",
+   "truncated": true
+  },
+  {
+   "limit": 5,
+   "parts": [
+    "雪雪"
+   ],
+   "text": "雪",
+   "truncated": true
+  },
+  {
+   "limit": 8,
+   "parts": [
+    "雪",
+    "雪"
+   ],
+   "text": "雪\n雪\n",
+   "truncated": false
+  }
+ ]
+}

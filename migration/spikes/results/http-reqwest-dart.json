@@ -1,0 +1,3012 @@
+[
+  {
+    "name": "get-plain",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 211,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",\"bod",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 2
+  },
+  {
+    "name": "get-query-encoding",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo?q=a%20b&x=%E2%9C%93&y=1+2",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 237,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo?q=a%20b&x=%E2%9C%93&y=1+2\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4",
+    "echo": {
+      "method": "GET",
+      "url": "/echo?q=a%20b&x=%E2%9C%93&y=1+2",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "get-custom-headers",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 241,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"x-one\",\"1\",\"x-two\",\"2\",\"accept\",\"application/json\",\"user-agent\",\"custom-agent\",\"accept-encoding\",\"gzip\",\"host\",\"127.0.0",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "x-one",
+        "1",
+        "x-two",
+        "2",
+        "accept",
+        "application/json",
+        "user-agent",
+        "custom-agent",
+        "accept-encoding",
+        "gzip",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "post-json-string",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 293,
+    "bodyText": "{\"method\":\"POST\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"content-type\",\"application/json\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"12",
+    "echo": {
+      "method": "POST",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "content-type",
+        "application/json",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010",
+        "content-length",
+        "18"
+      ],
+      "bodyBase64": "eyJhIjoxLCLDqSI6IuKckyJ9",
+      "bodyLength": 18
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "post-string-no-content-type",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 289,
+    "bodyText": "{\"method\":\"POST\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"content-type\",\"application/json\",\"accept\",\"*/*\",\"host\",\"12",
+    "echo": {
+      "method": "POST",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "content-type",
+        "application/json",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010",
+        "content-length",
+        "15"
+      ],
+      "bodyBase64": "cGxhaW4gdGV4dCBib2R5",
+      "bodyLength": 15
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "post-empty",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 233,
+    "bodyText": "{\"method\":\"POST\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"content-length\",\"0\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"",
+    "echo": {
+      "method": "POST",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "content-length",
+        "0",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "put-body",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 272,
+    "bodyText": "{\"method\":\"PUT\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"content-type\",\"text/plain\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1",
+    "echo": {
+      "method": "PUT",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "content-type",
+        "text/plain",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010",
+        "content-length",
+        "8"
+      ],
+      "bodyBase64": "cHV0IGJvZHk=",
+      "bodyLength": 8
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "patch-body",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 280,
+    "bodyText": "{\"method\":\"PATCH\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"content-type\",\"text/plain\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0",
+    "echo": {
+      "method": "PATCH",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "content-type",
+        "text/plain",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010",
+        "content-length",
+        "10"
+      ],
+      "bodyBase64": "cGF0Y2ggYm9keQ==",
+      "bodyLength": 10
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "delete-no-body",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 214,
+    "bodyText": "{\"method\":\"DELETE\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",\"",
+    "echo": {
+      "method": "DELETE",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "delete-with-body",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 275,
+    "bodyText": "{\"method\":\"DELETE\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"content-type\",\"text/plain\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.",
+    "echo": {
+      "method": "DELETE",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "content-type",
+        "text/plain",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010",
+        "content-length",
+        "8"
+      ],
+      "bodyBase64": "ZGVsIGJvZHk=",
+      "bodyLength": 8
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "head",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/head-check",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "x-method",
+        [
+          "HEAD"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "options",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 236,
+    "bodyText": "{\"method\":\"OPTIONS\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"content-length\",\"0\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:40",
+    "echo": {
+      "method": "OPTIONS",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "content-length",
+        "0",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "form-urlencoded",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 310,
+    "bodyText": "{\"method\":\"POST\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"content-type\",\"application/x-www-form-urlencoded\",\"accept-encoding\",\"gzip\",\"accept\"",
+    "echo": {
+      "method": "POST",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "content-type",
+        "application/x-www-form-urlencoded",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010",
+        "content-length",
+        "17"
+      ],
+      "bodyBase64": "YT0xJmI9dHdvJTIwd29yZHM=",
+      "bodyLength": 17
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-301-get",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 211,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",\"bod",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-302-get",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 211,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",\"bod",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-303-get",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 211,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",\"bod",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-307-get",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 211,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",\"bod",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-308-get",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 211,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",\"bod",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-301-post",
+    "kind": "response",
+    "status": 301,
+    "reason": "Moved Permanently",
+    "finalUrl": "http://127.0.0.1:4010/redirect/301",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-302-post",
+    "kind": "response",
+    "status": 302,
+    "reason": "Found",
+    "finalUrl": "http://127.0.0.1:4010/redirect/302",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-303-post",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 239,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"content-type\",\"text/plain\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "content-type",
+        "text/plain",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-307-post",
+    "kind": "response",
+    "status": 307,
+    "reason": "Temporary Redirect",
+    "finalUrl": "http://127.0.0.1:4010/redirect/307",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-308-post",
+    "kind": "response",
+    "status": 308,
+    "reason": "Permanent Redirect",
+    "finalUrl": "http://127.0.0.1:4010/redirect/308",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-301-put",
+    "kind": "response",
+    "status": 301,
+    "reason": "Moved Permanently",
+    "finalUrl": "http://127.0.0.1:4010/redirect/301",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-relative-vs-absolute",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo?via=abs",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 219,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo?via=abs\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\"",
+    "echo": {
+      "method": "GET",
+      "url": "/echo?via=abs",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-auth-header",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 243,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"authorization\",\"Bearer secret\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "authorization",
+        "Bearer secret",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-off-302",
+    "kind": "response",
+    "status": 302,
+    "reason": "Found",
+    "finalUrl": "http://127.0.0.1:4010/redirect/302",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-off-307-post",
+    "kind": "response",
+    "status": 307,
+    "reason": "Temporary Redirect",
+    "finalUrl": "http://127.0.0.1:4010/redirect/307",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "loop-5",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 5,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 211,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",\"bod",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 1
+  },
+  {
+    "name": "loop-6",
+    "kind": "error",
+    "errorType": "tooManyRedirects",
+    "error": "Redirect limit exceeded",
+    "elapsedMs": 0
+  },
+  {
+    "name": "loop-10",
+    "kind": "error",
+    "errorType": "tooManyRedirects",
+    "error": "Redirect limit exceeded",
+    "elapsedMs": 0
+  },
+  {
+    "name": "loop-11",
+    "kind": "error",
+    "errorType": "tooManyRedirects",
+    "error": "Redirect limit exceeded",
+    "elapsedMs": 1
+  },
+  {
+    "name": "status-404",
+    "kind": "response",
+    "status": 404,
+    "reason": "Not Found",
+    "finalUrl": "http://127.0.0.1:4010/status/404",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 10,
+    "bodyText": "status 404",
+    "elapsedMs": 0
+  },
+  {
+    "name": "status-500",
+    "kind": "response",
+    "status": 500,
+    "reason": "Internal Server Error",
+    "finalUrl": "http://127.0.0.1:4010/status/500",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 10,
+    "bodyText": "status 500",
+    "elapsedMs": 0
+  },
+  {
+    "name": "status-204",
+    "kind": "response",
+    "status": 204,
+    "reason": "No Content",
+    "finalUrl": "http://127.0.0.1:4010/status/204",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "gzip-body",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/gzip",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "content-encoding",
+        [
+          "gzip"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 15,
+    "bodyText": "héllo gzip ✓",
+    "elapsedMs": 0
+  },
+  {
+    "name": "bad-utf8-body",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/bad-utf8",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 5,
+    "bodyText": "hi��!",
+    "elapsedMs": 0
+  },
+  {
+    "name": "set-cookie-headers",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/set-cookie",
+    "redirects": 0,
+    "headers": [
+      [
+        "set-cookie",
+        [
+          "a=1; Path=/",
+          "b=2; Path=/"
+        ]
+      ],
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 7,
+    "bodyText": "cookies",
+    "elapsedMs": 0
+  },
+  {
+    "name": "duplicate-headers",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/dup-headers",
+    "redirects": 0,
+    "headers": [
+      [
+        "x-dup",
+        [
+          "one",
+          "two"
+        ]
+      ],
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:39 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 4,
+    "bodyText": "dups",
+    "elapsedMs": 0
+  },
+  {
+    "name": "timeout-slow-headers",
+    "kind": "error",
+    "errorType": "timeout",
+    "error": "error sending request for url (http://127.0.0.1:4010/slow-headers?ms=3000)",
+    "elapsedMs": 1005
+  },
+  {
+    "name": "timeout-slow-body",
+    "kind": "error",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/slow-body?ms=3000",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:40 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "errorType": "timeout",
+    "error": "error decoding response body for url (http://127.0.0.1:4010/slow-body?ms=3000)",
+    "elapsedMs": 1005
+  },
+  {
+    "name": "dribble-no-timeout",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/dribble",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:41 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 46,
+    "bodyText": "chunk0;chunk1;chunk2;chunk3;chunk4;chunk5;done",
+    "elapsedMs": 2439
+  },
+  {
+    "name": "connection-refused",
+    "kind": "error",
+    "errorType": "timeout",
+    "error": "error sending request for url (http://127.0.0.1:1/echo)",
+    "elapsedMs": 2012
+  },
+  {
+    "name": "dns-failure",
+    "kind": "error",
+    "errorType": "connection",
+    "error": "error sending request for url (http://no-such-host.invalid/echo)",
+    "elapsedMs": 35
+  },
+  {
+    "name": "big-1mb",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/big?bytes=1000000",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/octet-stream"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 1000000,
+    "bodyText": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "elapsedMs": 4
+  },
+  {
+    "name": "redirect-301-delete",
+    "kind": "response",
+    "status": 301,
+    "reason": "Moved Permanently",
+    "finalUrl": "http://127.0.0.1:4010/redirect/301",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 1
+  },
+  {
+    "name": "redirect-303-put",
+    "kind": "response",
+    "status": 303,
+    "reason": "See Other",
+    "finalUrl": "http://127.0.0.1:4010/redirect/303",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-303-head",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/head-check",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "x-method",
+        [
+          "HEAD"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 1
+  },
+  {
+    "name": "redirect-307-delete",
+    "kind": "response",
+    "status": 307,
+    "reason": "Temporary Redirect",
+    "finalUrl": "http://127.0.0.1:4010/redirect/307",
+    "redirects": 0,
+    "headers": [
+      [
+        "location",
+        [
+          "/echo"
+        ]
+      ],
+      [
+        "content-length",
+        [
+          "0"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-302-head",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/head-check",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "text/plain"
+        ]
+      ],
+      [
+        "x-method",
+        [
+          "HEAD"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ]
+    ],
+    "bodyLength": 0,
+    "bodyText": "",
+    "elapsedMs": 1
+  },
+  {
+    "name": "redirect-custom-header",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 249,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"x-custom\",\"keep-me\",\"cookie\",\"sid=1\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "x-custom",
+        "keep-me",
+        "cookie",
+        "sid=1",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "redirect-cross-host-auth",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://localhost:4010/echo",
+    "redirects": 1,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 232,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"x-custom\",\"keep-me\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"localhost:4010\"]",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "x-custom",
+        "keep-me",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "localhost:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 2
+  },
+  {
+    "name": "redirect-no-location",
+    "kind": "error",
+    "errorType": "tooManyRedirects",
+    "error": "Server response has no Location header for redirect",
+    "elapsedMs": 0
+  },
+  {
+    "name": "explicit-accept-encoding",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 215,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"identity\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase64\":\"\",",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "identity",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "explicit-content-length",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 265,
+    "bodyText": "{\"method\":\"POST\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"content-type\",\"text/plain\",\"content-length\",\"3\",\"accept-encoding\",\"gzip\",\"accept\",\"",
+    "echo": {
+      "method": "POST",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "content-type",
+        "text/plain",
+        "content-length",
+        "3",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "YWJj",
+      "bodyLength": 3
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "explicit-host-header",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 209,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"host\",\"example.test\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\"],\"bodyBase64\":\"\",\"bodyL",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "host",
+        "example.test",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "put-empty",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 232,
+    "bodyText": "{\"method\":\"PUT\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"content-length\",\"0\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"]",
+    "echo": {
+      "method": "PUT",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "content-length",
+        "0",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "patch-empty",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 234,
+    "bodyText": "{\"method\":\"PATCH\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"content-length\",\"0\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010",
+    "echo": {
+      "method": "PATCH",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "content-length",
+        "0",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "get-with-body",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 272,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"content-type\",\"text/plain\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "content-type",
+        "text/plain",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010",
+        "content-length",
+        "8"
+      ],
+      "bodyBase64": "Z2V0IGJvZHk=",
+      "bodyLength": 8
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "post-empty-string",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 267,
+    "bodyText": "{\"method\":\"POST\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"accept-encoding\",\"gzip\",\"content-type\",\"application/json\",\"content-length\",\"0\",\"acc",
+    "echo": {
+      "method": "POST",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "accept-encoding",
+        "gzip",
+        "content-type",
+        "application/json",
+        "content-length",
+        "0",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  },
+  {
+    "name": "post-unicode-header-value",
+    "kind": "error",
+    "errorType": "builder",
+    "error": "failed to parse header value",
+    "elapsedMs": 0
+  },
+  {
+    "name": "duplicate-request-header-case",
+    "kind": "response",
+    "status": 200,
+    "reason": "OK",
+    "finalUrl": "http://127.0.0.1:4010/echo",
+    "redirects": 0,
+    "headers": [
+      [
+        "content-type",
+        [
+          "application/json"
+        ]
+      ],
+      [
+        "date",
+        [
+          "Sat, 19 Dec 2026 15:57:45 GMT"
+        ]
+      ],
+      [
+        "connection",
+        [
+          "keep-alive"
+        ]
+      ],
+      [
+        "keep-alive",
+        [
+          "timeout=5"
+        ]
+      ],
+      [
+        "transfer-encoding",
+        [
+          "chunked"
+        ]
+      ]
+    ],
+    "bodyLength": 221,
+    "bodyText": "{\"method\":\"GET\",\"url\":\"/echo\",\"proxied\":false,\"httpVersion\":\"1.1\",\"rawHeaders\":[\"user-agent\",\"Dart/3.13 (dart:io)\",\"x-a\",\"2\",\"accept-encoding\",\"gzip\",\"accept\",\"*/*\",\"host\",\"127.0.0.1:4010\"],\"bodyBase6",
+    "echo": {
+      "method": "GET",
+      "url": "/echo",
+      "proxied": false,
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        "user-agent",
+        "Dart/3.13 (dart:io)",
+        "x-a",
+        "2",
+        "accept-encoding",
+        "gzip",
+        "accept",
+        "*/*",
+        "host",
+        "127.0.0.1:4010"
+      ],
+      "bodyBase64": "",
+      "bodyLength": 0
+    },
+    "elapsedMs": 0
+  }
+]

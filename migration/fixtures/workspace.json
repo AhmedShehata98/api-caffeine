@@ -1,0 +1,1018 @@
+{
+  "resolver": [
+    {
+      "values": {
+        "a": "1"
+      },
+      "input": "x {{a}} y",
+      "text": "x 1 y",
+      "unresolved": [],
+      "names": [
+        "a"
+      ]
+    },
+    {
+      "values": {
+        "a": "1"
+      },
+      "input": "{{ a }}",
+      "text": "1",
+      "unresolved": [],
+      "names": [
+        "a"
+      ]
+    },
+    {
+      "values": {
+        "a": "1"
+      },
+      "input": "{{b}}",
+      "text": "{{b}}",
+      "unresolved": [
+        "b"
+      ],
+      "names": [
+        "b"
+      ]
+    },
+    {
+      "values": {
+        "a": "{{b}}",
+        "b": "deep"
+      },
+      "input": "{{a}}/z",
+      "text": "deep/z",
+      "unresolved": [],
+      "names": [
+        "a"
+      ]
+    },
+    {
+      "values": {
+        "a": "{{b}}",
+        "b": "{{a}}"
+      },
+      "input": "{{a}}",
+      "text": "{{a}}",
+      "unresolved": [
+        "a"
+      ],
+      "names": [
+        "a"
+      ]
+    },
+    {
+      "values": {
+        "a": "{{a}}"
+      },
+      "input": "{{a}}",
+      "text": "{{a}}",
+      "unresolved": [
+        "a"
+      ],
+      "names": [
+        "a"
+      ]
+    },
+    {
+      "values": {
+        "a": ""
+      },
+      "input": "p{{a}}q",
+      "text": "pq",
+      "unresolved": [],
+      "names": [
+        "a"
+      ]
+    },
+    {
+      "values": {},
+      "input": "{{x}} {{y}} {{x}}",
+      "text": "{{x}} {{y}} {{x}}",
+      "unresolved": [
+        "x",
+        "y"
+      ],
+      "names": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "values": {
+        "a b": "1"
+      },
+      "input": "{{a b}}",
+      "text": "{{a b}}",
+      "unresolved": [],
+      "names": []
+    },
+    {
+      "values": {
+        "a": "1"
+      },
+      "input": "{{{a}}}",
+      "text": "{1}",
+      "unresolved": [],
+      "names": [
+        "a"
+      ]
+    },
+    {
+      "values": {
+        "a": "1"
+      },
+      "input": "{{}}",
+      "text": "{{}}",
+      "unresolved": [],
+      "names": []
+    },
+    {
+      "values": {
+        "a-1": "v",
+        "$x": "w"
+      },
+      "input": "{{a-1}} {{$x}}",
+      "text": "v w",
+      "unresolved": [],
+      "names": [
+        "a-1",
+        "$x"
+      ]
+    },
+    {
+      "values": {
+        "base": "http://h"
+      },
+      "input": "{{base}}/{{path}}?q={{base}}",
+      "text": "http://h/{{path}}?q=http://h",
+      "unresolved": [
+        "path"
+      ],
+      "names": [
+        "base",
+        "path"
+      ]
+    },
+    {
+      "values": {
+        "a": "$1 \\1"
+      },
+      "input": "{{a}}",
+      "text": "$1 \\1",
+      "unresolved": [],
+      "names": [
+        "a"
+      ]
+    },
+    {
+      "values": {
+        "ключ": "значение"
+      },
+      "input": "{{ключ}} 😀 {{ключ}}",
+      "text": "значение 😀 значение",
+      "unresolved": [],
+      "names": [
+        "ключ"
+      ]
+    }
+  ],
+  "environmentValues": [
+    {
+      "variables": [],
+      "values": {}
+    },
+    {
+      "variables": [
+        {
+          "key": "a",
+          "value": "1"
+        },
+        {
+          "key": " b ",
+          "value": "2"
+        },
+        {
+          "key": "",
+          "value": "x"
+        },
+        {
+          "key": "off",
+          "value": "y",
+          "enabled": false
+        },
+        {
+          "key": "gone",
+          "value": "z",
+          "secret": true,
+          "missingOnDevice": true
+        },
+        {
+          "key": "dup",
+          "value": "first"
+        },
+        {
+          "key": "dup",
+          "value": "last"
+        },
+        {
+          "key": "tok",
+          "value": "s",
+          "secret": true
+        }
+      ],
+      "values": {
+        "a": "1",
+        "b": "2",
+        "dup": "last",
+        "tok": "s"
+      }
+    }
+  ],
+  "environmentService": [
+    {
+      "name": "save keeps secrets on device, placeholder in Supabase",
+      "op": "save",
+      "input": [
+        {
+          "key": "url",
+          "value": "http://h"
+        },
+        {
+          "key": "token",
+          "value": "s3cret",
+          "secret": true
+        }
+      ],
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": null,
+            "key": "url",
+            "value": "http://h",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          },
+          {
+            "id": null,
+            "key": "token",
+            "value": "s3cret",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": null,
+            "key": "url",
+            "value": "http://h",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          },
+          {
+            "id": null,
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": {
+          "token": "s3cret"
+        }
+      }
+    },
+    {
+      "name": "save drops blank rows, trims keys, keeps order",
+      "op": "save",
+      "input": [
+        {
+          "key": "  a ",
+          "value": "1"
+        },
+        {
+          "key": "",
+          "value": ""
+        },
+        {
+          "key": "   ",
+          "value": ""
+        },
+        {
+          "key": "b",
+          "value": "2",
+          "enabled": false
+        }
+      ],
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": null,
+            "key": "a",
+            "value": "1",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          },
+          {
+            "id": null,
+            "key": "b",
+            "value": "2",
+            "secret": false,
+            "enabled": false,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": null,
+            "key": "a",
+            "value": "1",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          },
+          {
+            "id": null,
+            "key": "b",
+            "value": "2",
+            "secret": false,
+            "enabled": false,
+            "missingOnDevice": false
+          }
+        ],
+        "device": null
+      }
+    },
+    {
+      "name": "a value without a key is rejected",
+      "op": "save",
+      "input": [
+        {
+          "key": "",
+          "value": "x"
+        }
+      ],
+      "result": {
+        "ok": false,
+        "failure": {
+          "type": "ValidationFailure",
+          "message": "Every variable needs a name."
+        },
+        "variables": null,
+        "synced": [],
+        "device": null
+      }
+    },
+    {
+      "name": "spaces in a key are rejected",
+      "op": "save",
+      "input": [
+        {
+          "key": "a b",
+          "value": "1"
+        }
+      ],
+      "result": {
+        "ok": false,
+        "failure": {
+          "type": "ValidationFailure",
+          "message": "Variable \"a b\" must not contain spaces or braces."
+        },
+        "variables": null,
+        "synced": [],
+        "device": null
+      }
+    },
+    {
+      "name": "braces in a key are rejected",
+      "op": "save",
+      "input": [
+        {
+          "key": "{{a}}",
+          "value": "1"
+        }
+      ],
+      "result": {
+        "ok": false,
+        "failure": {
+          "type": "ValidationFailure",
+          "message": "Variable \"{{a}}\" must not contain spaces or braces."
+        },
+        "variables": null,
+        "synced": [],
+        "device": null
+      }
+    },
+    {
+      "name": "a secret not set on this device stays unset",
+      "op": "save",
+      "input": [
+        {
+          "key": "token",
+          "value": "",
+          "secret": true,
+          "missingOnDevice": true
+        },
+        {
+          "key": "other",
+          "value": "v",
+          "secret": true
+        }
+      ],
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": null,
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": true
+          },
+          {
+            "id": null,
+            "key": "other",
+            "value": "v",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": null,
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          },
+          {
+            "id": null,
+            "key": "other",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": {
+          "other": "v"
+        }
+      }
+    },
+    {
+      "name": "saving no secrets clears the device entry",
+      "op": "save",
+      "secrets": {
+        "t": "old"
+      },
+      "input": [
+        {
+          "key": "a",
+          "value": "1"
+        }
+      ],
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": null,
+            "key": "a",
+            "value": "1",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": null,
+            "key": "a",
+            "value": "1",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": null
+      }
+    },
+    {
+      "name": "saving with existing ids keeps them",
+      "op": "save",
+      "synced": [
+        {
+          "id": "v1",
+          "key": "a",
+          "value": "1"
+        }
+      ],
+      "input": [
+        {
+          "id": "v1",
+          "key": "a",
+          "value": "2"
+        }
+      ],
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": "v1",
+            "key": "a",
+            "value": "2",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": "v1",
+            "key": "a",
+            "value": "2",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": null
+      }
+    },
+    {
+      "name": "list moves plain text secrets to the device and strips Supabase",
+      "op": "list",
+      "synced": [
+        {
+          "id": "v1",
+          "key": "token",
+          "value": "plain",
+          "secret": true
+        },
+        {
+          "id": "v2",
+          "key": "url",
+          "value": "http://h"
+        }
+      ],
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": "v1",
+            "key": "token",
+            "value": "plain",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          },
+          {
+            "id": "v2",
+            "key": "url",
+            "value": "http://h",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": "v1",
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          },
+          {
+            "id": "v2",
+            "key": "url",
+            "value": "http://h",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": {
+          "token": "plain"
+        }
+      }
+    },
+    {
+      "name": "list keeps an existing device secret over plain text",
+      "op": "list",
+      "secrets": {
+        "token": "device"
+      },
+      "synced": [
+        {
+          "id": "v1",
+          "key": "token",
+          "value": "plain",
+          "secret": true
+        }
+      ],
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": "v1",
+            "key": "token",
+            "value": "device",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": "v1",
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": {
+          "token": "device"
+        }
+      }
+    },
+    {
+      "name": "list on another device marks missing secrets",
+      "op": "list",
+      "synced": [
+        {
+          "id": "v1",
+          "key": "token",
+          "value": "",
+          "secret": true
+        },
+        {
+          "id": "v2",
+          "key": "key2",
+          "value": "",
+          "secret": true
+        }
+      ],
+      "secrets": {
+        "key2": "here"
+      },
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": "v1",
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": true
+          },
+          {
+            "id": "v2",
+            "key": "key2",
+            "value": "here",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": "v1",
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          },
+          {
+            "id": "v2",
+            "key": "key2",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": {
+          "key2": "here"
+        }
+      }
+    },
+    {
+      "name": "unreadable device secrets fail visibly",
+      "op": "list",
+      "rawSecrets": "not json",
+      "synced": [
+        {
+          "id": "v1",
+          "key": "token",
+          "value": "",
+          "secret": true
+        }
+      ],
+      "result": {
+        "ok": false,
+        "failure": {
+          "type": "StorageFailure",
+          "message": "Secret values saved on this device are unreadable."
+        },
+        "variables": null,
+        "synced": [
+          {
+            "id": "v1",
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": "not json"
+      }
+    },
+    {
+      "name": "environments without secrets load when the store is down",
+      "op": "list",
+      "secretFailure": "Secure storage is unavailable.",
+      "synced": [
+        {
+          "id": "v1",
+          "key": "a",
+          "value": "1"
+        }
+      ],
+      "result": {
+        "ok": true,
+        "failure": null,
+        "variables": [
+          {
+            "id": "v1",
+            "key": "a",
+            "value": "1",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "synced": [
+          {
+            "id": "v1",
+            "key": "a",
+            "value": "1",
+            "secret": false,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": null
+      }
+    },
+    {
+      "name": "secrets with the store down fail",
+      "op": "list",
+      "secretFailure": "Secure storage is unavailable.",
+      "synced": [
+        {
+          "id": "v1",
+          "key": "token",
+          "value": "",
+          "secret": true
+        }
+      ],
+      "result": {
+        "ok": false,
+        "failure": {
+          "type": "StorageFailure",
+          "message": "Secure storage is unavailable."
+        },
+        "variables": null,
+        "synced": [
+          {
+            "id": "v1",
+            "key": "token",
+            "value": "",
+            "secret": true,
+            "enabled": true,
+            "missingOnDevice": false
+          }
+        ],
+        "device": null
+      }
+    },
+    {
+      "name": "saving a secret with the store down fails",
+      "op": "save",
+      "secretFailure": "Secure storage is unavailable.",
+      "input": [
+        {
+          "key": "token",
+          "value": "x",
+          "secret": true
+        }
+      ],
+      "result": {
+        "ok": false,
+        "failure": {
+          "type": "StorageFailure",
+          "message": "Secure storage is unavailable."
+        },
+        "variables": null,
+        "synced": [],
+        "device": null
+      }
+    }
+  ],
+  "sidebarFilter": [
+    {
+      "query": "",
+      "groups": [
+        {
+          "collection": "c1",
+          "requests": [
+            "r1",
+            "r2"
+          ]
+        },
+        {
+          "collection": "c2",
+          "requests": [
+            "r3",
+            "r4"
+          ]
+        },
+        {
+          "collection": "c3",
+          "requests": []
+        }
+      ]
+    },
+    {
+      "query": "  ",
+      "groups": [
+        {
+          "collection": "c1",
+          "requests": [
+            "r1",
+            "r2"
+          ]
+        },
+        {
+          "collection": "c2",
+          "requests": [
+            "r3",
+            "r4"
+          ]
+        },
+        {
+          "collection": "c3",
+          "requests": []
+        }
+      ]
+    },
+    {
+      "query": "users",
+      "groups": [
+        {
+          "collection": "c1",
+          "requests": [
+            "r1",
+            "r2"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "USERS",
+      "groups": [
+        {
+          "collection": "c1",
+          "requests": [
+            "r1",
+            "r2"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "billing",
+      "groups": [
+        {
+          "collection": "c2",
+          "requests": [
+            "r3",
+            "r4"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "invoices",
+      "groups": [
+        {
+          "collection": "c2",
+          "requests": [
+            "r3"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "pay.example",
+      "groups": [
+        {
+          "collection": "c2",
+          "requests": [
+            "r3"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "zzz",
+      "groups": []
+    },
+    {
+      "query": "refund",
+      "groups": [
+        {
+          "collection": "c2",
+          "requests": [
+            "r4"
+          ]
+        }
+      ]
+    },
+    {
+      "query": " list ",
+      "groups": [
+        {
+          "collection": "c1",
+          "requests": [
+            "r1"
+          ]
+        }
+      ]
+    }
+  ],
+  "collectionPositions": [
+    {
+      "positions": [],
+      "position": 0,
+      "name": "New"
+    },
+    {
+      "positions": [
+        0
+      ],
+      "position": 1,
+      "name": "New"
+    },
+    {
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "position": 3,
+      "name": "New"
+    },
+    {
+      "positions": [
+        5,
+        2
+      ],
+      "position": 6,
+      "name": "New"
+    },
+    {
+      "positions": [
+        3,
+        3
+      ],
+      "position": 4,
+      "name": "New"
+    }
+  ],
+  "collectionBlankName": "Collection name is required."
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-monitor-entry"
+description = "Enables the mcp_monitor_entry command without any pre-configured scope."
+commands.allow = ["mcp_monitor_entry"]
+
+[[permission]]
+identifier = "deny-mcp-monitor-entry"
+description = "Denies the mcp_monitor_entry command without any pre-configured scope."
+commands.deny = ["mcp_monitor_entry"]

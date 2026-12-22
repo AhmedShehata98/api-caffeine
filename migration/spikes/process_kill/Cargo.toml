@@ -1,0 +1,12 @@
+[package]
+name = "process-kill-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Standalone spike; CI runs `cargo test` here on all three OSes.
+[workspace]
+
+[dependencies]
+process-wrap = { version = "11", features = ["tokio1", "job-object", "process-group", "creation-flags", "kill-on-drop"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "process", "io-util"] }

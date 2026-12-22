@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-legacy-import-report"
+description = "Enables the legacy_import_report command without any pre-configured scope."
+commands.allow = ["legacy_import_report"]
+
+[[permission]]
+identifier = "deny-legacy-import-report"
+description = "Denies the legacy_import_report command without any pre-configured scope."
+commands.deny = ["legacy_import_report"]

@@ -1,0 +1,461 @@
+{
+  "relativeTime": [
+    {
+      "ageSeconds": 0,
+      "text": "just now"
+    },
+    {
+      "ageSeconds": 59,
+      "text": "just now"
+    },
+    {
+      "ageSeconds": 60,
+      "text": "1 min ago"
+    },
+    {
+      "ageSeconds": 3540,
+      "text": "59 min ago"
+    },
+    {
+      "ageSeconds": 3600,
+      "text": "1 h ago"
+    },
+    {
+      "ageSeconds": 82800,
+      "text": "23 h ago"
+    },
+    {
+      "ageSeconds": 86400,
+      "text": "yesterday"
+    },
+    {
+      "ageSeconds": 169200,
+      "text": "yesterday"
+    },
+    {
+      "ageSeconds": 172800,
+      "text": "2 days ago"
+    },
+    {
+      "ageSeconds": 2505600,
+      "text": "29 days ago"
+    },
+    {
+      "ageSeconds": 2592000,
+      "text": "2030-05-16"
+    },
+    {
+      "ageSeconds": 34560000,
+      "text": "2029-05-11"
+    },
+    {
+      "ageSeconds": -30,
+      "text": "just now"
+    }
+  ],
+  "validateName": {
+    "": {
+      "Name": {
+        "name": null,
+        "message": "Name is required."
+      },
+      "Organization name": {
+        "name": null,
+        "message": "Organization name is required."
+      },
+      "Project name": {
+        "name": null,
+        "message": "Project name is required."
+      }
+    },
+    "  ": {
+      "Name": {
+        "name": null,
+        "message": "Name is required."
+      },
+      "Organization name": {
+        "name": null,
+        "message": "Organization name is required."
+      },
+      "Project name": {
+        "name": null,
+        "message": "Project name is required."
+      }
+    },
+    "Acme": {
+      "Name": {
+        "name": "Acme",
+        "message": null
+      },
+      "Organization name": {
+        "name": "Acme",
+        "message": null
+      },
+      "Project name": {
+        "name": "Acme",
+        "message": null
+      }
+    },
+    "  Acme  ": {
+      "Name": {
+        "name": "Acme",
+        "message": null
+      },
+      "Organization name": {
+        "name": "Acme",
+        "message": null
+      },
+      "Project name": {
+        "name": "Acme",
+        "message": null
+      }
+    },
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": {
+      "Name": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "message": null
+      },
+      "Organization name": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "message": null
+      },
+      "Project name": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "message": null
+      }
+    },
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": {
+      "Name": {
+        "name": null,
+        "message": "Name must be 255 characters or fewer."
+      },
+      "Organization name": {
+        "name": null,
+        "message": "Organization name must be 255 characters or fewer."
+      },
+      "Project name": {
+        "name": null,
+        "message": "Project name must be 255 characters or fewer."
+      }
+    },
+    " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ": {
+      "Name": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "message": null
+      },
+      "Organization name": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "message": null
+      },
+      "Project name": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "message": null
+      }
+    },
+    "a\tb": {
+      "Name": {
+        "name": "a\tb",
+        "message": null
+      },
+      "Organization name": {
+        "name": "a\tb",
+        "message": null
+      },
+      "Project name": {
+        "name": "a\tb",
+        "message": null
+      }
+    }
+  },
+  "maxNameLength": 255,
+  "nextCopyName": [
+    {
+      "name": "A",
+      "existing": [],
+      "result": "A copy"
+    },
+    {
+      "name": "A",
+      "existing": [
+        "A copy"
+      ],
+      "result": "A copy 2"
+    },
+    {
+      "name": "A copy",
+      "existing": [
+        "A copy"
+      ],
+      "result": "A copy 2"
+    },
+    {
+      "name": "A copy",
+      "existing": [
+        "A copy",
+        "A copy 2"
+      ],
+      "result": "A copy 3"
+    },
+    {
+      "name": "A copy 2",
+      "existing": [
+        "A copy",
+        "A copy 2",
+        "a copy 3"
+      ],
+      "result": "A copy 4"
+    },
+    {
+      "name": "A",
+      "existing": [
+        "a COPY"
+      ],
+      "result": "A copy 2"
+    },
+    {
+      "name": "Copy",
+      "existing": [],
+      "result": "Copy copy"
+    }
+  ],
+  "inviteTokens": {
+    "api-caffeine://invite/abcDEF123_-xyz01": "abcDEF123_-xyz01",
+    "api-caffeine://invite/abc": "abc",
+    "api-caffeine://invite/": null,
+    "api-caffeine://invite/a/b": null,
+    "api-caffeine://invite": null,
+    "api-caffeine://other/abc": null,
+    "abcdefghijklmnop": "abcdefghijklmnop",
+    "abcdefghijklmno": null,
+    "abc def ghijklmnop": null,
+    " abcdefghijklmnop ": "abcdefghijklmnop",
+    "https://x.y/abcdefghijklmnop": null,
+    "": null,
+    "   ": null,
+    "api-caffeine://invite/abcdefghijklmnop?x=1": "abcdefghijklmnop",
+    "API-CAFFEINE://invite/abcdefghijklmnop": "abcdefghijklmnop",
+    "abc-def_ghi-jkl_mnop": "abc-def_ghi-jkl_mnop",
+    "abc/def/ghijklmnopqr": null,
+    "api-caffeine-beta://invite/abcdefghijklmnop": null,
+    "api-caffeine://invite/abc/": "abc",
+    "api-caffeine://invite//abcdefghijklmnop": "abcdefghijklmnop"
+  },
+  "inviteFromUri": {
+    "api-caffeine://invite/abcdefghijklmnop": "abcdefghijklmnop",
+    "api-caffeine://auth-callback?code=1": null,
+    "https://x.y/": null,
+    "api-caffeine://invite/": null,
+    "api-caffeine-beta://invite/abcdefghijklmnop": null
+  },
+  "invitationFailureMessages": [
+    {
+      "input": {
+        "kind": "storage",
+        "reason": "invitation_expired",
+        "message": "x"
+      },
+      "message": "Invitation expired"
+    },
+    {
+      "input": {
+        "kind": "storage",
+        "reason": "invitation_used",
+        "message": "x"
+      },
+      "message": "Invitation already used"
+    },
+    {
+      "input": {
+        "kind": "storage",
+        "reason": "other",
+        "message": "Plain"
+      },
+      "message": "Plain"
+    },
+    {
+      "input": {
+        "kind": "storage",
+        "reason": null,
+        "message": "Plain"
+      },
+      "message": "Plain"
+    },
+    {
+      "input": {
+        "kind": "permission",
+        "code": "invitation_expired",
+        "message": "x"
+      },
+      "message": "Invitation expired"
+    },
+    {
+      "input": {
+        "kind": "permission",
+        "code": "invitation_used",
+        "message": "x"
+      },
+      "message": "Invitation already used"
+    },
+    {
+      "input": {
+        "kind": "permission",
+        "code": "permission_denied",
+        "message": "Denied"
+      },
+      "message": "Denied"
+    },
+    {
+      "input": {
+        "kind": "network",
+        "message": "Offline"
+      },
+      "message": "Offline"
+    }
+  ],
+  "invitationProblems": {
+    "pending": null,
+    "expired": "Invitation expired",
+    "used": "Invitation already used",
+    "accepted": null,
+    "": null
+  },
+  "memberDisplayNames": [
+    {
+      "name": "Maya",
+      "email": "m@x.y",
+      "userId": "abcdefghijkl",
+      "displayName": "Maya"
+    },
+    {
+      "name": "",
+      "email": "m@x.y",
+      "userId": "abcdefghijkl",
+      "displayName": "m@x.y"
+    },
+    {
+      "name": null,
+      "email": null,
+      "userId": "abcdefghijkl",
+      "displayName": "abcdefgh"
+    },
+    {
+      "name": null,
+      "email": "",
+      "userId": "abcdefgh",
+      "displayName": "abcdefgh"
+    },
+    {
+      "name": null,
+      "email": null,
+      "userId": "abc",
+      "displayName": "abc"
+    }
+  ],
+  "roles": {
+    "orgIsAdmin": {
+      "owner": true,
+      "admin": true,
+      "member": false
+    },
+    "projectCanEdit": {
+      "viewer": false,
+      "editor": true
+    },
+    "projectParse": {
+      "editor": "editor",
+      "viewer": "viewer",
+      "owner": null,
+      "": null,
+      "null": null
+    }
+  },
+  "audit": [
+    {
+      "action": "collection.created",
+      "entityType": "collection",
+      "metadata": {},
+      "text": "Created collection",
+      "fields": []
+    },
+    {
+      "action": "request.inserted",
+      "entityType": "request",
+      "metadata": {},
+      "text": "Created request",
+      "fields": []
+    },
+    {
+      "action": "project.updated",
+      "entityType": "project",
+      "metadata": {
+        "fields": [
+          "name",
+          "x"
+        ]
+      },
+      "text": "Updated project",
+      "fields": [
+        "name",
+        "x"
+      ]
+    },
+    {
+      "action": "team.deleted",
+      "entityType": "team",
+      "metadata": {
+        "changed_fields": [
+          "a"
+        ]
+      },
+      "text": "Deleted team",
+      "fields": [
+        "a"
+      ]
+    },
+    {
+      "action": "organization_member.role_changed",
+      "entityType": "organization_member",
+      "metadata": {},
+      "text": "organization member role changed",
+      "fields": []
+    },
+    {
+      "action": "invitation.accepted",
+      "entityType": "invitation",
+      "metadata": {
+        "fields": "not a list"
+      },
+      "text": "invitation accepted",
+      "fields": []
+    },
+    {
+      "action": "mcp_server.created",
+      "entityType": "mcp_server",
+      "metadata": {
+        "fields": [
+          1,
+          "b"
+        ]
+      },
+      "text": "Created mcp server",
+      "fields": [
+        "1",
+        "b"
+      ]
+    }
+  ],
+  "auditEntityTypes": [
+    "organization",
+    "project",
+    "team",
+    "collection",
+    "request",
+    "pipeline",
+    "mcp_server",
+    "project_team",
+    "project_member",
+    "organization_member",
+    "team_member",
+    "invitation"
+  ]
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-response-mind-map"
+description = "Enables the response_mind_map command without any pre-configured scope."
+commands.allow = ["response_mind_map"]
+
+[[permission]]
+identifier = "deny-response-mind-map"
+description = "Denies the response_mind_map command without any pre-configured scope."
+commands.deny = ["response_mind_map"]

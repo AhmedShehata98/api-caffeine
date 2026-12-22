@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-check-pipeline"
+description = "Enables the check_pipeline command without any pre-configured scope."
+commands.allow = ["check_pipeline"]
+
+[[permission]]
+identifier = "deny-check-pipeline"
+description = "Denies the check_pipeline command without any pre-configured scope."
+commands.deny = ["check_pipeline"]

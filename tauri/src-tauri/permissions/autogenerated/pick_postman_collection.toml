@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pick-postman-collection"
+description = "Enables the pick_postman_collection command without any pre-configured scope."
+commands.allow = ["pick_postman_collection"]
+
+[[permission]]
+identifier = "deny-pick-postman-collection"
+description = "Denies the pick_postman_collection command without any pre-configured scope."
+commands.deny = ["pick_postman_collection"]

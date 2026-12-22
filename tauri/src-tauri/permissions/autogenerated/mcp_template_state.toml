@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mcp-template-state"
+description = "Enables the mcp_template_state command without any pre-configured scope."
+commands.allow = ["mcp_template_state"]
+
+[[permission]]
+identifier = "deny-mcp-template-state"
+description = "Denies the mcp_template_state command without any pre-configured scope."
+commands.deny = ["mcp_template_state"]

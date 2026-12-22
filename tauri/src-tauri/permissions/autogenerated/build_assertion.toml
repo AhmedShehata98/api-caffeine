@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-build-assertion"
+description = "Enables the build_assertion command without any pre-configured scope."
+commands.allow = ["build_assertion"]
+
+[[permission]]
+identifier = "deny-build-assertion"
+description = "Denies the build_assertion command without any pre-configured scope."
+commands.deny = ["build_assertion"]

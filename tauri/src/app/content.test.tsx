@@ -1,0 +1,280 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { queryClient } from "../lib/query";
+import { useToasts } from "../lib/ui/toast";
+import { setConfirmProjectSwitch } from "../lib/workspace";
+import { fakeAuthRepository } from "../test/fakeAuth";
+import { fakeBackend } from "../test/fakeBackend";
+import { memoryCollections } from "../test/fakeCollections";
+import { FakeEnvironmentWorld } from "../test/fakeEnvironments";
+import { fakeRealtime } from "../test/fakeRealtime";
+import { fakeWorkspace } from "../test/fakeWorkspace";
+import { setAuditRepositoryForTests } from "../modules/audit/instance";
+import { setAuthRepositoryForTests } from "../modules/auth/session";
+import { setCollectionRepositoryForTests } from "../modules/collections/instance";
+import { useActiveEnvironmentId } from "../modules/environments/environments";
+import { setEnvironmentBackendForTests } from "../modules/environments/instance";
+import { useOrganizationDialogs } from "../modules/organization/dialogs";
+import { setOrganizationRepositoryForTests } from "../modules/organization/instance";
+import { useOrganizationSelection } from "../modules/organization/selection";
+import { setProjectRepositoryForTests } from "../modules/project/instance";
+import { setRealtimeFactoryForTests } from "../modules/project/realtime";
+import { useProjectSelection } from "../modules/project/selection";
+import { defaultSettings, useSettingsStore } from "../modules/settings/store";
+import { setTeamRepositoryForTests } from "../modules/team/instance";
+import { App } from "./App";
+import { createAppRouter } from "./router";
+
+const core = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => core);
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
+
+const project = "p-personal";
+let world: ReturnType<typeof fakeWorkspace>;
+let collections: ReturnType<typeof memoryCollections>;
+let environments: FakeEnvironmentWorld;
+let live: ReturnType<typeof fakeRealtime>;
+
+async function open(path = "/collections") {
+  render(<App router={createAppRouter(path)} />);
+  await screen.findByRole("navigation", { name: "Sections" });
+}
+
+const collection = (id: string, name: string, position: number) => ({ id, projectId: project, name, position, version: 1 });
+
+beforeEach(() => {
+  vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
+  vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
+  queryClient.clear();
+  world = fakeWorkspace();
+  core.invoke.mockImplementation(fakeBackend().invoke);
+  setAuthRepositoryForTests(fakeAuthRepository().repo);
+  setOrganizationRepositoryForTests(world.organizations);
+  setProjectRepositoryForTests(world.projects);
+  setTeamRepositoryForTests(world.teams);
+  setAuditRepositoryForTests(world.audit);
+  setConfirmProjectSwitch(async () => true);
+  collections = memoryCollections([collection("c1", "Users API", 0), collection("c2", "Billing", 1)], project);
+  setCollectionRepositoryForTests(collections.repo);
+  environments = new FakeEnvironmentWorld([
+    {
+      id: "e1",
+      projectId: project,
+      name: "Local",
+      isProduction: false,
+      version: 1,
+      variables: [{ id: "v1", key: "baseUrl", value: "http://localhost:3000", secret: false, enabled: true, missingOnDevice: false }],
+    },
+  ]);
+  setEnvironmentBackendForTests(environments.repository, environments.secrets);
+  live = fakeRealtime();
+  setRealtimeFactoryForTests(() => live.realtime);
+  useActiveEnvironmentId.setState({ id: null });
+  useOrganizationSelection.setState({ selectedId: null, ready: false });
+  useProjectSelection.setState({ selectedId: null, ready: false });
+  useOrganizationDialogs.setState({ open: null });
+  useSettingsStore.setState({ settings: defaultSettings, loaded: false });
+  useToasts.setState({ toasts: [] });
+});
+
+const sidebar = () => screen.getByRole("complementary");
+
+describe("sidebar", () => {
+  it("lists the project's collections with a count and filters them", async () => {
+    await open();
+    expect(await within(sidebar()).findByText("Users API")).toBeInTheDocument();
+    expect(within(sidebar()).getByText("Billing")).toBeInTheDocument();
+    expect(within(sidebar()).getByText("0 requests")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Filter requests" }), "bill");
+    expect(within(sidebar()).queryByText("Users API")).not.toBeInTheDocument();
+    await userEvent.clear(screen.getByRole("textbox", { name: "Filter requests" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Filter requests" }), "zzz");
+    expect(within(sidebar()).getByText("No matches")).toBeInTheDocument();
+  });
+
+  it("focuses the filter with Ctrl+K, only where the sidebar shows", async () => {
+    await open();
+    await within(sidebar()).findByText("Users API");
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(screen.getByRole("textbox", { name: "Filter requests" })).toHaveFocus();
+  });
+
+  it("creates a collection from the welcome screen card", async () => {
+    await open();
+    await within(sidebar()).findByText("Users API");
+    await userEvent.click(within(screen.getByRole("main")).getByRole("button", { name: /New collection/ }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "Collection name" }), "From welcome");
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(await within(sidebar()).findByText("From welcome")).toBeInTheDocument();
+  });
+
+  it("creates, renames, duplicates and deletes a collection", async () => {
+    await open();
+    await within(sidebar()).findByText("Users API");
+    await userEvent.click(screen.getByRole("button", { name: "New" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "New collection" }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "Collection name" }), "  Orders ");
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(await within(sidebar()).findByText("Orders")).toBeInTheDocument();
+    expect(collections.calls).toContain("create Orders @2");
+
+    await userEvent.click(within(sidebar()).getByRole("button", { name: "More for Orders" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const field = await screen.findByRole("textbox", { name: "Collection name" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "Orders v2");
+    await userEvent.click(screen.getByRole("button", { name: "Rename" }));
+    expect(await within(sidebar()).findByText("Orders v2")).toBeInTheDocument();
+
+    await userEvent.click(within(sidebar()).getByRole("button", { name: "More for Billing" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
+    expect(await within(sidebar()).findByText("Billing copy")).toBeInTheDocument();
+
+    await userEvent.click(within(sidebar()).getByRole("button", { name: "More for Billing copy" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    expect(await screen.findByText("This collection will be deleted.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(within(sidebar()).queryByText("Billing copy")).not.toBeInTheDocument());
+  });
+
+  it("opens a collection's overview and returns after deleting it", async () => {
+    await open();
+    await userEvent.click(await within(sidebar()).findByRole("button", { name: "Users API" }));
+    expect(await screen.findByRole("heading", { name: "Users API" })).toBeInTheDocument();
+    expect(screen.getByText("This collection has no requests yet.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete", description: "" }));
+    expect(await screen.findByText("Welcome to API Caffeine")).toBeInTheDocument();
+    expect(collections.rows.map((c) => c.name)).toEqual(["Billing"]);
+  });
+
+  it("tells a viewer they cannot edit instead of writing", async () => {
+    world.data.roles[project] = "viewer";
+    await open();
+    await within(sidebar()).findByText("Users API");
+    await userEvent.click(within(sidebar()).getByRole("button", { name: "More for Users API" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    expect(useToasts.getState().toasts.map((t) => t.message)).toContain("You have view-only access to this project");
+    expect(collections.calls).toEqual([]);
+  });
+
+  it("shows a collection a teammate adds, and drops one they delete", async () => {
+    await open();
+    await within(sidebar()).findByText("Users API");
+    await waitFor(() => expect(live.calls).toContain("start u-1"));
+    act(() =>
+      live.emitChange({
+        table: "collections",
+        type: "insert",
+        id: "c9",
+        record: { id: "c9", project_id: project, name: "From Omar", position: 5, version: 1 },
+      }),
+    );
+    expect(await within(sidebar()).findByText("From Omar")).toBeInTheDocument();
+    act(() => live.emitChange({ table: "collections", type: "delete", id: "c1", record: {} }));
+    await waitFor(() => expect(within(sidebar()).queryByText("Users API")).not.toBeInTheDocument());
+  });
+});
+
+describe("environments", () => {
+  it("picks the active environment for the top bar and the status bar", async () => {
+    await open();
+    await userEvent.click(await screen.findByRole("button", { name: "Environment: No environment" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Local" }));
+    expect(screen.getByRole("button", { name: "Environment: Local" })).toBeInTheDocument();
+    expect(within(screen.getByRole("contentinfo")).getByText("Local · http://localhost:3000")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Environment: Local" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "No environment" }));
+    expect(within(screen.getByRole("contentinfo")).getByText("No environment")).toBeInTheDocument();
+  });
+
+  it("creates an environment and keeps a secret on the device only", async () => {
+    await open("/environments");
+    await userEvent.click(await screen.findByRole("button", { name: "New environment" }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "Environment name" }), "Staging");
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(await screen.findByRole("heading", { name: "Staging" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add variable" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Key" }), "token");
+    const value = screen.getByLabelText("Value");
+    await userEvent.type(value, "s3cret");
+    await userEvent.click(screen.getByRole("button", { name: "Secret (off)" }));
+    // A secret is masked until the eye is pressed.
+    expect(screen.getByLabelText("Value")).toHaveAttribute("type", "password");
+    await userEvent.click(screen.getByRole("button", { name: "Show value" }));
+    expect(screen.getByLabelText("Value")).toHaveAttribute("type", "text");
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
+    expect(environments.device.get("env-1")).toBe('{"token":"s3cret"}');
+    expect(JSON.stringify(environments.environments)).not.toContain("s3cret");
+    // Turning the secret off asks first, because the value would be saved in plain text.
+    await userEvent.click(screen.getByRole("button", { name: "Secret (on)" }));
+    expect(await screen.findByText("Stop keeping this value secret?")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Secret (on)" })).toBeInTheDocument();
+  });
+
+  it("marks a secret that is not set on this device", async () => {
+    environments.environments[0]!.variables.push({
+      id: "v2",
+      key: "apiKey",
+      value: "",
+      secret: true,
+      enabled: true,
+      missingOnDevice: false,
+    });
+    await open("/environments");
+    await userEvent.click(await screen.findByRole("button", { name: "Local" }));
+    expect(await screen.findByPlaceholderText("Not set on this device")).toBeInTheDocument();
+  });
+
+  it("renames, flags production and deletes with its secrets", async () => {
+    environments.device.set("e1", '{"x":"1"}');
+    await open("/environments");
+    await userEvent.click(await screen.findByRole("button", { name: "Local" }));
+    await userEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(environments.environments[0]?.isProduction).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: "More for Local" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    expect(await screen.findByText('Delete "Local" and its variables?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(environments.environments).toHaveLength(0));
+    expect(environments.device.has("e1")).toBe(false);
+    expect(await screen.findByText("Select or create an environment")).toBeInTheDocument();
+  });
+
+  it("lets a viewer read the table but not change it", async () => {
+    world.data.roles[project] = "viewer";
+    await open("/environments");
+    await userEvent.click(await screen.findByRole("button", { name: "Local" }));
+    expect(await screen.findByLabelText("Key")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "New environment" })).toBeDisabled();
+    expect(screen.getByRole("switch")).toBeDisabled();
+  });
+
+  it("refetches once when a teammate changes an environment", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await open("/environments");
+      await screen.findByRole("button", { name: "Local" });
+      await waitFor(() => expect(live.calls).toContain("start u-1"));
+      environments.environments.push({
+        id: "e2",
+        projectId: project,
+        name: "From Omar",
+        isProduction: false,
+        version: 1,
+        variables: [],
+      });
+      for (const id of ["a", "b", "c"]) act(() => live.emitChange({ table: "env_vars", type: "insert", id, record: {} }));
+      await act(() => vi.advanceTimersByTimeAsync(400));
+      expect(await screen.findByRole("button", { name: "From Omar" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

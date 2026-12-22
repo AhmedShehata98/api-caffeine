@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><body style="font:13px monospace;background:#222;color:#eee"><pre id="o">running…</pre>
+<script type="module">
+const { invoke } = window.__TAURI__.core;
+const out = {};
+const show = () => (document.getElementById("o").textContent = JSON.stringify(out, null, 1));
+// Frame gaps during the whole run show how long the UI thread was blocked.
+const gaps = []; let last = performance.now(); let stop = false;
+(function tick(n) { gaps.push(n - last); last = n; if (!stop) requestAnimationFrame(tick); })(last);
+async function timed(label, fn, times = 3) {
+  const runs = [];
+  for (let i = 0; i < times; i++) { const s = performance.now(); const r = await fn(); runs.push(Math.round(performance.now() - s)); out[label + "_size"] = r; }
+  out[label + "_ms"] = runs;
+}
+try {
+  const mb = Number(new URLSearchParams(location.search).get("mb") ?? 5);
+  out.rust = await invoke("prepare", { bytes: mb * 1024 * 1024 });
+  await timed("getText", async () => (await invoke("get_text")).length);
+  await timed("getBytesDecode", async () => new TextDecoder().decode(await invoke("get_bytes")).length);
+  await timed("getBytesOnly", async () => (await invoke("get_bytes")).byteLength);
+  await timed("slice64KB", async () => (await invoke("get_slice", { offset: 1_000_000, len: 65536 })).length, 5);
+  stop = true; gaps.sort((a, b) => a - b);
+  out.frameGaps = { count: gaps.length, p50: +gaps[Math.floor(gaps.length / 2)].toFixed(1), max: +gaps[gaps.length - 1].toFixed(1) };
+} catch (e) { out.error = String(e); }
+show();
+await invoke("finish", { text: JSON.stringify(out) });
+</script>

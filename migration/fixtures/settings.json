@@ -1,0 +1,188 @@
+{
+  "defaults": {
+    "themeMode": "dark",
+    "timeoutSeconds": 30,
+    "followRedirects": true,
+    "stackedLayout": true,
+    "proxyUrl": null
+  },
+  "limits": {
+    "minTimeoutSeconds": 1,
+    "maxTimeoutSeconds": 300
+  },
+  "themeModes": [
+    "system",
+    "light",
+    "dark"
+  ],
+  "proxyNormalize": [
+    {
+      "input": null,
+      "output": null
+    },
+    {
+      "input": "",
+      "output": null
+    },
+    {
+      "input": "  ",
+      "output": null
+    },
+    {
+      "input": " http://h:1 ",
+      "output": "http://h:1"
+    },
+    {
+      "input": "x",
+      "output": "x"
+    }
+  ],
+  "timeoutCases": [
+    {
+      "timeoutSeconds": -1,
+      "failure": "Timeout must be between 1 and 300 seconds."
+    },
+    {
+      "timeoutSeconds": 0,
+      "failure": "Timeout must be between 1 and 300 seconds."
+    },
+    {
+      "timeoutSeconds": 1,
+      "failure": null
+    },
+    {
+      "timeoutSeconds": 2,
+      "failure": null
+    },
+    {
+      "timeoutSeconds": 30,
+      "failure": null
+    },
+    {
+      "timeoutSeconds": 299,
+      "failure": null
+    },
+    {
+      "timeoutSeconds": 300,
+      "failure": null
+    },
+    {
+      "timeoutSeconds": 301,
+      "failure": "Timeout must be between 1 and 300 seconds."
+    },
+    {
+      "timeoutSeconds": 100000,
+      "failure": "Timeout must be between 1 and 300 seconds."
+    }
+  ],
+  "proxyCases": [
+    {
+      "proxyUrl": null,
+      "failure": null
+    },
+    {
+      "proxyUrl": "",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "   ",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http://127.0.0.1:8888",
+      "failure": null
+    },
+    {
+      "proxyUrl": " http://host:8080 ",
+      "failure": null
+    },
+    {
+      "proxyUrl": "https://proxy.example.com",
+      "failure": null
+    },
+    {
+      "proxyUrl": "HTTP://UPPER:1",
+      "failure": null
+    },
+    {
+      "proxyUrl": "socks5://host:1080",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "host:8080",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http://",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http:///path",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "localhost",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http://[::1]:3128",
+      "failure": null
+    },
+    {
+      "proxyUrl": "http://user:pw@host:80",
+      "failure": null
+    },
+    {
+      "proxyUrl": "ftp://host",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http://host with space",
+      "failure": null
+    },
+    {
+      "proxyUrl": "http://host:abc",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http://host:",
+      "failure": null
+    },
+    {
+      "proxyUrl": "http://:80",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http://a@",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "https://[::1]",
+      "failure": null
+    },
+    {
+      "proxyUrl": "http://[]:80",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http://host:99999",
+      "failure": null
+    },
+    {
+      "proxyUrl": "http://host/path?q=1",
+      "failure": null
+    },
+    {
+      "proxyUrl": "http:host",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "//host",
+      "failure": "Enter the proxy as http://host:port."
+    },
+    {
+      "proxyUrl": "http://ho%st",
+      "failure": null
+    }
+  ]
+}
