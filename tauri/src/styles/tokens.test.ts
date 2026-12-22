@@ -7,7 +7,8 @@ const tokens = JSON.parse(readFileSync(fixturePath, "utf8"));
 
 describe("theme tokens", () => {
   it("tokens.css is in step with the Dart fixture (run `npm run tokens`)", () => {
-    expect(readFileSync(outPath, "utf8")).toBe(buildCss(tokens));
+    // Git on Windows may check the file out with CRLF line endings.
+    expect(readFileSync(outPath, "utf8").replaceAll("\r\n", "\n")).toBe(buildCss(tokens));
   });
 
   it("keeps the brand values from the project rules", () => {

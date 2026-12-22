@@ -140,6 +140,7 @@ async fn open(mode: &str, era: ProtocolEra, log: &Log) -> Result<Box<Connected>,
     }
 }
 
+#[cfg(windows)]
 fn environment(target: &connect::Target) -> &BTreeMap<String, String> {
     match &target.endpoint {
         connect::Endpoint::Stdio(launch) => &launch.environment,
