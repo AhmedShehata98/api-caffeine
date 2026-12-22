@@ -106,7 +106,9 @@ jobs:
 
   bundle:
     name: Bundle on ${{ matrix.os }}
-    if: startsWith(github.ref, 'refs/tags/tauri-v')
+    # A failed check still stops the installers. A check that was cancelled because GitHub had no
+    # macOS runner free (seen twice, 15 minutes in the queue) does not.
+    if: ${{ !failure() && startsWith(github.ref, 'refs/tags/tauri-v') }}
     needs: check
     runs-on: ${{ matrix.os }}
     strategy:
@@ -178,7 +180,9 @@ jobs:
   # and package it with makepkg (tauri/packaging/arch/PKGBUILD).
   bundle-arch:
     name: Bundle for Arch Linux
-    if: startsWith(github.ref, 'refs/tags/tauri-v')
+    # A failed check still stops the installers. A check that was cancelled because GitHub had no
+    # macOS runner free (seen twice, 15 minutes in the queue) does not.
+    if: ${{ !failure() && startsWith(github.ref, 'refs/tags/tauri-v') }}
     needs: check
     runs-on: ubuntu-latest
     container: archlinux:latest
