@@ -111,12 +111,12 @@ jobs:
           - os: windows-latest
             bundles: nsis,msi
             out: release
-          # One DMG for Apple Silicon and Intel Macs.
+          # The DMG is for Apple Silicon only, cross-compiled on the Intel runner.
           - os: macos-15-intel
             bundles: dmg
-            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
-            args: --target universal-apple-darwin
-            out: universal-apple-darwin/release
+            rust_targets: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin
+            out: aarch64-apple-darwin/release
           # deb for Debian and Ubuntu, rpm for Red Hat, Fedora and SUSE.
           - os: ubuntu-latest
             bundles: appimage,deb,rpm
@@ -170,13 +170,13 @@ jobs:
         run: npx tauri build --bundles ${{ matrix.bundles }} ${{ matrix.args }}
 
       # Apple Silicon refuses to start arm64 code that has no signature at all, and no arm64 Mac
-      # runs this app in CI, so check both halves here.
-      - name: Check the universal binary
+      # runs this app in CI, so check the binary here.
+      - name: Check the arm64 binary
         if: runner.os == 'macOS'
         run: |
           app=src-tauri/target/${{ matrix.out }}/api-caffeine
-          lipo "$app" -verify_arch x86_64 arm64
-          codesign --verify --verbose --arch arm64 "$app"
+          lipo "$app" -verify_arch arm64
+          codesign --verify --verbose "$app"
 
       - uses: actions/upload-artifact@v5
         with:
