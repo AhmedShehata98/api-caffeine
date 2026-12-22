@@ -1,33 +1,34 @@
 # Cutover checklist (phase 5)
 
-Written 2026-12-22 after slice 9. Nothing here has been published, signed or pushed. Each step marked **needs your yes** waits for an explicit yes from the maintainer.
+Written 2026-12-22 after slice 9. The branch and two beta tags are pushed; nothing has been published or signed. Each step marked **needs your yes** waits for an explicit yes from the maintainer.
 
 ## Where we stand
 
 - All slices are built. `PARITY.md`: 89 of 93 in-scope rows are `ported`, 1 is `verified`, 3 are `todo` (PLT-01 to PLT-03: macOS sandbox, installers, native process groups). AUT-08 is `ported`: the importer notices an old guest session and the dialog says to sign up in Flutter first.
 - `python .claude/skills/flutter-to-tauri/scripts/parity.py migration/PARITY.md --gate cutover` fails today: it wants every row `verified` or an approved exception.
 - `ported` means built and tested (unit, fixture or real-window script on Windows). `verified` means the row was also driven in the packaged app, next to the Flutter app where that makes sense, and the evidence is written in the row.
-- macOS and Linux have never run the app. CI has never run on this branch (nothing is pushed).
+- macOS and Linux have never run the app itself. CI passes its tests on all three systems (run 51139185819).
+- Tag `tauri-v3.0.0-beta.2` built the Windows, Linux and Arch installers. It has no DMG: GitHub had no free arm64 Mac (see STATE.md, "CI macOS runners").
 
 ## What the workflow does now
 
 `.github/workflows/build-tauri.yml`:
 
-- **check** (Windows, Linux, macOS): typecheck, oxlint, vitest, UI build, `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace`.
-- **process-kill**: the slice 2 spike on all three systems.
-- **bundle** (only for tags `tauri-v*`): Windows `.exe` (NSIS) and `.msi`; macOS DMG; Linux AppImage, `.deb` (Debian, Ubuntu) and `.rpm` (Red Hat, Fedora, SUSE). Uploaded as workflow artifacts. Nothing is published.
-- **bundle-arch** (same tags): Tauri has no pacman bundler, so an `archlinux` container builds the release binary and `makepkg` packs it with `tauri/packaging/arch/PKGBUILD` into `api-caffeine-<version>-1-x86_64.pkg.tar.zst`. Never run yet; expect to fix it on the first CI run.
+- **check** (Windows, Linux, macOS): typecheck, oxlint, vitest, UI build, `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace`, then the slice 2 process-kill spike. macOS runs on an Intel runner while GitHub is short of arm64 Macs.
+- **bundle** (only for tags `tauri-v*`): Windows `.exe` (NSIS) and `.msi`; one universal macOS DMG (Apple Silicon and Intel); Linux AppImage, `.deb` (Debian, Ubuntu) and `.rpm` (Red Hat, Fedora, SUSE). Uploaded as workflow artifacts. Nothing is published.
+- **bundle-arch** (same tags): Tauri has no pacman bundler, so an `archlinux` container builds the release binary and `makepkg` packs it with `tauri/packaging/arch/PKGBUILD` into `api-caffeine-<version>-1-x86_64.pkg.tar.zst`. First built by `tauri-v3.0.0-beta.2`; not installed on an Arch machine yet.
 - New in this step: the bundle job stops when the `SUPABASE_URL` or `SUPABASE_ANON_KEY` repository secret is empty, and passes them to the build as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Without them an installer would open on the "missing Supabase values" screen.
 - Tags `tauri-v*` never match the Flutter workflow (`v*`). When Flutter is removed, rename the tag pattern.
+- If a macOS job ends after 15 minutes with "The job was not acquired by Runner", no code ran: GitHub had no Mac free. Run it again with `gh run rerun <run-id> --failed`.
 - Installers are unsigned. The `.msi` and `.exe` are separate formats of the same app; do not install both. Windows shows SmartScreen and macOS shows Gatekeeper until signing is set up.
 
 ## Steps, in order
 
-1. **Push the branch** (needs your yes). CI then runs `check` and `process-kill` on all three systems. This is the first time macOS and Linux run the Rust and UI tests. Expect failures; fix them before anything else.
+1. **Push the branch** (done 2026-12-22). CI runs `check` on all three systems.
 2. **Repository secrets** `SUPABASE_URL` and `SUPABASE_ANON_KEY`: you added two keys on 2026-12-22. The workflow expects exactly these names (the Flutter workflow uses the same). Only the anon key; never the service-role key.
 3. **Beta identifier** (decided 2026-12-22): no `.beta`. Betas and v3.0.0 use identifier `io.github.ahmedshehata98.api-caffeine` and scheme `api-caffeine`. A beta install therefore takes over `api-caffeine://` links from the Flutter app on that machine.
 4. **Hosted Supabase redirect list** (your action): add `api-caffeine://auth-callback` (and `api-caffeine-beta://auth-callback` for a beta). GitHub sign-in on the hosted project needs it.
-5. **Tag a beta** `tauri-v3.0.0-beta.1` (needs your yes to push the tag). CI builds the three installers.
+5. **Tag a beta** (each tag needs your yes). `beta.1` built nothing and `beta.2` everything but the DMG, both for lack of a Mac. `tauri-v3.0.0-beta.3` is next and should build all four artifacts.
 6. **Install and test the packaged app** on each system (see the matrix below). Record evidence in `PARITY.md` and move rows to `verified`.
 7. **Upgrade test from a real v2.0 profile** on a Windows machine: install v2.0, sign in, add an environment secret, an MCP server with a secret and an approval, then start v3.0 and check the import dialog and that nothing asks again. The importer is unit-tested and was run on a copy of this machine's profile (a guest session, so no secrets of those kinds were in it).
 8. **Signing** (needs your yes, and your keys): Windows code signing, macOS Developer ID and notarization. Without it, installers work but warn.

@@ -31,6 +31,10 @@ env:
   NODE_VERSION: '26.15.1'
   RUST_VERSION: '1.100.1'
 
+# macOS jobs use the Intel label on purpose. `macos-latest` is arm64, and GitHub is short of arm64
+# Macs: jobs are cancelled after 15 minutes in the queue without ever starting
+# (https://github.com/orgs/community/discussions/211885). Go back to `macos-latest` once that is
+# over, so the tests run on Apple Silicon again.
 jobs:
   check:
     name: Check on ${{ matrix.os }}
@@ -38,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest, macos-15-intel]
     defaults:
       run:
         working-directory: tauri
@@ -64,7 +68,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: tauri/src-tauri
+          workspaces: |
+            tauri/src-tauri
+            migration/spikes/process_kill
 
       - run: npm ci
       - run: npm run typecheck
@@ -83,24 +89,10 @@ jobs:
         working-directory: tauri/src-tauri
         run: cargo test --workspace
 
-  # Slice 2 spike: does killing a server take its whole process tree down on every OS?
-  # The last test prints CRASH-RESULT for macOS and Linux; read it in the log.
-  process-kill:
-    name: Process kill on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ env.RUST_VERSION }}
-      - name: Run spike tests
+      # Slice 2 spike: does killing a server take its whole process tree down on every OS?
+      # The last test prints CRASH-RESULT for macOS and Linux; read it in the log.
+      # A step here and not a job of its own, so that a push needs one Mac instead of two.
+      - name: Process kill spike
         working-directory: migration/spikes/process_kill
         run: cargo test -- --nocapture --test-threads=1
 
@@ -118,11 +110,17 @@ jobs:
           # nsis is the .exe installer, msi the Windows Installer package.
           - os: windows-latest
             bundles: nsis,msi
-          - os: macos-latest
+            out: release
+          # One DMG for Apple Silicon and Intel Macs.
+          - os: macos-15-intel
             bundles: dmg
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin
+            out: universal-apple-darwin/release
           # deb for Debian and Ubuntu, rpm for Red Hat, Fedora and SUSE.
           - os: ubuntu-latest
             bundles: appimage,deb,rpm
+            out: release
     defaults:
       run:
         working-directory: tauri
@@ -144,6 +142,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_VERSION }}
+          targets: ${{ matrix.rust_targets }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -168,12 +167,21 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: npx tauri build --bundles ${{ matrix.bundles }}
+        run: npx tauri build --bundles ${{ matrix.bundles }} ${{ matrix.args }}
+
+      # Apple Silicon refuses to start arm64 code that has no signature at all, and no arm64 Mac
+      # runs this app in CI, so check both halves here.
+      - name: Check the universal binary
+        if: runner.os == 'macOS'
+        run: |
+          app=src-tauri/target/${{ matrix.out }}/api-caffeine
+          lipo "$app" -verify_arch x86_64 arm64
+          codesign --verify --verbose --arch arm64 "$app"
 
       - uses: actions/upload-artifact@v5
         with:
           name: api-caffeine-${{ runner.os }}
-          path: tauri/src-tauri/target/release/bundle/**
+          path: tauri/src-tauri/target/${{ matrix.out }}/bundle/**
           if-no-files-found: error
 
   # Tauri cannot make pacman packages, so build the release binary inside an Arch image
