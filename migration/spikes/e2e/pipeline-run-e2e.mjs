@@ -80,7 +80,7 @@ const stepMenu = async (step, item) => {
 
 const top = `[...document.querySelectorAll('[role=dialog]')].at(-1)`;
 const control = (label) => `(${top}?.querySelector(${JSON.stringify(`[aria-label="${label}"]`)}) ||
-  [...(${top}?.querySelectorAll('label')??[])].find(l=>l.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input,select,textarea'))`;
+  [...(${top}?.querySelectorAll('label')??[])].find(l=>l.textContent.trim().startsWith(${JSON.stringify(label)}))?.control)`;
 /** Replaces a field's value the way typing does. */
 const fill = async (label, value) => {
   await until(`!!(${control(label)})`, `field ${label}`);

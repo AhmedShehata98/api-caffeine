@@ -1,4 +1,4 @@
-// Runs axe-core (WCAG A/AA, with colour contrast) in the real Tauri window on each section, in dark and light.
+// Runs axe-core (WCAG 2.2 A/AA, with colour contrast) in the real Tauri window on each section and its main dialogs, in dark and light.
 // Run from the repo root with the dev app up and signed in. Prints rule, impact and a short selector per node, never page text.
 import fs from "node:fs";
 import path from "node:path";
@@ -48,7 +48,7 @@ const toggle = async () => {
 const sections = ["Collections", "Environments", "Pipelines", "MCP Lab", "Settings"];
 const found = new Map();
 const scan = async (name, label) => {
-  const violations = await evalJs(`axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})
+  const violations = await evalJs(`axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
     .then(r=>r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target.join(' ').slice(0,90))})))`);
   for (const v of violations) {
     const key = `${v.id} (${v.impact})`;
@@ -64,30 +64,40 @@ const press = async (selector, text) => {
 };
 for (let pass = 0; pass < 2; pass++) {
   const name = await theme();
-  for (const section of sections) {
+  const go = async (section) => {
     await evalJs(`[...document.querySelectorAll('nav[aria-label="Sections"] a')].find(a=>a.textContent.trim()===${JSON.stringify(section)}).click()`);
     await sleep(1500);
-    const violations = await evalJs(`axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})
-      .then(r=>r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target.join(' ').slice(0,90))})))`);
-    for (const v of violations) {
-      const key = `${v.id} (${v.impact})`;
-      const list = found.get(key) ?? [];
-      list.push(`${name}/${section}: ${v.nodes.slice(0, 3).join(" | ")}${v.nodes.length > 3 ? ` +${v.nodes.length - 3}` : ""}`);
-      found.set(key, list);
-    }
-    console.log(`${name} ${section}: ${violations.length} rules failed`);
+  };
+  const escape = async () => {
+    for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await sleep(500);
+  };
+  for (const section of sections) {
+    await go(section);
+    await scan(name, section);
   }
-  // A request tab, and the dialogs people meet first.
-  await evalJs(`[...document.querySelectorAll('nav[aria-label="Sections"] a')].find(a=>a.textContent.trim()==='Collections').click()`);
-  await sleep(1000);
+  // The dialogs that need no saved data.
+  for (const [section, button, label] of [
+    ["Collections", "cURL / Postman", "import dialog"],
+    ["Environments", "New environment", "new environment dialog"],
+    ["Pipelines", "Create pipeline", "new pipeline dialog"],
+    ["MCP Lab", "Add server", "add server dialog"],
+  ]) {
+    await go(section);
+    await press("main button", button);
+    await until(`!!document.querySelector('[role=dialog]')`, label, 5000);
+    await scan(name, label);
+    await escape();
+  }
+  await go("Collections");
   await press("main button", "New request");
-  await scan(name, "request screen");
+  await until(`!!document.querySelector('[aria-label="Request URL"]')`, "request screen", 5000);
+  for (const tab of ["Params", "Headers", "Auth", "Body", "Test"]) {
+    await evalJs(`[...document.querySelectorAll('[aria-label="Request sections"] [role=tab]')].find(x=>x.textContent.startsWith(${JSON.stringify(tab)}))?.focus()`);
+    await sleep(400);
+    await scan(name, `request ${tab}`);
+  }
   await press("button", "Close Untitled request");
-  await sleep(500);
-  await press("main button", "cURL / Postman").catch(() => {});
-  await scan(name, "import dialog");
-  await evalJs(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
-  await sleep(500);
   if (pass === 0) await toggle();
 }
 await toggle();

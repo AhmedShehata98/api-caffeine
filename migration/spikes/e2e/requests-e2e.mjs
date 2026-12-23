@@ -115,7 +115,7 @@ await until(`document.body.innerText.includes('200')`, "status 200", 20000);
 await until(`document.querySelector('[aria-label="Response body"]')?.innerText.includes('rawHeaders')`, "body shown");
 step("params table shows x=1");
 await clickText("[role=tab]", "Params");
-await until(`!![...document.querySelectorAll('input[aria-label="Key"]')].find(i=>i.value==='x')`, "param x");
+await until(`!![...document.querySelectorAll('input[aria-label^="Key, "]')].find(i=>i.value==='x')`, "param x");
 await shot("2-response");
 
 step("mind map");

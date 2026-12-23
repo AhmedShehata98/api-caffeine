@@ -120,9 +120,9 @@ await until(`!!document.querySelector('input[aria-label="Request URL"]')`, "requ
 await until(`document.querySelector('input[aria-label="Request URL"]').value==='http://localhost:4010/echo?q=dart&page=2'`, "url");
 await until(`document.body.innerText.includes('POST /echo')`, "tab name");
 await clickText("[role=tab]", "Params");
-await until(`[...document.querySelectorAll('input[aria-label="Key"]')].map(i=>i.value).join()==='q,page'`, "params from url");
+await until(`[...document.querySelectorAll('input[aria-label^="Key, "]')].map(i=>i.value).join()==='q,page'`, "params from url");
 await clickText("[role=tab]", "Headers");
-await until(`[...document.querySelectorAll('input[aria-label="Value"]')].some(i=>i.value===${JSON.stringify(tag)})`, "header kept");
+await until(`[...document.querySelectorAll('input[aria-label^="Value, "]')].some(i=>i.value===${JSON.stringify(tag)})`, "header kept");
 await clickText("[role=tab]", "Auth");
 await shot("3-imported-request");
 

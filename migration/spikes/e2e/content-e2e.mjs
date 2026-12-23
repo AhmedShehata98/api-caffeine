@@ -142,10 +142,10 @@ await evalJs(`__set('[role=dialog] input', ${JSON.stringify(tag)}); true`);
 await clickText("[role=dialog] button", "Create");
 await until(`document.querySelector('h2')?.textContent===${JSON.stringify(tag)}`, "env selected");
 await clickText("button", "Add variable");
-await evalJs(`__set('input[aria-label=Key]', 'token'); __set('input[aria-label=Value]', 'e2e-secret-value'); true`);
-await clickText("button", "Secret (off)");
+await evalJs(`__set('input[aria-label^="Key, "]', 'token'); __set('input[aria-label^="Value, "]', 'e2e-secret-value'); true`);
+await clickText("button", "Secret, ");
 await sleep(200);
-console.log("  value masked:", await evalJs(`document.querySelector('input[aria-label=Value]').type==='password'`));
+console.log("  value masked:", await evalJs(`document.querySelector('input[aria-label^="Value, "]').type==='password'`));
 await shot("4-env-secret-masked");
 await clickText("button", "Save");
 await until(`document.querySelector('button.rounded-full.bg-primary')?.disabled===true || [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save').disabled`, "saved");
@@ -159,9 +159,9 @@ await until(`!!document.querySelector('button[aria-label^="Organization:"]')`, "
 await clickText("nav a", "Environments");
 await until(`[...document.querySelectorAll('aside button')].some(b=>b.textContent.trim()===${JSON.stringify(tag)})`, "env listed");
 await clickExact("aside button", tag);
-await until(`!!document.querySelector('input[aria-label=Value]')`, "variable row");
-await until(`document.querySelector('input[aria-label=Value]').value!==''`, "secret loaded", 10000);
-console.log("  secret restored from device:", await evalJs(`document.querySelector('input[aria-label=Value]').value==='e2e-secret-value'`));
+await until(`!!document.querySelector('input[aria-label^="Value, "]')`, "variable row");
+await until(`document.querySelector('input[aria-label^="Value, "]').value!==''`, "secret loaded", 10000);
+console.log("  secret restored from device:", await evalJs(`document.querySelector('input[aria-label^="Value, "]').value==='e2e-secret-value'`));
 await shot("5-env-after-reload");
 
 step("pick it as the active environment");
