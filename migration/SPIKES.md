@@ -81,7 +81,7 @@ Conclusion: send the whole body as raw bytes; no windowing is needed at 5 MB. Pa
 
 - Windows setup that works: `JobObject` + `KillOnDrop`. Unix: `ProcessGroup::leader()` + `KillOnDrop`.
 - Two Windows facts: libuv (Node) already puts non-detached children in a kill-on-close job, so test fixtures must detach to prove anything; and a helper that detaches still stayed inside our job.
-- **Not run: macOS and Linux.** `.github/workflows/build-tauri.yml` runs this spike on all three. **Open question:** on Unix a process group is not killed when the app crashes. The last test prints what happens (`CRASH-RESULT`) instead of failing there; if the helpers survive, we need a watchdog or accept orphans after a crash.
+- **Not run: macOS and Linux.** `.github/workflows/build-tauri.yml` runs this spike on all three. **Open question:** on Unix a process group is not killed when the app crashes. The last test prints what happens (`CRASH-RESULT`) instead of failing there; if the helpers survive, we need a watchdog or accept orphans after a crash. **Answered 2026-12-23:** they survive, so the app has a watchdog (D26). This spike still shows process-wrap alone; the app is tested in `tests/mcp_stdio.rs`.
 
 ## 4. Deep link and single instance (plugins 2.5.5 and 2.x)
 

@@ -20,6 +20,7 @@ use super::diagnostics::{
     ConnectionStatus, ConsoleLine, Event, NegotiatedEra, RpcDirection, frame, now_ms,
 };
 use super::error::{Code, Kind, McpError, last_units};
+use super::launcher::Launched;
 use super::negotiation::{LEGACY_VERSIONS, STABLE_VERSION, unsupported};
 use super::sanitizer::Sanitizer;
 
@@ -87,18 +88,18 @@ impl Drop for Session {
 }
 
 impl Session {
-    /// Takes over a started child. Must run inside a tokio runtime.
+    /// Takes over a started server. Must run inside a tokio runtime.
     pub fn open(
-        mut child: Box<dyn ChildWrapper>,
+        mut server: Launched,
         sanitizer: Sanitizer,
         request_timeout: Duration,
         client_version: &str,
         sink: Sink,
     ) -> Result<Session, McpError> {
         let (Some(stdin), Some(stdout), Some(stderr)) = (
-            child.stdin().take(),
-            child.stdout().take(),
-            child.stderr().take(),
+            server.child.stdin().take(),
+            server.child.stdout().take(),
+            server.child.stderr().take(),
         ) else {
             return Err(McpError::unreachable(
                 "Could not start the MCP server process.",
@@ -130,7 +131,7 @@ impl Session {
             tokio::spawn(read_lines(inner.clone(), stderr, true)),
         ];
         let (done, closed) = watch::channel(None);
-        tokio::spawn(supervise(inner.clone(), child, readers, done));
+        tokio::spawn(supervise(inner.clone(), server, readers, done));
         Ok(Session { inner, closed })
     }
 
@@ -537,10 +538,10 @@ async fn read_lines(inner: Arc<Inner>, mut pipe: impl AsyncRead + Unpin, stderr:
     }
 }
 
-/// Owns the child: reports an unexpected exit, and stops the tree on close.
+/// Owns the server: reports an unexpected exit, and stops the tree on close.
 async fn supervise(
     inner: Arc<Inner>,
-    mut child: Box<dyn ChildWrapper>,
+    mut server: Launched,
     mut readers: [JoinHandle<()>; 2],
     done: watch::Sender<Option<Result<(), McpError>>>,
 ) {
@@ -548,7 +549,7 @@ async fn supervise(
     let exited = tokio::select! {
         biased;
         () = inner.stop.cancelled() => None,
-        status = child.inner_mut().wait() => Some(status),
+        status = server.child.inner_mut().wait() => Some(status),
     };
     if let Some(status) = exited {
         let drain = async {
@@ -567,7 +568,12 @@ async fn supervise(
         }
         inner.begin_close();
     }
-    let result = shut_down(&inner, child.as_mut()).await;
+    let result = shut_down(&inner, server.child.as_mut()).await;
+    // After a failed shutdown the watchdog is dropped instead, which kills the group again.
+    #[cfg(unix)]
+    if result.is_ok() {
+        server.watchdog.disarm().await;
+    }
     readers.iter().for_each(JoinHandle::abort);
     let was_disconnected = {
         let mut state = inner.state();
