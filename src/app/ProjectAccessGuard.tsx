@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
 import { showFailure, useToasts } from "../lib/ui/toast";
+import { discardEnvironmentEdits } from "../modules/environments/environments";
 import { keepUnsavedTabs, useRequestTabs } from "../modules/requests/requests";
 import {
   projectController,
@@ -37,6 +38,8 @@ export function ProjectAccessGuard() {
       if (!kept.ok) showFailure(kept.failure);
       const saved = kept.ok ? kept.value : 0;
       useRequestTabs.getState().closeAll();
+      // They cannot be saved any more, and would hold up the navigation below.
+      discardEnvironmentEdits();
       await projectController.open(null);
       await navigate({ to: "/collections" });
       useToasts

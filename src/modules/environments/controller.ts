@@ -1,4 +1,5 @@
 import type { Result } from "../../lib/ipc/result";
+import { discardEnvironmentEdits, useEnvironmentEdits } from "./edits";
 import { getEnvironmentService } from "./instance";
 import type { Environment, EnvironmentVariable } from "./models";
 import { cachedEnvironments, setCachedEnvironments } from "./queries";
@@ -46,6 +47,7 @@ export const environmentController = {
   async delete(environment: Environment): Promise<Result<void>> {
     const result = await service().delete(environment.id);
     if (result.ok) {
+      if (useEnvironmentEdits.getState().edits?.environmentId === environment.id) discardEnvironmentEdits();
       setCachedEnvironments(
         environment.projectId,
         cachedEnvironments(environment.projectId).filter((e) => e.id !== environment.id),

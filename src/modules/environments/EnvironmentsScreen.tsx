@@ -15,7 +15,8 @@ import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { showFailure } from "../../lib/ui/toast";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../project/project";
 import { environmentController } from "./controller";
-import type { Environment, EnvironmentVariable } from "./models";
+import { discardEnvironmentEdits, editVariables, useEnvironmentEdits } from "./edits";
+import type { Environment } from "./models";
 import { useEnvironments } from "./queries";
 import { VariableTable } from "./VariableTable";
 
@@ -39,22 +40,25 @@ export function EnvironmentsScreen() {
   const project = useCurrentProject().data;
   const query = useEnvironments();
   const canEdit = useCanEdit();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [edits, setEdits] = useState<EnvironmentVariable[] | null>(null);
+  const edits = useEnvironmentEdits((s) => s.edits);
+  const [selectedId, setSelectedId] = useState<string | null>(edits?.environmentId ?? null);
 
   const environments = query.data ?? [];
   const selected = environments.find((e) => e.id === selectedId) ?? null;
-  const unsaved = edits !== null && selected !== null;
+  const unsaved = edits !== null;
 
   /** True when nothing would be lost, or the user agrees to lose it. */
-  const mayDiscard = async () =>
-    !unsaved ||
-    (await askConfirm({
+  const mayDiscard = async () => {
+    if (edits === null) return true;
+    const discard = await askConfirm({
       title: "Discard changes?",
-      message: `The changes to "${selected.name}" are not saved yet.`,
+      message: `The changes to "${edits.name}" are not saved yet.`,
       confirmLabel: "Discard",
       destructive: true,
-    }));
+    });
+    if (discard) discardEnvironmentEdits();
+    return discard;
+  };
   // Leaving the section would lose the edits too.
   useBlocker({ shouldBlockFn: async () => !(await mayDiscard()), disabled: !unsaved, enableBeforeUnload: false });
 
@@ -70,7 +74,6 @@ export function EnvironmentsScreen() {
   const select = async (environment: Environment) => {
     if (environment.id === selectedId || !(await mayDiscard())) return;
     setSelectedId(environment.id);
-    setEdits(null);
   };
 
   const create = async () => {
@@ -95,14 +98,13 @@ export function EnvironmentsScreen() {
       showFailure(result.failure);
     } else if (selectedId === environment.id) {
       setSelectedId(null);
-      setEdits(null);
     }
   };
 
   const save = async (environment: Environment) => {
     if (edits === null) return;
-    const result = await environmentController.saveVariables(environment, edits);
-    if (result.ok) setEdits(null);
+    const result = await environmentController.saveVariables(environment, edits.variables);
+    if (result.ok) discardEnvironmentEdits();
     else showFailure(result.failure);
   };
 
@@ -182,7 +184,7 @@ export function EnvironmentsScreen() {
               {unsaved ? <span className="text-xs text-on-surface-variant">Unsaved changes</span> : null}
               <button
                 type="button"
-                disabled={edits === null || !canEdit}
+                disabled={!unsaved || !canEdit}
                 onClick={() => void save(selected)}
                 className={filledButtonClass}
               >
@@ -200,7 +202,11 @@ export function EnvironmentsScreen() {
             </div>
             {/* Viewers can read the table but not edit it. */}
             <fieldset disabled={!canEdit} className="min-h-0 flex-1 overflow-y-auto">
-              <VariableTable key={selected.id} variables={edits ?? selected.variables} onChange={setEdits} />
+              <VariableTable
+                key={selected.id}
+                variables={edits?.variables ?? selected.variables}
+                onChange={(variables) => editVariables(selected, variables)}
+              />
             </fieldset>
           </>
         )}

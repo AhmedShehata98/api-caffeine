@@ -11,6 +11,7 @@ export {
   activeEnvironmentSnapshot,
   scheduleEnvironmentRefresh,
 } from "./queries";
+export { discardEnvironmentEdits, unsavedEnvironmentName } from "./edits";
 export { environmentController } from "./controller";
 export { getEnvironmentService } from "./instance";
 export { environmentValues } from "./models";

@@ -14,7 +14,7 @@ import { fakeWorkspace } from "../test/fakeWorkspace";
 import { setAuditRepositoryForTests } from "../modules/audit/instance";
 import { setAuthRepositoryForTests } from "../modules/auth/session";
 import { setCollectionRepositoryForTests } from "../modules/collections/instance";
-import { useActiveEnvironmentId } from "../modules/environments/environments";
+import { discardEnvironmentEdits, unsavedEnvironmentName, useActiveEnvironmentId } from "../modules/environments/environments";
 import { setEnvironmentBackendForTests } from "../modules/environments/instance";
 import { useOrganizationDialogs } from "../modules/organization/dialogs";
 import { setOrganizationRepositoryForTests } from "../modules/organization/instance";
@@ -72,6 +72,7 @@ beforeEach(() => {
   live = fakeRealtime();
   setRealtimeFactoryForTests(() => live.realtime);
   useActiveEnvironmentId.setState({ id: null });
+  discardEnvironmentEdits();
   useOrganizationSelection.setState({ selectedId: null, ready: false });
   useProjectSelection.setState({ selectedId: null, ready: false });
   useOrganizationDialogs.setState({ open: null });
@@ -263,6 +264,26 @@ describe("environments", () => {
     await userEvent.click(within(leave).getByRole("button", { name: "Discard" }));
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
     expect(environments.environments[0]?.variables[0]?.value).toBe("http://localhost:3000");
+  });
+
+  it("drops edits with a message when a teammate deletes the environment being edited", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await open("/environments");
+      await user.click(await screen.findByRole("button", { name: "Local" }));
+      await user.type(await screen.findByLabelText("Value, baseUrl"), "/v2");
+      await waitFor(() => expect(live.calls).toContain("start u-1"));
+      environments.environments.length = 0;
+      act(() => live.emitChange({ table: "environments", type: "delete", id: "e1", record: {} }));
+      await act(() => vi.advanceTimersByTimeAsync(400));
+      expect(
+        await screen.findByText('"Local" is no longer available, so its unsaved changes were dropped.'),
+      ).toBeInTheDocument();
+      expect(unsavedEnvironmentName()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not ask when nothing was edited", async () => {

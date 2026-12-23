@@ -89,7 +89,8 @@ Put `state-layer` on anything clickable. It tints hover at 8% and focus and pres
   ("Delete", not "OK"). The shared `Dialog` already handles Esc, scrolling, and focus return.
 - **Destructive actions** ask first, name the thing, and say what goes with it.
 - **Removing access** (a person or team) asks first too.
-- **Unsaved edits:** say "Unsaved changes" and ask before dropping them.
+- **Unsaved edits:** say "Unsaved changes" and ask before dropping them. New kinds of unsaved work belong in
+  `src/app/unsavedWork.ts`, which asks on project switch, sign-out and window close.
 - **Field errors** go under the field, through `error`, and the typed value stays. A snackbar is not a field
   error.
 - **Snackbars** show one at a time. Errors stay until dismissed; others leave after 4 s.
@@ -140,4 +141,3 @@ Put `state-layer` on anything clickable. It tints hover at 8% and focus and pres
 
 - MCP Lab uses a segmented button to switch views; M3 suggests tabs.
 - The selected environment is kept when you switch project, which blocks pipelines there until one is chosen.
-- Unsaved environment edits are not guarded on project switch, sign-out or window close.

@@ -4,7 +4,7 @@
 [PR #5](https://github.com/AhmedShehata98/api-caffeine/pull/5). Every bug here is **not fixed**. The PR
 does not cause them; they were there before it.
 
-**Start with 1 and 2.** They cost users the most, and 2 to 4 share one fix.
+**Start with 1.** It costs users the most.
 
 How sure each one is:
 
@@ -14,9 +14,6 @@ How sure each one is:
 | # | Bug | Severity | Certainty |
 | --- | --- | --- | --- |
 | 1 | `npx` cannot start an MCP server on Windows | High | Seen when compared with Flutter on 2026-12-21; code unchanged |
-| 2 | Signing out drops unsaved requests silently | High | Read |
-| 3 | Closing the window drops unsaved requests and environment edits silently | High | Read |
-| 4 | Switching project can drop unsaved environment edits silently | Medium | Read |
 | 5 | Pipelines are blocked after switching project | Medium | Same state seen after a delete; the switch itself is read |
 | 6 | View-only members get pipeline actions that do not work | Medium | Read |
 | 7 | cURL import misreads combined short flags | Medium | Read, pinned by a fixture |
@@ -30,41 +27,6 @@ How sure each one is:
 "B" numbers refer to [migration/BUGS.md](../migration/BUGS.md). Bugs 1 and 6 to 12 copy the Flutter app on
 purpose, because the migration ported behaviour as it was. Fixing them needs the maintainer's yes, and for
 those with a fixture, a change to the expected result too.
-
-## Bugs that lose work
-
-### 2. Signing out drops unsaved requests silently
-
-- **Happens:** edit a request, do not save, sign out from the account dialog. All request tabs close with no
-  question.
-- **Cause:** `src/app/wiring.ts` sets `setConfirmAccountChange(confirmLeavingPipelines)`, which only knows about
-  pipelines. The session listener below it then calls `closeAll()`.
-- **Done when:** sign-out asks if any request or environment has unsaved edits, and Cancel keeps both the
-  session and the tabs.
-
-### 3. Closing the window drops unsaved requests and environment edits silently
-
-- **Happens:** same as above, but close the window.
-- **Cause:** `src/app/closeGuard.ts` also asks through `confirmLeavingPipelines` only. For requests this copies
-  Flutter (see 9b in [STATE.md](../migration/STATE.md)), so it is a choice to change, not an oversight.
-- **Alternative to asking:** `keepUnsavedTabs` in `src/modules/requests/recovery.ts` already stores unsaved
-  requests on the device when access to a project is lost. It could do the same on close.
-
-### 4. Switching project can drop unsaved environment edits silently
-
-- **Happens:** edit a variable, switch project from the top bar, then choose an environment there or leave the
-  section.
-- **Cause:** `setConfirmProjectSwitch` in `src/app/wiring.ts` counts request tabs only. In
-  `EnvironmentsScreen.tsx`, `edits` survive the switch but `selected` becomes null, so `unsaved` is false and
-  the next action clears them without asking.
-- **Also check:** a teammate deleting the environment that is being edited reaches the same state.
-
-### Suggested fix for 2, 3 and 4
-
-The edits live in component state, so nothing outside the screen can see them. Move them, or just an
-"unsaved" flag, into the environments module and expose it through `environments.ts`. Then let `wiring.ts` build
-one question from requests, environments and pipelines, and use it for switching, signing out and closing. Keep
-module boundaries: only `src/app` may combine modules.
 
 ## Pipelines
 

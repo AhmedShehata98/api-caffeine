@@ -1,34 +1,25 @@
 import { queryClient } from "../lib/query";
-import { askConfirm } from "../lib/ui/dialogs";
 import { setConfirmAccountChange, setConfirmProjectSwitch, setProjectSelector } from "../lib/workspace";
 import { getSessionStore } from "../modules/auth/auth";
+import { discardEnvironmentEdits } from "../modules/environments/environments";
 import { useOrganizationSelection } from "../modules/organization/organization";
-import { clearDrafts, clearRun, confirmLeavingPipelines, useRun } from "../modules/pipelines/pipelines";
+import { clearDrafts, clearRun, useRun } from "../modules/pipelines/pipelines";
 import { useProjectSelection } from "../modules/project/project";
-import { unsavedTabCount, useRequestTabs } from "../modules/requests/requests";
+import { useRequestTabs } from "../modules/requests/requests";
+import { confirmLeavingProject, confirmLeavingSession } from "./unsavedWork";
 
 /**
  * Connects modules without importing each other's internals (the Dart app did this
  * with provider overrides in `app/di`). Returns a function that undoes it.
  */
 export function wireWorkspace(): () => void {
-  setConfirmAccountChange(confirmLeavingPipelines);
+  setConfirmAccountChange(confirmLeavingSession);
   setProjectSelector((projectId) => useProjectSelection.getState().select(projectId));
   // Open requests close when the project or organization changes; unsaved edits ask first.
   setConfirmProjectSwitch(async () => {
-    const unsaved = unsavedTabCount();
-    if (unsaved > 0) {
-      const discard = await askConfirm({
-        title: "Discard unsaved changes?",
-        message: `Open requests close when you leave this project. ${unsaved} ${
-          unsaved === 1 ? "request has" : "requests have"
-        } unsaved changes that will be lost.`,
-        confirmLabel: "Discard",
-        destructive: true,
-      });
-      if (!discard) return false;
-    }
+    if (!(await confirmLeavingProject())) return false;
     useRequestTabs.getState().closeAll();
+    discardEnvironmentEdits();
     return true;
   });
   void useOrganizationSelection.getState().load();
@@ -41,6 +32,7 @@ export function wireWorkspace(): () => void {
     if (next === userId) return;
     userId = next;
     useRequestTabs.getState().closeAll();
+    discardEnvironmentEdits();
     clearDrafts();
     clearRun();
     queryClient.clear();

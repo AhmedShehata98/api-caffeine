@@ -3,7 +3,9 @@ import { create } from "zustand";
 
 import { createDebouncer } from "../../lib/debounce";
 import { queryClient, unwrap } from "../../lib/query";
+import { useToasts } from "../../lib/ui/toast";
 import { useCurrentProject, type ProjectChange } from "../project/project";
+import { discardEnvironmentEdits, useEnvironmentEdits } from "./edits";
 import { getEnvironmentService } from "./instance";
 import { environmentValues, type Environment } from "./models";
 import { applyVariables, noVariables, type VariableValues } from "./resolver";
@@ -17,7 +19,11 @@ export function useEnvironments() {
   const projectId = useCurrentProject().data?.id;
   return useQuery<Environment[]>({
     queryKey: environmentKeys.list(projectId ?? ""),
-    queryFn: () => unwrap(getEnvironmentService().list(projectId ?? "")),
+    queryFn: async () => {
+      const list = await unwrap(getEnvironmentService().list(projectId ?? ""));
+      dropMissingEdits(projectId ?? "", list);
+      return list;
+    },
     enabled: projectId !== undefined,
   });
 }
@@ -25,11 +31,20 @@ export function useEnvironments() {
 export const cachedEnvironments = (projectId: string): Environment[] =>
   queryClient.getQueryData<Environment[]>(environmentKeys.list(projectId)) ?? [];
 
+/** Edits of an environment that is gone, for example deleted by a teammate, have nothing left to save to. */
+function dropMissingEdits(projectId: string, list: Environment[]): void {
+  const { edits } = useEnvironmentEdits.getState();
+  if (edits?.projectId !== projectId || list.some((e) => e.id === edits.environmentId)) return;
+  discardEnvironmentEdits();
+  useToasts.getState().show(`"${edits.name}" is no longer available, so its unsaved changes were dropped.`);
+}
+
 /** Stores the new list. A selected environment that was deleted, here or by a teammate, is no longer selected. */
 export function setCachedEnvironments(projectId: string, list: Environment[]): void {
   const { id, select } = useActiveEnvironmentId.getState();
   const has = (environments: Environment[]) => environments.some((e) => e.id === id);
   if (has(cachedEnvironments(projectId)) && !has(list)) select(null);
+  dropMissingEdits(projectId, list);
   queryClient.setQueryData(environmentKeys.list(projectId), list);
 }
 

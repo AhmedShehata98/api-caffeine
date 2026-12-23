@@ -28,4 +28,20 @@ describe("close guard", () => {
     expect(destroy).not.toHaveBeenCalled();
     useDrafts.setState({ openEditors: 0 });
   });
+
+  it("does not ask twice while the question is open", async () => {
+    let answer = (_: boolean) => {};
+    const confirm = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    const destroy = vi.fn(async () => {});
+    const first = onCloseRequested({ preventDefault: vi.fn() }, confirm, destroy);
+    const second = { preventDefault: vi.fn() };
+    await onCloseRequested(second, confirm, destroy);
+    expect(second.preventDefault).toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledOnce();
+    answer(false);
+    await first;
+    // Answered, so the next close asks again.
+    await onCloseRequested({ preventDefault: vi.fn() }, async () => true, destroy);
+    expect(destroy).toHaveBeenCalledOnce();
+  });
 });
