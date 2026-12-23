@@ -119,6 +119,29 @@ pub fn parse_curl(input: &str) -> Result<ParsedImport, Failure> {
     build(&tokens[1..])
 }
 
+fn takes_value(option: &str) -> bool {
+    [VALUE_OPTIONS, DATA_OPTIONS, IGNORED_WITH_VALUE]
+        .iter()
+        .any(|options| options.contains(&option))
+}
+
+/// The value inside the option's own token, else the next token.
+fn value_of(
+    option: &str,
+    attached: Option<&str>,
+    args: &[String],
+    next: &mut usize,
+) -> Result<String, Failure> {
+    if let Some(value) = attached {
+        return Ok(value.to_owned());
+    }
+    let value = args
+        .get(*next)
+        .ok_or_else(|| Failure::Validation(format!("\"{option}\" needs a value.")))?;
+    *next += 1;
+    Ok(value.clone())
+}
+
 fn build(args: &[String]) -> Result<ParsedImport, Failure> {
     let mut state = CurlState::default();
     let mut i = 0;
@@ -129,48 +152,33 @@ fn build(args: &[String]) -> Result<ParsedImport, Failure> {
             state.url.get_or_insert_with(|| arg.clone());
             continue;
         }
-        // "--request=POST" and "-XPOST" carry their value inside the token.
-        let (option, attached): (String, Option<String>) = if arg.starts_with("--")
-            && let Some(eq) = arg.find('=')
-        {
-            (arg[..eq].to_owned(), Some(arg[eq + 1..].to_owned()))
-        } else if !arg.starts_with("--") && arg.encode_utf16().count() > 2 {
-            let mut chars = arg.chars();
-            let first: String = chars.by_ref().take(2).collect();
-            (first, Some(chars.collect()))
-        } else {
-            (arg.clone(), None)
-        };
-
-        let takes_value = VALUE_OPTIONS.contains(&option.as_str())
-            || DATA_OPTIONS.contains(&option.as_str())
-            || IGNORED_WITH_VALUE.contains(&option.as_str());
-
-        if takes_value {
-            let value = match attached {
-                Some(value) => value,
-                None if i < args.len() => {
-                    i += 1;
-                    args[i - 1].clone()
-                }
-                None => return Err(Failure::Validation(format!("\"{option}\" needs a value."))),
+        if arg.starts_with("--") {
+            // "--request=POST" carries its value inside the token.
+            let (option, attached) = match arg.split_once('=') {
+                Some((option, value)) => (option, Some(value)),
+                None => (arg.as_str(), None),
             };
-            state.apply(&option, &value);
-        } else if option == "-G" || option == "--get" {
-            state.get_mode = true;
-        } else if option == "-I" || option == "--head" {
-            state.method.get_or_insert(HttpMethod::Head);
-        } else if IGNORED_FLAGS.contains(&option.as_str()) {
-            continue;
-        } else if attached.is_some() && !arg.starts_with("--") {
-            // Combined short flags such as "-sS" or "-sL".
-            for flag in arg.chars().skip(1) {
-                if !IGNORED_FLAGS.contains(&format!("-{flag}").as_str()) {
-                    state.skipped.push(format!("Option -{flag} was ignored."));
-                }
+            if takes_value(option) {
+                let value = value_of(option, attached, args, &mut i)?;
+                state.apply(option, &value);
+            } else {
+                state.flag(option);
             }
-        } else {
-            state.skipped.push(format!("Option {option} was ignored."));
+            continue;
+        }
+        // Short flags can share a token, and the first one that takes a value gets the rest
+        // of it or the next token: "-XPOST", "-sX POST". Dart looked at the first flag only
+        // (BUGS.md B14).
+        let mut flags = arg[1..].chars();
+        while let Some(flag) = flags.next() {
+            let option = format!("-{flag}");
+            if takes_value(&option) {
+                let attached = Some(flags.as_str()).filter(|rest| !rest.is_empty());
+                let value = value_of(&option, attached, args, &mut i)?;
+                state.apply(&option, &value);
+                break;
+            }
+            state.flag(&option);
         }
     }
     state.finish()
@@ -355,6 +363,18 @@ fn pair(key: &str, value: &str) -> KeyValue {
 }
 
 impl CurlState {
+    /// An option without a value.
+    fn flag(&mut self, option: &str) {
+        match option {
+            "-G" | "--get" => self.get_mode = true,
+            "-I" | "--head" => {
+                self.method.get_or_insert(HttpMethod::Head);
+            }
+            _ if IGNORED_FLAGS.contains(&option) => {}
+            _ => self.skipped.push(format!("Option {option} was ignored.")),
+        }
+    }
+
     fn apply(&mut self, option: &str, value: &str) {
         match option {
             "-X" | "--request" => match method_named(value) {
@@ -1127,10 +1147,50 @@ mod tests {
 
     #[test]
     fn curl_matches_dart() {
+        // Dart misreads these; `combined_short_flags` has the right answers.
+        const MISREAD: [&str; 2] = ["curl -sX POST https://a.test", "curl -kI https://a.test"];
         let all = fixture();
         for case in all["curl"].as_array().unwrap() {
+            if MISREAD.contains(&case["input"].as_str().unwrap()) {
+                continue;
+            }
             check("curl", case, parse_curl(case["input"].as_str().unwrap()));
         }
+    }
+
+    /// Not as in Dart (BUGS.md B14).
+    #[test]
+    fn combined_short_flags() {
+        let read = |input: &str| {
+            let parsed = parse_curl(input).unwrap();
+            let draft = parsed.requests[0].draft.clone();
+            (draft, parsed.skipped)
+        };
+        for (input, method) in [
+            ("curl -sX POST https://a.test", HttpMethod::Post),
+            ("curl -sSLX PUT https://a.test", HttpMethod::Put),
+            ("curl -sXDELETE https://a.test", HttpMethod::Delete),
+            ("curl -kI https://a.test", HttpMethod::Head),
+            ("curl -sI https://a.test", HttpMethod::Head),
+        ] {
+            let (draft, skipped) = read(input);
+            assert_eq!(draft.method, method, "{input}");
+            assert_eq!(draft.url, "https://a.test", "{input}");
+            assert!(skipped.is_empty(), "{input}: {skipped:?}");
+        }
+        let (draft, _) = read("curl -sH 'X-A: b' -sd '{\"a\":1}' https://a.test");
+        assert_eq!(draft.method, HttpMethod::Post);
+        assert_eq!(draft.headers[0].key, "X-A");
+        assert_eq!(draft.body.text, "{\"a\":1}");
+        // An ignored option still takes its value, so it cannot become the URL.
+        let (draft, skipped) = read("curl -sqo out.txt https://a.test");
+        assert_eq!(draft.url, "https://a.test");
+        assert_eq!(
+            skipped,
+            ["Option -q was ignored.", "Option -o was ignored."]
+        );
+        let missing = parse_curl("curl https://a.test -sX").unwrap_err();
+        assert_eq!(missing.message(), "\"-X\" needs a value.");
     }
 
     #[test]

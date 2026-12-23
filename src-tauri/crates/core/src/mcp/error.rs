@@ -149,13 +149,8 @@ impl McpError {
                         Ok(seconds) => Duration::from_secs(seconds),
                         Err(_) => {
                             let date = httpdate::parse_http_date(value).ok()?;
-                            // Dart reads the two-digit year of an RFC 850 date
-                            // literally, so such a date is always in the past.
-                            if value.contains('-') {
-                                Duration::ZERO
-                            } else {
-                                date.duration_since(now).unwrap_or_default()
-                            }
+                            // A date in the past means now.
+                            date.duration_since(now).unwrap_or_default()
                         }
                     };
                     u64::try_from(delay.as_millis()).ok()

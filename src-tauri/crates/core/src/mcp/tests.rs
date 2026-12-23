@@ -260,9 +260,15 @@ fn http_statuses_map_as_in_dart() {
     for case in all["statuses"].as_array().unwrap() {
         let status = case["status"].as_u64().unwrap() as u16;
         let got = McpError::http_at(status, case["retryAfter"].as_str(), now);
+        let mut want = case["result"].clone();
+        if case["retryAfter"] == "Monday, 21-Dec-26 12:01:00 GMT" {
+            // Dart reads the year as 26 and gets zero (BUGS.md B24).
+            assert_eq!(want["retryMs"], 0);
+            want["retryMs"] = json!(60_000);
+        }
         assert_eq!(
             json!({"message": got.message, "code": got.code, "retryMs": got.retry_after_ms}),
-            case["result"],
+            want,
             "{case}"
         );
     }

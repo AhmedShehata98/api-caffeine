@@ -1,51 +1,19 @@
 # Open bugs hand-off
 
-2026-12-23. Covers the Tauri app (`src/`, `src-tauri/`) at branch `feature/m3-ui-improvements`,
-[PR #5](https://github.com/AhmedShehata98/api-caffeine/pull/5). Every bug here is **not fixed**. The PR
-does not cause them; they were there before it.
-
-How sure each one is:
-
-- **Seen**: the failure was observed in the running app.
-- **Read**: the code path was followed and leads there, but nobody has reproduced it. Reproduce it first.
+2026-12-23. Covers the Tauri app (`src/`, `src-tauri/`). Bugs 1 to 12 of the first list are fixed; the ones that
+copied the Flutter app are marked **Fixed** in [migration/BUGS.md](../migration/BUGS.md), which "B" numbers refer
+to. One bug is still open.
 
 | # | Bug | Severity | Certainty |
 | --- | --- | --- | --- |
-| 7 | cURL import misreads combined short flags | Medium | Read, pinned by a fixture |
-| 11 | Removing the last query value can cut the URL fragment | Low | Pinned by a fixture |
-| 12 | A dated `Retry-After` in the old format counts as zero | Low | Pinned by a fixture |
 | 13 | A crash of the app leaves MCP servers running on macOS and Linux | Medium | Seen in a Linux container on 2026-12-22 |
 
-"B" numbers refer to [migration/BUGS.md](../migration/BUGS.md). Bugs 7, 11 and 12 copy the Flutter app on
-purpose, because the migration ported behaviour as it was. Fixing them needs the maintainer's yes, and for
-those with a fixture, a change to the expected result too.
-
 ## MCP Lab
-
-### 12. A dated `Retry-After` in the old format counts as zero (B24)
-
-- **Cause:** `mcp/error.rs`, status 429: a date containing `-` gives zero on purpose, to match Dart.
-- **Fix:** use the parsed date. Fixture: `mcp_8c.json`.
 
 ### 13. A crash of the app leaves MCP servers running on macOS and Linux
 
 - **Happens:** only when the app is killed. A normal close ends them, and on Windows they always end.
 - **Fix:** needs a watchdog; none is built. See "CI findings" in [STATE.md](../migration/STATE.md).
-
-## Requests, import and settings
-
-### 7. cURL import misreads combined short flags (B14)
-
-- **Happens:** `curl -sX POST https://api.test` loses the method, and `POST` becomes the URL.
-- **Cause:** `src-tauri/crates/core/src/import.rs` judges a token such as `-sX` by its first two characters.
-- **Fix:** walk the flags one by one, and give the rest of the token, or the next one, to the first flag that takes
-  a value. Fixture: `import.json`.
-
-### 11. Removing the last query value can cut the URL fragment (B19)
-
-- **Happens:** in a pipeline step, `https://h/#a?b=1` becomes `https://h/#a`.
-- **Cause:** `pipeline/prepare.rs` cuts at the first `?`, even inside the fragment. Fixture:
-  `pipeline_7b_prepare.json`.
 
 ## Not bugs, but open
 
@@ -64,6 +32,6 @@ likely to meet.
 2. Write a test that fails first, then fix.
 3. Run `npm run typecheck`, `npm run lint`, `npm test`. For Rust, from `src-tauri/`: `cargo fmt --all --check`,
    `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
-4. For a "B" bug, update its row in `migration/BUGS.md`. The fixture exporters are in `flutter/`, which exists only
+4. A "B" bug copies the Flutter app on purpose, so fixing it needs the maintainer's yes. Then update its row in `migration/BUGS.md`. The fixture exporters are in `flutter/`, which exists only
    on the maintainer's machine, so record a deliberate difference in the Rust test instead of regenerating.
 5. Remove the bug from this file in the same commit. Delete the file when it is empty.

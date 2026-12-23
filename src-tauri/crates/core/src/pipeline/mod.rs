@@ -355,6 +355,7 @@ mod tests {
             sensitive_response_paths: &paths,
         };
         let mut wrong = Vec::new();
+        let mut kept_fragments = 0;
         for case in f["prepare"].as_array().unwrap() {
             let overrides = case["overrides"].as_array().unwrap();
             let got = prepare_step_request(&draft_from(&case["draft"]), overrides, &resolver);
@@ -367,7 +368,12 @@ mod tests {
             }
             match (got, case.get("ok")) {
                 (Ok(request), Some(want)) => {
-                    let dart_url = url::Url::parse(want["url"].as_str().unwrap()).unwrap();
+                    let mut dart_url = url::Url::parse(want["url"].as_str().unwrap()).unwrap();
+                    // Dart cut the fragment at its `?` when no query was left (BUGS.md B19).
+                    if dart_url.as_str() == "https://api.test/#frag" {
+                        dart_url.set_fragment(Some("frag?a=1"));
+                        kept_fragments += 1;
+                    }
                     let headers: Vec<Value> =
                         request.headers.iter().map(|(k, v)| json!([k, v])).collect();
                     let multipart = request
@@ -401,6 +407,7 @@ mod tests {
                 (got, want) => wrong.push(format!("{label}: want {want:?} got {got:?}")),
             }
         }
+        assert_eq!(kept_fragments, 3);
         assert!(
             wrong.is_empty(),
             "{} differ\n{}",

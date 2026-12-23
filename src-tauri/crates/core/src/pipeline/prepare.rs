@@ -239,15 +239,8 @@ fn set_query(url: &mut Url, key: &str, values: &[String]) -> Result<(), Failure>
         result.extend(replacements);
     }
     if result.is_empty() {
-        // Dart cuts the text at the first `?` anywhere, even one inside the fragment
-        // (BUGS.md B19), so `https://h/#a?b` loses `?b`. Ported as it is.
-        let text = url.to_string();
-        if let Some(question) = text.find('?') {
-            let tail = text[question..]
-                .find('#')
-                .map_or("", |hash| &text[question + hash..]);
-            *url = Url::parse(&format!("{}{tail}", &text[..question])).map_err(|_| invalid())?;
-        }
+        // Dart cut the text at the first `?`, even one inside the fragment (BUGS.md B19).
+        url.set_query(None);
     } else {
         url.set_query(Some(&result.join("&")));
     }
