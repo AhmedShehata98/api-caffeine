@@ -285,14 +285,14 @@ async fn get_and_head_follow_every_redirect_status() {
 }
 
 #[tokio::test]
-async fn post_follows_only_303_and_becomes_get() {
+async fn post_becomes_get_on_303_and_shows_301_and_302() {
     let (base, seen) = serve().await;
     let mut r = request(HttpMethod::Post, &format!("{base}/redirect/303"));
     r.body = Some("data".into());
     assert_eq!(go(&r).await.unwrap().status, 200);
     let heads = seen.heads.lock().unwrap().clone();
     assert!(heads.last().unwrap().starts_with("GET /ok"), "{heads:?}");
-    for code in ["301", "302", "307", "308"] {
+    for code in ["301", "302"] {
         let mut r = request(HttpMethod::Post, &format!("{base}/redirect/{code}"));
         r.body = Some("data".into());
         assert_eq!(
@@ -319,20 +319,65 @@ async fn put_patch_delete_return_the_redirect() {
     }
 }
 
+/// Not as in Dart, which showed the 307 or 308 (BUGS.md B4).
+#[tokio::test]
+async fn a_307_or_308_repeats_the_method_and_body() {
+    let (base, seen) = serve().await;
+    for (method, name) in [
+        (HttpMethod::Post, "POST"),
+        (HttpMethod::Put, "PUT"),
+        (HttpMethod::Patch, "PATCH"),
+        (HttpMethod::Delete, "DELETE"),
+    ] {
+        for code in ["307", "308"] {
+            let mut r = request(method, &format!("{base}/redirect/{code}"));
+            r.body = Some("{\"a\":1}".into());
+            assert_eq!(go(&r).await.unwrap().status, 200, "{name} {code}");
+            let head = seen.heads.lock().unwrap().last().unwrap().clone();
+            assert!(head.starts_with(&format!("{name} /ok")), "{head}");
+            assert_eq!(seen.bodies.lock().unwrap().last().unwrap(), b"{\"a\":1}");
+        }
+    }
+    let mut form = request(HttpMethod::Post, &format!("{base}/redirect/307"));
+    form.multipart = Some(vec![("field".into(), "value-1".into())]);
+    assert_eq!(go(&form).await.unwrap().status, 200);
+    let body = seen.bodies.lock().unwrap().last().unwrap().clone();
+    assert!(String::from_utf8_lossy(&body).contains("value-1"));
+
+    let options = request(HttpMethod::Options, &format!("{base}/redirect/307"));
+    assert_eq!(go(&options).await.unwrap().status, 307);
+}
+
+#[tokio::test]
+async fn a_repeated_post_drops_the_login_on_another_host() {
+    let (base, seen) = serve().await;
+    let other = base.replace("127.0.0.1", "localhost");
+    let mut r = request(
+        HttpMethod::Post,
+        &format!("{base}/redirect/307?to={other}/ok"),
+    );
+    r.body = Some("data".into());
+    r.headers = vec![("Authorization".into(), "Bearer t".into())];
+    assert_eq!(go(&r).await.unwrap().status, 200);
+    assert!(!last_head(&seen).contains("authorization"));
+}
+
 #[tokio::test]
 async fn follow_off_returns_the_redirect() {
     let (base, _) = serve().await;
     let mut s = settings();
     s.follow_redirects = false;
-    let res = send(
-        &request(HttpMethod::Get, &format!("{base}/redirect/302")),
-        &s,
-        &CancellationToken::new(),
-        None,
-    )
-    .await
-    .unwrap();
-    assert_eq!(res.status, 302);
+    for (method, code) in [(HttpMethod::Get, 302), (HttpMethod::Post, 307)] {
+        let res = send(
+            &request(method, &format!("{base}/redirect/{code}")),
+            &s,
+            &CancellationToken::new(),
+            None,
+        )
+        .await
+        .unwrap();
+        assert_eq!(res.status, code);
+    }
 }
 
 #[tokio::test]
@@ -352,13 +397,13 @@ async fn five_redirects_pass_and_the_sixth_fails() {
 }
 
 #[tokio::test]
-async fn redirect_without_location_is_an_error() {
+async fn redirect_without_location_is_shown() {
+    // Not as in Dart, where this was an error (BUGS.md B4).
     let (base, _) = serve().await;
-    assert!(
-        go(&request(HttpMethod::Get, &format!("{base}/no-location")))
-            .await
-            .is_err()
-    );
+    let res = go(&request(HttpMethod::Get, &format!("{base}/no-location")))
+        .await
+        .unwrap();
+    assert_eq!(res.status, 302);
 }
 
 #[tokio::test]
@@ -523,4 +568,56 @@ async fn without_a_proxy_the_request_goes_straight_to_the_server() {
         .await
         .unwrap();
     assert!(last_head(&seen).starts_with("get /dup http/1.1"));
+}
+
+async fn through(proxy: String, target: &str) -> Result<HttpResponse, Failure> {
+    let settings = NetworkSettings {
+        proxy_url: Some(proxy),
+        ..settings()
+    };
+    let r = request(HttpMethod::Get, target);
+    send(&r, &settings, &CancellationToken::new(), None).await
+}
+
+#[tokio::test]
+async fn a_login_in_the_proxy_url_reaches_the_proxy() {
+    let (proxy, seen) = serve().await;
+    let proxy = proxy.replace("http://", "http://rex:p%40ss@");
+    through(proxy, "http://target.invalid/dup").await.unwrap();
+    // "rex:p@ss", decoded from the URL. `last_head` is lower case.
+    let expected = "proxy-authorization: basic cmV4OnBAc3M=".to_lowercase();
+    assert!(last_head(&seen).contains(&expected), "{}", last_head(&seen));
+}
+
+#[tokio::test]
+async fn an_https_proxy_is_spoken_to_over_tls() {
+    use tokio::io::AsyncReadExt;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let first = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        socket.read_u8().await.unwrap()
+    });
+    let proxy = format!("https://127.0.0.1:{port}");
+    assert!(through(proxy, "http://target.invalid/").await.is_err());
+    // 22 starts a TLS handshake; plain HTTP would start with the "G" of GET.
+    assert_eq!(first.await.unwrap(), 22);
+}
+
+#[tokio::test]
+async fn a_stored_proxy_that_is_not_valid_stops_the_request() {
+    let (base, seen) = serve().await;
+    for proxy in ["http://host with space", "http://host:99999", "host:8080"] {
+        assert_eq!(
+            through(proxy.into(), &format!("{base}/ok")).await,
+            Err(Failure::Validation(
+                "Enter the proxy as http://host:port.".into()
+            )),
+            "{proxy}"
+        );
+    }
+    assert!(
+        seen.heads.lock().unwrap().is_empty(),
+        "it went around the proxy"
+    );
 }

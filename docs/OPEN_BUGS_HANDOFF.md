@@ -12,14 +12,11 @@ How sure each one is:
 | # | Bug | Severity | Certainty |
 | --- | --- | --- | --- |
 | 7 | cURL import misreads combined short flags | Medium | Read, pinned by a fixture |
-| 8 | An `https://` proxy is used as `http://` | Medium | Read |
-| 9 | A redirect without `Location` shows an error, not the response | Low | Read |
-| 10 | Invalid proxy addresses are accepted | Low | Pinned by a fixture |
 | 11 | Removing the last query value can cut the URL fragment | Low | Pinned by a fixture |
 | 12 | A dated `Retry-After` in the old format counts as zero | Low | Pinned by a fixture |
 | 13 | A crash of the app leaves MCP servers running on macOS and Linux | Medium | Seen in a Linux container on 2026-12-22 |
 
-"B" numbers refer to [migration/BUGS.md](../migration/BUGS.md). Bugs 7 to 12 copy the Flutter app on
+"B" numbers refer to [migration/BUGS.md](../migration/BUGS.md). Bugs 7, 11 and 12 copy the Flutter app on
 purpose, because the migration ported behaviour as it was. Fixing them needs the maintainer's yes, and for
 those with a fixture, a change to the expected result too.
 
@@ -43,24 +40,6 @@ those with a fixture, a change to the expected result too.
 - **Cause:** `src-tauri/crates/core/src/import.rs` judges a token such as `-sX` by its first two characters.
 - **Fix:** walk the flags one by one, and give the rest of the token, or the next one, to the first flag that takes
   a value. Fixture: `import.json`.
-
-### 8. An `https://` proxy is used as `http://` (B5)
-
-- **Cause:** `proxy_host` and `build_client` in `src-tauri/crates/core/src/http.rs` keep only host and port, and use
-  8080 when the port is missing. Any user name and password in the address are dropped too.
-- **Compare:** `mcp/http.rs` passes the full address, so MCP Lab and normal requests treat the same setting
-  differently.
-
-### 9. A redirect without `Location` shows an error, not the response (B4)
-
-- **Cause:** the redirect loop in `http.rs` returns "Something went wrong."
-- **Fix:** return the response as it came.
-- **Decision needed:** 307 and 308 are not followed for POST, PUT, PATCH and DELETE. Most clients follow them.
-
-### 10. Invalid proxy addresses are accepted (B1)
-
-- **Happens:** `http://host with space` or `http://host:99999` can be saved in Settings.
-- **Cause:** the parser in `src-tauri/crates/core/src/settings.rs` copies Dart. Fixture: `settings.json`.
 
 ### 11. Removing the last query value can cut the URL fragment (B19)
 

@@ -15,7 +15,8 @@ use tokio_util::sync::CancellationToken;
 use url::Url;
 
 use crate::failure::Failure;
-use crate::request::{HttpMethod, PreparedRequest};
+use crate::request::{HttpMethod, PreparedRequest, percent_decode};
+use crate::settings::{invalid_proxy, is_proxy_url};
 
 /// Dio's default `maxRedirects`. The 6th redirect is an error.
 const MAX_REDIRECTS: usize = 5;
@@ -47,11 +48,17 @@ fn unexpected() -> Failure {
     Failure::Unexpected("Something went wrong.".into())
 }
 
-/// `host:port` of the proxy, port 8080 when missing. `None` when the URL has no host.
-fn proxy_host(url: Option<&str>) -> Option<String> {
-    let parsed = Url::parse(url?.trim()).ok()?;
-    let host = parsed.host_str().filter(|h| !h.is_empty())?;
-    Some(format!("{host}:{}", parsed.port().unwrap_or(8080)))
+/// Sends everything through `url`, with its scheme and its login. Without a port the
+/// scheme's own one is used (Dart ignored the scheme and login and took 8080, BUGS.md B5).
+pub(crate) fn proxy_through(url: &Url) -> Option<Proxy> {
+    let proxy = Proxy::all(url.as_str()).ok()?;
+    if url.username().is_empty() && url.password().is_none() {
+        return Some(proxy);
+    }
+    Some(proxy.basic_auth(
+        &percent_decode(url.username())?,
+        &percent_decode(url.password().unwrap_or_default())?,
+    ))
 }
 
 pub fn build_client(settings: &NetworkSettings) -> Result<Client, Failure> {
@@ -61,9 +68,16 @@ pub fn build_client(settings: &NetworkSettings) -> Result<Client, Failure> {
         .redirect(Policy::none())
         .referer(false)
         .http1_only();
-    if let Some(host) = proxy_host(settings.proxy_url.as_deref()) {
-        let proxy = Proxy::all(format!("http://{host}")).map_err(|_| unexpected())?;
-        builder = builder.proxy(proxy);
+    let proxy = settings.proxy_url.as_deref().map(str::trim);
+    if let Some(proxy) = proxy.filter(|p| !p.is_empty()) {
+        // An older version may have stored an address that is refused today. Going direct
+        // instead would send the request past the proxy unnoticed.
+        let through = Url::parse(proxy)
+            .ok()
+            .filter(|_| is_proxy_url(proxy))
+            .and_then(|url| proxy_through(&url))
+            .ok_or_else(invalid_proxy)?;
+        builder = builder.proxy(through);
     }
     builder.build().map_err(|_| unexpected())
 }
@@ -214,8 +228,18 @@ async fn send_once(
     builder.send().await.map_err(|e| map_error(&e))
 }
 
-/// Follows redirects by dart:io's rules: GET and HEAD follow every redirect status, POST
-/// follows only 303 (as a GET), the others return the 3xx. At most five hops.
+/// Whether a redirect is followed, or shown as the response. A 307 or 308 repeats the
+/// request as it was; dart:io did not follow those for a method with a body (BUGS.md B4).
+fn follows(verb: HttpMethod, status: u16) -> bool {
+    match status {
+        301 | 302 => matches!(verb, HttpMethod::Get | HttpMethod::Head),
+        303 => matches!(verb, HttpMethod::Get | HttpMethod::Head | HttpMethod::Post),
+        307 | 308 => verb != HttpMethod::Options,
+        _ => false,
+    }
+}
+
+/// Follows redirects, at most five hops. A POST turns into a GET on a 303.
 async fn send_following(
     client: &Client,
     request: &PreparedRequest,
@@ -238,12 +262,7 @@ async fn send_following(
         )
         .await?;
         let status = response.status().as_u16();
-        let redirect = matches!(status, 301 | 302 | 303 | 307 | 308);
-        let eligible = follow
-            && redirect
-            && (matches!(verb, HttpMethod::Get | HttpMethod::Head)
-                || (verb == HttpMethod::Post && status == 303));
-        if !eligible {
+        if !follow || !follows(verb, status) {
             return Ok(response);
         }
         let Some(location) = response
@@ -251,7 +270,8 @@ async fn send_following(
             .get("location")
             .and_then(|v| v.to_str().ok())
         else {
-            return Err(unexpected());
+            // Nowhere to go: the response is the answer.
+            return Ok(response);
         };
         if hops >= MAX_REDIRECTS {
             return Err(unexpected());
@@ -262,7 +282,7 @@ async fn send_following(
                 !k.eq_ignore_ascii_case("authorization") && !k.eq_ignore_ascii_case("cookie")
             });
         }
-        if verb == HttpMethod::Post {
+        if verb == HttpMethod::Post && status == 303 {
             verb = HttpMethod::Get;
             body = None;
             multipart = None;

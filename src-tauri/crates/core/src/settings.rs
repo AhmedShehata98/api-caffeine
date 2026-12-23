@@ -108,20 +108,24 @@ pub fn validate(settings: &AppSettings) -> Option<Failure> {
         )));
     }
     match &settings.proxy_url {
-        Some(proxy) if !is_proxy_url(proxy) => Some(Failure::Validation(
-            "Enter the proxy as http://host:port.".to_owned(),
-        )),
+        Some(proxy) if !is_proxy_url(proxy) => Some(invalid_proxy()),
         _ => None,
     }
 }
 
-/// Same answers as Dart's `Uri.tryParse(value.trim())` for the cases that
-/// matter here: an `http` or `https` scheme and a non-empty host. Dart is
-/// lenient (spaces and `%` in a host, ports above 65535 pass), so this is a
-/// small hand-written parser rather than the `url` crate. Pinned by the
-/// `proxyCases` in `migration/fixtures/settings.json`.
-fn is_proxy_url(value: &str) -> bool {
+pub(crate) fn invalid_proxy() -> Failure {
+    Failure::Validation("Enter the proxy as http://host:port.".to_owned())
+}
+
+/// An `http` or `https` address with a host. The `url` crate alone is too forgiving
+/// (`http:///path` and `http:host` pass), and Dart's rules alone let through a host with
+/// spaces or a port above 65535 (BUGS.md B1), so both have to agree. See `proxyCases` in
+/// `migration/fixtures/settings.json`.
+pub(crate) fn is_proxy_url(value: &str) -> bool {
     let value = value.trim();
+    if url::Url::parse(value).is_err() {
+        return false;
+    }
     let Some((scheme, rest)) = value.split_once(':') else {
         return false;
     };
@@ -253,15 +257,29 @@ mod tests {
     }
 
     #[test]
-    fn proxy_validation_matches_dart() {
+    fn proxy_validation_matches_dart_except_for_broken_addresses() {
+        // Dart accepts these (BUGS.md B1).
+        const REFUSED: [&str; 3] = [
+            "http://host with space",
+            "http://host:99999",
+            "http://ho%st",
+        ];
         let f = fixture();
+        let mut refused = 0;
         for case in f["proxyCases"].as_array().unwrap() {
             let s = AppSettings {
                 proxy_url: case["proxyUrl"].as_str().map(str::to_owned),
                 ..AppSettings::default()
             };
-            assert_eq!(failure_text(validate(&s)), case["failure"], "{case}");
+            let got = failure_text(validate(&s));
+            if s.proxy_url.as_deref().is_some_and(|p| REFUSED.contains(&p)) {
+                assert_eq!(got, "Enter the proxy as http://host:port.", "{case}");
+                refused += 1;
+            } else {
+                assert_eq!(got, case["failure"], "{case}");
+            }
         }
+        assert_eq!(refused, REFUSED.len());
     }
 
     #[test]

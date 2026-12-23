@@ -310,15 +310,7 @@ fn client(options: &Options) -> Option<reqwest::Client> {
         // Only the proxy chosen at resolve time; reqwest's own lookup is off.
         .no_proxy();
     if let Some(proxy) = &options.proxy {
-        let decode = crate::request::percent_decode;
-        let mut through = reqwest::Proxy::all(proxy.as_str()).ok()?;
-        if !proxy.username().is_empty() || proxy.password().is_some() {
-            through = through.basic_auth(
-                &decode(proxy.username())?,
-                &decode(proxy.password().unwrap_or_default())?,
-            );
-        }
-        builder = builder.proxy(through);
+        builder = builder.proxy(crate::http::proxy_through(proxy)?);
     }
     builder.build().ok()
 }
