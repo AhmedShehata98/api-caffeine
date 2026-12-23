@@ -15,7 +15,7 @@ Written 2026-12-22 after slice 9. The branch and two beta tags are pushed; nothi
 `.github/workflows/build-tauri.yml`:
 
 - **check** (Windows, Linux, macOS): typecheck, oxlint, vitest, UI build, `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace`, then the slice 2 process-kill spike. macOS runs on an Intel runner while GitHub is short of arm64 Macs.
-- **bundle** (only for tags `tauri-v*`): Windows `.exe` (NSIS) and `.msi`; macOS DMG for Apple Silicon only (no Intel Macs); Linux AppImage, `.deb` (Debian, Ubuntu) and `.rpm` (Red Hat, Fedora, SUSE). Uploaded as workflow artifacts. Nothing is published.
+- **bundle** (only for tags `tauri-v*`): Windows `.exe` (NSIS) and `.msi`; macOS DMG for Apple Silicon only (no Intel Macs); Linux AppImage, `.deb` (Debian, Ubuntu) and `.rpm` (Red Hat, Fedora, SUSE). Each installer is its own download on the run page, not zipped. Nothing is published.
 - **bundle-arch** (same tags): Tauri has no pacman bundler, so an `archlinux` container builds the release binary and `makepkg` packs it with `packaging/arch/PKGBUILD` into `api-caffeine-<version>-1-x86_64.pkg.tar.zst`. First built by `tauri-v3.0.0-beta.2`; not installed on an Arch machine yet.
 - New in this step: the bundle job stops when the `SUPABASE_URL` or `SUPABASE_ANON_KEY` repository secret is empty, and passes them to the build as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Without them an installer would open on the "missing Supabase values" screen.
 - It is the only workflow. `build-desktop.yml` (Flutter, tags `v*`) was deleted from this branch and disabled on GitHub on 2026-12-23; `gh workflow enable build-desktop.yml` turns the copy on `main` back on.

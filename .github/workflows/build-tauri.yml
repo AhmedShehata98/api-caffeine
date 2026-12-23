@@ -187,10 +187,54 @@ jobs:
           lipo "$app" -verify_arch arm64
           codesign --verify --verbose "$app"
 
-      - uses: actions/upload-artifact@v5
+      # One download per installer. `archive: false` keeps the file as it is instead of zipping it,
+      # takes a single file, and names the download after that file.
+      - name: Upload Windows .exe
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
         with:
-          name: api-caffeine-${{ runner.os }}
-          path: src-tauri/target/${{ matrix.out }}/bundle/**
+          path: src-tauri/target/${{ matrix.out }}/bundle/nsis/*.exe
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload Windows .msi
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          path: src-tauri/target/${{ matrix.out }}/bundle/msi/*.msi
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload macOS .dmg
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          path: src-tauri/target/${{ matrix.out }}/bundle/dmg/*.dmg
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload Linux .AppImage
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          path: src-tauri/target/${{ matrix.out }}/bundle/appimage/*.AppImage
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload Linux .deb
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          path: src-tauri/target/${{ matrix.out }}/bundle/deb/*.deb
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload Linux .rpm
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          path: src-tauri/target/${{ matrix.out }}/bundle/rpm/*.rpm
+          archive: false
           if-no-files-found: error
 
   # Tauri cannot make pacman packages, so build the release binary inside an Arch image
@@ -247,8 +291,9 @@ jobs:
           cd packaging/arch
           su builder -c "PKGVER=$PKGVER makepkg --nodeps --noconfirm"
 
-      - uses: actions/upload-artifact@v5
+      - name: Upload Arch package
+        uses: actions/upload-artifact@v7
         with:
-          name: api-caffeine-Arch
           path: packaging/arch/*.pkg.tar.zst
+          archive: false
           if-no-files-found: error
