@@ -202,7 +202,7 @@ try {
   await until(noDialog, "dialogs closed");
 
   console.log("• a production environment asks first; Stop cancels");
-  await evalJs(`window.__e2e.env.useActiveEnvironmentId.getState().select(window.__e2e.environment.id)`);
+  await evalJs(`window.__e2e.env.selectEnvironment(window.__e2e.environment.projectId, window.__e2e.environment.id)`);
   await until(`${runButton} && !${runButton}.disabled`, "ready again");
   slow = true;
   await click("button", "Run pipeline");
@@ -213,7 +213,7 @@ try {
   await shot("12-running");
   await click("button", "Stop");
   await until(text("Pipeline cancelled."), "cancelled");
-  await evalJs(`window.__e2e.env.useActiveEnvironmentId.getState().select(null)`);
+  await evalJs(`window.__e2e.env.selectEnvironment(window.__e2e.environment.projectId, null)`);
 
   console.log(errors.length ? "console errors:\n" + errors.join("\n") : "no console errors");
   console.log("PASS");
