@@ -1,6 +1,7 @@
 # Old behaviour that looks wrong (ported as-is)
 
 Port the behaviour, log it here, and let the user decide. Nothing in this list has been fixed in the Tauri app.
+The ones still worth fixing, with causes and suggested fixes, are in [docs/OPEN_BUGS_HANDOFF.md](../docs/OPEN_BUGS_HANDOFF.md).
 
 | # | Where | What Flutter does | Found in | Port |
 |---|---|---|---|---|
