@@ -11,8 +11,8 @@ There are two versions of the app:
 
 | Version | Built with | Source | Status |
 | ------- | ---------- | ------ | ------ |
-| 3.0 | Tauri (Rust and React) | repository root | Beta |
-| 2.0 | Flutter | [tag `v2.0`](https://github.com/AhmedShehata98/api-caffeine/tree/v2.0) | Current release |
+| 3.0 | Tauri (Rust and React) | repository root | Current release |
+| 2.0 | Flutter | [tag `v2.0`](https://github.com/AhmedShehata98/api-caffeine/tree/v2.0) | Previous release |
 
 [Download the latest release](https://github.com/AhmedShehata98/api-caffeine/releases/latest) ·
 [Change log](CHANGELOG.md) ·
@@ -82,8 +82,9 @@ npx tauri build
 Run the Rust checks from `src-tauri/`: `cargo fmt --all --check`,
 `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`.
 
-Pushing a `tauri-v*` tag runs the [Tauri workflow](.github/workflows/build-tauri.yml), which builds
-the installers as workflow artifacts. It does not publish a release.
+The [workflow](.github/workflows/build-tauri.yml) builds the installers for tags. A `tauri-v*` tag is a
+test build that stays on the run page. A `v*` tag also publishes a GitHub release, with the notes from
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Run 2.0 from source (Flutter)
 

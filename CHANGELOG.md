@@ -1,5 +1,35 @@
 # Change log
 
+## [v3.0.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.0.0) · 2026-12-23
+
+API Caffeine is rebuilt with Tauri (a Rust core and a React UI) in place of Flutter.
+
+### Before you update
+
+- 3.0 installs beside 2.0. Both can stay installed, and 3.0 never changes or deletes 2.0's files.
+- Sign in once in 3.0. Your 2.0 sign-in is not copied.
+- If you used an older version as a guest, sign up in 2.0 first, then sign in to 3.0.
+- On Windows, the first start copies your settings, MCP Lab preferences, last project, unsaved
+  requests, environment secrets, MCP server secrets and launch approvals from 2.0. A dialog lists
+  what was copied and what was not.
+- On macOS and Linux, secrets are not copied. Enter them again in 3.0.
+- 3.0 takes over `api-caffeine://` links from 2.0.
+
+### Installers
+
+- Windows: `.exe` setup or `.msi`. Install one of them, not both.
+- macOS: `.dmg` for Apple Silicon. Intel Macs are not supported; stay on 2.0.
+- Linux: `.AppImage`, `.deb`, `.rpm` and an Arch package.
+- The installers are not signed, so Windows and macOS show a warning. Updates are manual.
+
+### Changes
+
+- MCP Lab: connect to MCP servers over stdio or HTTP, use tools, resources and prompts, and
+  inspect the traffic. Resource subscriptions and OAuth are not available yet.
+- Requests no longer send a `User-Agent` header by default, and now send `Accept: */*`.
+- The macOS app is no longer sandboxed, so that it can stop local MCP servers cleanly.
+- If the app is killed or crashes on macOS or Linux, a local MCP server it started can keep running.
+
 ## [v2.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v2.0) · 2026-12-19
 
 ### Breaking changes
