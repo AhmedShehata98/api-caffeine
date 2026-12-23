@@ -3,6 +3,7 @@
 2026-12-23, branch `feature/m3-ui-improvements`. Scope: the desktop UI in `src/`, in both themes, at
 1024 × 640, 1280 × 800 and 1920 × 1080. The maintainer kept the 1024 px minimum window, so tablet and
 mobile layouts are out of scope. The older Flutter audit is in [ui-audit.md](ui-audit.md).
+The rules to follow from now on are in [ui-guidelines.md](ui-guidelines.md).
 
 Each finding is one of three kinds:
 
