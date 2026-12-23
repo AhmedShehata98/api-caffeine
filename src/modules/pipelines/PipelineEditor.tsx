@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { CircleAlert, ClipboardCheck, Play, Plus, Square } from "lucide-react";
+import { CircleAlert, ClipboardCheck, ListPlus, Play, Plus, Square } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { getEnvironmentService, useActiveEnvironmentId } from "../environments/environments";
@@ -10,6 +10,7 @@ import type { Result } from "../../lib/ipc/result";
 import { askConfirm } from "../../lib/ui/dialogs";
 import { filledButtonClass, outlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
 import { showFailure } from "../../lib/ui/toast";
+import { EmptyView } from "../../lib/ui/StateView";
 import { discardDraft, flushDraft, queueEdit, useDrafts } from "./drafts";
 import { getPipelineService } from "./instance";
 import { stepsOf, type Pipeline, type StepSummary } from "./models";
@@ -330,9 +331,9 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
     <div className="flex min-h-0 flex-1 flex-col p-4">
       <Hotkeys onKey={onKey} />
       <div className="flex items-center gap-2">
-        <h2 className="min-w-0 flex-1 truncate font-headline text-xl">{pipeline.name}</h2>
+        <h2 className="min-w-0 flex-1 truncate font-headline text-title-l">{pipeline.name}</h2>
         {own?.running ? (
-          <button type="button" disabled={own.stopping} onClick={cancelRun} className={`${outlinedButtonClass} gap-2`}>
+          <button type="button" disabled={own.stopping} onClick={cancelRun} className={outlinedButtonClass}>
             <Square size={16} aria-hidden /> {own.stopping ? "Stopping" : "Stop"}
           </button>
         ) : (
@@ -341,7 +342,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
             title="Run pipeline (Ctrl+Enter)"
             disabled={!canRun}
             onClick={() => void launch()}
-            className={`${filledButtonClass} gap-2`}
+            className={filledButtonClass}
           >
             <Play size={16} aria-hidden /> Run pipeline
           </button>
@@ -365,13 +366,13 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
         </p>
       )}
       {own && runMessage(own) !== "" ? (
-        <p role="status" className="mt-2 text-sm">
+        <p role="status" className={`mt-2 text-sm ${!own.running && (own.failure !== null || own.status === "failed") ? "text-error" : ""}`}>
           {runMessage(own)}
         </p>
       ) : null}
       <div className="mt-3 mb-2 flex items-center gap-2">
-        <h3 className="flex-1 font-medium">Steps</h3>
-        <button type="button" onClick={() => setChecking(true)} className={`${textButtonClass} flex items-center gap-1`}>
+        <h3 className="flex-1 text-title-m">Steps</h3>
+        <button type="button" onClick={() => setChecking(true)} className={textButtonClass}>
           <ClipboardCheck size={18} aria-hidden /> Check pipeline
         </button>
         <button
@@ -379,12 +380,12 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
           title="Add step (Insert)"
           disabled={busy}
           onClick={() => setPicking("")}
-          className={`${textButtonClass} flex items-center gap-1`}
+          className={textButtonClass}
         >
           <Plus size={18} aria-hidden /> Add step
         </button>
       </div>
-      <p aria-live="polite" className="mb-2 flex items-center gap-1 text-xs text-on-surface-variant h-4">
+      <p aria-live="polite" className="mb-2 flex items-center gap-1 text-xs text-on-surface-variant min-h-4">
         {preflight.state === "loading" ? (
           "Checking pipeline…"
         ) : preflight.state === "error" ? (
@@ -397,7 +398,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
         ) : null}
       </p>
       {steps.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">This pipeline has no steps yet.</p>
+        <EmptyView icon={ListPlus} message="This pipeline has no steps yet." />
       ) : (
         <div className="flex min-h-0 flex-1 gap-3">
           <StepList

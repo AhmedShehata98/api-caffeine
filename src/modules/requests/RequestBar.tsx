@@ -2,6 +2,7 @@ import { Save, Send, Square } from "lucide-react";
 
 import { Tooltip } from "../../lib/ui/Tooltip";
 import { filledButtonClass, outlinedButtonClass } from "../../lib/ui/Dialog";
+import { IconButton } from "../../lib/ui/IconButton";
 import { useActiveEnvironment, useVariableValues } from "../environments/environments";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../project/project";
 import { draftEdits } from "./draftEdits";
@@ -35,27 +36,23 @@ export function RequestBar({ draft, sendState }: { draft: HttpRequestDraft; send
       <UrlField value={draft.url} variableNames={names} onChange={draftEdits.setUrl} onSubmit={send} />
       {sending ? (
         <button type="button" onClick={cancelActiveRequest} className={outlinedButtonClass}>
-          <Square size={16} aria-hidden className="mr-2" /> Cancel
+          <Square size={16} aria-hidden /> Cancel
         </button>
       ) : (
         <Tooltip text="Send (Ctrl+Enter)">
-          <button type="button" onClick={send} className={`${filledButtonClass} gap-2`}>
+          <button type="button" onClick={send} className={filledButtonClass}>
             <Send size={16} aria-hidden /> Send
             <span className="hidden font-mono text-xs min-[720px]:inline">Ctrl+Enter</span>
           </button>
         </Tooltip>
       )}
-      <Tooltip text={canEdit ? "Save (Ctrl+S)" : viewerTooltip}>
-        <button
-          type="button"
-          aria-label="Save"
-          disabled={!canEdit}
-          onClick={() => projectId && void saveActiveRequest(projectId)}
-          className="rounded-full p-2 text-on-surface-variant hover:bg-surface-high disabled:opacity-40"
-        >
-          <Save size={20} aria-hidden />
-        </button>
-      </Tooltip>
+      <IconButton
+        icon={Save}
+        label="Save"
+        tooltip={canEdit ? "Save (Ctrl+S)" : viewerTooltip}
+        disabled={!canEdit}
+        onClick={() => projectId && void saveActiveRequest(projectId)}
+      />
     </div>
   );
 }

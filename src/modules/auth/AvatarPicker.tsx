@@ -34,7 +34,7 @@ export function AvatarPicker({ image, error, onPick, onRemove }: Props) {
           />
           {image ? <AuthLink label="Remove" onClick={onRemove} /> : null}
         </div>
-        <p className={`truncate text-xs ${error ? "text-error" : "text-on-surface-variant"}`}>
+        <p role={error ? "alert" : undefined} className={`truncate text-xs ${error ? "text-error" : "text-on-surface-variant"}`}>
           {error ?? "Optional. PNG, JPEG or WebP, up to 2 MB"}
         </p>
       </div>

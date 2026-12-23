@@ -6,6 +6,7 @@ import { outlinedButtonClass } from "../../lib/ui/Dialog";
 import { selectClass } from "../../lib/ui/forms";
 import { PersonAvatar } from "../../lib/ui/PersonAvatar";
 import { SectionCard } from "../../lib/ui/SectionCard";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { getAuditRepository } from "./instance";
 import type { AuditEntry, AuditFilter } from "./models";
 import { auditEntityTypes, changedFields, describeAudit, relativeTime } from "./text";
@@ -31,7 +32,9 @@ export function AuditLogPanel({ organizationId, projects = {}, members = {} }: P
     queryKey: ["audit", organizationId, projectId, entityType],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      unwrap(getAuditRepository().list(filter, { before: pageParam === null ? null : new Date(pageParam), limit: pageSize })),
+      unwrap(
+        getAuditRepository().list(filter, { before: pageParam === null ? null : new Date(pageParam), limit: pageSize }),
+      ),
     getNextPageParam: (last) => (last.length >= pageSize ? (last[last.length - 1]?.createdAt ?? null) : null),
   });
   const entries = log.data?.pages.flat() ?? [];
@@ -42,7 +45,7 @@ export function AuditLogPanel({ organizationId, projects = {}, members = {} }: P
   const projectOptions = Object.entries(projects);
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-3 p-4">
+      <div className="flex flex-wrap items-center gap-3 px-6 py-4">
         <label className="text-sm">
           <span className="mr-2 text-on-surface-variant">Type</span>
           <select className={selectClass} value={entityType} onChange={(e) => setEntityType(e.target.value)}>
@@ -69,16 +72,19 @@ export function AuditLogPanel({ organizationId, projects = {}, members = {} }: P
         ) : null}
         <span className="text-xs text-on-surface-variant">Kept for 90 days</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-6 pb-6">
+      <div
+        role="region"
+        aria-label="Audit log"
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-auto px-6 pb-6 focus-visible:-outline-offset-2"
+      >
         {failure && entries.length === 0 ? (
-          <p className="p-4 text-center text-sm">{failureMessage(failure)}</p>
+          <ErrorView message={failureMessage(failure)} onRetry={() => void log.refetch()} />
         ) : entries.length === 0 ? (
           loading ? (
-            <p className="p-4 text-center text-sm text-on-surface-variant">Loading…</p>
+            <LoadingView label="Loading the audit log…" />
           ) : (
-            <p className="p-6 text-center text-sm">
-              No activity to show. The audit log is visible to organization owners and admins and keeps 90 days.
-            </p>
+            <EmptyView message="No activity to show. The audit log is visible to organization owners and admins and keeps 90 days." />
           )
         ) : (
           <SectionCard title="Activity" count={entries.length}>
@@ -89,7 +95,12 @@ export function AuditLogPanel({ organizationId, projects = {}, members = {} }: P
             </ul>
             {more ? (
               <div className="flex justify-center p-4">
-                <button type="button" className={outlinedButtonClass} disabled={loading} onClick={() => void log.fetchNextPage()}>
+                <button
+                  type="button"
+                  className={outlinedButtonClass}
+                  disabled={loading}
+                  onClick={() => void log.fetchNextPage()}
+                >
                   {loading ? "Loading…" : "Load more"}
                 </button>
               </div>
@@ -103,7 +114,9 @@ export function AuditLogPanel({ organizationId, projects = {}, members = {} }: P
 
 function Chip({ children, mono = false }: { children: string; mono?: boolean }) {
   return (
-    <span className={`rounded-tag bg-surface-highest px-2 py-0.5 text-xs text-on-surface-variant ${mono ? "font-mono" : ""}`}>
+    <span
+      className={`rounded-tag bg-surface-highest px-2 py-0.5 text-xs text-on-surface-variant ${mono ? "font-mono" : ""}`}
+    >
       {children}
     </span>
   );
@@ -125,7 +138,7 @@ function EntryRow({
     <li className="flex items-center gap-3 px-4 py-2">
       <PersonAvatar name={who} seed={entry.actorId ?? undefined} radius={16} />
       <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold">
+        <div className="truncate text-title-s">
           {who} · {describeAudit(entry)}
         </div>
         {project || fields.length > 0 ? (

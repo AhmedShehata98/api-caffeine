@@ -61,10 +61,10 @@ export function ServerDetails({ server, connection, ready, onConnect, onDisconne
   return (
     <div className="h-full overflow-y-auto p-6">
       <div className="flex items-center gap-4">
-        <h2 className="min-w-0 flex-1 truncate font-headline text-2xl">{draft.name}</h2>
+        <h2 className="min-w-0 flex-1 truncate font-headline text-title-l">{draft.name}</h2>
         <button
           type="button"
-          className={`${filledButtonClass} gap-2`}
+          className={filledButtonClass}
           disabled={busy || !ready}
           onClick={connected ? onDisconnect : onConnect}
         >
@@ -78,15 +78,19 @@ export function ServerDetails({ server, connection, ready, onConnect, onDisconne
           {connectionLabel(connection)}
         </span>
         <span className="rounded-tag border border-outline-variant px-2 py-1">Era: {era}</span>
-        <button type="button" className={`${textButtonClass} gap-2`} disabled={busy} onClick={onEdit}>
+        <button type="button" className={textButtonClass} disabled={busy} onClick={onEdit}>
           <Pencil size={16} aria-hidden /> Edit server
         </button>
-        <button type="button" className={`${textButtonClass} gap-2`} disabled={busy} onClick={onDelete}>
-          <Trash2 size={16} aria-hidden className="text-error" /> Delete
+        <button type="button" className={`${textButtonClass} text-error!`} disabled={busy} onClick={onDelete}>
+          <Trash2 size={16} aria-hidden /> Delete
         </button>
       </div>
-      {connection?.failure ? <p className="mt-3 text-sm text-error">{connection.failure.message}</p> : null}
-      <h3 className="mt-6 mb-3 font-headline text-xl">Settings</h3>
+      {connection?.failure ? (
+        <p role="alert" className="mt-3 text-sm text-error">
+          {connection.failure.message}
+        </p>
+      ) : null}
+      <h3 className="mt-6 mb-3 text-title-m">Settings</h3>
       <div className="space-y-4">
         <SectionCard title="Connection">
           <Fields fields={targetFields(server, inspection.data)} />

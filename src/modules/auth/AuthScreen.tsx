@@ -4,6 +4,8 @@ import type { Failure } from "../../lib/failure";
 import { useLive } from "../../lib/useLive";
 import { NoticeBanner } from "../../lib/ui/NoticeBanner";
 import { showFailure } from "../../lib/ui/toast";
+import { outlinedButtonClass } from "../../lib/ui/buttons";
+import { CircularProgress } from "../../lib/ui/Progress";
 import { AuthBrandPanel } from "./AuthBrandPanel";
 import { AvatarPicker } from "./AvatarPicker";
 import {
@@ -354,17 +356,9 @@ export function AuthScreen({ emailEnabled = emailSignInEnabled() }: Props) {
         <Muted>Finish signing in in your browser.</Muted>
         <Muted>We will bring you back here when you are done.</Muted>
         <div className="flex justify-center py-6">
-          <span
-            role="progressbar"
-            aria-label="Waiting for GitHub"
-            className="h-10 w-10 animate-spin rounded-full border-[3px] border-primary border-t-transparent"
-          />
+          <CircularProgress label="Waiting for GitHub" size={40} />
         </div>
-        <button
-          type="button"
-          onClick={cancelWaiting}
-          className="h-12 w-full rounded-full border border-outline hover:bg-surface-highest"
-        >
+        <button type="button" onClick={cancelWaiting} className={`${outlinedButtonClass} h-12! w-full`}>
           Cancel
         </button>
       </>
@@ -376,22 +370,22 @@ export function AuthScreen({ emailEnabled = emailSignInEnabled() }: Props) {
       <div className="hidden min-[900px]:block" style={{ width: "min(44%, 520px)" }}>
         <AuthBrandPanel />
       </div>
-      <div className="flex min-w-0 flex-1 items-center justify-center overflow-y-auto p-8">
+      <main className="flex min-w-0 flex-1 overflow-y-auto p-8">
         <form
           key={step}
           noValidate
           onSubmit={(e) => e.preventDefault()}
-          className="flex w-[400px] max-w-full flex-col gap-4"
+          className="m-auto flex w-[400px] max-w-full flex-col gap-4"
         >
           {forms[step]}
         </form>
-      </div>
+      </main>
     </div>
   );
 }
 
 function Heading({ children }: { children: ReactNode }) {
-  return <h1 className="truncate font-headline text-[28px] font-semibold">{children}</h1>;
+  return <h1 className="truncate font-headline text-headline-m font-semibold">{children}</h1>;
 }
 
 function Muted({ children }: { children: ReactNode }) {

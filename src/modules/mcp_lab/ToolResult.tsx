@@ -20,16 +20,20 @@ export function ToolResult({ serverId, connection, work, onClear, onOpenResource
   return (
     <section aria-label="Tool result" className="mt-8 space-y-3 border-t border-outline-variant pt-6">
       <div className="flex items-center gap-3">
-        <h3 className="min-w-0 flex-1 truncate font-headline text-xl">Result · {work.submitted?.name ?? ""}</h3>
+        <h3 className="min-w-0 flex-1 truncate font-headline text-title-l">Result · {work.submitted?.name ?? ""}</h3>
         <span className="text-sm">{work.durationMs ?? 0} ms</span>
         <button type="button" className={textButtonClass} onClick={onClear}>
           Clear result
         </button>
       </div>
-      {outcome.ok ? null : <p className="text-sm text-error">{outcome.failure.message}</p>}
+      {outcome.ok ? null : (
+        <p role="alert" className="text-sm text-error">
+          {outcome.failure.message}
+        </p>
+      )}
       {call ? (
         <>
-          <p className={`text-sm ${call.isError ? "text-error" : "text-primary"}`}>
+          <p role="status" className={`text-sm ${call.isError ? "text-error" : "text-status-2xx"}`}>
             {call.notice ?? (call.isError ? "Tool error" : "Success")}
           </p>
           {call.outputCheck ? <OutputSchemaNotice check={call.outputCheck} /> : null}
@@ -45,7 +49,7 @@ export function ToolResult({ serverId, connection, work, onClear, onOpenResource
           ))}
           {call.structuredText !== null ? (
             <div className="space-y-2">
-              <h4 className="font-medium">Structured content</h4>
+              <h4 className="text-title-m">Structured content</h4>
               <JsonResult text={call.structuredText} label="Structured content" copyLabel="Copy structured content" />
             </div>
           ) : null}

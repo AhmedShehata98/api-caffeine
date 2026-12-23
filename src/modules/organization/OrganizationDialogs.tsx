@@ -2,10 +2,19 @@ import { Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { Failure } from "../../lib/failure";
-import { Dialog, dangerButtonClass, filledButtonClass, outlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { errorTextClass, fieldClass, selectClass } from "../../lib/ui/forms";
+import {
+  Dialog,
+  dangerButtonClass,
+  filledButtonClass,
+  outlinedButtonClass,
+  textButtonClass,
+} from "../../lib/ui/Dialog";
+import { errorTextClass } from "../../lib/ui/forms";
 import { NoticeBanner } from "../../lib/ui/NoticeBanner";
-import { showFailure, useToasts } from "../../lib/ui/toast";
+import { useToasts } from "../../lib/ui/toast";
+import { ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { SelectField, TextField } from "../../lib/ui/TextField";
+import { copyText } from "../../lib/ui/copy";
 import { failureMessage } from "../../lib/query";
 import { confirmProjectSwitch } from "../../lib/workspace";
 import { organizationController } from "./controller";
@@ -19,14 +28,6 @@ const day = (iso: string) => {
   const d = new Date(iso);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-async function copyLink(link: string) {
-  try {
-    await navigator.clipboard.writeText(link);
-    useToasts.getState().show("Link copied");
-  } catch {
-    showFailure({ kind: "unexpected", message: "Could not copy the link." });
-  }
-}
 
 const capitalize = (s: string) => (s === "" ? s : s.charAt(0).toUpperCase() + s.slice(1));
 
@@ -77,10 +78,14 @@ function DeleteOrganizationDialog({ org, onClose }: { org: Organization; onClose
         tone="danger"
         message="This hides the organization for 30 days, then deletes it permanently. You can restore it until then."
       />
-      <label className="mt-4 block text-sm">
-        <span className="text-on-surface-variant">Type "{org.name}" to confirm</span>
-        <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} className={`${fieldClass} mt-1`} />
-      </label>
+      <div className="mt-4">
+        <TextField
+          label={`Type "${org.name}" to confirm`}
+          autoFocus
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+        />
+      </div>
     </Dialog>
   );
 }
@@ -100,11 +105,11 @@ function DeletedOrganizationsDialog({ onClose }: { onClose: () => void }) {
       }
     >
       {deleted.isPending ? (
-        <p className="text-sm text-on-surface-variant">Loading…</p>
+        <LoadingView label="Loading organizations…" />
       ) : deleted.isError ? (
-        <p className={errorTextClass}>{failureMessage(deleted.error)}</p>
+        <ErrorView message={failureMessage(deleted.error)} onRetry={() => void deleted.refetch()} />
       ) : deleted.data.length === 0 ? (
-        <p className="text-sm">Nothing to restore.</p>
+        <p className="text-sm text-on-surface-variant">Nothing to restore.</p>
       ) : (
         <ul>
           {deleted.data.map((org) => (
@@ -187,40 +192,38 @@ function CreateInvitationDialog({ organizationId, projectId, teamId, title, role
           <p>Share this link. It is shown only once.</p>
           <p className="font-mono text-xs break-all select-text">{invitationLink(created)}</p>
           <p>Expires {day(created.expiresAt)}</p>
-          <button type="button" className={`${outlinedButtonClass} gap-2`} onClick={() => void copyLink(invitationLink(created))}>
+          <button
+            type="button"
+            className={outlinedButtonClass}
+            onClick={() => void copyText(invitationLink(created), "Link copied")}
+          >
             <Copy size={16} aria-hidden /> Copy link
           </button>
         </div>
       ) : (
-        <div className="space-y-3 text-sm">
+        <div className="space-y-4 text-sm">
           {roles.length > 1 ? (
-            <label className="block">
-              <span className="text-on-surface-variant">Role</span>
-              <select value={role} onChange={(e) => setRole(e.target.value)} className={`${selectClass} mt-1 block h-10 w-full`}>
-                {roles.map((r) => (
-                  <option key={r} value={r}>
-                    {capitalize(r)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <label className="block">
-            <span className="text-on-surface-variant">Link expires after</span>
-            <select
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className={`${selectClass} mt-1 block h-10 w-full`}
-            >
-              {expiryOptions.map((o) => (
-                <option key={o.days} value={o.days}>
-                  {o.label}
+            <SelectField label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {capitalize(r)}
                 </option>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          ) : null}
+          <SelectField label="Link expires after" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            {expiryOptions.map((o) => (
+              <option key={o.days} value={o.days}>
+                {o.label}
+              </option>
+            ))}
+          </SelectField>
           <p>The link works once, for anyone who logs in to API Caffeine.</p>
-          {failure ? <p className={errorTextClass}>{failure.message}</p> : null}
+          {failure ? (
+            <p role="alert" className={errorTextClass}>
+              {failure.message}
+            </p>
+          ) : null}
         </div>
       )}
     </Dialog>
@@ -300,34 +303,38 @@ function JoinInvitationDialog({ initialLink, onClose }: { initialLink?: string; 
               Check link
             </button>
           ) : (
-            <button type="button" className={filledButtonClass} disabled={busy || problem !== null} onClick={() => void join()}>
+            <button
+              type="button"
+              className={filledButtonClass}
+              disabled={busy || problem !== null}
+              onClick={() => void join()}
+            >
               Join
             </button>
           )}
         </>
       }
     >
-      <label className="block text-sm">
-        <span className="text-on-surface-variant">Invitation link</span>
-        <input
-          autoFocus
-          value={link}
-          placeholder="api-caffeine://invite/…"
-          onChange={(e) => {
-            setLink(e.target.value);
-            setPreview(null);
-            setError(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && link.trim() !== "" && preview === null) void check();
-          }}
-          className={`${fieldClass} mt-1`}
-        />
-      </label>
+      <TextField
+        label="Invitation link"
+        autoFocus
+        value={link}
+        placeholder="api-caffeine://invite/…"
+        onChange={(e) => {
+          setLink(e.target.value);
+          setPreview(null);
+          setError(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && link.trim() !== "" && preview === null) void check();
+        }}
+      />
       {preview ? (
-        <p className="mt-4 rounded-card border border-outline-variant bg-surface-container p-3 text-sm">{previewText(preview)}</p>
+        <p className="mt-4 rounded-card border border-outline-variant bg-surface-container p-3 text-sm">
+          {previewText(preview)}
+        </p>
       ) : null}
-      {problem ?? error ? (
+      {(problem ?? error) ? (
         <div className="mt-3">
           <NoticeBanner tone="danger" message={problem ?? error ?? ""} />
         </div>

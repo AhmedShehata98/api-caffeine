@@ -1,10 +1,25 @@
-import { CircleAlert, EllipsisVertical, GripVertical } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleAlert,
+  CircleCheck,
+  CircleOff,
+  Copy,
+  EllipsisVertical,
+  GripVertical,
+  Pencil,
+  Timer,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 
 import type { SavedRequest } from "../requests/requests";
 import type { StepDetails, StepResult } from "../../lib/ipc/pipelines";
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
+import { IconButton } from "../../lib/ui/IconButton";
+import { listRowClass, listRowSelectedClass } from "../../lib/ui/list";
+import { menuContentClass, menuDangerClass, menuItemClass } from "../../lib/ui/menu";
 import { MethodPill } from "../../lib/ui/MethodPill";
 import type { StepSummary } from "./models";
 import { stepStatusText } from "./RunConsole";
@@ -67,14 +82,23 @@ export function StepList(props: Props) {
       {steps.map((step, index) => {
         const request = requests.get(step.requestId);
         const result = results?.[step.id];
-        const items: { label: string; action: StepAction; disabled?: boolean }[] = [
-          { label: "Move up", action: { kind: "move", index: index - 1 }, disabled: index === 0 },
-          { label: "Move down", action: { kind: "move", index: index + 1 }, disabled: index === steps.length - 1 },
-          { label: step.enabled ? "Disable" : "Enable", action: { kind: "toggle" } },
-          { label: "Rename step", action: { kind: "rename" } },
-          { label: "Set timeout", action: { kind: "timeout" } },
-          { label: "Duplicate step", action: { kind: "duplicate" } },
-          { label: "Remove step", action: { kind: "remove" } },
+        const items: { label: string; icon: LucideIcon; action: StepAction; disabled?: boolean }[] = [
+          { label: "Move up", icon: ArrowUp, action: { kind: "move", index: index - 1 }, disabled: index === 0 },
+          {
+            label: "Move down",
+            icon: ArrowDown,
+            action: { kind: "move", index: index + 1 },
+            disabled: index === steps.length - 1,
+          },
+          {
+            label: step.enabled ? "Disable" : "Enable",
+            icon: step.enabled ? CircleOff : CircleCheck,
+            action: { kind: "toggle" },
+          },
+          { label: "Rename step", icon: Pencil, action: { kind: "rename" } },
+          { label: "Set timeout", icon: Timer, action: { kind: "timeout" } },
+          { label: "Duplicate step", icon: Copy, action: { kind: "duplicate" } },
+          { label: "Remove step", icon: Trash2, action: { kind: "remove" } },
         ];
         return (
           <li
@@ -92,13 +116,13 @@ export function StepList(props: Props) {
               setDragged(null);
               if (moved && moved.id !== step.id && !busy) onAction(moved, { kind: "move", index });
             }}
-            className={`flex items-center gap-2 rounded-card pr-1 pl-2 ${
-              step.id === selectedId ? "bg-primary-container/55" : "bg-surface-container hover:bg-surface-high"
+            className={`${listRowClass} gap-2 pl-2 ${dragged === step.id ? "opacity-60" : ""} ${
+              step.id === selectedId ? listRowSelectedClass : "bg-surface-container"
             }`}
           >
             <span
               title="Drag to reorder; Alt+Up or Alt+Down"
-              className="flex cursor-grab items-center gap-1 text-on-surface-variant"
+              className={`flex cursor-grab items-center gap-1 ${step.id === selectedId ? "" : "text-on-surface-variant"}`}
             >
               <GripVertical size={18} aria-hidden />
               <span className="w-6 font-mono text-xs">{String(index + 1).padStart(2, "0")}</span>
@@ -109,10 +133,12 @@ export function StepList(props: Props) {
               aria-current={step.id === selectedId}
               onClick={() => onSelect(step.id)}
               onKeyDown={(event) => onKeyDown(event, step, index)}
-              className="min-w-0 flex-1 py-2 text-left"
+              className="min-w-0 flex-1 py-2 text-left focus-visible:-outline-offset-2"
             >
               <span className="block truncate text-sm">{step.name}</span>
-              <span className="flex items-center gap-2 text-xs text-on-surface-variant">
+              <span
+                className={`flex items-center gap-2 text-xs ${step.id === selectedId ? "" : "text-on-surface-variant"}`}
+              >
                 {request ? (
                   <>
                     <MethodPill method={request.draft.method} />
@@ -125,7 +151,7 @@ export function StepList(props: Props) {
                 )}
               </span>
               {result || !step.enabled ? (
-                <span className="block truncate text-xs text-on-surface-variant">
+                <span className={`block truncate text-xs ${step.id === selectedId ? "" : "text-on-surface-variant"}`}>
                   {result ? stepStatusText(result) : "Disabled"}
                 </span>
               ) : null}
@@ -140,14 +166,14 @@ export function StepList(props: Props) {
             ) : null}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <button
-                  type="button"
-                  aria-label={`Actions for step ${step.name}`}
+                <IconButton
+                  icon={EllipsisVertical}
+                  label={`Actions for step ${step.name}`}
+                  tooltip={null}
+                  size="dense"
                   disabled={busy}
-                  className="rounded-full p-1.5 text-on-surface-variant hover:bg-surface-highest"
-                >
-                  <EllipsisVertical size={18} aria-hidden />
-                </button>
+                  className="text-inherit"
+                />
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
@@ -155,10 +181,10 @@ export function StepList(props: Props) {
                     <DropdownMenu.Item
                       key={item.label}
                       disabled={item.disabled ?? false}
-                      className={menuItemClass}
+                      className={`${menuItemClass} ${item.action.kind === "remove" ? menuDangerClass : ""}`}
                       onSelect={() => onAction(step, item.action)}
                     >
-                      {item.label}
+                      <item.icon size={18} aria-hidden /> {item.label}
                     </DropdownMenu.Item>
                   ))}
                 </DropdownMenu.Content>

@@ -10,21 +10,21 @@ export function OrganizationOverview({ membership }: { membership: OrganizationM
   const isOwner = membership.role === "owner";
   return (
     <div className="space-y-2 p-6">
-      <h2 className="font-headline text-2xl">{org.name}</h2>
+      <h2 className="font-headline text-title-l">{org.name}</h2>
       <p className="text-sm text-on-surface-variant">
         {org.type === "personal" ? "Personal" : "Company"} organization · you are {membership.role}
       </p>
       {org.type === "personal" ? (
         <div className="space-y-2 pt-6">
-          <h3 className="font-headline text-base">Work with others</h3>
-          <p className="text-sm">
+          <h3 className="text-title-m">Work with others</h3>
+          <p className="max-w-2xl text-sm">
             A personal organization has one project and no members. Convert it to a company organization to invite people, create
             teams and add projects. This cannot be undone.
           </p>
           <button
             type="button"
             disabled={!isOwner}
-            className={`${filledButtonClass} mt-2 gap-2`}
+            className={`${filledButtonClass} mt-2`}
             onClick={() => void startConvertOrganization(org)}
           >
             <Building2 size={18} aria-hidden /> Convert to company
@@ -32,13 +32,13 @@ export function OrganizationOverview({ membership }: { membership: OrganizationM
         </div>
       ) : isOwner ? (
         <div className="space-y-2 pt-6">
-          <h3 className="font-headline text-base">Danger zone</h3>
-          <p className="text-sm">
+          <h3 className="text-title-m">Danger zone</h3>
+          <p className="max-w-2xl text-sm">
             Deleting hides the organization and its projects for everyone. You can restore it for 30 days.
           </p>
           <button
             type="button"
-            className={`${outlinedButtonClass} mt-2 gap-2 text-error`}
+            className={`${outlinedButtonClass} mt-2 text-error!`}
             onClick={() => useOrganizationDialogs.getState().show({ kind: "delete", org })}
           >
             <Trash2 size={18} aria-hidden /> Delete organization…

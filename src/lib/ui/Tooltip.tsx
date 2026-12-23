@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 export const TooltipProvider = RadixTooltip.Provider;
 
+/** Short text on hover and keyboard focus. Not for anything the user must read. */
 export function Tooltip({ text, children }: { text: string; children: ReactNode }) {
   return (
     <RadixTooltip.Root delayDuration={400}>
@@ -10,7 +11,8 @@ export function Tooltip({ text, children }: { text: string; children: ReactNode 
       <RadixTooltip.Portal>
         <RadixTooltip.Content
           sideOffset={6}
-          className="z-50 rounded-tag bg-inverse-surface px-2 py-1 text-xs text-on-inverse-surface"
+          collisionPadding={8}
+          className="z-60 max-w-xs animate-fade-in rounded-tag bg-inverse-surface px-2 py-1 text-xs text-on-inverse-surface"
         >
           {text}
         </RadixTooltip.Content>

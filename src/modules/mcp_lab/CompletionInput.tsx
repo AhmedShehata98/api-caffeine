@@ -1,10 +1,10 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import type { Failure } from "../../lib/failure";
 import type { McpCompletion } from "../../lib/ipc/mcp";
 import type { Result } from "../../lib/ipc/result";
-import { textButtonClass } from "../../lib/ui/Dialog";
-import { fieldClass } from "../../lib/ui/forms";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { TextField } from "../../lib/ui/TextField";
 
 interface Props {
   /** The argument this field fills; the Suggest button names it. */
@@ -44,7 +44,6 @@ export function CompletionInput({
   errorText,
   maxLength,
 }: Props) {
-  const id = useId();
   const token = `${enabled ? 1 : 0}\u0000${contextToken}\u0000${value}`;
   const [asked, setAsked] = useState<Suggestions | null>(null);
   const current = asked?.token === token ? asked : null;
@@ -60,36 +59,27 @@ export function CompletionInput({
 
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm">
-        {label}
-      </label>
-      <input
-        id={id}
-        className={fieldClass}
+      <TextField
+        label={label}
+        helper={helperText ?? undefined}
+        error={errorText}
         disabled={!enabled}
         maxLength={maxLength}
         value={value}
-        aria-invalid={errorText ? true : undefined}
         onChange={(e) => onChange(e.target.value)}
       />
-      {helperText ? <p className="text-xs text-on-surface-variant">{helperText}</p> : null}
-      {errorText ? (
-        <p role="alert" className="text-xs text-error">
-          {errorText}
-        </p>
-      ) : null}
       {complete === null ? null : (
         <>
           <button
             type="button"
-            className={`${textButtonClass} max-w-full gap-2 truncate`}
+            className={`${smallTextButtonClass} -ml-3`}
             disabled={!enabled || loading}
             onClick={() => void load()}
           >
             {loading ? "Loading suggestions…" : `Suggest ${name}`}
           </button>
           {current?.result && !current.result.ok ? (
-            <p className="text-sm">{message(current.result.failure)}</p>
+            <p role="alert" className="text-sm text-error">{message(current.result.failure)}</p>
           ) : null}
           {completion ? (
             <div className="space-y-1">
@@ -106,7 +96,7 @@ export function CompletionInput({
                         type="button"
                         disabled={!enabled}
                         onClick={() => onChange(suggestion)}
-                        className="block w-full truncate px-3 py-2 text-left text-sm hover:bg-surface-high disabled:opacity-50"
+                        className="state-layer block w-full truncate px-3 py-2 text-left text-sm focus-visible:-outline-offset-2 disabled:text-on-surface/38"
                       >
                         {suggestion === "" ? "(empty text)" : suggestion}
                       </button>

@@ -21,7 +21,7 @@ export function PresenceAvatars() {
       {shown.map((user) => (
         <PresenceAvatar key={user.userId} user={user} />
       ))}
-      {extra > 0 ? <span className="ml-1 text-[11px]">+{extra}</span> : null}
+      {extra > 0 ? <span className="ml-1 text-label-s">+{extra}</span> : null}
     </div>
   );
 }
@@ -30,7 +30,7 @@ function PresenceAvatar({ user }: { user: PresenceUser }) {
   const name = user.name === "" ? "Someone" : user.name;
   return (
     <Tooltip text={user.item === null ? name : `${name} · editing ${user.item}`}>
-      <span className="ml-0.5 inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-surface-highest text-[11px] text-on-surface">
+      <span className="ml-0.5 inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-surface-highest text-label-s text-on-surface">
         {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : name.charAt(0).toUpperCase()}
       </span>
     </Tooltip>

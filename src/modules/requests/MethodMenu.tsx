@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
 import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
@@ -12,7 +12,7 @@ export function MethodMenu({ method, onChange }: { method: HttpMethod; onChange:
         <button
           type="button"
           aria-label={`HTTP method: ${method}`}
-          className="flex shrink-0 items-center rounded-tag p-1 hover:bg-surface-high"
+          className="state-layer flex h-10 shrink-0 items-center gap-1 rounded-card px-2"
         >
           <MethodPill method={method} />
           <ChevronDown size={18} aria-hidden className="text-on-surface-variant" />
@@ -21,8 +21,9 @@ export function MethodMenu({ method, onChange }: { method: HttpMethod; onChange:
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="start" sideOffset={4} className={menuContentClass}>
           {httpMethods.map((m) => (
-            <DropdownMenu.Item key={m} className={menuItemClass} onSelect={() => onChange(m)}>
+            <DropdownMenu.Item key={m} data-current={m === method} className={menuItemClass} onSelect={() => onChange(m)}>
               <MethodPill method={m} />
+              {m === method ? <Check size={18} aria-hidden className="ml-auto" /> : null}
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>

@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { AuthScreen } from "./AuthScreen";
 import { getAuthRepository, useSessionStore } from "./session";
 import { showFailure } from "../../lib/ui/toast";
+import { ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { subscribeLinks } from "../../lib/ipc/links";
 import { getSessionStore } from "./session";
 
@@ -41,19 +42,16 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   if (session.status === "loading") {
     return (
-      <div className="flex h-full items-center justify-center text-on-surface-variant" role="status">
-        Loading account
+      <div className="flex h-full items-center justify-center" role="status">
+        <LoadingView label="Loading account" />
       </div>
     );
   }
   if (session.status === "error") {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3" role="alert">
-        <p>{session.failure.message}</p>
-        <button type="button" onClick={retry} className="rounded-full border border-outline px-5 py-2 hover:bg-surface-highest">
-          Retry
-        </button>
-      </div>
+      <main className="flex h-full items-center justify-center">
+        <ErrorView message={session.failure.message} onRetry={retry} />
+      </main>
     );
   }
   return signedIn(user) ? <>{children}</> : <AuthScreen />;

@@ -7,7 +7,11 @@ import { CodeView, type CodeLanguage } from "../../lib/ui/CodeView";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 import { StatusChip } from "../../lib/ui/StatusChip";
 import { useToasts } from "../../lib/ui/toast";
-import { Tooltip } from "../../lib/ui/Tooltip";
+import { denseFieldClass } from "../../lib/ui/forms";
+import { IconButton } from "../../lib/ui/IconButton";
+import { CircularProgress } from "../../lib/ui/Progress";
+import { LoadingView } from "../../lib/ui/StateView";
+import { tabClass } from "../../lib/ui/tabs";
 import type { SchemaIssue } from "../../lib/ipc/bindings/schema_test";
 import { responseJsonLocation } from "../../lib/ipc/requests";
 import { ResponseSchemaInspector } from "./ResponseSchemaInspector";
@@ -29,9 +33,6 @@ import type { ResponseMeta } from "./models";
 
 type Mode = "pretty" | "raw" | "mindMap";
 
-const trigger =
-  "flex h-10 items-center px-4 text-sm whitespace-nowrap border-b-2 border-transparent text-on-surface-variant hover:bg-surface-high data-[state=active]:border-primary data-[state=active]:text-on-surface";
-const iconButton = "rounded-full p-1.5 text-on-surface-variant hover:bg-surface-high disabled:opacity-40";
 
 /** How the formatted view is highlighted, from the response's content type. */
 const languageOf = (response: ResponseMeta): CodeLanguage | null =>
@@ -151,7 +152,7 @@ export function ResponseResultView({
       await navigator.clipboard.writeText(text);
       useToasts.getState().show("Body copied");
     } catch {
-      useToasts.getState().show("Could not copy the body.");
+      useToasts.getState().show("Could not copy the body.", { isError: true });
     }
   };
 
@@ -188,35 +189,27 @@ export function ResponseResultView({
         <span className="text-xs whitespace-nowrap text-on-surface-variant">{formatSize(response.sizeBytes)}</span>
       </div>
       <Tabs.Root value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex items-center justify-between gap-2">
-          <Tabs.List aria-label="Response sections" className="flex">
-            <Tabs.Trigger value="body" className={trigger}>
+        <div className="flex items-center justify-between gap-2 border-b border-outline-variant">
+          <Tabs.List aria-label="Response sections" className="scrollbar-none -mb-px flex overflow-x-auto">
+            <Tabs.Trigger value="body" className={tabClass}>
               Body
             </Tabs.Trigger>
-            <Tabs.Trigger value="headers" className={trigger}>
+            <Tabs.Trigger value="headers" className={tabClass}>
               Headers
             </Tabs.Trigger>
           </Tabs.List>
           {tab === "body" ? (
             <div className="flex items-center gap-1 pr-1">
               {modes.length > 1 ? (
-                <SegmentedControl label="Body format" value={mode} options={modes} onChange={changeMode} />
+                <SegmentedControl dense label="Body format" value={mode} options={modes} onChange={changeMode} />
               ) : null}
-              <Tooltip text="Find in response (Ctrl+F)">
-                <button type="button" aria-label="Find in response" onClick={openFind} className={iconButton}>
-                  <Search size={18} aria-hidden />
-                </button>
-              </Tooltip>
-              <Tooltip text="Copy body">
-                <button type="button" aria-label="Copy body" onClick={() => void copy()} className={iconButton}>
-                  <Copy size={18} aria-hidden />
-                </button>
-              </Tooltip>
+              <IconButton icon={Search} label="Find in response" tooltip="Find in response (Ctrl+F)" size="dense" onClick={openFind} />
+              <IconButton icon={Copy} label="Copy body" size="dense" onClick={() => void copy()} />
             </div>
           ) : null}
         </div>
         {tab === "body" && finding ? (
-          <div className="flex items-center gap-1 px-2 pb-1">
+          <div className="flex items-center gap-1 px-2 pt-2">
             <input
               ref={findInput}
               aria-label="Find in body"
@@ -229,29 +222,23 @@ export function ResponseResultView({
                   step(e.shiftKey ? -1 : 1);
                 }
               }}
-              className="h-8 min-w-0 flex-1 rounded-card border border-outline bg-surface px-3 text-[13px] outline-none focus:border-primary"
+              className={`${denseFieldClass} flex-1`}
             />
             <span role="status" className="min-w-16 truncate text-xs text-on-surface-variant">
               {!mapping && body.status === "loading" ? "Searching…" : findStatus}
             </span>
-            <button type="button" aria-label="Previous match" disabled={matchCount === 0} onClick={() => step(-1)} className={iconButton}>
-              <ChevronUp size={18} aria-hidden />
-            </button>
-            <button type="button" aria-label="Next match" disabled={matchCount === 0} onClick={() => step(1)} className={iconButton}>
-              <ChevronDown size={18} aria-hidden />
-            </button>
-            <button type="button" aria-label="Close find" onClick={closeFind} className={iconButton}>
-              <X size={18} aria-hidden />
-            </button>
+            <IconButton icon={ChevronUp} label="Previous match" size="dense" disabled={matchCount === 0} onClick={() => step(-1)} />
+            <IconButton icon={ChevronDown} label="Next match" size="dense" disabled={matchCount === 0} onClick={() => step(1)} />
+            <IconButton icon={X} label="Close find" size="dense" onClick={closeFind} />
           </div>
         ) : null}
-        <Tabs.Content value="body" className="min-h-0 flex-1 p-2 outline-none">
+        <Tabs.Content value="body" className="min-h-0 flex-1 p-2 focus-visible:-outline-offset-2">
           {mapping ? (
             <div ref={mapFrame} className="h-full">
-              {mindMap.status === "failed" ? <p className="p-4 text-sm text-error">{mindMap.failure.message}</p> : null}
+              {mindMap.status === "failed" ? <p role="alert" className="p-4 text-sm text-error">{mindMap.failure.message}</p> : null}
               {mindMap.status === "loading" ? (
                 <div className="flex h-full items-center justify-center">
-                  <div role="progressbar" aria-label="Building the mind map" className="size-8 animate-spin rounded-full border-4 border-outline-variant border-t-primary" />
+                  <CircularProgress label="Building the mind map" />
                 </div>
               ) : null}
               {mindMap.status === "ready" && mindMap.map.unavailableReason !== null ? (
@@ -277,9 +264,9 @@ export function ResponseResultView({
             </div>
           ) : null}
           {!mapping && body.status === "loading" ? (
-            <p className="p-4 text-sm text-on-surface-variant">Loading the response…</p>
+            <LoadingView label="Loading the response…" />
           ) : null}
-          {!mapping && body.status === "failed" ? <p className="p-4 text-sm text-error">{body.failure.message}</p> : null}
+          {!mapping && body.status === "failed" ? <p role="alert" className="p-4 text-sm text-error">{body.failure.message}</p> : null}
           {!mapping && body.status === "ready" ? (
             <CodeView
               label="Response body"
@@ -294,8 +281,8 @@ export function ResponseResultView({
             />
           ) : null}
         </Tabs.Content>
-        <Tabs.Content value="headers" className="min-h-0 flex-1 overflow-y-auto p-3 outline-none">
-          <dl className="font-mono text-[13px]">
+        <Tabs.Content value="headers" className="min-h-0 flex-1 overflow-y-auto p-3 focus-visible:-outline-offset-2">
+          <dl className="font-mono text-sm">
             {response.headers.map((h) => (
               <div key={h.name} className="mb-1 break-all select-text">
                 <dt className="inline text-primary">{h.name}: </dt>

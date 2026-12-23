@@ -14,6 +14,7 @@ import { unwrap } from "../../lib/query";
 import { CodeView } from "../../lib/ui/CodeView";
 import { textButtonClass } from "../../lib/ui/Dialog";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
+import { LinearProgress } from "../../lib/ui/Progress";
 import { headerDisplay, headerLimit } from "./monitorFormat";
 
 type Pane = "requestBody" | "responseBody" | "request" | "response";
@@ -31,7 +32,7 @@ function Headers({ headers }: { headers: Record<string, string[]> }) {
   const names = Object.keys(headers);
   if (names.length === 0) return <p className="p-3 text-sm">No headers captured.</p>;
   return (
-    <ul className="h-full overflow-y-auto">
+    <ul aria-label="Headers" tabIndex={0} className="h-full overflow-y-auto focus-visible:-outline-offset-2">
       {names.map((name) => {
         const value = (headers[name] ?? []).map(headerDisplay).join("\n");
         return (
@@ -123,7 +124,7 @@ export function MonitorDetail({ serverId, kind, sequence, pairing, onPair }: Pro
   const text = loaded[side] ?? body.text;
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <h3 className="truncate font-headline text-base">Capture #{entry.sequence}</h3>
+      <h4 className="truncate text-title-m">Capture #{entry.sequence}</h4>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span>Sanitized capture</span>
         {showBody ? <span>{body.size} bytes</span> : null}
@@ -132,7 +133,7 @@ export function MonitorDetail({ serverId, kind, sequence, pairing, onPair }: Pro
         ) : null}
         {duration !== null ? <span>{duration} ms</span> : null}
         {showBody ? (
-          <button type="button" className={`${textButtonClass} gap-2`} onClick={() => void copy()}>
+          <button type="button" className={textButtonClass} onClick={() => void copy()}>
             <Copy size={16} aria-hidden /> {copyLabel}
           </button>
         ) : null}
@@ -156,8 +157,12 @@ export function MonitorDetail({ serverId, kind, sequence, pairing, onPair }: Pro
             : "Partial transport body · the complete body was not retained."}
         </p>
       ) : null}
-      {showBody && message !== undefined ? <p className="text-sm">{message}</p> : null}
-      {showBody && busy ? <div role="progressbar" className="h-1 w-full animate-pulse rounded bg-primary" /> : null}
+      {showBody && message !== undefined ? (
+        <p role="status" className="text-sm">
+          {message}
+        </p>
+      ) : null}
+      {showBody && busy ? <LinearProgress label="Loading the full capture" /> : null}
       {network !== null ? (
         <>
           <p className="truncate text-sm">

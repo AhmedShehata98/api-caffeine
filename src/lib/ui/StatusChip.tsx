@@ -11,7 +11,7 @@ export function StatusChip({ status, reason }: { status: number; reason?: string
   const label = reason ? `${status} ${reason}` : `${status}`;
   return (
     <span
-      className={`inline-block max-w-full truncate rounded-tag bg-current/15 px-2 py-1 text-xs font-semibold ${statusColorClass(status)}`}
+      className={`inline-block max-w-full truncate rounded-tag tint-pill px-2 py-1 text-xs font-semibold ${statusColorClass(status)}`}
     >
       {label}
     </span>

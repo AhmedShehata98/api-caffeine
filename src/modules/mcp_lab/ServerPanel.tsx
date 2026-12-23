@@ -58,10 +58,10 @@ export function ServerPanel(props: Props) {
       <div className="space-y-3 px-6 pt-4">
         {view === "settings" ? null : (
           <div className="flex items-center gap-3">
-            <h2 className="min-w-0 flex-1 truncate font-headline text-xl">{server.draft.name}</h2>
+            <h2 className="min-w-0 flex-1 truncate font-headline text-title-l">{server.draft.name}</h2>
             <button
               type="button"
-              className={`${filledButtonClass} gap-2`}
+              className={filledButtonClass}
               disabled={connection.busy}
               onClick={onDisconnect}
             >

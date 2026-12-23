@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { Preview } from "../../lib/ipc/bindings/pipeline";
 import type { ResponseField } from "../../lib/ipc/pipelines";
 import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { IconButton } from "../../lib/ui/IconButton";
 import { FieldBrowser } from "./FieldBrowser";
 import { responseExpression, useSampleFields } from "./variables";
 
@@ -52,24 +54,22 @@ export function OutputsDialog({ stepId, fields, preview, onClose }: Props) {
         </button>
       }
     >
-      <div className="max-h-[55vh] space-y-3 overflow-y-auto text-sm">
+      <div className="space-y-3 text-sm">
         <p role="status">{feedback ?? "Copy an expression to use it in a later step."}</p>
         {outputs.map(([field, label]) => {
           const expression = responseExpression(stepId, field, field === "body" ? path : "");
           return (
             <div key={field} className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{label}</p>
+                <p className="text-title-s">{label}</p>
                 <p className="font-mono text-xs break-all select-text">{expression}</p>
               </div>
-              <button
-                type="button"
-                aria-label={`Copy ${label} expression`}
+              <IconButton
+                icon={Copy}
+                label={`Copy ${label} expression`}
+                size="dense"
                 onClick={() => void copy(expression, label)}
-                className="rounded-full p-2 hover:bg-surface-highest"
-              >
-                <Copy size={16} aria-hidden />
-              </button>
+              />
             </div>
           );
         })}
@@ -77,12 +77,12 @@ export function OutputsDialog({ stepId, fields, preview, onClose }: Props) {
           {samples.length === 0 ? "No complete JSON sample is available for this step." : "Latest run sample · values masked."}
         </p>
         {fields.length + samples.length === 0 ? null : (
-          <div className="flex gap-3 text-primary">
-            <button type="button" onClick={() => setBrowsing(true)}>
+          <div className="-ml-3 flex gap-1">
+            <button type="button" className={smallTextButtonClass} onClick={() => setBrowsing(true)}>
               Browse response fields
             </button>
             {path === "" ? null : (
-              <button type="button" onClick={() => pick("")}>
+              <button type="button" className={smallTextButtonClass} onClick={() => pick("")}>
                 Use entire body
               </button>
             )}

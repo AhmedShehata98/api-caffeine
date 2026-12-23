@@ -1,7 +1,8 @@
 import { Building2, IdCard, Check, Link as LinkIcon, Plus, Settings, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
+import { menuContentClass, menuItemClass, menuSeparatorClass } from "../../lib/ui/menu";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
 import { useOrganizationDialogs, showJoinDialog } from "./dialogs";
 import { startCreateOrganization } from "./flows";
 import { organizationController } from "./controller";
@@ -19,7 +20,7 @@ export function OrganizationSwitcher({ onOpenSettings }: { onOpenSettings: () =>
         <button
           type="button"
           aria-label={`Organization: ${current.organization.name}`}
-          className="flex h-9 items-center gap-2 rounded-full px-2 text-sm text-primary hover:bg-surface-high"
+          className={smallTextButtonClass}
         >
           <Icon size={18} aria-hidden />
           <span className="max-w-40 truncate">{current.organization.name}</span>
@@ -30,6 +31,7 @@ export function OrganizationSwitcher({ onOpenSettings }: { onOpenSettings: () =>
           {all.map((m) => (
             <DropdownMenu.Item
               key={m.organization.id}
+              data-current={m.organization.id === current.organization.id}
               className={menuItemClass}
               onSelect={() => {
                 if (m.organization.id !== current.organization.id) void organizationController.switchTo(m.organization.id);
@@ -37,10 +39,10 @@ export function OrganizationSwitcher({ onOpenSettings }: { onOpenSettings: () =>
             >
               <span className="w-[18px]">{m.organization.id === current.organization.id ? <Check size={18} aria-hidden /> : null}</span>
               <span className="min-w-0 flex-1 truncate">{m.organization.name}</span>
-              {m.organization.type === "personal" ? <span className="text-xs text-on-surface-variant">Personal</span> : null}
+              {m.organization.type === "personal" ? <span className="text-xs">Personal</span> : null}
             </DropdownMenu.Item>
           ))}
-          <DropdownMenu.Separator className="my-1 h-px bg-outline-variant" />
+          <DropdownMenu.Separator className={menuSeparatorClass} />
           <DropdownMenu.Item className={menuItemClass} onSelect={onOpenSettings}>
             <Settings size={18} aria-hidden /> Organization settings
           </DropdownMenu.Item>

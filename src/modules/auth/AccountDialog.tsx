@@ -55,7 +55,7 @@ export function AccountDialog({ user, open, onOpenChange }: Props) {
       <div className="flex items-center gap-4">
         <PersonAvatar name={label} seed={user.id} imageUrl={user.avatarUrl} radius={28} />
         <div className="min-w-0">
-          <p className="truncate text-base font-medium">{label}</p>
+          <p className="truncate text-title-m">{label}</p>
           {email && email !== label ? <p className="truncate text-on-surface-variant">{email}</p> : null}
         </div>
       </div>

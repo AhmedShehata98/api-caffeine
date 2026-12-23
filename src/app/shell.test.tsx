@@ -75,13 +75,15 @@ describe("shell", () => {
 });
 
 describe("settings screen", () => {
-  it("rejects an out-of-range timeout, shows the message and restores the field", async () => {
+  it("rejects an out-of-range timeout, shows the message under the field and keeps what was typed", async () => {
     const backend = await open("/settings");
     const field = await screen.findByLabelText("Timeout (seconds)");
     await userEvent.clear(field);
     await userEvent.type(field, "0{Enter}");
     expect(await screen.findByText("Timeout must be between 1 and 300 seconds.")).toBeInTheDocument();
-    await waitFor(() => expect(field).toHaveValue("30"));
+    expect(field).toHaveValue("0");
+    expect(field).toBeInvalid();
+    expect(field).toHaveAccessibleDescription("Timeout must be between 1 and 300 seconds.");
     expect(backend.stored.timeoutSeconds).toBe(30);
   });
 
@@ -92,7 +94,7 @@ describe("settings screen", () => {
     await userEvent.type(field, "abc{Enter}");
     expect(await screen.findByText("Timeout must be a whole number of seconds.")).toBeInTheDocument();
     expect(backend.calls.filter((c) => c.cmd === "update_settings")).toHaveLength(0);
-    expect(field).toHaveValue("30");
+    expect(field).toHaveValue("abc");
   });
 
   it("stores a valid timeout on Enter", async () => {

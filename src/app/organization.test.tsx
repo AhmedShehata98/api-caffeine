@@ -143,7 +143,7 @@ describe("organization settings", () => {
     await waitFor(() => expect(world.data.members["o-acme"]?.find((m) => m.userId === "u-2")?.role).toBe("admin"));
 
     const row = screen.getByText("Lena Park").closest("li")!;
-    await userEvent.click(within(row).getByRole("button", { name: "Member actions" }));
+    await userEvent.click(within(row).getByRole("button", { name: /^Actions for/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
     await waitFor(() => expect(screen.queryByText("Lena Park")).not.toBeInTheDocument());
@@ -204,11 +204,33 @@ describe("organization settings", () => {
     await userEvent.click(await screen.findByRole("tab", { name: "Projects" }));
     const panel = await screen.findByRole("tabpanel");
     const row = (await within(panel).findByText("Public API")).closest("li")!;
-    await userEvent.click(within(row).getByRole("button", { name: "Access" }));
+    await userEvent.click(within(row).getByRole("button", { name: /^Access, / }));
     const select = await screen.findByLabelText("Role of Maya Lin");
     expect(select).toHaveValue("editor");
     await userEvent.selectOptions(select, "viewer");
     await waitFor(() => expect(screen.getByLabelText("Role of Maya Lin")).toHaveValue("viewer"));
+
+    // Removing takes access away, so it asks first.
+    await userEvent.click(screen.getByRole("button", { name: "Remove Maya Lin" }));
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "Remove Maya Lin?" })).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Role of Maya Lin")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Maya Lin" }));
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "Remove Maya Lin?" })).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByLabelText("Role of Maya Lin")).not.toBeInTheDocument());
+  });
+
+  it("asks before removing someone from a team", async () => {
+    await useOrganizationSelection.getState().select("o-acme");
+    await open("/organization");
+    await userEvent.click(await screen.findByRole("tab", { name: "Teams" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Backend/ }));
+    const [remove] = await screen.findAllByRole("button", { name: /^Remove from team, / });
+    const before = screen.getAllByRole("button", { name: /^Remove from team, / }).length;
+    await userEvent.click(remove!);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAccessibleDescription("They lose the project roles this team gives them.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryAllByRole("button", { name: /^Remove from team, / })).toHaveLength(before - 1));
   });
 });
 

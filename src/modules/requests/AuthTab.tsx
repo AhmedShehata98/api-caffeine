@@ -1,4 +1,5 @@
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
+import { TextField } from "../../lib/ui/TextField";
 import type { RequestAuth } from "./models";
 
 type Kind = RequestAuth["type"];
@@ -29,16 +30,15 @@ function Field({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="mb-3 block w-[420px] max-w-full text-sm">
-      <span className="text-on-surface-variant">{label}</span>
-      <input
+    <div className="mb-4 w-[420px] max-w-full">
+      <TextField
+        label={label}
         type={secret ? "password" : "text"}
         autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 h-10 w-full rounded-card border border-outline bg-surface px-3 text-on-surface outline-none focus:border-primary"
       />
-    </label>
+    </div>
   );
 }
 
@@ -47,7 +47,7 @@ export function AuthTab({ auth, onChange }: { auth: RequestAuth; onChange: (auth
     <div className="h-full overflow-y-auto p-4">
       <SegmentedControl label="Authorization type" value={auth.type} options={kinds} onChange={(k) => onChange(defaults[k])} />
       <div className="mt-4">
-        {auth.type === "none" ? <p className="text-sm">This request does not use authorization.</p> : null}
+        {auth.type === "none" ? <p className="text-sm text-on-surface-variant">This request does not use authorization.</p> : null}
         {auth.type === "bearer" ? (
           <Field label="Token" secret value={auth.token} onChange={(token) => onChange({ ...auth, token })} />
         ) : null}

@@ -3,6 +3,8 @@ import { CircleAlert, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { NoticeBanner } from "../../lib/ui/NoticeBanner";
+import { textButtonClass } from "../../lib/ui/buttons";
+import { CircularProgress } from "../../lib/ui/Progress";
 import { environmentsPath } from "../environments/environments";
 import { useCurrentProject } from "../project/project";
 import { ResponseResultView } from "./ResponseResultView";
@@ -14,7 +16,7 @@ function Message({ icon, children }: { icon: "send" | "error"; children: React.R
   const Icon = icon === "send" ? Send : CircleAlert;
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center text-sm">
-      <div className="flex size-14 items-center justify-center rounded-card border border-outline-variant bg-surface-high">
+      <div className="flex size-14 items-center justify-center rounded-card bg-surface-container">
         <Icon size={28} aria-hidden className={icon === "error" ? "text-error" : "text-primary"} />
       </div>
       {children}
@@ -32,7 +34,7 @@ function DelayedProgress() {
   return (
     <div className="h-9">
       {visible ? (
-        <div role="progressbar" aria-label="Sending request" className="size-8 animate-spin rounded-full border-4 border-outline-variant border-t-primary" />
+        <CircularProgress label="Sending request" />
       ) : null}
     </div>
   );
@@ -56,7 +58,7 @@ export function ResponseViewer({ state, currentSchema }: { state: SendState; cur
       <div className="flex h-full flex-col items-center justify-center gap-3">
         <DelayedProgress />
         <p className="text-sm">Sending…</p>
-        <button type="button" onClick={cancelActiveRequest} className="rounded-full px-3 py-1.5 text-sm text-primary hover:bg-surface-high">
+        <button type="button" onClick={cancelActiveRequest} className={textButtonClass}>
           Cancel
         </button>
       </div>
@@ -77,12 +79,12 @@ export function ResponseViewer({ state, currentSchema }: { state: SendState; cur
     }
     return (
       <Message icon="error">
-        <p className="font-medium">Request failed</p>
+        <p className="text-title-m">Request failed</p>
         <p role="alert">{state.failure.message}</p>
         <button
           type="button"
           onClick={() => projectId && void sendActiveRequest(projectId)}
-          className="rounded-full px-3 py-1.5 text-sm text-primary hover:bg-surface-high"
+          className={textButtonClass}
         >
           Retry
         </button>

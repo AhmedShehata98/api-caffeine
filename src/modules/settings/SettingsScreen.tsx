@@ -5,6 +5,7 @@ import type { Result } from "../../lib/ipc/result";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 import { Switch } from "../../lib/ui/Switch";
 import { showFailure } from "../../lib/ui/toast";
+import { TextField } from "../../lib/ui/TextField";
 import { settingsActions, useSettingsStore } from "./store";
 
 const MIN_TIMEOUT = 1;
@@ -16,11 +17,8 @@ const themeOptions: { value: ThemeMode; label: string }[] = [
   { value: "system", label: "System" },
 ];
 
-/** Shows the failure; true if the change was stored. */
-function report(result: Result<unknown>): boolean {
-  if (result.ok) return true;
-  showFailure(result.failure);
-  return false;
+function report(result: Result<unknown>) {
+  if (!result.ok) showFailure(result.failure);
 }
 
 /**
@@ -33,24 +31,24 @@ export function SettingsScreen() {
 
   const [timeout, setTimeoutText] = useState(String(settings.timeoutSeconds));
   const [proxy, setProxyText] = useState(settings.proxyUrl ?? "");
+  const [timeoutError, setTimeoutError] = useState<string | null>(null);
+  const [proxyError, setProxyError] = useState<string | null>(null);
   const [proxyOn, setProxyOn] = useState(settings.proxyUrl !== null);
 
+  // A value that could not be stored stays in its field with the reason under it.
   async function applyTimeout() {
     const text = timeout.trim();
-    const seconds = /^[+-]?\d+$/.test(text) ? Number(text) : null;
-    if (seconds === null) {
-      showFailure({ kind: "validation", message: "Timeout must be a whole number of seconds." });
-      setTimeoutText(String(useSettingsStore.getState().settings.timeoutSeconds));
+    if (!/^[+-]?\d+$/.test(text)) {
+      setTimeoutError("Timeout must be a whole number of seconds.");
       return;
     }
-    if (!report(await actions.setTimeoutSeconds(seconds))) {
-      setTimeoutText(String(useSettingsStore.getState().settings.timeoutSeconds));
-    }
+    const result = await actions.setTimeoutSeconds(Number(text));
+    setTimeoutError(result.ok ? null : result.failure.message);
   }
 
   async function applyProxy(on = proxyOn) {
-    const ok = report(await actions.setProxyUrl(on ? proxy : null));
-    if (!ok) setProxyText(useSettingsStore.getState().settings.proxyUrl ?? "");
+    const result = await actions.setProxyUrl(on ? proxy : null);
+    setProxyError(result.ok ? null : result.failure.message);
   }
 
   async function changeProxyOn(on: boolean) {
@@ -63,36 +61,33 @@ export function SettingsScreen() {
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex max-w-[760px] flex-col gap-4 p-6">
         <header>
-          <h1 className="font-headline text-2xl">Settings</h1>
+          <h1 className="font-headline text-headline-s">Settings</h1>
           <p className="mt-1 text-sm text-on-surface-variant">Customize the project and request behavior.</p>
         </header>
 
         <Group title="Appearance" subtitle="Choose how API Caffeine looks.">
-          <SegmentedControl
-            label="Theme"
-            value={settings.themeMode}
-            options={themeOptions}
-            onChange={(mode) => void actions.setThemeMode(mode).then(report)}
-          />
+          <div>
+            <SegmentedControl
+              label="Theme"
+              value={settings.themeMode}
+              options={themeOptions}
+              onChange={(mode) => void actions.setThemeMode(mode).then(report)}
+            />
+          </div>
         </Group>
 
         <Group title="Request defaults" subtitle="Applied when creating or sending requests.">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-on-surface-variant" htmlFor="timeout">
-              Timeout (seconds)
-            </label>
-            <input
-              id="timeout"
+          <div className="max-w-60">
+            <TextField
+              label="Timeout (seconds)"
               inputMode="numeric"
               value={timeout}
+              error={timeoutError}
+              helper={`Between ${MIN_TIMEOUT} and ${MAX_TIMEOUT}.`}
               onChange={(e) => setTimeoutText(e.target.value)}
               onBlur={() => void applyTimeout()}
               onKeyDown={(e) => e.key === "Enter" && void applyTimeout()}
-              className="h-10 rounded-card border border-input-border bg-transparent px-3 focus:border-2 focus:border-primary focus:outline-none"
             />
-            <span className="text-xs text-on-surface-variant">
-              Between {MIN_TIMEOUT} and {MAX_TIMEOUT}.
-            </span>
           </div>
           <Switch
             label="Follow redirects"
@@ -104,20 +99,16 @@ export function SettingsScreen() {
         <Group title="Network proxy" subtitle="Route outgoing requests through a proxy server.">
           <Switch label="Use a proxy" checked={proxyOn} onCheckedChange={(v) => void changeProxyOn(v)} />
           {proxyOn && (
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-on-surface-variant" htmlFor="proxy">
-                Proxy URL
-              </label>
-              <input
-                id="proxy"
-                value={proxy}
-                placeholder="http://127.0.0.1:8888"
-                onChange={(e) => setProxyText(e.target.value)}
-                onBlur={() => void applyProxy()}
-                onKeyDown={(e) => e.key === "Enter" && void applyProxy()}
-                className="h-10 rounded-card border border-input-border bg-transparent px-3 font-mono text-sm focus:border-2 focus:border-primary focus:outline-none"
-              />
-            </div>
+            <TextField
+              label="Proxy URL"
+              value={proxy}
+              error={proxyError}
+              placeholder="http://127.0.0.1:8888"
+              className="font-mono"
+              onChange={(e) => setProxyText(e.target.value)}
+              onBlur={() => void applyProxy()}
+              onKeyDown={(e) => e.key === "Enter" && void applyProxy()}
+            />
           )}
         </Group>
       </div>
@@ -129,7 +120,7 @@ function Group({ title, subtitle, children }: { title: string; subtitle: string;
   return (
     <section className="flex flex-col gap-3 rounded-card bg-surface-container p-4">
       <div>
-        <h2 className="text-base font-medium">{title}</h2>
+        <h2 className="text-title-m">{title}</h2>
         <p className="mt-1 text-xs text-on-surface-variant">{subtitle}</p>
       </div>
       {children}

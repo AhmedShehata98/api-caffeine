@@ -29,8 +29,8 @@ const theme = EditorView.theme({
     fontSize: "13px",
   },
   ".cm-scroller": { fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", overflow: "auto" },
-  ".cm-content": { caretColor: "var(--c-primary)" },
-  "&.cm-focused": { outline: "1px solid var(--c-primary)" },
+  ".cm-content": { outline: "none", caretColor: "var(--c-primary)" },
+  "&.cm-focused": { outline: "2px solid var(--c-primary)", outlineOffset: "-2px" },
   ".cm-cursor": { borderLeftColor: "var(--c-primary)" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": {
     backgroundColor: "color-mix(in srgb, var(--c-primary) 30%, transparent)",
@@ -88,7 +88,7 @@ export function CodeView({ value, onChange, readOnly = false, language, placehol
         search({ createPanel: () => ({ dom: document.createElement("div") }) }),
         start.readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(true)] : [],
         start.placeholder ? placeholderExtension(start.placeholder) : [],
-        EditorView.contentAttributes.of({ "aria-label": start.label, ...(start.readOnly ? { "aria-readonly": "true" } : {}) }),
+        EditorView.contentAttributes.of({ "aria-label": start.label, tabindex: "0", ...(start.readOnly ? { "aria-readonly": "true" } : {}) }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChangeRef.current?.(update.state.doc.toString());
         }),

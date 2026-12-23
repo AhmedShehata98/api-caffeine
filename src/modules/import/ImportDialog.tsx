@@ -4,14 +4,13 @@ import { Tabs } from "radix-ui";
 import { useState } from "react";
 
 import { Dialog, filledButtonClass, outlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { errorTextClass, fieldClass } from "../../lib/ui/forms";
+import { errorTextClass, textAreaClass } from "../../lib/ui/forms";
+import { CircularProgress } from "../../lib/ui/Progress";
+import { tabClass, tabListClass } from "../../lib/ui/tabs";
 import { useCurrentProject } from "../project/project";
 import { requestPath } from "../requests/requests";
 import { closeImportDialog, useImportDialog } from "./dialogState";
 import { importActions, type ImportSummary } from "./controller";
-
-const trigger =
-  "flex h-10 flex-1 items-center justify-center text-sm whitespace-nowrap border-b-2 border-transparent text-on-surface-variant hover:bg-surface-highest data-[state=active]:border-primary data-[state=active]:text-on-surface";
 
 function Summary({ summary }: { summary: ImportSummary }) {
   const count = summary.importedCount;
@@ -24,8 +23,8 @@ function Summary({ summary }: { summary: ImportSummary }) {
       </p>
       {summary.skipped.length > 0 ? (
         <>
-          <h3 className="text-sm font-medium">Skipped ({summary.skipped.length})</h3>
-          <ul className="max-h-52 overflow-y-auto text-[13px] text-on-surface-variant">
+          <h3 className="text-title-s">Skipped ({summary.skipped.length})</h3>
+          <ul className="max-h-52 overflow-y-auto text-xs text-on-surface-variant">
             {summary.skipped.map((note, index) => (
               // The same note can repeat (one per request), so the position is part of the key.
               // oxlint-disable-next-line react/no-array-index-key
@@ -99,34 +98,31 @@ function ImportForm() {
         <Summary summary={summary} />
       ) : (
         <Tabs.Root value={tab} onValueChange={setTab}>
-          <Tabs.List aria-label="Import source" className="flex">
-            <Tabs.Trigger value="curl" className={trigger}>
+          <Tabs.List aria-label="Import source" className={tabListClass}>
+            <Tabs.Trigger value="curl" className={`${tabClass} flex-1 justify-center`}>
               cURL
             </Tabs.Trigger>
-            <Tabs.Trigger value="postman" className={trigger}>
+            <Tabs.Trigger value="postman" className={`${tabClass} flex-1 justify-center`}>
               Postman
             </Tabs.Trigger>
           </Tabs.List>
-          <Tabs.Content value="curl" className="mt-4 h-44 outline-none">
+          <Tabs.Content value="curl" className="mt-4 h-44">
             <textarea
               aria-label="cURL command"
+              aria-invalid={error ? true : undefined}
               value={command}
               onChange={(e) => setCommand(e.target.value)}
               placeholder="curl -X POST 'https://api.test/users' …"
-              className={`${fieldClass} h-full resize-none py-2 font-mono text-[13px]`}
+              className={`${textAreaClass} h-full resize-none font-mono`}
             />
           </Tabs.Content>
-          <Tabs.Content value="postman" className="mt-4 flex h-44 flex-col items-center justify-center gap-3 outline-none">
+          <Tabs.Content value="postman" className="mt-4 flex h-44 flex-col items-center justify-center gap-3">
             {busy ? (
-              <div
-                role="progressbar"
-                aria-label="Importing"
-                className="size-8 animate-spin rounded-full border-4 border-outline-variant border-t-primary"
-              />
+              <CircularProgress label="Importing" />
             ) : (
               <>
                 <p className="text-center text-sm">Choose a Postman Collection v2.1 (.json) file.</p>
-                <button type="button" className={`${outlinedButtonClass} gap-2`} onClick={() => void importPostman()}>
+                <button type="button" className={outlinedButtonClass} onClick={() => void importPostman()}>
                   <Upload size={18} aria-hidden /> Choose file
                 </button>
               </>

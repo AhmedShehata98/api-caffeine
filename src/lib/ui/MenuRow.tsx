@@ -2,7 +2,8 @@ import { EllipsisVertical, type LucideIcon } from "lucide-react";
 import { ContextMenu, DropdownMenu } from "radix-ui";
 import type { ReactNode } from "react";
 
-import { menuContentClass, menuItemClass } from "./menu";
+import { IconButton } from "./IconButton";
+import { menuContentClass, menuDangerClass, menuItemClass } from "./menu";
 
 export interface MenuAction {
   label: string;
@@ -30,7 +31,7 @@ export function MenuRow({
         key={action.label}
         disabled={action.disabled}
         onSelect={action.onSelect}
-        className={`${menuItemClass} ${action.destructive ? "text-error" : ""}`}
+        className={`${menuItemClass} ${action.destructive ? menuDangerClass : ""}`}
       >
         <action.icon size={18} aria-hidden /> {action.label}
       </Item>
@@ -42,13 +43,7 @@ export function MenuRow({
           {children}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
-              <button
-                type="button"
-                aria-label={moreLabel}
-                className="shrink-0 rounded-full p-1 text-on-surface-variant hover:bg-surface-highest"
-              >
-                <EllipsisVertical size={18} aria-hidden />
-              </button>
+              <IconButton icon={EllipsisVertical} label={moreLabel} size="dense" tooltip={null} className="text-inherit" />
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
               <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>

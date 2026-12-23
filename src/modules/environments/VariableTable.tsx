@@ -2,7 +2,10 @@ import { Eye, EyeOff, Lock, LockOpen, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { askConfirm } from "../../lib/ui/dialogs";
-import { Tooltip } from "../../lib/ui/Tooltip";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { Checkbox } from "../../lib/ui/Checkbox";
+import { controlClass } from "../../lib/ui/forms";
+import { IconButton } from "../../lib/ui/IconButton";
 import { newVariable, type EnvironmentVariable } from "./models";
 
 interface Props {
@@ -10,9 +13,7 @@ interface Props {
   onChange: (variables: EnvironmentVariable[]) => void;
 }
 
-const input =
-  "h-9 min-w-0 flex-1 rounded-card border border-outline bg-surface px-3 font-mono text-[13px] outline-none focus:border-primary";
-const iconButton = "rounded-full p-1.5 text-on-surface-variant hover:bg-surface-high";
+const input = `h-9 min-w-0 flex-1 px-3 font-mono ${controlClass}`;
 
 /** Key, value, secret and enabled for each variable. Port of `VariableTable`. */
 export function VariableTable({ variables, onChange }: Props) {
@@ -24,6 +25,7 @@ export function VariableTable({ variables, onChange }: Props) {
           // oxlint-disable-next-line react/no-array-index-key
           key={i}
           variable={variable}
+          index={i}
           onChange={(next) => onChange(variables.map((v, j) => (j === i ? next : v)))}
           onDelete={() => onChange(variables.filter((_, j) => j !== i))}
         />
@@ -32,7 +34,7 @@ export function VariableTable({ variables, onChange }: Props) {
         <button
           type="button"
           onClick={() => onChange([...variables, newVariable()])}
-          className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-primary hover:bg-surface-high"
+          className={smallTextButtonClass}
         >
           <Plus size={18} aria-hidden /> Add variable
         </button>
@@ -43,14 +45,18 @@ export function VariableTable({ variables, onChange }: Props) {
 
 function VariableRow({
   variable,
+  index,
   onChange,
   onDelete,
 }: {
   variable: EnvironmentVariable;
+  index: number;
   onChange: (variable: EnvironmentVariable) => void;
   onDelete: () => void;
 }) {
   const [revealed, setRevealed] = useState(false);
+  // What a screen reader calls the row: its key, or its place while the key is empty.
+  const name = variable.key.trim() === "" ? `row ${index + 1}` : variable.key.trim();
 
   const toggleSecret = async () => {
     if (variable.secret && variable.value !== "") {
@@ -68,15 +74,13 @@ function VariableRow({
 
   return (
     <div className="flex items-center gap-2">
-      <input
-        type="checkbox"
-        aria-label="Enabled"
+      <Checkbox
+        aria-label={`Enabled, ${name}`}
         checked={variable.enabled}
         onChange={(e) => onChange({ ...variable, enabled: e.target.checked })}
-        className="size-5 accent-primary"
       />
       <input
-        aria-label="Key"
+        aria-label={`Key, row ${index + 1}`}
         placeholder="Key"
         value={variable.key}
         onChange={(e) => onChange({ ...variable, key: e.target.value })}
@@ -84,7 +88,7 @@ function VariableRow({
       />
       <div className="relative flex min-w-0 flex-1">
         <input
-          aria-label="Value"
+          aria-label={`Value, ${name}`}
           type={variable.secret && !revealed ? "password" : "text"}
           autoComplete="off"
           placeholder={variable.missingOnDevice ? "Not set on this device" : "Value"}
@@ -93,32 +97,26 @@ function VariableRow({
           className={`${input} ${variable.secret ? "pr-10" : ""}`}
         />
         {variable.secret ? (
-          <button
-            type="button"
-            aria-label={revealed ? "Hide value" : "Show value"}
+          <IconButton
+            icon={revealed ? EyeOff : Eye}
+            label={`${revealed ? "Hide" : "Show"} value, ${name}`}
+            tooltip={revealed ? "Hide value" : "Show value"}
+            size="dense"
             onClick={() => setRevealed((r) => !r)}
-            className={`${iconButton} absolute top-1 right-1`}
-          >
-            {revealed ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
-          </button>
+            className="absolute! top-0.5 right-1 pointer-coarse:top-0"
+          />
         ) : null}
       </div>
-      <Tooltip text={variable.secret ? "Secret (on)" : "Secret (off)"}>
-        <button
-          type="button"
-          aria-label={variable.secret ? "Secret (on)" : "Secret (off)"}
-          aria-pressed={variable.secret}
-          onClick={() => void toggleSecret()}
-          className={`${iconButton} ${variable.secret ? "text-primary" : ""}`}
-        >
-          {variable.secret ? <Lock size={18} aria-hidden /> : <LockOpen size={18} aria-hidden />}
-        </button>
-      </Tooltip>
-      <Tooltip text="Delete">
-        <button type="button" aria-label="Delete variable" onClick={onDelete} className={iconButton}>
-          <Trash2 size={18} aria-hidden />
-        </button>
-      </Tooltip>
+      <IconButton
+        icon={variable.secret ? Lock : LockOpen}
+        label={`Secret, ${name}`}
+        tooltip={variable.secret ? "Secret: kept on this device" : "Not secret: saved to the project"}
+        size="dense"
+        aria-pressed={variable.secret}
+        onClick={() => void toggleSecret()}
+        className={variable.secret ? "text-primary" : ""}
+      />
+      <IconButton icon={Trash2} label={`Delete variable, ${name}`} tooltip="Delete" size="dense" onClick={onDelete} />
     </div>
   );
 }

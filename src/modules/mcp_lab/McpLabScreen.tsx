@@ -5,9 +5,13 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { readMcpSecrets } from "../../lib/ipc/mcp";
 import { failureMessage } from "../../lib/query";
 import { askConfirm } from "../../lib/ui/dialogs";
-import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { filledButtonClass } from "../../lib/ui/Dialog";
 import { fieldClass } from "../../lib/ui/forms";
 import { showFailure } from "../../lib/ui/toast";
+import { IconButton } from "../../lib/ui/IconButton";
+import { listRowClass, listRowSelectedClass } from "../../lib/ui/list";
+import { separatorClass } from "../../lib/ui/separator";
+import { ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { useCurrentProject } from "../project/project";
 import { ApprovalDialog } from "./ApprovalDialog";
 import { useConnections } from "./connections";
@@ -28,10 +32,11 @@ interface Editing {
 const sidebarPanel = "servers";
 
 const dot = {
-  Connected: "bg-status-2xx",
-  "Auth needed": "bg-status-4xx",
-  Disconnected: "bg-on-surface-variant",
-  Idle: "bg-on-surface-variant",
+  Connected: "border-status-2xx bg-status-2xx",
+  "Auth needed": "border-status-4xx bg-status-4xx",
+  // An empty ring, so the state does not depend on colour alone.
+  Disconnected: "border-current",
+  Idle: "border-current",
 };
 
 const connect = async (server: McpServer) => {
@@ -129,17 +134,13 @@ export function McpLabScreen() {
         <Panel id={sidebarPanel} defaultSize={`${sidebarRatio * 100}%`} minSize={240} maxSize="55%">
           <aside className="flex h-full flex-col gap-3 bg-surface-container p-4">
             <div className="flex items-center gap-2">
-              <h1 className="min-w-0 flex-1 truncate font-medium">MCP servers</h1>
-              <button
-                type="button"
-                aria-label="Refresh servers"
-                title="Refresh servers"
+              <h1 className="min-w-0 flex-1 truncate text-title-s">MCP servers</h1>
+              <IconButton
+                icon={RefreshCw}
+                label="Refresh servers"
                 disabled={query.isFetching || projectId === undefined}
                 onClick={() => projectId !== undefined && void refreshMcpServers(projectId)}
-                className="rounded-full p-2 hover:bg-surface-high disabled:opacity-50"
-              >
-                <RefreshCw size={18} aria-hidden />
-              </button>
+              />
             </div>
             <label className="relative block">
               <span className="sr-only">Filter servers</span>
@@ -154,20 +155,15 @@ export function McpLabScreen() {
             </label>
             <button
               type="button"
-              className={`${filledButtonClass} gap-2`}
+              className={filledButtonClass}
               disabled={!ready || query.isPending}
               onClick={() => void edit(null)}
             >
               <Plus size={18} aria-hidden /> Add server
             </button>
-            {query.isPending ? <p className="text-sm text-on-surface-variant">Loading servers…</p> : null}
+            {query.isPending ? <LoadingView label="Loading servers…" /> : null}
             {query.isError ? (
-              <div className="text-sm">
-                <p>{failureMessage(query.error)}</p>
-                <button type="button" className={textButtonClass} onClick={() => void query.refetch()}>
-                  Retry
-                </button>
-              </div>
+              <ErrorView message={failureMessage(query.error)} onRetry={() => void query.refetch()} />
             ) : null}
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {shown.map((server) => {
@@ -179,17 +175,17 @@ export function McpLabScreen() {
                       title={server.draft.name}
                       aria-current={server.id === selected?.id}
                       onClick={() => setSelectedId(server.id)}
-                      className={`flex w-full items-center gap-2 rounded-card px-3 py-2.5 text-left text-sm ${
-                        server.id === selected?.id ? "bg-primary-container/55" : "hover:bg-surface-high"
+                      className={`${listRowClass} w-full gap-2 px-3! text-left text-sm focus-visible:-outline-offset-2 ${
+                        server.id === selected?.id ? listRowSelectedClass : ""
                       }`}
                     >
                       <span
                         role="img"
                         aria-label={label === "Disconnected" ? "Idle" : label}
-                        className={`h-2 w-2 shrink-0 rounded-full ${dot[label]}`}
+                        className={`size-2.5 shrink-0 rounded-full border-2 ${dot[label]}`}
                       />
                       <span className="min-w-0 flex-1 truncate">{server.draft.name}</span>
-                      <span className="w-13 shrink-0 truncate text-center font-mono text-[11px]">
+                      <span className="w-13 shrink-0 truncate text-center font-mono text-xs">
                         {server.draft.transport.toUpperCase()}
                       </span>
                     </button>
@@ -207,7 +203,7 @@ export function McpLabScreen() {
             </p>
           </aside>
         </Panel>
-        <Separator className="w-px bg-outline-variant" />
+        <Separator aria-label="Resize server list" className={`${separatorClass} w-1`} />
         <Panel id="details" minSize={400}>
           {selected ? (
             <ServerPanel
@@ -223,7 +219,7 @@ export function McpLabScreen() {
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
               <Network size={40} aria-hidden className="text-on-surface-variant" />
-              <h2 className="font-headline text-xl">Your MCP project</h2>
+              <h2 className="font-headline text-title-l">Your MCP project</h2>
               <p className="text-sm text-on-surface-variant">
                 Add a server or select one to review its connection settings.
               </p>

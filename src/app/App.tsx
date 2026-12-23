@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { startLinkBus } from "../lib/ipc/links";
 import { queryClient } from "../lib/query";
 import { readSupabaseConfig } from "../lib/supabase/client";
+import { ToastHost } from "../lib/ui/toast";
+import { TooltipProvider } from "../lib/ui/Tooltip";
 import { LegacyImportNotice } from "../modules/legacy_import/LegacyImportNotice";
 import { useSettingsStore } from "../modules/settings/settings";
 import { router as appRouter } from "./router";
@@ -32,8 +34,11 @@ export function App({ router = appRouter }: { router?: typeof appRouter } = {}) 
   if (!loaded) return null;
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-      <LegacyImportNotice />
+      <TooltipProvider>
+        <RouterProvider router={router} />
+        <ToastHost />
+        <LegacyImportNotice />
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }
@@ -42,7 +47,7 @@ export function App({ router = appRouter }: { router?: typeof appRouter } = {}) 
 function MissingConfig() {
   return (
     <div className="flex h-full items-center justify-center p-8 text-center">
-      <p>Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. Set them in tauri/.env.local (see agents.md).</p>
+      <p>Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. Set them in .env.local (see agents.md).</p>
     </div>
   );
 }

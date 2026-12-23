@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
 import { filledButtonClass } from "../../lib/ui/Dialog";
+import { separatorClass } from "../../lib/ui/separator";
 import { useSettingsStore } from "../settings/settings";
 import { useCurrentProject } from "../project/project";
 import { RequestEditor } from "./RequestEditor";
@@ -14,8 +15,8 @@ import { activeTab, useRequestTabs } from "./tabs";
 function NoOpenRequests() {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4">
-      <p className="font-headline text-lg">No open requests</p>
-      <button type="button" onClick={() => useRequestTabs.getState().openNew()} className={`${filledButtonClass} gap-2`}>
+      <h1 className="font-headline text-title-l">No open requests</h1>
+      <button type="button" onClick={() => useRequestTabs.getState().openNew()} className={filledButtonClass}>
         <Plus size={18} aria-hidden /> New request
       </button>
     </div>
@@ -46,18 +47,21 @@ export function RequestScreen() {
 
   if (!tab) return <NoOpenRequests />;
   const handle = stacked
-    ? "h-1.5 cursor-row-resize bg-outline-variant hover:bg-primary"
-    : "w-1.5 cursor-col-resize bg-outline-variant hover:bg-primary";
+    ? `h-1.5 cursor-row-resize ${separatorClass}`
+    : `w-1.5 cursor-col-resize ${separatorClass}`;
   return (
-    // Re-created on a layout change, so the split starts again at its ratio.
-    <Group key={stacked ? "stacked" : "side"} orientation={stacked ? "vertical" : "horizontal"} className="h-full">
-      <Panel defaultSize="55%" minSize={stacked ? 220 : 320}>
-        <RequestEditor key={`editor-${tab.id}`} draft={tab.draft} sendState={tab.sendState} />
-      </Panel>
-      <Separator className={handle} />
-      <Panel minSize={stacked ? 160 : 280}>
-        <ResponseViewer key={`response-${tab.id}`} state={tab.sendState} currentSchema={tab.draft.responseSchemaSource} />
-      </Panel>
-    </Group>
+    <div className="h-full">
+      <h1 className="sr-only">{tab.name}</h1>
+      {/* Re-created on a layout change, so the split starts again at its ratio. */}
+      <Group key={stacked ? "stacked" : "side"} orientation={stacked ? "vertical" : "horizontal"} className="h-full">
+        <Panel defaultSize="55%" minSize={stacked ? 220 : 320}>
+          <RequestEditor key={`editor-${tab.id}`} draft={tab.draft} sendState={tab.sendState} />
+        </Panel>
+        <Separator aria-label="Resize the panes" className={handle} />
+        <Panel minSize={stacked ? 160 : 280}>
+          <ResponseViewer key={`response-${tab.id}`} state={tab.sendState} currentSchema={tab.draft.responseSchemaSource} />
+        </Panel>
+      </Group>
+    </div>
   );
 }

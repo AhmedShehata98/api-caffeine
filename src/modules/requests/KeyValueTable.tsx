@@ -1,7 +1,10 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { Tooltip } from "../../lib/ui/Tooltip";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { Checkbox } from "../../lib/ui/Checkbox";
+import { controlClass, textAreaClass } from "../../lib/ui/forms";
+import { IconButton } from "../../lib/ui/IconButton";
 import { formatBulk, parseBulk } from "./bulkEdit";
 import { newRow, type KeyValue } from "./models";
 
@@ -12,8 +15,10 @@ interface Props {
   label: string;
 }
 
-const cell =
-  "h-9 min-w-0 flex-1 rounded-card border border-outline bg-surface px-3 font-mono text-[13px] outline-none focus:border-primary";
+const cell = `h-9 min-w-0 flex-1 px-3 font-mono ${controlClass}`;
+
+/** What a screen reader calls the row: its key, or its place while the key is empty. */
+const rowName = (item: KeyValue, index: number) => (item.key.trim() === "" ? `row ${index + 1}` : item.key.trim());
 
 /** Rows of key, value and an on/off box, or the same as text lines. Port of `KeyValueTable`. */
 export function KeyValueTable({ items, onChange, label }: Props) {
@@ -26,7 +31,7 @@ export function KeyValueTable({ items, onChange, label }: Props) {
         <button
           type="button"
           onClick={toggleBulk}
-          className="rounded-full px-3 py-1 text-sm text-primary hover:bg-surface-high"
+          className={smallTextButtonClass}
         >
           {bulk === null ? "Bulk Edit" : "Key-Value Edit"}
         </button>
@@ -40,44 +45,39 @@ export function KeyValueTable({ items, onChange, label }: Props) {
               key={i}
               className="flex items-center gap-2"
             >
-              <input
-                type="checkbox"
-                aria-label="Enabled"
+              <Checkbox
+                aria-label={`Enabled, ${rowName(item, i)}`}
                 checked={item.enabled}
                 onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, enabled: e.target.checked } : x)))}
-                className="size-5 accent-primary"
               />
               <input
-                aria-label="Key"
+                aria-label={`Key, row ${i + 1}`}
                 placeholder="Key"
                 value={item.key}
                 onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)))}
                 className={cell}
               />
               <input
-                aria-label="Value"
+                aria-label={`Value, ${rowName(item, i)}`}
                 placeholder="Value"
                 value={item.value}
                 onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))}
                 className={cell}
               />
-              <Tooltip text="Delete">
-                <button
-                  type="button"
-                  aria-label="Delete"
-                  onClick={() => onChange(items.filter((_, j) => j !== i))}
-                  className="rounded-full p-1.5 text-on-surface-variant hover:bg-surface-high"
-                >
-                  <Trash2 size={18} aria-hidden />
-                </button>
-              </Tooltip>
+              <IconButton
+                icon={Trash2}
+                label={`Delete ${rowName(item, i)}`}
+                tooltip="Delete"
+                size="dense"
+                onClick={() => onChange(items.filter((_, j) => j !== i))}
+              />
             </div>
           ))}
           <div>
             <button
               type="button"
               onClick={() => onChange([...items, newRow()])}
-              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-primary hover:bg-surface-high"
+              className={smallTextButtonClass}
             >
               <Plus size={18} aria-hidden /> Add
             </button>
@@ -95,7 +95,7 @@ export function KeyValueTable({ items, onChange, label }: Props) {
             }}
             placeholder="key: value, one per line (start with # to disable)"
             spellCheck={false}
-            className="size-full resize-none rounded-card border border-outline bg-surface p-3 font-mono text-[13px] outline-none focus:border-primary"
+            className={`h-full resize-none font-mono ${textAreaClass}`}
           />
         </div>
       )}

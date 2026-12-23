@@ -64,20 +64,24 @@ function ResourceLink({ serverId, connection, block, onOpenResources }: LinkProp
   };
   return (
     <div className="space-y-1 text-sm">
-      <p className="truncate font-medium">{block.title ?? block.name}</p>
+      <p className="truncate text-title-s">{block.title ?? block.name}</p>
       <p className="font-mono break-all select-text">{block.uri}</p>
       {block.mimeType ? <p className="truncate text-xs text-on-surface-variant">{block.mimeType}</p> : null}
       {block.description ? <p>{block.description}</p> : null}
       <button
         type="button"
-        className={`${textButtonClass} gap-2`}
+        className={textButtonClass}
         disabled={!available || onOpenResources === undefined}
         onClick={() => void open()}
       >
         <ExternalLink size={16} aria-hidden /> Open in Resources
       </button>
       {available ? null : <p>This server does not advertise resource reads.</p>}
-      {error ? <p>{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-error">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -25,7 +25,11 @@ export function useEnvironments() {
 export const cachedEnvironments = (projectId: string): Environment[] =>
   queryClient.getQueryData<Environment[]>(environmentKeys.list(projectId)) ?? [];
 
+/** Stores the new list. A selected environment that was deleted, here or by a teammate, is no longer selected. */
 export function setCachedEnvironments(projectId: string, list: Environment[]): void {
+  const { id, select } = useActiveEnvironmentId.getState();
+  const has = (environments: Environment[]) => environments.some((e) => e.id === id);
+  if (has(cachedEnvironments(projectId)) && !has(list)) select(null);
   queryClient.setQueryData(environmentKeys.list(projectId), list);
 }
 

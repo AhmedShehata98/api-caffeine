@@ -3,7 +3,11 @@ import { Tabs } from "radix-ui";
 
 import type { SavedRequest } from "../requests/requests";
 import type { Diagnostics, StepDetails } from "../../lib/ipc/pipelines";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { IconButton } from "../../lib/ui/IconButton";
 import { MethodPill } from "../../lib/ui/MethodPill";
+import { Switch } from "../../lib/ui/Switch";
+import { tabClass, tabListClass } from "../../lib/ui/tabs";
 import type { StepSummary } from "./models";
 import { RequestDiagnostics } from "./PreviewDialog";
 import type { StepAction } from "./StepList";
@@ -45,10 +49,9 @@ const bodyLabels: Record<string, string> = {
   urlEncoded: "x-www-form-urlencoded",
   raw: "Raw",
 };
-const tabClass = "flex-1 truncate border-b-2 border-transparent py-2 text-xs data-[state=active]:border-primary";
+const inspectorTabClass = `${tabClass} min-w-0 flex-1 justify-center px-1! text-label-m!`;
 const contentClass = "min-h-0 flex-1 space-y-3 overflow-y-auto pt-3";
-const linkClass = "flex items-center gap-2 py-1 text-sm text-primary disabled:opacity-50";
-const iconClass = "rounded-full p-1.5 hover:bg-surface-high disabled:opacity-50";
+const linkClass = `${smallTextButtonClass} -ml-3 flex!`;
 
 function schemaLine(request: SavedRequest): string {
   if (!request.draft.responseSchemaEnabled) return "Schema validation: Disabled · inherited";
@@ -58,53 +61,46 @@ function schemaLine(request: SavedRequest): string {
 
 /** One step's settings. */
 export function StepInspector(props: Props) {
-  const { step, request, loading, details, destination, busy, onDetail, onClose, onAction, onReplace, onOpenRequest } = props;
+  const { step, request, loading, details, destination, busy, onDetail, onClose, onAction, onReplace, onOpenRequest } =
+    props;
   const timeout = step.timeoutMs === null ? `${props.defaultTimeoutSeconds} s · default` : `${step.timeoutMs} ms`;
   return (
-    <aside aria-label="Step details" className="flex w-[320px] shrink-0 flex-col border-l border-outline-variant pl-3">
+    <aside aria-label="Step details" className="flex w-80 shrink-0 flex-col border-l border-outline-variant pl-3">
       <div className="flex items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate font-medium">Step details</h3>
-        <button type="button" aria-label="Close step details" onClick={onClose} className={iconClass}>
-          <X size={18} aria-hidden />
-        </button>
+        <h3 className="min-w-0 flex-1 truncate text-title-m">Step details</h3>
+        <IconButton icon={X} label="Close step details" size="dense" onClick={onClose} />
       </div>
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate text-sm">{step.name}</p>
-        <button
-          type="button"
-          aria-label="Rename step"
+        <IconButton
+          icon={Pencil}
+          label="Rename step"
+          size="dense"
           disabled={busy}
           onClick={() => onAction({ kind: "rename" })}
-          className={iconClass}
-        >
-          <Pencil size={16} aria-hidden />
-        </button>
+        />
       </div>
       <Tabs.Root
         value={props.tab}
         onValueChange={(value) => props.onTab(inspectorTabs.find((tab) => tab === value) ?? "config")}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <Tabs.List aria-label="Step settings" className="flex border-b border-outline-variant">
+        <Tabs.List aria-label="Step settings" className={tabListClass}>
           {inspectorTabs.map((tab) => (
-            <Tabs.Trigger key={tab} value={tab} className={tabClass}>
+            <Tabs.Trigger key={tab} value={tab} className={inspectorTabClass}>
               {tabLabels[tab]}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
         <Tabs.Content value="config" className="min-h-0 flex-1 space-y-3 overflow-y-auto pt-3">
-          <label className="flex items-center justify-between text-sm">
-            {step.enabled ? "Enabled" : "Disabled"}
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label={step.enabled ? "Disable step" : "Enable step"}
-              checked={step.enabled}
-              disabled={busy}
-              onChange={() => onAction({ kind: "toggle" })}
-            />
-          </label>
-          <p className="text-sm font-medium">Saved request</p>
+          <Switch
+            label="Enabled"
+            ariaLabel="Step enabled"
+            checked={step.enabled}
+            disabled={busy}
+            onCheckedChange={() => onAction({ kind: "toggle" })}
+          />
+          <p className="text-title-s">Saved request</p>
           {request ? (
             <div className="space-y-1 text-xs text-on-surface-variant">
               <p className="truncate text-sm text-on-surface">{request.name}</p>
@@ -170,17 +166,15 @@ export function StepInspector(props: Props) {
         </Tabs.Content>
         <Tabs.Content value="advanced" className="min-h-0 flex-1 space-y-3 overflow-y-auto pt-3">
           <div className="flex items-center gap-2 text-sm">
-            <span className="font-medium">Timeout</span>
+            <span className="text-title-s">Timeout</span>
             <span className="min-w-0 flex-1 truncate">{timeout}</span>
-            <button
-              type="button"
-              aria-label="Set step timeout"
+            <IconButton
+              icon={Timer}
+              label="Set step timeout"
+              size="dense"
               disabled={busy}
               onClick={() => onAction({ kind: "timeout" })}
-              className={iconClass}
-            >
-              <Timer size={16} aria-hidden />
-            </button>
+            />
           </div>
           <p className="truncate text-xs text-on-surface-variant">Failure policy: Stop and skip later steps</p>
         </Tabs.Content>

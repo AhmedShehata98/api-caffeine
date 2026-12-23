@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
 
+import { IconButton } from "./IconButton";
+
 export type NoticeTone = "info" | "warning" | "danger";
 
 const tones: Record<NoticeTone, string> = {
@@ -26,14 +28,12 @@ export function NoticeBanner({ message, tone = "info", onDismiss, actionLabel, o
     >
       <span className="min-w-0 flex-1">{message}</span>
       {actionLabel && onAction ? (
-        <button type="button" onClick={onAction} className="shrink-0 font-medium underline">
+        <button type="button" onClick={onAction} className="state-layer -my-1 h-7 shrink-0 rounded-tag px-2 text-label-l underline">
           {actionLabel}
         </button>
       ) : null}
       {onDismiss ? (
-        <button type="button" aria-label="Dismiss" onClick={onDismiss} className="shrink-0 rounded-full p-0.5 hover:bg-black/10">
-          <X size={16} aria-hidden />
-        </button>
+        <IconButton icon={X} label="Dismiss" tooltip={null} size="dense" onClick={onDismiss} className="-my-1.5 text-inherit" />
       ) : null}
     </div>
   );

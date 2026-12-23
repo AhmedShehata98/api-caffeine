@@ -2,7 +2,9 @@ import { useId } from "react";
 
 import type { McpCompletion, McpTemplateInput, McpTemplateInputKind, McpTemplateState } from "../../lib/ipc/mcp";
 import type { Result } from "../../lib/ipc/result";
-import { fieldClass, selectClass } from "../../lib/ui/forms";
+import { Checkbox } from "../../lib/ui/Checkbox";
+import { textAreaClass } from "../../lib/ui/forms";
+import { SelectField } from "../../lib/ui/TextField";
 import { CompletionInput } from "./CompletionInput";
 
 interface Props {
@@ -42,14 +44,17 @@ function StructuredInput({
       </label>
       <textarea
         id={id}
-        className={`${fieldClass} h-24 font-mono`}
+        className={`${textAreaClass} h-24 font-mono`}
         disabled={!enabled}
         maxLength={4096}
         value={input.text}
         aria-invalid={error ? true : undefined}
+        aria-describedby={`${id}-note`}
         onChange={(e) => onChange(e.target.value)}
       />
-      <p className="text-xs text-on-surface-variant">{helper[input.kind]}</p>
+      <p id={`${id}-note`} className="text-xs text-on-surface-variant">
+        {helper[input.kind]}
+      </p>
       {error ? (
         <p role="alert" className="text-xs text-error">
           {error}
@@ -63,10 +68,9 @@ function StructuredInput({
 export function TemplateForm({ source, inputs, state, enabled, onChange, complete }: Props) {
   const set = (name: string, next: McpTemplateInput) =>
     onChange(inputs.map((input) => (input.name === name ? next : input)));
-  const typeId = useId();
   return (
     <div className="space-y-3">
-      <h3 className="font-medium">Template arguments</h3>
+      <h4 className="text-title-m">Template arguments</h4>
       <p className="truncate font-mono text-sm" title={source}>
         {source}
       </p>
@@ -80,10 +84,8 @@ export function TemplateForm({ source, inputs, state, enabled, onChange, complet
         const error = index < 0 ? null : (state.inputErrors[index] ?? null);
         return (
           <div key={name} className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-primary"
+            <label className="flex items-center gap-1 text-sm">
+              <Checkbox
                 disabled={!enabled}
                 checked={input !== null}
                 onChange={(e) =>
@@ -98,12 +100,8 @@ export function TemplateForm({ source, inputs, state, enabled, onChange, complet
             </label>
             {input ? (
               <div className="space-y-2 pb-3">
-                <label htmlFor={`${typeId}-${name}`} className="block text-sm">
-                  {name} type
-                </label>
-                <select
-                  id={`${typeId}-${name}`}
-                  className={`${selectClass} h-10 w-full`}
+                <SelectField
+                  label={`${name} type`}
                   disabled={!enabled}
                   value={input.kind}
                   onChange={(e) => {
@@ -114,7 +112,7 @@ export function TemplateForm({ source, inputs, state, enabled, onChange, complet
                   <option value="text">Text</option>
                   <option value="list">List</option>
                   <option value="object">Object</option>
-                </select>
+                </SelectField>
                 {input.kind === "text" ? (
                   <CompletionInput
                     key={`${source}\u0000${name}`}

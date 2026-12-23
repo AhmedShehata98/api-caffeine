@@ -2,6 +2,7 @@
 @import "tailwindcss" source("..");
 @import "./fonts.css";
 @import "./tokens.css";
+@import "./material.css";
 
 @theme inline {
   --font-sans: "Inter", system-ui, sans-serif;
@@ -84,21 +85,21 @@ textarea,
   }
 }
 
-/* Syntax colours of the code views (Atom One, as the Flutter app used). */
+/* Syntax colours of the code views (Atom One, darkened or lightened where needed to reach 4.5:1). */
 :root {
   --code-key: #61afef;
   --code-string: #98c379;
   --code-number: #d19a66;
   --code-keyword: #c678dd;
-  --code-comment: #7f848e;
+  --code-comment: #8f949e;
   --code-tag: #e06c75;
 }
 
 :root[data-theme="light"] {
   --code-key: #245da8;
-  --code-string: #50a14f;
-  --code-number: #986801;
+  --code-string: #3f7a3e;
+  --code-number: #8a5f00;
   --code-keyword: #a626a4;
-  --code-comment: #8b8d96;
-  --code-tag: #e45649;
+  --code-comment: #6b6d76;
+  --code-tag: #c0392b;
 }

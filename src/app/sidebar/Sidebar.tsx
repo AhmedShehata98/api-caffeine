@@ -1,18 +1,22 @@
-import { ChevronRight, Copy, Folder, FolderPlus, Pencil, Plus, Search, Trash2, Upload, Workflow, Zap } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Folder, FolderPlus, Pencil, Plus, Search, Trash2, Upload, Workflow, Zap } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useState, type Ref } from "react";
 
 import { failureMessage } from "../../lib/query";
 import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
 import { MenuRow, type MenuAction } from "../../lib/ui/MenuRow";
-import { Tooltip } from "../../lib/ui/Tooltip";
-import { useNavigate } from "@tanstack/react-router";
+import { filledButtonClass, smallTextButtonClass } from "../../lib/ui/buttons";
+import { controlClass } from "../../lib/ui/forms";
+import { IconButton } from "../../lib/ui/IconButton";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCollections, type Collection } from "../../modules/collections/collections";
 import { openImportDialog } from "../../modules/import/import";
 import { useCanEdit, useCurrentProject } from "../../modules/project/project";
 import { addRequestToPipeline, createPipelineFrom, pipelinesPath } from "../../modules/pipelines/pipelines";
 import { MethodPill } from "../../lib/ui/MethodPill";
 import {
+  requestPath,
   useRequestTabs,
   useSavedRequests,
   type SavedRequest,
@@ -53,7 +57,7 @@ export function Sidebar({ filterRef }: { filterRef: Ref<HTMLInputElement> }) {
             placeholder="Filter requests"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="h-10 w-full rounded-card border border-outline bg-surface pr-16 pl-10 text-sm outline-none focus:border-primary"
+            className={`h-10 w-full pr-16 pl-10 ${controlClass}`}
           />
           <span aria-hidden className="absolute top-3 right-3 text-xs whitespace-nowrap text-on-surface-variant">
             Ctrl+K
@@ -62,14 +66,9 @@ export function Sidebar({ filterRef }: { filterRef: Ref<HTMLInputElement> }) {
       </div>
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
         {collections.isPending ? (
-          <p className="p-4 text-center text-sm text-on-surface-variant">Loading collections…</p>
+          <LoadingView label="Loading collections…" />
         ) : collections.isError ? (
-          <div className="flex flex-col items-center gap-2 p-4 text-sm">
-            <p className="line-clamp-2">{failureMessage(collections.error)}</p>
-            <button type="button" className="text-primary" onClick={() => void collections.refetch()}>
-              Retry
-            </button>
-          </div>
+          <ErrorView message={failureMessage(collections.error)} onRetry={() => void collections.refetch()} />
         ) : (
           <Tree
             groups={filterSidebar(collections.data, requests, filter)}
@@ -80,7 +79,7 @@ export function Sidebar({ filterRef }: { filterRef: Ref<HTMLInputElement> }) {
           />
         )}
       </div>
-      <div className="flex h-8 items-center border-t border-outline px-3 text-xs whitespace-nowrap text-on-surface-variant">
+      <div className="flex h-8 items-center border-t border-outline-variant px-3 text-xs whitespace-nowrap text-on-surface-variant">
         {requests.length} {requests.length === 1 ? "request" : "requests"}
       </div>
     </aside>
@@ -94,26 +93,17 @@ function Header({ count }: { count: number }) {
   return (
     <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
       <div className="flex items-center gap-2">
-        <h2 className="flex min-w-0 flex-1 items-baseline gap-2 text-sm tracking-wide text-on-surface-variant">
+        <h2 className="flex min-w-0 flex-1 items-baseline gap-2 text-title-s">
           <span className="truncate">Collections</span>
-          <span className="text-xs">{count}</span>
+          <span className="text-xs text-on-surface-variant">{count}</span>
         </h2>
-        <Tooltip text="Import">
-          <button
-            type="button"
-            onClick={openImportDialog}
-            className="flex items-center gap-1 rounded-full px-2 py-1 text-sm text-primary hover:bg-surface-high"
-          >
-            <Upload size={16} aria-hidden /> Import
-          </button>
-        </Tooltip>
+        <button type="button" onClick={openImportDialog} className={smallTextButtonClass}>
+          <Upload size={16} aria-hidden /> Import
+        </button>
       </div>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <button
-            type="button"
-            className="flex h-9 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm text-on-primary"
-          >
+          <button type="button" className={`${filledButtonClass} w-full`}>
             <Plus size={18} aria-hidden /> New
           </button>
         </DropdownMenu.Trigger>
@@ -152,15 +142,14 @@ function Tree({
   const actions = useCollectionActions();
   if (!hasCollections) {
     return (
-      <div className="flex flex-col items-center gap-2 p-4 text-sm">
-        <p>No collections yet</p>
-        <button type="button" className="text-primary" onClick={() => void actions.create()}>
+      <EmptyView message="No collections yet">
+        <button type="button" className={smallTextButtonClass} onClick={() => void actions.create()}>
           Create collection
         </button>
-      </div>
+      </EmptyView>
     );
   }
-  if (groups.length === 0) return <p className="p-4 text-center text-sm">No matches</p>;
+  if (groups.length === 0) return <EmptyView message="No matches" />;
   return (
     <ul>
       {groups.map((group) => (
@@ -188,6 +177,7 @@ function CollectionNode({
   const requestActions = useRequestActions();
   const { collection } = group;
   const navigate = useNavigate();
+  const current = useRouterState({ select: (s) => s.location.pathname === `/collections/${collection.id}` });
   const menu: MenuAction[] = [
     { label: "New request", icon: Plus, onSelect: () => requestActions.openNew(collection.id) },
     {
@@ -209,25 +199,30 @@ function CollectionNode({
   ];
   return (
     <li>
-      <MenuRow actions={menu} className="h-9 pr-1" moreLabel={`More for ${collection.name}`}>
-        <button
-          type="button"
-          aria-label={expanded ? `Collapse ${collection.name}` : `Expand ${collection.name}`}
+      <MenuRow
+        actions={menu}
+        className={`state-layer h-9 pr-1 ${current ? "bg-primary-container text-on-primary-container" : ""}`}
+        moreLabel={`More for ${collection.name}`}
+      >
+        <IconButton
+          icon={expanded ? ChevronDown : ChevronRight}
+          label={expanded ? `Collapse ${collection.name}` : `Expand ${collection.name}`}
+          tooltip={null}
+          size="dense"
           aria-expanded={expanded}
           onClick={onToggle}
-          className="shrink-0 rounded-full p-1 text-on-surface-variant hover:bg-surface-high"
-        >
-          <ChevronRight size={18} aria-hidden className={expanded ? "rotate-90" : ""} />
-        </button>
+          className="text-inherit"
+        />
         <button
           type="button"
           onClick={() => {
             if (!expanded) onToggle();
             actions.open(collection);
           }}
-          className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left text-sm hover:bg-surface-high"
+          aria-current={current ? "page" : undefined}
+          className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left text-sm focus-visible:-outline-offset-2"
         >
-          <Folder size={18} aria-hidden className="shrink-0 text-primary" />
+          <Folder size={18} aria-hidden className={`shrink-0 ${current ? "" : "text-primary"}`} />
           <span className="truncate">{collection.name}</span>
         </button>
       </MenuRow>
@@ -244,7 +239,9 @@ function CollectionNode({
 
 function RequestNode({ request }: { request: SavedRequest }) {
   const actions = useRequestActions();
-  const active = useRequestTabs((s) => s.tabs.find((t) => t.id === s.activeId)?.savedRequestId === request.id);
+  // Marked only while its tab is on screen, not behind another page.
+  const onRequests = useRouterState({ select: (s) => s.location.pathname.startsWith(requestPath) });
+  const active = useRequestTabs((s) => s.tabs.find((t) => t.id === s.activeId)?.savedRequestId === request.id) && onRequests;
   const projectId = useCurrentProject().data?.id;
   const navigate = useNavigate();
   const menu: MenuAction[] = [
@@ -266,13 +263,14 @@ function RequestNode({ request }: { request: SavedRequest }) {
     <li>
       <MenuRow
         actions={menu}
-        className={`min-h-[34px] pr-1 pl-9 text-[13px] ${active ? "bg-primary-container text-on-primary-container" : "hover:bg-surface-high"}`}
+        className={`state-layer min-h-9 pr-1 pl-9 text-sm ${active ? "bg-primary-container text-on-primary-container" : ""}`}
         moreLabel={`More for ${request.name}`}
       >
         <button
           type="button"
           onClick={() => actions.open(request)}
-          className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-1 text-left"
+          aria-current={active ? "page" : undefined}
+          className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-1 text-left focus-visible:-outline-offset-2"
         >
           <MethodPill method={request.draft.method} />
           <span className="truncate">{request.name}</span>

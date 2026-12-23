@@ -1,7 +1,8 @@
-import { CircleAlert, ChevronRight } from "lucide-react";
+import { CircleAlert, CircleCheck, ChevronRight } from "lucide-react";
 
 import type { Issue } from "../../lib/ipc/pipelines";
 import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
 import type { StepSummary } from "./models";
 import type { Preflight } from "./usePreflight";
 
@@ -29,16 +30,11 @@ export function PreflightDialog({ preflight, steps, onSelect, onClose }: Props) 
     >
       <div className="h-[300px] overflow-y-auto text-sm">
         {preflight.state === "loading" ? (
-          <p>Checking pipeline…</p>
+          <LoadingView label="Checking pipeline…" />
         ) : preflight.state === "error" ? (
-          <p>
-            {preflight.message}{" "}
-            <button type="button" className="text-primary" onClick={preflight.retry}>
-              Retry
-            </button>
-          </p>
+          <ErrorView message={preflight.message} onRetry={preflight.retry} />
         ) : preflight.issues.length === 0 ? (
-          <p>No issues found. The pipeline is checked again before running.</p>
+          <EmptyView icon={CircleCheck} message="No issues found. The pipeline is checked again before running." />
         ) : (
           <ul>
             {preflight.issues.map((issue, index) => {
@@ -60,12 +56,12 @@ export function PreflightDialog({ preflight, steps, onSelect, onClose }: Props) 
                 // oxlint-disable-next-line react/no-array-index-key
                 <li key={`${index} ${issue.message}`}>
                   {name === undefined || stepId === null ? (
-                    <div className="flex items-center gap-3 py-2">{content}</div>
+                    <div className="flex items-center gap-3 p-2">{content}</div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onSelect({ ...issue, stepId })}
-                      className="flex w-full items-center gap-3 rounded-card py-2 text-left hover:bg-surface-high"
+                      className="state-layer flex w-full items-center gap-3 rounded-card p-2 text-left focus-visible:-outline-offset-2"
                     >
                       {content}
                       <ChevronRight size={18} aria-hidden />

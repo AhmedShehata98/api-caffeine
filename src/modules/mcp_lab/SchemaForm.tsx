@@ -1,9 +1,11 @@
 import { Plus, Trash2 } from "lucide-react";
-import { useId } from "react";
 
 import type { McpFormSpec } from "../../lib/ipc/mcp";
-import { fieldClass } from "../../lib/ui/forms";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { Checkbox } from "../../lib/ui/Checkbox";
+import { IconButton } from "../../lib/ui/IconButton";
 import { Switch } from "../../lib/ui/Switch";
+import { SelectField, TextField } from "../../lib/ui/TextField";
 import { isVariantValue, type VariantValue } from "./toolForm";
 
 interface FieldProps {
@@ -45,34 +47,29 @@ function Hint({ spec, error }: { spec: McpFormSpec; error: string | undefined })
 }
 
 function Variant({ spec, value, onChange, path, label, errors, enabled }: FieldProps) {
-  const id = useId();
   const picked: VariantValue = isVariantValue(value) ? value : { $variant: 0, value };
   const branch = spec.variants[picked.$variant] ?? spec.variants[0];
   if (!branch) return null;
   return (
     <div className="space-y-3">
-      <div>
-        <label htmlFor={id} className="mb-1 block text-sm">
-          {label}
-        </label>
-        <select
-          id={id}
-          className={`${fieldClass} truncate`}
-          disabled={!enabled}
-          value={picked.$variant}
-          onChange={(e) => {
-            const index = Number(e.target.value);
-            onChange({ $variant: index, value: spec.variants[index]?.initial });
-          }}
-        >
-          {spec.variants.map((variant, index) => (
-            <option key={index} value={index}>
-              {variant.title ?? `Variant ${index + 1}`}
-            </option>
-          ))}
-        </select>
-        <Hint spec={spec} error={errors[path]} />
-      </div>
+      <SelectField
+        label={label}
+        helper={spec.description ?? undefined}
+        error={errors[path]}
+        className="truncate"
+        disabled={!enabled}
+        value={picked.$variant}
+        onChange={(e) => {
+          const index = Number(e.target.value);
+          onChange({ $variant: index, value: spec.variants[index]?.initial });
+        }}
+      >
+        {spec.variants.map((variant, index) => (
+          <option key={index} value={index}>
+            {variant.title ?? `Variant ${index + 1}`}
+          </option>
+        ))}
+      </SelectField>
       <Field
         key={`${path}.variant${picked.$variant}`}
         spec={branch}
@@ -91,17 +88,15 @@ function ObjectField({ spec, value, onChange, path, label, errors, enabled }: Fi
   const values = asObject(value);
   return (
     <div className="space-y-4">
-      {path !== "$" ? <p className="truncate text-sm font-medium">{label}</p> : null}
+      {path !== "$" ? <p className="truncate text-title-s">{label}</p> : null}
       {spec.properties.map(({ name, spec: child }) => {
         const required = spec.required.includes(name);
         const included = name in values;
         return (
           <div key={name} className="space-y-2">
             {required ? null : (
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-primary"
+              <label className="flex items-center gap-1 text-sm">
+                <Checkbox
                   disabled={!enabled}
                   checked={included}
                   onChange={(e) => {
@@ -157,16 +152,13 @@ function ArrayField({ spec, value, onChange, path, label, errors, enabled }: Fie
                   enabled={enabled}
                 />
               </div>
-              <button
-                type="button"
-                title={`Remove item ${index + 1}`}
-                aria-label={`Remove item ${index + 1}`}
+              <IconButton
+                icon={Trash2}
+                label={`Remove item ${index + 1}`}
                 disabled={!enabled}
                 onClick={() => onChange(values.filter((_, at) => at !== index))}
-                className="mt-6 rounded-full p-2 hover:bg-surface-high disabled:opacity-50"
-              >
-                <Trash2 size={18} aria-hidden />
-              </button>
+                className="mt-6"
+              />
             </div>
           ))
         : null}
@@ -174,7 +166,7 @@ function ArrayField({ spec, value, onChange, path, label, errors, enabled }: Fie
         type="button"
         disabled={!enabled || !items}
         onClick={() => onChange([...values, items?.initial])}
-        className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm text-primary hover:bg-surface-high disabled:opacity-50"
+        className={smallTextButtonClass}
       >
         <Plus size={16} aria-hidden /> Add item
       </button>
@@ -188,52 +180,40 @@ function ArrayField({ spec, value, onChange, path, label, errors, enabled }: Fie
 }
 
 function Choice({ spec, value, onChange, path, label, errors, enabled }: FieldProps) {
-  const id = useId();
   const options = spec.enumValues ?? [];
   const picked = options.findIndex((option) => JSON.stringify(option) === JSON.stringify(value));
   return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-sm">
-        {label}
-      </label>
-      <select
-        id={id}
-        className={`${fieldClass} truncate`}
-        disabled={!enabled}
-        value={picked < 0 ? "" : picked}
-        onChange={(e) => onChange(options[Number(e.target.value)])}
-      >
-        {picked < 0 ? <option value="" /> : null}
-        {options.map((option, index) => (
-          <option key={index} value={index}>
-            {optionText(option)}
-          </option>
-        ))}
-      </select>
-      <Hint spec={spec} error={errors[path]} />
-    </div>
+    <SelectField
+      label={label}
+      helper={spec.description ?? undefined}
+      error={errors[path]}
+      className="truncate"
+      disabled={!enabled}
+      value={picked < 0 ? "" : picked}
+      onChange={(e) => onChange(options[Number(e.target.value)])}
+    >
+      {picked < 0 ? <option value="" /> : null}
+      {options.map((option, index) => (
+        <option key={index} value={index}>
+          {optionText(option)}
+        </option>
+      ))}
+    </SelectField>
   );
 }
 
-function TextField({ spec, value, onChange, path, label, errors, enabled }: FieldProps) {
-  const id = useId();
+function ValueField({ spec, value, onChange, path, label, errors, enabled }: FieldProps) {
   const text = typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
   return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-sm">
-        {label}
-      </label>
-      <input
-        id={id}
-        className={fieldClass}
-        disabled={!enabled}
-        value={text}
-        inputMode={spec.type === "string" ? "text" : "decimal"}
-        aria-invalid={errors[path] !== undefined}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <Hint spec={spec} error={errors[path]} />
-    </div>
+    <TextField
+      label={label}
+      helper={spec.description ?? undefined}
+      error={errors[path]}
+      disabled={!enabled}
+      value={text}
+      inputMode={spec.type === "string" ? "text" : "decimal"}
+      onChange={(e) => onChange(e.target.value)}
+    />
   );
 }
 
@@ -247,7 +227,11 @@ function Field(props: FieldProps) {
     return (
       <div>
         <Switch label={label} checked={value === true} disabled={!enabled} onCheckedChange={onChange} />
-        {errors[path] ? <p className="text-xs text-error">{errors[path]}</p> : null}
+        {errors[path] ? (
+          <p role="alert" className="text-xs text-error">
+            {errors[path]}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -260,7 +244,7 @@ function Field(props: FieldProps) {
       </div>
     );
   }
-  return <TextField {...props} />;
+  return <ValueField {...props} />;
 }
 
 /** The argument form for a tool's input schema. Port of `McpSchemaForm`. */

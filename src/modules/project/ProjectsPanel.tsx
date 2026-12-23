@@ -5,6 +5,7 @@ import { failureMessage } from "../../lib/query";
 import { askName } from "../../lib/ui/dialogs";
 import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
 import { showFailure } from "../../lib/ui/toast";
+import { ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { isAdminRole, type OrganizationMembership } from "../organization/organization";
 import { projectController } from "./controller";
 import type { Project } from "./models";
@@ -31,29 +32,40 @@ export function ProjectsPanel({ membership, onOpened }: { membership: Organizati
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center p-4">
-        <h2 className="flex-1 font-headline text-base">Projects</h2>
-        <button type="button" disabled={!isAdmin} className={`${filledButtonClass} gap-2`} onClick={() => void create()}>
+      <div className="flex items-center px-6 py-4">
+        <h2 className="flex-1 text-title-m">Projects</h2>
+        <button type="button" disabled={!isAdmin} className={filledButtonClass} onClick={() => void create()}>
           <Plus size={18} aria-hidden /> New project
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {projects.isPending ? (
-          <p className="p-4 text-sm text-on-surface-variant">Loading…</p>
+          <LoadingView label="Loading projects…" />
         ) : projects.isError ? (
-          <p className="p-4 text-sm text-error">{failureMessage(projects.error)}</p>
+          <ErrorView message={failureMessage(projects.error)} onRetry={() => void projects.refetch()} />
         ) : (
           <ul>
             {projects.data.map((project) => (
-              <li key={project.id} className="flex items-center gap-3 px-4 py-2 hover:bg-surface-container">
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => void open(project)}>
+              <li key={project.id} className="state-layer flex items-center gap-3 px-6 py-2">
+                <button
+                  type="button"
+                  className="flex min-h-10 min-w-0 flex-1 items-center gap-3 text-left"
+                  onClick={() => void open(project)}
+                >
                   <FolderKanban size={22} aria-hidden className="shrink-0 text-on-surface-variant" />
                   <span className="min-w-0">
                     <span className="block truncate">{project.name}</span>
-                    {project.id === current?.id ? <span className="block text-xs text-on-surface-variant">Open now</span> : null}
+                    {project.id === current?.id ? (
+                      <span className="block text-xs text-on-surface-variant">Open now</span>
+                    ) : null}
                   </span>
                 </button>
-                <button type="button" className={textButtonClass} onClick={() => setSettings(project)}>
+                <button
+                  type="button"
+                  aria-label={`${isAdmin ? "Access" : "Details"}, ${project.name}`}
+                  className={textButtonClass}
+                  onClick={() => setSettings(project)}
+                >
                   {isAdmin ? "Access" : "Details"}
                 </button>
               </li>
@@ -61,7 +73,9 @@ export function ProjectsPanel({ membership, onOpened }: { membership: Organizati
           </ul>
         )}
       </div>
-      {settings ? <ProjectSettingsDialog project={settings} canManage={isAdmin} onClose={() => setSettings(null)} /> : null}
+      {settings ? (
+        <ProjectSettingsDialog project={settings} canManage={isAdmin} onClose={() => setSettings(null)} />
+      ) : null}
     </div>
   );
 }

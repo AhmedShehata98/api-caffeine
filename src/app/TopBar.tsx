@@ -17,11 +17,10 @@ import {
 import { PresenceAvatars, ProjectSwitcher } from "../modules/project/project";
 import { openImportDialog } from "../modules/import/import";
 import { LayoutToggleButton } from "./LayoutToggleButton";
+import { IconButton } from "../lib/ui/IconButton";
+import { menuContentClass, menuItemClass } from "../lib/ui/menu";
 import { showFailure } from "../lib/ui/toast";
 import { organizationPath } from "./screens/OrganizationScreen";
-
-const item =
-  "flex cursor-pointer items-center gap-3 rounded-tag px-3 py-2 text-sm outline-none data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-surface-high";
 
 /** 44 px top bar with the open request tabs. */
 export function TopBar() {
@@ -32,7 +31,7 @@ export function TopBar() {
     void loadRecoveredDrafts();
   }, []);
   return (
-    <header className="flex h-11 shrink-0 items-center gap-1 border-b border-outline bg-surface-container pr-3 pl-1">
+    <header className="flex h-11 shrink-0 items-center gap-1 border-b border-outline-variant bg-surface-container pr-3 pl-1">
       <OrganizationSwitcher onOpenSettings={() => void navigate({ to: organizationPath })} />
       <ProjectSwitcher />
       <RequestTabBar />
@@ -41,23 +40,13 @@ export function TopBar() {
       <LayoutToggleButton />
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <button
-            type="button"
-            aria-label="More options"
-            className="rounded-full p-1.5 text-on-surface-variant hover:bg-surface-high"
-          >
-            <EllipsisVertical size={20} aria-hidden />
-          </button>
+          <IconButton icon={EllipsisVertical} label="More options" size="dense" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            align="end"
-            sideOffset={4}
-            className="z-50 min-w-48 rounded-card border border-outline-variant bg-surface-high p-1 shadow-lg"
-          >
+          <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
             {recovered > 0 ? (
               <DropdownMenu.Item
-                className={item}
+                className={menuItemClass}
                 onSelect={() => {
                   void restoreRecoveredDrafts().then((result) => {
                     if (result.ok) void navigate({ to: requestPath });
@@ -68,17 +57,17 @@ export function TopBar() {
                 <RotateCcw size={18} aria-hidden /> Restore {recovered} unsaved from this device
               </DropdownMenu.Item>
             ) : null}
-            <DropdownMenu.Item className={item} onSelect={openImportDialog}>
+            <DropdownMenu.Item className={menuItemClass} onSelect={openImportDialog}>
               <FileDown size={18} aria-hidden /> Import…
             </DropdownMenu.Item>
             <DropdownMenu.Item
               disabled={!hasTabs}
-              className={item}
+              className={menuItemClass}
               onSelect={() => void closeAllRequestTabs()}
             >
               <XSquare size={18} aria-hidden /> Close all tabs
             </DropdownMenu.Item>
-            <DropdownMenu.Item className={item} onSelect={() => void navigate({ to: "/settings" })}>
+            <DropdownMenu.Item className={menuItemClass} onSelect={() => void navigate({ to: "/settings" })}>
               <Settings size={18} aria-hidden /> Settings
             </DropdownMenu.Item>
           </DropdownMenu.Content>

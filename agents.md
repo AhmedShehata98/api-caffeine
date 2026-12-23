@@ -195,6 +195,11 @@ Use Flutter built-ins instead of packages for these:
 
 ### UI rules
 
+**Tauri app (`src/`): read [docs/design/ui-guidelines.md](docs/design/ui-guidelines.md) before any UI change.** It
+covers principles, tokens, which shared component to use, interaction rules and the accessibility checklist. Reuse
+`src/lib/ui`, never edit `src/styles/tokens.css`, and keep WCAG 2.2 AA in both themes. The rules below with
+`lib/` paths are the Flutter app's; the colours, fonts, `Ctrl` hints and one-line labels hold for both.
+
 - Theme lives in `lib/core/ui/theme/`: a `ColorScheme` seeded from orange `#FF6A00`, with dark primary `#FF6A00` and light primary `#B84D00`, plus a `ThemeExtension` for HTTP method colors and status colors (2xx green, 3xx blue, 4xx amber, 5xx red).
 - When project theme colors conflict with Stitch designs, use the values in `lib/core/ui/theme/`.
 - Dark theme is the primary theme; light theme must also work.

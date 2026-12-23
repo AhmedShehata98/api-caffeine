@@ -23,13 +23,13 @@ export function StatusBar() {
   const style = "text-xs text-on-surface-variant";
   return (
     <footer className="flex h-7 shrink-0 items-center gap-3 bg-surface-container px-3">
-      <span aria-hidden className="size-2 rounded-full bg-primary" />
+      <span aria-hidden className="size-2 rounded-full bg-status-2xx" />
       <span className={`${style} whitespace-nowrap`}>Ready</span>
       <span className={`${style} min-w-0 flex-1 truncate`}>{environmentText}</span>
       <span className={`${style} max-w-[35vw] truncate`} title={proxy}>
         {proxy}
       </span>
-      <LayoutToggleButton size={16} />
+      <LayoutToggleButton size="compact" />
     </footer>
   );
 }

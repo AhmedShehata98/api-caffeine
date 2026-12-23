@@ -1,8 +1,12 @@
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
 import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
 import { useActiveEnvironment, useActiveEnvironmentId, useEnvironments } from "./queries";
+
+function Mark({ current }: { current: boolean }) {
+  return <span className="w-[18px] shrink-0">{current ? <Check size={18} aria-hidden /> : null}</span>;
+}
 
 /** Picks the environment `{{variables}}` resolve against. */
 export function EnvironmentDropdown() {
@@ -15,7 +19,7 @@ export function EnvironmentDropdown() {
         <button
           type="button"
           aria-label={`Environment: ${active?.name ?? "No environment"}`}
-          className="flex h-8 items-center gap-2 rounded-full border border-outline px-3 text-sm hover:bg-surface-high"
+          className="state-layer flex h-8 shrink-0 items-center gap-2 rounded-full border border-input-border px-3 text-label-l"
         >
           <span
             aria-hidden
@@ -27,11 +31,18 @@ export function EnvironmentDropdown() {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
-          <DropdownMenu.Item className={menuItemClass} onSelect={() => select(null)}>
+          <DropdownMenu.Item data-current={active === null} className={menuItemClass} onSelect={() => select(null)}>
+            <Mark current={active === null} />
             No environment
           </DropdownMenu.Item>
           {environments.map((environment) => (
-            <DropdownMenu.Item key={environment.id} className={menuItemClass} onSelect={() => select(environment.id)}>
+            <DropdownMenu.Item
+              key={environment.id}
+              data-current={environment.id === active?.id}
+              className={menuItemClass}
+              onSelect={() => select(environment.id)}
+            >
+              <Mark current={environment.id === active?.id} />
               <span className="max-w-60 truncate">{environment.name}</span>
             </DropdownMenu.Item>
           ))}

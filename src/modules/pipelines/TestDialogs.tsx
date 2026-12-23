@@ -4,6 +4,7 @@ import { buildAssertion, type AssertionInput } from "../../lib/ipc/pipelines";
 import type { Result } from "../../lib/ipc/result";
 import { newStepId } from "./models";
 import { fieldClass, SaveDialog } from "./SaveDialog";
+import { Switch } from "../../lib/ui/Switch";
 
 interface AssertionProps {
   existing: AssertionInput | undefined;
@@ -117,16 +118,12 @@ export function AssertionDialog({ existing, save, onClose }: AssertionProps) {
               />
             </label>
           ) : null}
-          <label className="flex items-center justify-between">
-            Enabled
-            <input
-              type="checkbox"
-              role="switch"
-              checked={form.enabled}
-              disabled={saving}
-              onChange={(event) => set({ enabled: event.target.checked })}
-            />
-          </label>
+          <Switch
+            label="Enabled"
+            checked={form.enabled}
+            disabled={saving}
+            onCheckedChange={(enabled) => set({ enabled })}
+          />
         </>
       )}
     </SaveDialog>

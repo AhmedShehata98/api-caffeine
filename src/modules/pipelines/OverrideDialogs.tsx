@@ -5,6 +5,7 @@ import type { Result } from "../../lib/ipc/result";
 import { BindingField } from "./BindingField";
 import { fieldClass, SaveDialog } from "./SaveDialog";
 import type { PickerContext } from "./VariablePicker";
+import { Switch } from "../../lib/ui/Switch";
 
 type Save = (item: unknown) => Promise<Result<unknown>>;
 
@@ -132,16 +133,12 @@ export function BodyOverrideDialog({ body, context, save, onClose }: BodyProps) 
           {!remove && canReplace ? (
             <>
               {json ? (
-                <label className="flex items-center justify-between">
-                  Resolve variables in JSON strings
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={interpret}
-                    disabled={saving}
-                    onChange={(event) => setInterpret(event.target.checked)}
-                  />
-                </label>
+                <Switch
+                  label="Resolve variables in JSON strings"
+                  checked={interpret}
+                  disabled={saving}
+                  onCheckedChange={setInterpret}
+                />
               ) : null}
               {!json || interpret ? (
                 <BindingField

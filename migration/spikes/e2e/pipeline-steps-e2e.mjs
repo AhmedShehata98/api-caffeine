@@ -225,7 +225,7 @@ try {
   console.log("• closing the window with an unsaved change");
   // WM_CLOSE to the app this run drives, like the title bar button.
   const close = () => execFileSync("powershell", ["-NoProfile", "-Command",
-    "Get-Process api-caffeine | Where-Object { $_.Path -like '*tauri\\src-tauri\\target*' } | ForEach-Object { [void]$_.CloseMainWindow() }"]);
+    "Get-Process api-caffeine | Where-Object { $_.Path -like '*\\src-tauri\\target*' } | ForEach-Object { [void]$_.CloseMainWindow() }"]);
   close();
   await until(text("Unsaved pipeline changes"), "leave dialog", 15000);
   await shot("5-leave");

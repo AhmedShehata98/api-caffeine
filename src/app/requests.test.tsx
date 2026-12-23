@@ -173,7 +173,8 @@ describe("request tabs", () => {
     await userEvent.click(await within(sidebar()).findByRole("button", { name: "Expand Users API" }));
     await userEvent.click(await within(sidebar()).findByRole("button", { name: /^GET\s*List users$/ }));
     const tabs = await screen.findByRole("tablist", { name: "Open requests" });
-    expect(within(tabs).getByRole("tab", { name: /List users/ })).toHaveAttribute("aria-selected", "true");
+    expect(tabs).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /List users/ })).toHaveAttribute("aria-selected", "true");
     expect(urlField()).toHaveValue("https://api.test/users");
   });
 
@@ -203,6 +204,41 @@ describe("request tabs", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close Untitled request" }));
     await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() => expect(useRequestTabs.getState().tabs).toHaveLength(0));
+  });
+});
+
+describe("collection overview", () => {
+  it("opens a request and starts a new one", async () => {
+    await open("/collections");
+    await userEvent.click(await within(sidebar()).findByRole("button", { name: "Users API" }));
+    const main = screen.getByRole("main");
+    await userEvent.click(await within(main).findByRole("button", { name: /List users/ }));
+    expect(urlField()).toHaveValue("https://api.test/users");
+
+    await userEvent.click(within(sidebar()).getByRole("button", { name: "Users API" }));
+    await userEvent.click(await within(screen.getByRole("main")).findByRole("button", { name: "New request" }));
+    expect(urlField()).toHaveValue("");
+  });
+});
+
+describe("tab keyboard", () => {
+  it("moves with the arrows, Home and End, and closes with Delete", async () => {
+    await open();
+    await newTab();
+    await newTab();
+    await newTab();
+    const tabs = () => screen.getAllByRole("tab", { name: /New request|Untitled/ });
+    const selected = () => tabs().findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+    expect(selected()).toBe(2);
+    tabs()[2]!.focus();
+    await userEvent.keyboard("{Home}");
+    expect(selected()).toBe(0);
+    await userEvent.keyboard("{ArrowRight}");
+    expect(selected()).toBe(1);
+    await userEvent.keyboard("{End}");
+    expect(selected()).toBe(2);
+    await userEvent.keyboard("{Delete}");
+    expect(tabs()).toHaveLength(2);
   });
 });
 
@@ -286,9 +322,9 @@ describe("params", () => {
     await userEvent.click(screen.getByRole("tab", { name: /Params/ }));
     expect(await screen.findByDisplayValue("a")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
-    const keys = screen.getAllByRole("textbox", { name: "Key" });
+    const keys = screen.getAllByRole("textbox", { name: /^Key/ });
     await userEvent.type(keys[1] as HTMLElement, "b");
-    await userEvent.type(screen.getAllByRole("textbox", { name: "Value" })[1] as HTMLElement, "2");
+    await userEvent.type(screen.getAllByRole("textbox", { name: /^Value/ })[1] as HTMLElement, "2");
     expect(urlField()).toHaveValue("https://api.test/x?a=1&b=2");
   });
 });

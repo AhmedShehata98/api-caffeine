@@ -5,6 +5,7 @@ import type { SavedRequest } from "../requests/requests";
 import { previewStepRequest, type Diagnostics } from "../../lib/ipc/pipelines";
 import { failureMessage, unwrap } from "../../lib/query";
 import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
+import { ErrorView, LoadingView } from "../../lib/ui/StateView";
 import type { Pipeline } from "./models";
 
 const formats = {
@@ -40,7 +41,7 @@ export function RequestDiagnostics({ request }: { request: Diagnostics }) {
       {body !== null ? (
         <>
           <p>Request JSON preview (redacted where detected)</p>
-          <pre className="max-h-52 overflow-auto font-mono text-xs select-text">{body}</pre>
+          <pre tabIndex={0} aria-label="Request JSON preview" className="max-h-52 overflow-auto font-mono text-xs select-text">{body}</pre>
         </>
       ) : request.bodyHidden ? (
         <p>Body preview hidden because the request is sensitive.</p>
@@ -104,14 +105,9 @@ export function PreviewDialog({ pipeline, stepId, request, onClose }: Props) {
         </button>
       }
     >
-      <div className="max-h-[55vh] overflow-y-auto text-sm">
+      <div className="text-sm">
         {error ? (
-          <p>
-            {failureMessage(error)}{" "}
-            <button type="button" className="text-primary" onClick={() => void environments.refetch()}>
-              Retry
-            </button>
-          </p>
+          <ErrorView message={failureMessage(error)} onRetry={() => void environments.refetch()} />
         ) : missing ? (
           <p>Selected environment is missing or inaccessible.</p>
         ) : preview.data ? (
@@ -122,7 +118,7 @@ export function PreviewDialog({ pipeline, stepId, request, onClose }: Props) {
             execution.
           </p>
         ) : (
-          <p>Loading…</p>
+          <LoadingView label="Loading preview…" />
         )}
       </div>
     </Dialog>
