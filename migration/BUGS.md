@@ -1,6 +1,8 @@
 # Old behaviour that looks wrong (ported as-is)
 
-Port the behaviour, log it here, and let the user decide. Nothing in this list has been fixed in the Tauri app.
+Port the behaviour, log it here, and let the user decide. A row whose Port column starts with **Fixed** is a
+deliberate difference from Flutter, approved on 2026-12-23. The fixtures still hold Flutter's answer, and the Rust
+tests name the difference.
 The ones still worth fixing, with causes and suggested fixes, are in [docs/OPEN_BUGS_HANDOFF.md](../docs/OPEN_BUGS_HANDOFF.md).
 
 | # | Where | What Flutter does | Found in | Port |
@@ -27,7 +29,7 @@ The ones still worth fixing, with causes and suggested fixes, are in [docs/OPEN_
 | B20 | `pipelines_screen.dart` | Project viewers see Create, Rename, Duplicate and Delete enabled (other screens disable them). Create and Rename then fail with the server error; a viewer's Delete removes nothing and reports no failure. | code reading | Same as Dart |
 | B21 | `pipeline_url_override.dart` | A broken percent escape in a URL override (`?a=%`) makes `Uri.decodeQueryComponent` throw an `ArgumentError`, which the dialog does not catch. Tauri says "Invalid URL or variable expression.". | `pipeline_7c_overrides.json` | Failure message |
 | B22 | `mcp_diagnostic_sanitizer.dart` `text` | A URL in server output with a broken escape in a query name (`?%zz=1`) makes `Uri.decodeQueryComponent` throw inside the diagnostic path. The Tauri sanitizer leaves that pair as it is. | code reading | No crash |
-| B23 | `mcp_stdio_launcher.dart` `resolve` | On Windows the bare name is tried before `PATHEXT`, so `npx` resolves to the extensionless shell script, which cannot start ("Could not start the MCP server process."). Ported as it is, confirmed against Dart on this machine. | comparison, 2026-12-21 | Same as Dart |
+| B23 | `mcp_stdio_launcher.dart` `resolve` | On Windows the bare name is tried before `PATHEXT`, so `npx` resolves to the extensionless shell script, which cannot start ("Could not start the MCP server process."). | comparison, 2026-12-21 | **Fixed**: `PATHEXT` first, the bare name last. `.cmd` and `.bat` files now start too; the port used to refuse them until argument quoting was tested |
 | B24 | `mcp_error_mapper.dart` `http` | `HttpDate.parse` reads the two-digit year of an RFC 850 `Retry-After` literally (`26` is year 26), so the delay is zero. Ported as it is. | `mcp_8c.json` (`statuses`) | Same as Dart |
 | B25 | `schema_form_builder.dart` `_build` | A `$ref` with a broken percent escape (`#/%ZZ`) makes `Uri.decodeComponent` throw an `ArgumentError`. The code catches only `FormatException`, so building the form for such a tool crashes in Dart. Tauri falls back to raw JSON with "Invalid local reference". | `slice8e_mcp_tools_fixtures_test.dart` run | Raw JSON editor |
 | B26 | `mcp_resources_view.dart` | The PRD (§5.9) lists resource subscribe, but the Dart app has no subscribe call or UI. Not ported. | Reading `lib/modules/mcp_lab` | None; Tauri matches Dart |

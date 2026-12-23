@@ -448,3 +448,195 @@ async fn launch_problems_are_reported_without_details() {
         "Set the missing device secret \"env.MCP_TEST_SECRET\" before connecting."
     );
 }
+
+/// A folder laid out as npm does it: `probe` for POSIX shells next to `probe.cmd`.
+#[cfg(windows)]
+struct Shims(PathBuf);
+
+#[cfg(windows)]
+impl Shims {
+    fn new(name: &str) -> Shims {
+        // The space is on purpose: `C:\Program Files\nodejs` has one.
+        let dir =
+            std::env::temp_dir().join(format!("caffeine shims {name} {}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let peer = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mcp_peer.mjs");
+        std::fs::write(dir.join("probe"), "#!/bin/sh\nexit 1\n").unwrap();
+        std::fs::write(
+            dir.join("probe.cmd"),
+            format!(
+                "@ECHO OFF\r\nSETLOCAL\r\nSET \"PEER={}\"\r\n\"node\" \"%PEER%\" %*\r\n",
+                peer.display()
+            ),
+        )
+        .unwrap();
+        Shims(dir)
+    }
+
+    fn draft(&self, command: &str, args: &[&str]) -> ServerDraft {
+        let mut draft = draft("noisy", ProtocolEra::Legacy);
+        draft.command = Some(command.into());
+        draft.args = std::iter::once("--fixture=noisy")
+            .chain(args.iter().copied())
+            .map(String::from)
+            .collect();
+        let path = std::env::var("PATH").unwrap();
+        draft
+            .env
+            .insert("PATH".into(), format!("{};{path}", self.0.display()));
+        draft
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Shims {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(windows)]
+async fn open_draft(draft: &ServerDraft, log: &Log) -> Result<Box<Connected>, McpError> {
+    let store = Memory::default();
+    let Outcome::NeedsApproval(ticket) =
+        connect::connect(&store, target(draft).await?, "1.0.0-test", log.sink()).await?
+    else {
+        panic!("an unapproved server must not start");
+    };
+    match connect::approve(&store, *ticket, false, "1.0.0-test", log.sink()).await? {
+        Outcome::Connected(connected) => Ok(connected),
+        Outcome::NeedsApproval(_) => panic!("approval was not used"),
+    }
+}
+
+#[cfg(windows)]
+#[tokio::test]
+async fn a_bare_name_finds_the_windows_shim_and_not_the_shell_script() {
+    let shims = Shims::new("resolve");
+    for command in [
+        "probe".to_owned(),
+        shims.0.join("probe").display().to_string(),
+    ] {
+        let resolved = target(&shims.draft(&command, &[])).await.unwrap();
+        let connect::Endpoint::Stdio(launch) = &resolved.endpoint else {
+            panic!("not a local server");
+        };
+        assert!(
+            launch.executable.ends_with("probe.cmd"),
+            "{}",
+            launch.executable
+        );
+    }
+    // A file that only exists without an ending is still found.
+    std::fs::remove_file(shims.0.join("probe.cmd")).unwrap();
+    assert!(target(&shims.draft("probe", &[])).await.is_ok());
+}
+
+/// The safety gate for `.cmd` files: `cmd.exe` parses their command line, so every
+/// argument has to arrive unchanged and none may start another command.
+#[cfg(windows)]
+#[tokio::test]
+async fn arguments_reach_a_windows_shim_unchanged() {
+    let shims = Shims::new("arguments");
+    let canary = shims.0.join("canary.txt");
+    let inject = [
+        format!("\" & echo x> \"{}\" & \"", canary.display()),
+        format!("& echo x> \"{}\"", canary.display()),
+        format!("\"&echo x>\"{}\"", canary.display()),
+        format!("%COMSPEC:~0,0%\"&echo x>{}&", canary.display()),
+    ];
+    let mut args = vec![
+        "with spaces",
+        "",
+        "&",
+        "|",
+        "^",
+        "^^&",
+        "<in",
+        ">out",
+        "(a)",
+        "a,b;c=d",
+        "quote\"value",
+        "\"quoted\"",
+        "\"\"",
+        "%PATH%",
+        "%",
+        "%%",
+        "100%",
+        "%~dp0",
+        "%*",
+        "%1",
+        "!PATH!",
+        "!",
+        "C:\\dir\\",
+        "C:\\my dir\\",
+        "\\\\server\\share",
+        "a\\\"b",
+        "\\",
+        "\ttab",
+        "'single'",
+        "`tick`",
+        "日本語",
+        "مرحبا",
+        "é😀",
+        "{\"a\": [1, \"b c\"]}",
+        "-y",
+        "@scope/package@1.2.3",
+        "*",
+        "?",
+    ];
+    args.extend(inject.iter().map(String::as_str));
+    let log = Log::default();
+    let connected = open_draft(&shims.draft("probe", &args), &log)
+        .await
+        .unwrap();
+    let result = connected
+        .session
+        .request("tools/call", call("echo"), None, None)
+        .await
+        .unwrap();
+    let got: Vec<&str> = result["args"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a.as_str().unwrap())
+        .collect();
+    connected.session.close().await.unwrap();
+    assert_eq!(got[1..], args[..]);
+    assert!(!canary.exists(), "an argument ran as a command");
+}
+
+#[cfg(windows)]
+#[tokio::test]
+async fn an_argument_a_shim_cannot_carry_is_refused_clearly() {
+    let shims = Shims::new("refused");
+    for bad in ["two\nlines", "two\r\nlines"] {
+        let error = open_draft(&shims.draft("probe", &[bad]), &Log::default())
+            .await
+            .err()
+            .expect("must not start");
+        assert_eq!(
+            error.message,
+            "A Windows script (.cmd or .bat) cannot take an argument with a line break."
+        );
+    }
+}
+
+#[cfg(windows)]
+#[tokio::test]
+async fn closing_a_shim_takes_the_server_behind_it_too() {
+    let shims = Shims::new("tree");
+    let mut server = shims.draft("probe", &[]);
+    server.args = vec!["--fixture=basic".into()];
+    let connected = open_draft(&server, &Log::default()).await.unwrap();
+    let child = connected
+        .session
+        .request("tools/call", call("spawn-child"), None, None)
+        .await
+        .unwrap()["pid"]
+        .as_u64()
+        .unwrap();
+    assert!(alive(child));
+    connected.session.close().await.unwrap();
+    assert!(gone(child).await, "the server's child outlived close");
+}

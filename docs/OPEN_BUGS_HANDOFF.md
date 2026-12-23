@@ -4,8 +4,6 @@
 [PR #5](https://github.com/AhmedShehata98/api-caffeine/pull/5). Every bug here is **not fixed**. The PR
 does not cause them; they were there before it.
 
-**Start with 1.** It costs users the most.
-
 How sure each one is:
 
 - **Seen**: the failure was observed in the running app.
@@ -13,7 +11,6 @@ How sure each one is:
 
 | # | Bug | Severity | Certainty |
 | --- | --- | --- | --- |
-| 1 | `npx` cannot start an MCP server on Windows | High | Seen when compared with Flutter on 2026-12-21; code unchanged |
 | 5 | Pipelines are blocked after switching project | Medium | Same state seen after a delete; the switch itself is read |
 | 6 | View-only members get pipeline actions that do not work | Medium | Read |
 | 7 | cURL import misreads combined short flags | Medium | Read, pinned by a fixture |
@@ -24,7 +21,7 @@ How sure each one is:
 | 12 | A dated `Retry-After` in the old format counts as zero | Low | Pinned by a fixture |
 | 13 | A crash of the app leaves MCP servers running on macOS and Linux | Medium | Seen in a Linux container on 2026-12-22 |
 
-"B" numbers refer to [migration/BUGS.md](../migration/BUGS.md). Bugs 1 and 6 to 12 copy the Flutter app on
+"B" numbers refer to [migration/BUGS.md](../migration/BUGS.md). Bugs 6 to 12 copy the Flutter app on
 purpose, because the migration ported behaviour as it was. Fixing them needs the maintainer's yes, and for
 those with a fixture, a change to the expected result too.
 
@@ -52,16 +49,6 @@ those with a fixture, a change to the expected result too.
   pipeline" in the sidebar as well. The server already refuses the changes, so this is not a security hole.
 
 ## MCP Lab
-
-### 1. `npx` cannot start an MCP server on Windows (B23)
-
-- **Happens:** add a STDIO server with the command `npx`. Connecting fails with "Could not start the MCP server
-  process." Many MCP servers are documented as `npx …`, so this hits new users first.
-- **Cause:** `src-tauri/crates/core/src/mcp/launcher.rs` tries the bare name before the `PATHEXT` endings, so it
-  finds npm's shell script instead of `npx.cmd`.
-- **Fix:** on Windows, for a name without an ending, try `PATHEXT` first. Launch approval stores the resolved path,
-  so expect the app to ask for approval again, and check that arguments with spaces and quotes still arrive intact.
-- **Workaround to try:** `npx.cmd` as the command. Not tested.
 
 ### 12. A dated `Retry-After` in the old format counts as zero (B24)
 

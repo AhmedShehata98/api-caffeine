@@ -35,6 +35,10 @@ const ALLOWED: [&str; 21] = [
     "TZ",
 ];
 
+/// The `PATHEXT` endings a process can be started from; the rest, such as `.JS`, need
+/// a script host.
+const STARTABLE: [&str; 4] = [".COM", ".EXE", ".BAT", ".CMD"];
+
 /// `canonicalize` adds a `\\?\` prefix on Windows that Dart does not; the path is
 /// part of the approval digest.
 fn resolve_links(path: &Path) -> std::io::Result<String> {
@@ -154,10 +158,18 @@ pub async fn resolve(
             .map(|(_, v)| v.as_str())
     };
 
-    let mut extensions = vec![""];
+    // The bare name comes last: next to `npx.cmd`, npm installs an `npx` that only a
+    // POSIX shell can run (BUGS.md B23).
+    let mut extensions = Vec::new();
     if cfg!(windows) && !has_extension(command) {
-        extensions.extend(value("PATHEXT").unwrap_or(".COM;.EXE;.BAT;.CMD").split(';'));
+        extensions.extend(
+            value("PATHEXT")
+                .unwrap_or(".COM;.EXE;.BAT;.CMD")
+                .split(';')
+                .filter(|e| STARTABLE.iter().any(|s| s.eq_ignore_ascii_case(e))),
+        );
     }
+    extensions.push("");
     let separator = std::path::MAIN_SEPARATOR;
     let paths: Vec<PathBuf> = if Path::new(command).is_absolute() {
         vec![command.into()]
@@ -202,10 +214,15 @@ pub fn start(snapshot: &LaunchSnapshot) -> Result<Box<dyn ChildWrapper>, McpErro
         return Err(McpError::unreachable("Working directory not found."));
     }
     let lower = snapshot.executable.to_lowercase();
-    if cfg!(windows) && (lower.ends_with(".cmd") || lower.ends_with(".bat")) {
-        // Fail closed until batch quoting has dedicated argv/injection tests.
+    // `cmd.exe` parses the command line of a script. The standard library escapes the
+    // arguments for it (`arguments_reach_a_windows_shim_unchanged` holds it to that),
+    // but nothing can carry a line break.
+    if cfg!(windows)
+        && (lower.ends_with(".cmd") || lower.ends_with(".bat"))
+        && snapshot.args.iter().any(|a| a.contains(['\r', '\n']))
+    {
         return Err(McpError::unreachable(
-            "Windows batch-shim launch is not implemented yet. Use the native executable.",
+            "A Windows script (.cmd or .bat) cannot take an argument with a line break.",
         ));
     }
     if !Path::new(&snapshot.executable).is_file() {
