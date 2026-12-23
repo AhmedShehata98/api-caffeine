@@ -88,7 +88,7 @@ const fill = async (label, value) => {
   await sleep(150);
 };
 
-const fixtures = path.resolve(import.meta.dirname, "../../../tauri/src-tauri/crates/core/tests/fixtures");
+const fixtures = path.resolve(import.meta.dirname, "../../../src-tauri/crates/core/tests/fixtures");
 const sql = (q) => execSync(`docker exec supabase_db_api_caffeine psql -U postgres -tAc "${q}"`).toString().trim();
 const dialogGone = () => until(noDialog, "dialog closed");
 const pick = async (name) => {

@@ -124,7 +124,7 @@ await until(`!!document.querySelector('nav[aria-label="Sections"]')`, "workspace
 
 step("a sign-in callback link from a second launch reaches the running app and shows its error");
 const { spawnSync } = await import("node:child_process");
-const exe = path.resolve("../../../tauri/src-tauri/target/debug/api-caffeine.exe");
+const exe = path.resolve("../../../src-tauri/target/debug/api-caffeine.exe");
 const url = "api-caffeine-beta://auth-callback?error=access_denied&error_code=access_denied&error_description=Access+denied";
 const second = spawnSync(exe, [url], { timeout: 15000 });
 step(`second launch exited with code ${second.status}`);

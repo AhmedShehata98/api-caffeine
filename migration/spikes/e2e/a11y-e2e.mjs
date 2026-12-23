@@ -1,5 +1,5 @@
 // Runs axe-core (WCAG A/AA, with colour contrast) in the real Tauri window on each section, in dark and light.
-// Run from tauri/ with the dev app up and signed in. Prints rule, impact and a short selector per node, never page text.
+// Run from the repo root with the dev app up and signed in. Prints rule, impact and a short selector per node, never page text.
 import fs from "node:fs";
 import path from "node:path";
 

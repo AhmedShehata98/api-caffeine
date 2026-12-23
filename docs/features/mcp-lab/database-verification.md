@@ -3,10 +3,10 @@
 Run from the repository root on Windows with Docker Desktop and Supabase CLI:
 
 ```powershell
-powershell -NoProfile -File tool/verify_mcp_database.ps1
+powershell -NoProfile -File flutter/tool/verify_mcp_database.ps1
 ```
 
-The verifier creates a unique project under `.dart_tool/mcp_db_replay_<suffix>`.
+The verifier creates a unique project under `flutter/.dart_tool/mcp_db_replay_<suffix>`.
 It copies the committed migrations, seed and SQL tests, uses API/database ports
 55321/55322 (shadow 55320), starts that project, and resets **only that isolated
 project**. It replays all migrations and the seed, then runs `supabase test db`.

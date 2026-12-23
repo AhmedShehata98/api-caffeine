@@ -7,7 +7,7 @@ All decided by the user on 2026-12-19 unless noted.
 | D1 | Goal: web UI ecosystem, plus a smaller and faster app | User answer. Size gain is uncertain: v2.0 zips are already 16-27 MB |
 | D2 | Frontend: React 19 + TypeScript + Vite | User request |
 | D3 | Logic in Rust; UI in React; Supabase through `@supabase/supabase-js` | No official Rust Supabase SDK; Rust owns network, secrets, processes and pipelines |
-| D4 | Route: side by side in `tauri/`; Flutter stays releasable | Flutter app is the oracle and rollback |
+| D4 | Route: side by side; Flutter stays releasable (2026-12-23: Tauri moved from `tauri/` to the repo root, Flutter into `flutter/`) | Flutter app is the oracle and rollback |
 | D5 | New app identifier `io.github.ahmedshehata98.api-caffeine` (confirmed 2026-12-19), data imported on first run | Current `com.example` is a placeholder |
 | D6 | v3.0 ships with full parity, including MCP Lab and Pipelines | User answer. Betas ship earlier beside Flutter |
 | D7 | Versions: Tauri 2.13.1 (3.0 is alpha), React 19.3.1, TypeScript 7.1.2, Vite 8.4.4, Rust 1.100.1, Node 26.15.1 LTS | Latest stable checked 2026-12-19 |

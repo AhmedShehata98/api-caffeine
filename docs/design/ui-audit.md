@@ -20,15 +20,15 @@ Reviewed the [Stitch project](https://stitch.withgoogle.com/projects/35612971659
 
 ### Visual comparisons
 
-Use revision `6477081` of each existing PNG for the previous baseline. The old captures include missing glyphs, so compare layout and behavior separately from font rendering. The [current gallery](../../test/app/design_audit/goldens/) covers 26 states in both themes at 1280 × 800.
+Use revision `6477081` of each existing PNG for the previous baseline. The old captures include missing glyphs, so compare layout and behavior separately from font rendering. The [current gallery](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/) covers 26 states in both themes at 1280 × 800.
 
 | Area | Dark | Light |
 | --- | --- | --- |
-| Welcome | [Dark](../../test/app/design_audit/goldens/08_welcome_dark.png) | [Light](../../test/app/design_audit/goldens/08_welcome_light.png) |
-| Request and response | [Dark](../../test/app/design_audit/goldens/04_response_success_dark.png) | [Light](../../test/app/design_audit/goldens/04_response_success_light.png) |
-| Pipelines | [Dark](../../test/app/design_audit/goldens/14_pipelines_dark.png) | [Light](../../test/app/design_audit/goldens/14_pipelines_light.png) |
-| MCP Lab | [Dark](../../test/app/design_audit/goldens/15_mcp_lab_dark.png) | [Light](../../test/app/design_audit/goldens/15_mcp_lab_light.png) |
-| Schema failure | [Dark](../../test/app/design_audit/goldens/16_schema_dark.png) | [Light](../../test/app/design_audit/goldens/16_schema_light.png) |
+| Welcome | [Dark](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/08_welcome_dark.png) | [Light](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/08_welcome_light.png) |
+| Request and response | [Dark](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/04_response_success_dark.png) | [Light](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/04_response_success_light.png) |
+| Pipelines | [Dark](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/14_pipelines_dark.png) | [Light](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/14_pipelines_light.png) |
+| MCP Lab | [Dark](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/15_mcp_lab_dark.png) | [Light](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/15_mcp_lab_light.png) |
+| Schema failure | [Dark](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/16_schema_dark.png) | [Light](https://github.com/AhmedShehata98/api-caffeine/blob/v2.0/test/app/design_audit/goldens/16_schema_light.png) |
 
 ### QA checklist
 

@@ -1,21 +1,38 @@
 name: Build Tauri Desktop
 
-# Checks run for changes under tauri/ and migration/fixtures/. Installers are
-# built only for tags like `tauri-v3.0.0-beta.1`, which the Flutter workflow
-# (tags `v*`) never matches. Nothing is published from here: a release needs
-# the maintainer's explicit yes.
+# The only CI workflow. Checks run for changes to the Tauri app and migration/fixtures/.
+# Installers are built only for tags like `tauri-v3.0.0-beta.1`. Nothing is published
+# from here: a release needs the maintainer's explicit yes.
 on:
   push:
     branches: [feature/tauri-migration]
     tags: ['tauri-v*']
     paths:
-      - 'tauri/**'
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'scripts/**'
+      - 'packaging/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - '.oxlintrc.json'
       - 'migration/fixtures/**'
       - 'migration/spikes/**'
       - '.github/workflows/build-tauri.yml'
   pull_request:
     paths:
-      - 'tauri/**'
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'scripts/**'
+      - 'packaging/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - '.oxlintrc.json'
       - 'migration/fixtures/**'
       - 'migration/spikes/**'
       - '.github/workflows/build-tauri.yml'
@@ -43,9 +60,6 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest, macos-15-intel]
-    defaults:
-      run:
-        working-directory: tauri
     steps:
       - uses: actions/checkout@v5
 
@@ -59,7 +73,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: tauri/package-lock.json
 
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -69,7 +82,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            tauri/src-tauri
+            src-tauri
             migration/spikes/process_kill
 
       - run: npm ci
@@ -80,13 +93,13 @@ jobs:
       - run: npm run build
 
       - name: Rust format
-        working-directory: tauri/src-tauri
+        working-directory: src-tauri
         run: cargo fmt --all --check
       - name: Rust clippy
-        working-directory: tauri/src-tauri
+        working-directory: src-tauri
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Rust tests
-        working-directory: tauri/src-tauri
+        working-directory: src-tauri
         run: cargo test --workspace
 
       # Slice 2 spike: does killing a server take its whole process tree down on every OS?
@@ -121,9 +134,6 @@ jobs:
           - os: ubuntu-latest
             bundles: appimage,deb,rpm
             out: release
-    defaults:
-      run:
-        working-directory: tauri
     steps:
       - uses: actions/checkout@v5
 
@@ -137,7 +147,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: tauri/package-lock.json
 
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -146,11 +155,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: tauri/src-tauri
+          workspaces: src-tauri
 
       - run: npm ci
 
-      # Same secrets the Flutter workflow uses. Without them the app would start on its
+      # Without these values the app would start on its
       # "missing Supabase values" screen, so stop here instead of shipping that.
       - name: Check Supabase values
         shell: bash
@@ -181,11 +190,11 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: api-caffeine-${{ runner.os }}
-          path: tauri/src-tauri/target/${{ matrix.out }}/bundle/**
+          path: src-tauri/target/${{ matrix.out }}/bundle/**
           if-no-files-found: error
 
   # Tauri cannot make pacman packages, so build the release binary inside an Arch image
-  # and package it with makepkg (tauri/packaging/arch/PKGBUILD).
+  # and package it with makepkg (packaging/arch/PKGBUILD).
   bundle-arch:
     name: Bundle for Arch Linux
     # A failed check still stops the installers. A check that was cancelled because GitHub had no
@@ -194,13 +203,9 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     container: archlinux:latest
-    defaults:
-      run:
-        working-directory: tauri
     steps:
       - name: Install build tools
         shell: bash
-        working-directory: /
         run: |
           pacman -Syu --noconfirm --needed base-devel git nodejs npm rustup \
             webkit2gtk-4.1 gtk3 libayatana-appindicator librsvg openssl xdotool patchelf
@@ -245,5 +250,5 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: api-caffeine-Arch
-          path: tauri/packaging/arch/*.pkg.tar.zst
+          path: packaging/arch/*.pkg.tar.zst
           if-no-files-found: error

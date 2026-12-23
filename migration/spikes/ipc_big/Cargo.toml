@@ -4,8 +4,8 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
-# Standalone: not part of tauri/src-tauri. Build with
-#   CARGO_TARGET_DIR=../../../tauri/src-tauri/target cargo build --release
+# Standalone: not part of src-tauri. Build with
+#   CARGO_TARGET_DIR=../../../src-tauri/target cargo build --release
 # to reuse the compiled Tauri dependencies.
 [workspace]
 

@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=API Caffeine
-Comment=API integration and testing
-Exec=api-caffeine %u
-Icon=com.example.api_caffeine
-Terminal=false
-Categories=Development;
-MimeType=x-scheme-handler/api-caffeine;

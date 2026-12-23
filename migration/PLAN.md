@@ -6,7 +6,7 @@ Baseline commit: `fc84ee7` (v2.0). Branch: `feature/tauri-migration`.
 
 ## 1. Ground rules
 
-- New app lives in `tauri/`. Flutter (`lib/`, `test/`, `supabase/`) stays buildable and releasable until the user approves its removal. It is the oracle and the rollback.
+- New app lives at the repo root since 2026-12-23 (it was in `tauri/`). Flutter (now in `flutter/`) stays buildable and releasable until the user approves its removal. It is the oracle and the rollback.
 - Port behaviour, not bugs. Old bugs go to `migration/BUGS.md`; the user decides.
 - Supabase schema, RLS and RPCs do not change. Both apps use them at once.
 - Fixtures come from running the Dart code (`test/migration/`), never from reading it. Rust tests read the same files in `migration/fixtures/`.
@@ -104,13 +104,13 @@ I report measurements (size, cold start, memory, 5 MB open time) against the Flu
 
 ## 4. Checks after every slice
 
-Rust, from `tauri/src-tauri/`:
+Rust, from `src-tauri/`:
 ```
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
-Web, from `tauri/`:
+Web, from the repo root:
 ```
 npm run typecheck && npm run lint && npm test
 python <skill-dir>/scripts/parity.py migration/PARITY.md

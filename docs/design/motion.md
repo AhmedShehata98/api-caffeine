@@ -25,6 +25,7 @@ Keep editable environment rows immediate while identity is positional. No shared
 Use Flutter 3.47.9 in profile mode. The fixtures run offline, print JSON and exit. Run each built executable in five fresh processes, keeping the desktop size and rendering backend fixed. Compare medians across runs. Allow each process to finish before starting another.
 
 ```powershell
+cd flutter
 flutter build windows --profile --no-pub -t tool/pipeline_console_profile.dart
 $env:PIPELINE_PROFILE_SETTLED = '1'
 $env:PIPELINE_PROFILE_SCROLL = '1'

@@ -6,6 +6,19 @@
 
 Goal: make connecting, running, and validating API flows simple, fast, and reliable — with a focus on performance and a clean developer experience.
 
+## Repository layout
+
+| Path | What it is |
+| ---- | ---------- |
+| `src/`, `src-tauri/`, `scripts/`, `packaging/` | The Tauri app, v3 (React UI, Rust core) |
+| `flutter/` | The Flutter app, v2 (still released, the reference for behaviour). Ignored by Git: it exists only on the maintainer's machine; elsewhere use the `v2.0` tag. Never delete it or run `git clean -X` |
+| `supabase/` | Database, shared by both apps |
+| `migration/` | Flutter to Tauri notes, fixtures and spikes; start with `migration/STATE.md` |
+
+The Dart, Riverpod and package rules below, and every `lib/` and `test/` path in this file, are about
+the Flutter app inside `flutter/`. The module rules (public API only, no cycles, UI never calls
+repositories) also hold for `src/modules/`.
+
 ## Project Architecture
 
 Full details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
@@ -198,6 +211,16 @@ Use Flutter built-ins instead of packages for these:
 - Pass the Supabase URL and anon key with `--dart-define` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`); never hard-code them.
 
 ## Commands
+
+Tauri app, from the repo root:
+
+- Install dependencies: `npm ci`
+- Run: `npx tauri dev` (Supabase values in `.env.local`, see `.env.example`)
+- Checks: `npm run typecheck`, `npm run lint`, `npm test`
+- Rust checks, from `src-tauri/`: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`
+- Build: `npx tauri build`
+
+Supabase commands run from the repo root. Flutter and Dart commands run from `flutter/`:
 
 - Install dependencies: `flutter pub get`
 - Generate code (freezed, json_serializable): `dart run build_runner build --delete-conflicting-outputs`

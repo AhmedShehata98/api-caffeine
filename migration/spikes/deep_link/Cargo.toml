@@ -5,7 +5,7 @@ edition = "2024"
 publish = false
 
 # Standalone: build with
-#   CARGO_TARGET_DIR=../../../tauri/src-tauri/target cargo build --release
+#   CARGO_TARGET_DIR=../../../src-tauri/target cargo build --release
 [workspace]
 
 [build-dependencies]

@@ -1,11 +1,18 @@
 <p align="center">
-  <img src="assets/images/logo/png/logo_128.png" alt="API Caffeine logo" width="96">
+  <img src="src/assets/logo_256.png" alt="API Caffeine logo" width="96">
 </p>
 
 # API Caffeine
 
 A fast, lightweight desktop API client for building, sending, organizing and
-testing HTTP requests. Built with Flutter for Windows, macOS and Linux.
+testing HTTP requests, for Windows, macOS and Linux.
+
+There are two versions of the app:
+
+| Version | Built with | Source | Status |
+| ------- | ---------- | ------ | ------ |
+| 3.0 | Tauri (Rust and React) | repository root | Beta |
+| 2.0 | Flutter | [tag `v2.0`](https://github.com/AhmedShehata98/api-caffeine/tree/v2.0) | Current release |
 
 [Download the latest release](https://github.com/AhmedShehata98/api-caffeine/releases/latest) ·
 [Change log](CHANGELOG.md) ·
@@ -51,7 +58,37 @@ testing HTTP requests. Built with Flutter for Windows, macOS and Linux.
 The [pipeline guide](docs/features/pipelines/README.md#keyboard-shortcuts) lists
 the pipeline editor shortcuts.
 
-## Run from source
+## Run 3.0 from source (Tauri)
+
+You need Node.js 26, Rust 1.100 or later, the
+[Tauri system packages](https://v2.tauri.app/start/prerequisites/) for your platform and a
+Supabase project (see [Start the backend](#2-start-the-backend)).
+
+```sh
+npm ci
+cp .env.example .env.local   # then fill in the Supabase URL and anon key
+npx tauri dev
+```
+
+Checks and installers:
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npx tauri build
+```
+
+Run the Rust checks from `src-tauri/`: `cargo fmt --all --check`,
+`cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`.
+
+Pushing a `tauri-v*` tag runs the [Tauri workflow](.github/workflows/build-tauri.yml), which builds
+the installers as workflow artifacts. It does not publish a release.
+
+## Run 2.0 from source (Flutter)
+
+The Flutter source is not in this branch. Check out the `v2.0` tag and run every command from the
+repository root.
 
 ### Requirements
 
@@ -67,6 +104,7 @@ the pipeline editor shortcuts.
 ```sh
 git clone https://github.com/AhmedShehata98/api-caffeine.git
 cd api-caffeine
+git checkout v2.0
 flutter pub get
 ```
 
@@ -130,7 +168,7 @@ A hosted Supabase project also needs:
 - before email sign-in is enabled: its own SMTP server, and the email templates from `supabase/templates/`, which
   show the 6-digit code
 
-## Test and build
+## Test and build 2.0
 
 ```sh
 flutter analyze
@@ -144,8 +182,7 @@ Integration tests are skipped unless you pass a local Supabase URL and key:
 flutter test test/integration --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_ANON_KEY=<anon-key>
 ```
 
-Pushing a `v*` tag runs the [release workflow](.github/workflows/build-desktop.yml),
-which builds all three platforms and publishes the archives to GitHub Releases.
+There is no CI for 2.0 any more; its release workflow is disabled.
 
 ## Project structure
 
@@ -153,21 +190,19 @@ API Caffeine is a modular monolith. Each module exposes one public API file, and
 other modules import only that file.
 
 ```text
-lib/
-├── app/        # App setup, routing and shell
-├── core/       # Shared errors, network, database and UI
-└── modules/    # Features: requests, collections, pipelines, ...
-supabase/       # Database migrations, tests and seed data
-test/           # Mirrors lib/
+src/            # 3.0 UI (React): app/, lib/, modules/
+src-tauri/      # 3.0 Rust core and desktop shell
+supabase/       # Database migrations, tests and seed data, shared by both
+migration/      # Flutter to Tauri notes, fixtures and spikes
 docs/           # Product, architecture and feature docs
 ```
 
-It uses Riverpod for state, go_router for navigation, Dio for HTTP and Supabase
+The Flutter app (2.0) uses Riverpod for state, go_router for navigation, Dio for HTTP and Supabase
 for data and accounts.
 
 ## Contributing
 
 Read the [project rules](agents.md) and [architecture guide](docs/ARCHITECTURE.md)
 before making changes. Database details are in the
-[data model](docs/DATA_MODEL.md). Run `flutter analyze` and `flutter test` before
+[data model](docs/DATA_MODEL.md). Run the checks of the app you changed before
 opening a pull request.

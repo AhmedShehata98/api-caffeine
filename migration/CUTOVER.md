@@ -16,16 +16,16 @@ Written 2026-12-22 after slice 9. The branch and two beta tags are pushed; nothi
 
 - **check** (Windows, Linux, macOS): typecheck, oxlint, vitest, UI build, `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace`, then the slice 2 process-kill spike. macOS runs on an Intel runner while GitHub is short of arm64 Macs.
 - **bundle** (only for tags `tauri-v*`): Windows `.exe` (NSIS) and `.msi`; macOS DMG for Apple Silicon only (no Intel Macs); Linux AppImage, `.deb` (Debian, Ubuntu) and `.rpm` (Red Hat, Fedora, SUSE). Uploaded as workflow artifacts. Nothing is published.
-- **bundle-arch** (same tags): Tauri has no pacman bundler, so an `archlinux` container builds the release binary and `makepkg` packs it with `tauri/packaging/arch/PKGBUILD` into `api-caffeine-<version>-1-x86_64.pkg.tar.zst`. First built by `tauri-v3.0.0-beta.2`; not installed on an Arch machine yet.
+- **bundle-arch** (same tags): Tauri has no pacman bundler, so an `archlinux` container builds the release binary and `makepkg` packs it with `packaging/arch/PKGBUILD` into `api-caffeine-<version>-1-x86_64.pkg.tar.zst`. First built by `tauri-v3.0.0-beta.2`; not installed on an Arch machine yet.
 - New in this step: the bundle job stops when the `SUPABASE_URL` or `SUPABASE_ANON_KEY` repository secret is empty, and passes them to the build as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Without them an installer would open on the "missing Supabase values" screen.
-- Tags `tauri-v*` never match the Flutter workflow (`v*`). When Flutter is removed, rename the tag pattern.
+- It is the only workflow. `build-desktop.yml` (Flutter, tags `v*`) was deleted from this branch and disabled on GitHub on 2026-12-23; `gh workflow enable build-desktop.yml` turns the copy on `main` back on.
 - If a macOS job ends after 15 minutes with "The job was not acquired by Runner", no code ran: GitHub had no Mac free. Run it again with `gh run rerun <run-id> --failed`.
 - Installers are unsigned. The `.msi` and `.exe` are separate formats of the same app; do not install both. Windows shows SmartScreen and macOS shows Gatekeeper until signing is set up.
 
 ## Steps, in order
 
 1. **Push the branch** (done 2026-12-22). CI runs `check` on all three systems.
-2. **Repository secrets** `SUPABASE_URL` and `SUPABASE_ANON_KEY`: you added two keys on 2026-12-22. The workflow expects exactly these names (the Flutter workflow uses the same). Only the anon key; never the service-role key.
+2. **Repository secrets** `SUPABASE_URL` and `SUPABASE_ANON_KEY`: you added two keys on 2026-12-22. The workflow expects exactly these names. Only the anon key; never the service-role key.
 3. **Beta identifier** (decided 2026-12-22): no `.beta`. Betas and v3.0.0 use identifier `io.github.ahmedshehata98.api-caffeine` and scheme `api-caffeine`. A beta install therefore takes over `api-caffeine://` links from the Flutter app on that machine.
 4. **Hosted Supabase redirect list** (your action): add `api-caffeine://auth-callback` (and `api-caffeine-beta://auth-callback` for a beta). GitHub sign-in on the hosted project needs it.
 5. **Tag a beta** (each tag needs your yes). `beta.1` built nothing and `beta.2` everything but the DMG, both for lack of a Mac. `tauri-v3.0.0-beta.3` built all four artifacts (run 51179289342).
@@ -47,7 +47,7 @@ Written 2026-12-22 after slice 9. The branch and two beta tags are pushed; nothi
 
 ## Verification matrix (what turns `ported` into `verified`)
 
-Existing real-window scripts (Windows, local Supabase) in `migration/spikes/e2e/`. Run from `tauri/` with the dev app, or point them at the packaged app started with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`.
+Existing real-window scripts (Windows, local Supabase) in `migration/spikes/e2e/`. Run from the repo root with the dev app, or point them at the packaged app started with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`.
 
 | Area | Script | Still needed by hand |
 |---|---|---|

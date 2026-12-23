@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
-# Standalone: not part of tauri/src-tauri, so it never affects product builds.
+# Standalone: not part of src-tauri, so it never affects product builds.
 [workspace]
 
 [dependencies]

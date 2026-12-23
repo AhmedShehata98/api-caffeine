@@ -1,5 +1,10 @@
 # Architecture
 
+> This describes the Flutter app (v2), which lives in `flutter/` on the
+> maintainer's machine (not in Git; elsewhere use the `v2.0` tag). Paths such as `lib/` and `test/` are
+> relative to that folder; `supabase/` is at the repo root. The Tauri app (v3) is at the repo root in
+> `src/` and `src-tauri/`; see `migration/PLAN.md` for its structure.
+
 API Caffeine is a **modular monolith**: one Flutter app, split into independent
 **modules** (business areas). Each module owns its layers in a flat folder
 structure and exposes a single public API file.

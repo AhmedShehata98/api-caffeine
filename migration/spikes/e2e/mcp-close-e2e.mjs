@@ -1,5 +1,5 @@
 // Closes the real Tauri window while an MCP stdio server runs: the app exits within the 5 s limit and the server process is gone.
-// Run from tauri/ with the dev app up (WebView2 debug port 9222); it ends the app, so nothing is left to stop.
+// Run from the repo root with the dev app up (WebView2 debug port 9222); it ends the app, so nothing is left to stop.
 import { execSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -88,7 +88,7 @@ const fill = async (label, value) => {
   await sleep(150);
 };
 
-const fixtures = path.resolve(import.meta.dirname, "../../../tauri/src-tauri/crates/core/tests/fixtures");
+const fixtures = path.resolve(import.meta.dirname, "../../../src-tauri/crates/core/tests/fixtures");
 const sql = (q) => execSync(`docker exec supabase_db_api_caffeine psql -U postgres -tAc "${q}"`).toString().trim();
 const dialogGone = () => until(noDialog, "dialog closed");
 const pick = async (name) => {

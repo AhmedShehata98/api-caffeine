@@ -88,7 +88,7 @@ const fill = async (label, value) => {
   await sleep(150);
 };
 
-const fixtures = path.resolve(import.meta.dirname, "../../../tauri/src-tauri/crates/core/tests/fixtures");
+const fixtures = path.resolve(import.meta.dirname, "../../../src-tauri/crates/core/tests/fixtures");
 const secret = "e2e-canary-value";
 // Only the fixture servers: other node processes come and go.
 const nodes = () =>
