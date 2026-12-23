@@ -1,5 +1,18 @@
 # Change log
 
+## [v3.0.1](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.0.1) · 2026-12-24
+
+### Changes
+
+- The UI follows Material 3 and WCAG 2.2 AA more closely.
+- The app asks before switching project, signing out or closing drops unsaved work.
+- The selected environment is kept per project, and cleared when it is deleted.
+- Viewers can no longer edit pipelines.
+- MCP Lab starts local servers behind Windows `.cmd` shims such as `npx`.
+- The whole proxy address is used, and redirects 307 and 308 are followed for every method with a body.
+- cURL import reads combined flags and keeps URL fragments.
+- Dated `Retry-After` values are understood.
+
 ## [v3.0.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.0.0) · 2026-12-23
 
 API Caffeine is rebuilt with Tauri (a Rust core and a React UI) in place of Flutter.
