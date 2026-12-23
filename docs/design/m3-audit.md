@@ -100,7 +100,9 @@ Deliberate deviations:
 - **Behaviour changes approved with the plan**: the three "asks first" rows above, errors that stay, and
   the working collection overview.
 
-No dependency was added. Requests, storage, permissions and sync logic were not changed.
+No dependency was added. Requests, storage, permissions and sync logic were not changed. One older bug
+was fixed afterwards: deleting the selected environment, here or by a teammate, now clears the selection, so
+pipelines no longer stay blocked.
 
 ## 5. Accessibility findings
 
@@ -117,7 +119,7 @@ No dependency was added. Requests, storage, permissions and sync logic were not 
 
 | Issue | Why it remains |
 | --- | --- |
-| Deleting the selected environment blocks pipelines ("Selected environment is missing or inaccessible") until another is chosen or the app restarts, while the top bar says "No environment" | Older logic bug, confirmed in the app. Outside a visual change |
+| Switching project while an environment is selected leaves pipelines there blocked ("Selected environment is missing or inaccessible") until one is chosen | Found by reading the code. Whether to clear or remember the choice per project is a product decision |
 | Unsaved environment edits are not guarded on project switch, sign-out or window close | Needs changes to those flows |
 | MCP Lab switches views with a segmented button, where M3 suggests tabs | A navigation change, better decided on its own |
 | axe reports four rules while a menu is open | Radix hides the page behind an open menu; the state ends with the menu. Same before the change |
@@ -133,7 +135,7 @@ and the "Finish or cancel the open pipeline editor" message.
 | --- | --- |
 | `npm run typecheck`, `npm run build` | Pass |
 | `npm run lint` | No errors; warnings remain, mostly in tests |
-| `npm test` | 421 passed, 15 skipped (they need a Supabase configuration) |
+| `npm test` | 423 passed, 15 skipped (they need a Supabase configuration) |
 | End-to-end scripts in the real window | 13 pass: accessibility, requests, content, import, organization, 3 pipeline, 5 MCP Lab. `pipeline-run` and `mcp-monitor` ran before the dialog focus fix, the others after it |
 
 New tests cover contrast, snackbars, dialog focus, tab keys, the collection overview, the discard guard and

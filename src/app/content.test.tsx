@@ -281,6 +281,35 @@ describe("environments", () => {
     expect(screen.getByRole("switch")).toBeDisabled();
   });
 
+  it("deleting another environment keeps the selection, deleting the selected one clears it", async () => {
+    environments.environments.push({ id: "e2", projectId: project, name: "Prod", isProduction: true, version: 1, variables: [] });
+    useActiveEnvironmentId.setState({ id: "e1" });
+    await open("/environments");
+    for (const [name, selected] of [["Prod", "e1"], ["Local", null]] as const) {
+      await userEvent.click(await screen.findByRole("button", { name: `More for ${name}` }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+      await waitFor(() => expect(screen.queryByRole("button", { name: `More for ${name}` })).toBeNull());
+      expect(useActiveEnvironmentId.getState().id).toBe(selected);
+    }
+  });
+
+  it("clears the selection when a teammate deletes the selected environment", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      useActiveEnvironmentId.setState({ id: "e1" });
+      await open("/environments");
+      await screen.findByRole("button", { name: "Environment: Local" });
+      await waitFor(() => expect(live.calls).toContain("start u-1"));
+      environments.environments.length = 0;
+      act(() => live.emitChange({ table: "environments", type: "delete", id: "e1", record: {} }));
+      await act(() => vi.advanceTimersByTimeAsync(400));
+      await waitFor(() => expect(useActiveEnvironmentId.getState().id).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("refetches once when a teammate changes an environment", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
