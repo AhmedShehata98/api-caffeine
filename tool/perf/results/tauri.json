@@ -1,0 +1,85 @@
+﻿{
+    "label":  "tauri",
+    "exe":  "S:\\Projects\\api-caffeine\\tauri\\src-tauri\\target\\release\\api-caffeine.exe",
+    "measured":  "2026-12-22T23:12:48.9669083+02:00",
+    "runs":  [
+                 {
+                     "run":  1,
+                     "window_ms":  1634,
+                     "content_ms":  2118,
+                     "settled_ms":  2181,
+                     "processes":  7,
+                     "private_bytes_mb":  173.5,
+                     "private_working_set_mb":  110.8,
+                     "working_set_mb":  377,
+                     "threads":  163,
+                     "handles":  3054,
+                     "idle_cpu_pct_of_one_core":  4.14
+                 },
+                 {
+                     "run":  2,
+                     "window_ms":  160,
+                     "content_ms":  null,
+                     "settled_ms":  null,
+                     "processes":  7,
+                     "private_bytes_mb":  167,
+                     "private_working_set_mb":  104.7,
+                     "working_set_mb":  374.4,
+                     "threads":  168,
+                     "handles":  3256,
+                     "idle_cpu_pct_of_one_core":  1.48
+                 },
+                 {
+                     "run":  3,
+                     "window_ms":  125,
+                     "content_ms":  468,
+                     "settled_ms":  515,
+                     "processes":  7,
+                     "private_bytes_mb":  173.9,
+                     "private_working_set_mb":  111.6,
+                     "working_set_mb":  382.3,
+                     "threads":  171,
+                     "handles":  3266,
+                     "idle_cpu_pct_of_one_core":  1.72
+                 },
+                 {
+                     "run":  4,
+                     "window_ms":  74,
+                     "content_ms":  419,
+                     "settled_ms":  466,
+                     "processes":  7,
+                     "private_bytes_mb":  174.2,
+                     "private_working_set_mb":  111.6,
+                     "working_set_mb":  382.1,
+                     "threads":  172,
+                     "handles":  3265,
+                     "idle_cpu_pct_of_one_core":  0.94
+                 },
+                 {
+                     "run":  5,
+                     "window_ms":  152,
+                     "content_ms":  null,
+                     "settled_ms":  null,
+                     "processes":  7,
+                     "private_bytes_mb":  168.3,
+                     "private_working_set_mb":  104.5,
+                     "working_set_mb":  375.3,
+                     "threads":  173,
+                     "handles":  3277,
+                     "idle_cpu_pct_of_one_core":  1.56
+                 },
+                 {
+                     "run":  6,
+                     "window_ms":  213,
+                     "content_ms":  619,
+                     "settled_ms":  698,
+                     "processes":  7,
+                     "private_bytes_mb":  175,
+                     "private_working_set_mb":  112.4,
+                     "working_set_mb":  386.4,
+                     "threads":  170,
+                     "handles":  3259,
+                     "idle_cpu_pct_of_one_core":  0.55
+                 }
+             ]
+}
