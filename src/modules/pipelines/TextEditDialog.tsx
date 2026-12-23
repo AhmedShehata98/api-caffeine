@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import type { Result } from "../../lib/ipc/result";
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { TextField } from "../../lib/ui/TextField";
 
 interface Props {
   title: string;
@@ -57,22 +58,15 @@ export function TextEditDialog({ title, label, confirmLabel, initialValue, save,
           void submit();
         }}
       >
-        <label className="block text-sm">
-          <span className="text-on-surface-variant">{label}</span>
-          <input
-            autoFocus
-            onFocus={(event) => event.target.select()}
-            value={text}
-            disabled={saving}
-            onChange={(event) => setText(event.target.value)}
-            className="mt-1 h-10 w-full rounded-card border border-outline bg-surface px-3 text-on-surface outline-none focus:border-primary"
-          />
-        </label>
-        {error === null ? null : (
-          <p role="alert" className="mt-2 text-sm text-error">
-            {error}
-          </p>
-        )}
+        <TextField
+          label={label}
+          error={error}
+          autoFocus
+          onFocus={(event) => event.target.select()}
+          value={text}
+          disabled={saving}
+          onChange={(event) => setText(event.target.value)}
+        />
       </form>
     </Dialog>
   );

@@ -3,9 +3,10 @@ import { useState } from "react";
 
 import type { Result } from "../../lib/ipc/result";
 import { askConfirm, askName } from "../../lib/ui/dialogs";
-import { Dialog, outlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { Dialog, smallOutlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
 import { selectClass } from "../../lib/ui/forms";
 import { showFailure, useToasts } from "../../lib/ui/toast";
+import { IconButton } from "../../lib/ui/IconButton";
 import { confirmProjectSwitch } from "../../lib/workspace";
 import { useSession } from "../auth/auth";
 import { memberDisplayName, showInviteDialog, useOrganizationMembers } from "../organization/organization";
@@ -44,9 +45,7 @@ function RoleMenu({
         <option value="editor">Editor</option>
         <option value="viewer">Viewer</option>
       </select>
-      <button type="button" aria-label={`Remove ${name}`} className="rounded-full p-1.5 hover:bg-surface-high" onClick={onRemove}>
-        <X size={18} aria-hidden />
-      </button>
+      <IconButton icon={X} label={`Remove ${name}`} tooltip="Remove" size="dense" onClick={onRemove} />
     </div>
   );
 }
@@ -92,6 +91,11 @@ export function ProjectSettingsDialog({
     else setPicker({ title, items, pick });
   }
 
+  async function confirmRemove(name: string, message: string, remove: () => Promise<Result<unknown>>) {
+    const ok = await askConfirm({ title: `Remove ${name}?`, message, confirmLabel: "Remove", destructive: true });
+    if (ok) report(await remove());
+  }
+
   async function rename() {
     const name = await askName({ title: "Rename project", confirmLabel: "Rename", label: "Project name", initialValue: project.name });
     if (name === null || name.trim() === project.name) return;
@@ -131,8 +135,8 @@ export function ProjectSettingsDialog({
         </>
       }
     >
-      <div className="max-h-[60vh] space-y-2 overflow-auto text-sm">
-        <h3 className="font-headline text-sm">People</h3>
+      <div className="space-y-2 text-sm">
+        <h3 className="text-title-s">People</h3>
         <ul>
           {members.map((m) => {
             const name = m.name ?? m.email ?? m.userId;
@@ -144,7 +148,11 @@ export function ProjectSettingsDialog({
                     role={m.role}
                     name={name}
                     onChange={(role) => void projectController.setMemberRole(project.id, m.userId, role).then(report)}
-                    onRemove={() => void projectController.removeMember(project.id, m.userId).then(report)}
+                    onRemove={() =>
+                      void confirmRemove(name, "They lose their direct role on this project.", () =>
+                        projectController.removeMember(project.id, m.userId),
+                      )
+                    }
                   />
                 ) : (
                   <span>{label(m.role)}</span>
@@ -155,7 +163,7 @@ export function ProjectSettingsDialog({
         </ul>
         <p className="text-xs text-on-surface-variant">Organization owners and admins can open every project.</p>
 
-        <h3 className="pt-3 font-headline text-sm">Teams</h3>
+        <h3 className="pt-3 text-title-s">Teams</h3>
         {teams.length === 0 ? <p>No team has a role on this project.</p> : null}
         <ul>
           {teams.map((t) => (
@@ -166,7 +174,11 @@ export function ProjectSettingsDialog({
                   role={t.role}
                   name={t.teamName}
                   onChange={(role) => void projectController.setTeamRole(project.id, t.teamId, role).then(report)}
-                  onRemove={() => void projectController.removeTeam(project.id, t.teamId).then(report)}
+                  onRemove={() =>
+                    void confirmRemove(t.teamName, "Its members lose the role this team gives them on this project.", () =>
+                      projectController.removeTeam(project.id, t.teamId),
+                    )
+                  }
                 />
               ) : (
                 <span>{label(t.role)}</span>
@@ -177,15 +189,15 @@ export function ProjectSettingsDialog({
 
         {canManage ? (
           <div className="flex flex-wrap gap-2 pt-3">
-            <button type="button" className={`${outlinedButtonClass} h-8 gap-2`} onClick={addPerson}>
+            <button type="button" className={smallOutlinedButtonClass} onClick={addPerson}>
               <UserPlus size={16} aria-hidden /> Add person
             </button>
-            <button type="button" className={`${outlinedButtonClass} h-8 gap-2`} onClick={addTeam}>
+            <button type="button" className={smallOutlinedButtonClass} onClick={addTeam}>
               <Users size={16} aria-hidden /> Add team
             </button>
             <button
               type="button"
-              className={`${outlinedButtonClass} h-8 gap-2`}
+              className={smallOutlinedButtonClass}
               onClick={() =>
                 showInviteDialog({
                   organizationId: project.organizationId,
@@ -197,20 +209,20 @@ export function ProjectSettingsDialog({
             >
               <LinkIcon size={16} aria-hidden /> Invite link
             </button>
-            <button type="button" className={`${outlinedButtonClass} h-8 gap-2`} onClick={() => void rename()}>
+            <button type="button" className={smallOutlinedButtonClass} onClick={() => void rename()}>
               <Pencil size={16} aria-hidden /> Rename
             </button>
           </div>
         ) : null}
 
         {picker ? (
-          <ul aria-label={picker.title} className="rounded-card border border-outline-variant">
+          <ul aria-label={picker.title} className="overflow-hidden rounded-card border border-outline-variant">
             <li className="px-3 py-2 text-xs text-on-surface-variant">{picker.title}</li>
             {picker.items.map((item) => (
               <li key={item.id}>
                 <button
                   type="button"
-                  className="w-full truncate px-3 py-2 text-left hover:bg-surface-high"
+                  className="state-layer min-h-10 w-full truncate px-3 py-2 text-left focus-visible:-outline-offset-2"
                   onClick={() => {
                     setPicker(null);
                     picker.pick(item.id);

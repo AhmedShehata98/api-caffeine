@@ -6,6 +6,7 @@ import type { Preview } from "../../lib/ipc/bindings/pipeline";
 import { validExpressions, type StepDetails } from "../../lib/ipc/pipelines";
 import { failureMessage } from "../../lib/query";
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
 import { FieldBrowser } from "./FieldBrowser";
 import type { StepSummary } from "./models";
 import { fieldClass } from "./SaveDialog";
@@ -75,7 +76,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
         </>
       }
     >
-      <div className="max-h-[55vh] space-y-3 overflow-y-auto text-sm">
+      <div className="space-y-3 text-sm">
         <input
           aria-label="Search variables and steps"
           placeholder="Search variables and steps"
@@ -88,7 +89,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
           }}
           className={fieldClass}
         />
-        <p className="font-medium">Environment variables</p>
+        <p className="text-title-s">Environment variables</p>
         {!environment.selected ? (
           <p>Select an environment to see its variables.</p>
         ) : environment.loading ? (
@@ -96,7 +97,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
         ) : environment.error ? (
           <p>
             {failureMessage(environment.error)}{" "}
-            <button type="button" className="text-primary" onClick={environment.retry}>
+            <button type="button" className={smallTextButtonClass} onClick={environment.retry}>
               Retry
             </button>
           </p>
@@ -111,7 +112,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
                 <button
                   type="button"
                   onClick={() => onPick(environmentExpression(key))}
-                  className="flex w-full items-center gap-2 rounded-card px-2 py-1 text-left hover:bg-surface-highest"
+                  className="state-layer flex min-h-8 w-full items-center gap-2 rounded-card px-2 py-1 text-left focus-visible:-outline-offset-2"
                 >
                   <span className="min-w-0 flex-1 truncate font-mono">{key}</span>
                   {secret ? <span className="text-xs text-on-surface-variant">Secret</span> : null}
@@ -121,7 +122,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
             ))}
           </ul>
         )}
-        <p className="font-medium">Earlier step response</p>
+        <p className="text-title-s">Earlier step response</p>
         {earlier.length === 0 ? (
           <p>{needle === "" ? "No earlier enabled steps." : "No matching earlier steps."}</p>
         ) : (
@@ -168,7 +169,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
               <>
                 {field === "body" && schema.length + samples.length > 0 ? (
                   <>
-                    <button type="button" className="text-primary" onClick={() => setBrowsing(true)}>
+                    <button type="button" className={smallTextButtonClass} onClick={() => setBrowsing(true)}>
                       Browse response fields
                     </button>
                     {samples.length > 0 ? <p>Latest run sample · values masked.</p> : null}
@@ -191,7 +192,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
             {error === null ? (
               source ? (
                 <>
-                  <p className="truncate font-medium">
+                  <p className="truncate text-title-s">
                     {source.name} → response.{field}
                   </p>
                   <p className="font-mono text-xs break-all select-text">{expression}</p>

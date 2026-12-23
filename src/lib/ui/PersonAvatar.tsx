@@ -29,7 +29,14 @@ export function PersonAvatar({ name, seed, imageUrl, radius = 18 }: Props) {
     <span
       aria-hidden="true"
       className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold"
-      style={{ width: size, height: size, background: `${tint}38`, color: tint, fontSize: radius * 0.8 }}
+      style={{
+        width: size,
+        height: size,
+        background: `color-mix(in srgb, ${tint} 22%, var(--c-surface))`,
+        // Mixed with the text colour, so the initial stays readable on its own tint in both themes.
+        color: `color-mix(in srgb, ${tint} 45%, var(--c-on-surface))`,
+        fontSize: radius * 0.8,
+      }}
     >
       {initial}
       {showImage ? (

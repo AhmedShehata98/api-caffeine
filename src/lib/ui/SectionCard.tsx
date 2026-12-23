@@ -13,7 +13,7 @@ export function SectionCard({ title, count, action, footer, children }: Props) {
   return (
     <section className="overflow-hidden rounded-card border border-outline-variant bg-surface-container">
       <header className="flex items-center gap-2 border-b border-outline-variant p-4">
-        <h2 className="font-headline text-base">{title}</h2>
+        <h2 className="min-w-0 truncate text-title-m">{title}</h2>
         {count === undefined ? null : (
           <span className="rounded-tag bg-surface-highest px-2 py-0.5 text-xs">{count}</span>
         )}

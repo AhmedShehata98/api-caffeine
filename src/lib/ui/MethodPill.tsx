@@ -11,7 +11,7 @@ export function MethodPill({ method }: { method: string }) {
   const color = colors[method.toUpperCase()] ?? "text-method-other";
   return (
     <span
-      className={`inline-block w-[52px] shrink-0 truncate rounded-tag bg-current/15 py-0.5 text-center font-mono text-[11px] font-bold ${color}`}
+      className={`inline-block w-[52px] shrink-0 truncate rounded-tag tint-pill py-0.5 text-center font-mono text-label-s font-bold ${color}`}
     >
       {method.toUpperCase()}
     </span>

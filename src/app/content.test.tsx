@@ -198,24 +198,24 @@ describe("environments", () => {
     expect(await screen.findByRole("heading", { name: "Staging" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Add variable" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Key" }), "token");
-    const value = screen.getByLabelText("Value");
+    await userEvent.type(screen.getByRole("textbox", { name: "Key, row 1" }), "token");
+    const value = screen.getByLabelText(/^Value, /);
     await userEvent.type(value, "s3cret");
-    await userEvent.click(screen.getByRole("button", { name: "Secret (off)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Secret, token", pressed: false }));
     // A secret is masked until the eye is pressed.
-    expect(screen.getByLabelText("Value")).toHaveAttribute("type", "password");
-    await userEvent.click(screen.getByRole("button", { name: "Show value" }));
-    expect(screen.getByLabelText("Value")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText(/^Value, /)).toHaveAttribute("type", "password");
+    await userEvent.click(screen.getByRole("button", { name: "Show value, token" }));
+    expect(screen.getByLabelText(/^Value, /)).toHaveAttribute("type", "text");
 
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
     expect(environments.device.get("env-1")).toBe('{"token":"s3cret"}');
     expect(JSON.stringify(environments.environments)).not.toContain("s3cret");
     // Turning the secret off asks first, because the value would be saved in plain text.
-    await userEvent.click(screen.getByRole("button", { name: "Secret (on)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Secret, token", pressed: true }));
     expect(await screen.findByText("Stop keeping this value secret?")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("button", { name: "Secret (on)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Secret, token", pressed: true })).toBeInTheDocument();
   });
 
   it("marks a secret that is not set on this device", async () => {
@@ -247,11 +247,36 @@ describe("environments", () => {
     expect(await screen.findByText("Select or create an environment")).toBeInTheDocument();
   });
 
+  it("asks before unsaved edits are lost, by choosing another environment or leaving", async () => {
+    environments.environments.push({ id: "e2", projectId: project, name: "Prod", isProduction: true, version: 1, variables: [] });
+    await open("/environments");
+    await userEvent.click(await screen.findByRole("button", { name: "Local" }));
+    await userEvent.type(await screen.findByLabelText("Value, baseUrl"), "/v2");
+
+    await userEvent.click(screen.getByRole("button", { name: "Prod" }));
+    const keep = await screen.findByRole("dialog", { name: "Discard changes?" });
+    await userEvent.click(within(keep).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Value, baseUrl")).toHaveValue("http://localhost:3000/v2");
+
+    await userEvent.click(screen.getByRole("link", { name: "Settings" }));
+    const leave = await screen.findByRole("dialog", { name: "Discard changes?" });
+    await userEvent.click(within(leave).getByRole("button", { name: "Discard" }));
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    expect(environments.environments[0]?.variables[0]?.value).toBe("http://localhost:3000");
+  });
+
+  it("does not ask when nothing was edited", async () => {
+    await open("/environments");
+    await userEvent.click(await screen.findByRole("button", { name: "Local" }));
+    await userEvent.click(screen.getByRole("link", { name: "Settings" }));
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
+  });
+
   it("lets a viewer read the table but not change it", async () => {
     world.data.roles[project] = "viewer";
     await open("/environments");
     await userEvent.click(await screen.findByRole("button", { name: "Local" }));
-    expect(await screen.findByLabelText("Key")).toBeDisabled();
+    expect(await screen.findByLabelText("Key, row 1")).toBeDisabled();
     expect(screen.getByRole("button", { name: "New environment" })).toBeDisabled();
     expect(screen.getByRole("switch")).toBeDisabled();
   });

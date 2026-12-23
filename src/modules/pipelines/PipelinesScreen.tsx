@@ -1,4 +1,4 @@
-import { CloudUpload, EllipsisVertical, Plus, Route } from "lucide-react";
+import { CloudUpload, Copy, EllipsisVertical, Pencil, Plus, Route, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useState } from "react";
 
@@ -8,7 +8,10 @@ import { fail } from "../../lib/ipc/result";
 import { failureMessage } from "../../lib/query";
 import { askConfirm } from "../../lib/ui/dialogs";
 import { filledButtonClass } from "../../lib/ui/Dialog";
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
+import { IconButton } from "../../lib/ui/IconButton";
+import { listRowClass, listRowSelectedClass } from "../../lib/ui/list";
+import { menuContentClass, menuDangerClass, menuItemClass } from "../../lib/ui/menu";
+import { ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { showFailure } from "../../lib/ui/toast";
 import { useCurrentProject } from "../project/project";
 import { CreatePipelineDialog, type NewPipeline } from "./CreatePipelineDialog";
@@ -38,47 +41,44 @@ interface RowProps {
 function PipelineRow({ pipeline, selected, pending, busy, onSelect, onRename, onDuplicate, onDelete }: RowProps) {
   return (
     <li>
-      <div
-        className={`flex items-center gap-2 rounded-card pr-1 pl-3 ${
-          selected ? "bg-primary-container/55" : "hover:bg-surface-high"
-        }`}
-      >
+      <div className={`${listRowClass} gap-2 pl-3 ${selected ? listRowSelectedClass : ""}`}>
         {pending ? (
           <span title="Unsaved pipeline changes" className="shrink-0">
             <CloudUpload size={18} aria-label="Unsaved pipeline changes" />
           </span>
         ) : (
-          <Route size={18} aria-hidden className="shrink-0 text-on-surface-variant" />
+          <Route size={18} aria-hidden className={`shrink-0 ${selected ? "" : "text-on-surface-variant"}`} />
         )}
         <button
           type="button"
           title={pipeline.name}
+          aria-current={selected ? "true" : undefined}
           onClick={onSelect}
-          className="min-w-0 flex-1 truncate py-2 text-left text-sm"
+          className="min-w-0 flex-1 truncate self-stretch text-left text-sm focus-visible:-outline-offset-2"
         >
           {pipeline.name}
         </button>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <button
-              type="button"
-              aria-label={`Actions for ${pipeline.name}`}
+            <IconButton
+              icon={EllipsisVertical}
+              label={`Actions for ${pipeline.name}`}
+              tooltip={null}
+              size="dense"
               disabled={busy}
-              className="rounded-full p-1.5 text-on-surface-variant hover:bg-surface-highest"
-            >
-              <EllipsisVertical size={18} aria-hidden />
-            </button>
+              className="text-inherit"
+            />
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
               <DropdownMenu.Item className={menuItemClass} onSelect={onRename}>
-                Rename
+                <Pencil size={18} aria-hidden /> Rename
               </DropdownMenu.Item>
               <DropdownMenu.Item className={menuItemClass} onSelect={onDuplicate}>
-                Duplicate
+                <Copy size={18} aria-hidden /> Duplicate
               </DropdownMenu.Item>
-              <DropdownMenu.Item className={menuItemClass} onSelect={onDelete}>
-                Delete
+              <DropdownMenu.Item className={`${menuItemClass} ${menuDangerClass}`} onSelect={onDelete}>
+                <Trash2 size={18} aria-hidden /> Delete
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
@@ -122,14 +122,11 @@ export function PipelinesScreen() {
     return usePipelineLaunch.subscribe(take);
   }, [projectId]);
 
-  if (query.isPending) return <p className="p-6 text-sm text-on-surface-variant">Loading pipelines…</p>;
+  if (query.isPending) return <LoadingView label="Loading pipelines…" />;
   if (query.isError) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2">
-        <p className="text-sm">{failureMessage(query.error)}</p>
-        <button type="button" className="text-sm text-primary" onClick={() => void query.refetch()}>
-          Retry
-        </button>
+      <div className="flex h-full items-center justify-center">
+        <ErrorView message={failureMessage(query.error)} onRetry={() => void query.refetch()} />
       </div>
     );
   }
@@ -220,18 +217,10 @@ export function PipelinesScreen() {
     <div className="flex h-full">
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-outline-variant bg-surface-container">
         <div className="flex items-center gap-2 p-3">
-          <h1 className="min-w-0 flex-1 truncate text-sm font-medium">Pipelines</h1>
-          <button
-            type="button"
-            aria-label="Create pipeline"
-            disabled={busy}
-            onClick={openCreate}
-            className="rounded-full p-2 hover:bg-surface-high disabled:opacity-50"
-          >
-            <Plus size={20} aria-hidden />
-          </button>
+          <h1 className="min-w-0 flex-1 truncate text-title-s">Pipelines</h1>
+          <IconButton icon={Plus} label="Create pipeline" disabled={busy} onClick={openCreate} />
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto">
+        <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {pipelines.map((pipeline) => (
             <PipelineRow
               key={pipeline.id}
@@ -257,7 +246,7 @@ export function PipelinesScreen() {
         ) : (
           <div className="m-auto flex flex-col items-center gap-3 text-center">
             <Route size={40} aria-hidden className="text-on-surface-variant" />
-            <h2 className="font-headline text-xl">Connect your requests</h2>
+            <h2 className="font-headline text-title-l">Connect your requests</h2>
             <p className="text-sm text-on-surface-variant">
               {pipelines.length > 0
                 ? "Select a pipeline from the list or create a new one."

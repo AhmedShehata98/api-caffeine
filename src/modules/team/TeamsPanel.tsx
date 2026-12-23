@@ -1,11 +1,12 @@
-import { ChevronDown, Link as LinkIcon, UserPlus } from "lucide-react";
+import { ChevronDown, Link as LinkIcon, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 
 import { failureMessage } from "../../lib/query";
 import { askConfirm, askName } from "../../lib/ui/dialogs";
-import { filledButtonClass, outlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { filledButtonClass, smallOutlinedButtonClass, smallTextButtonClass } from "../../lib/ui/buttons";
 import { selectClass } from "../../lib/ui/forms";
 import { showFailure, useToasts } from "../../lib/ui/toast";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { useSession } from "../auth/auth";
 import {
   isAdminRole,
@@ -31,9 +32,7 @@ export function TeamsPanel({ membership }: { membership: OrganizationMembership 
 
   if (org.type === "personal") {
     return (
-      <p className="p-6 text-center text-sm">
-        Teams need a company organization. Convert this one on the Overview tab first.
-      </p>
+      <EmptyView icon={Users} message="Teams need a company organization. Convert this one on the Overview tab first." />
     );
   }
 
@@ -44,19 +43,19 @@ export function TeamsPanel({ membership }: { membership: OrganizationMembership 
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center p-4">
-        <h2 className="flex-1 font-headline text-base">Teams</h2>
+      <div className="flex items-center px-6 py-4">
+        <h2 className="flex-1 text-title-m">Teams</h2>
         <button type="button" disabled={!isAdmin} className={filledButtonClass} onClick={() => void create()}>
           New team
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {teams.isPending ? (
-          <p className="p-4 text-sm text-on-surface-variant">Loading…</p>
+          <LoadingView label="Loading teams…" />
         ) : teams.isError ? (
-          <p className="p-4 text-sm text-error">{failureMessage(teams.error)}</p>
+          <ErrorView message={failureMessage(teams.error)} onRetry={() => void teams.refetch()} />
         ) : teams.data.length === 0 ? (
-          <p className="p-4 text-center text-sm">No teams yet.</p>
+          <EmptyView icon={Users} message="No teams yet." />
         ) : (
           teams.data.map((team) => <TeamRow key={team.id} team={team} isAdmin={isAdmin} organizationId={org.id} />)
         )}
@@ -106,15 +105,15 @@ function TeamRow({ team, isAdmin, organizationId }: { team: Team; isAdmin: boole
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-high"
+        className="state-layer flex w-full items-center gap-3 px-6 py-3 text-left focus-visible:-outline-offset-2"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate">{team.name}</span>
+          <span className="block truncate text-title-s">{team.name}</span>
           <span className="block text-xs text-on-surface-variant">
             {members.length} {members.length === 1 ? "member" : "members"}
           </span>
         </span>
-        <ChevronDown size={18} aria-hidden className={open ? "rotate-180" : ""} />
+        <ChevronDown size={18} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
         <div className="pb-3">
@@ -123,16 +122,16 @@ function TeamRow({ team, isAdmin, organizationId }: { team: Team; isAdmin: boole
               <TeamMemberRow key={m.userId} member={m} teamId={team.id} isAdmin={isAdmin} canManage={canManage} />
             ))}
           </ul>
-          <div className="flex flex-wrap gap-2 px-4 pt-2">
+          <div className="flex flex-wrap gap-2 px-6 pt-2">
             {canManage ? (
-              <button type="button" className={`${outlinedButtonClass} h-8 gap-2`} onClick={() => void addMember()}>
+              <button type="button" className={smallOutlinedButtonClass} onClick={() => void addMember()}>
                 <UserPlus size={16} aria-hidden /> Add member
               </button>
             ) : null}
             {canManage ? (
               <button
                 type="button"
-                className={`${outlinedButtonClass} h-8 gap-2`}
+                className={smallOutlinedButtonClass}
                 onClick={() =>
                   showInviteDialog({ organizationId, teamId: team.id, title: `Invite to ${team.name}`, roles: ["member", "lead"] })
                 }
@@ -141,23 +140,23 @@ function TeamRow({ team, isAdmin, organizationId }: { team: Team; isAdmin: boole
               </button>
             ) : null}
             {isAdmin ? (
-              <button type="button" className={`${textButtonClass} h-8`} onClick={() => void rename()}>
+              <button type="button" className={smallTextButtonClass} onClick={() => void rename()}>
                 Rename
               </button>
             ) : null}
             {isAdmin ? (
-              <button type="button" className={`${textButtonClass} h-8 text-error`} onClick={() => void remove()}>
+              <button type="button" className={`${smallTextButtonClass} text-error!`} onClick={() => void remove()}>
                 Delete
               </button>
             ) : null}
           </div>
           {picking ? (
-            <ul aria-label="Add to team" className="mx-4 mt-2 rounded-card border border-outline-variant">
+            <ul aria-label="Add to team" className="mx-6 mt-2 overflow-hidden rounded-card border border-outline-variant">
               {picking.map((m) => (
                 <li key={m.userId}>
                   <button
                     type="button"
-                    className="w-full truncate px-3 py-2 text-left text-sm hover:bg-surface-high"
+                    className="state-layer min-h-10 w-full truncate px-3 py-2 text-left text-sm focus-visible:-outline-offset-2"
                     onClick={() => {
                       setPicking(null);
                       void teamController.setMemberRole(team.id, m.userId, "member").then(report);
@@ -187,8 +186,19 @@ function TeamMemberRow({
   canManage: boolean;
 }) {
   const name = member.name ?? member.email ?? member.userId;
+
+  async function remove() {
+    const ok = await askConfirm({
+      title: `Remove ${name} from the team?`,
+      message: "They lose the project roles this team gives them.",
+      confirmLabel: "Remove",
+      destructive: true,
+    });
+    if (ok) report(await teamController.removeMember(teamId, member.userId));
+  }
+
   return (
-    <li className="flex items-center gap-3 px-4 py-1.5 text-sm">
+    <li className="flex items-center gap-3 px-6 py-1.5 text-sm">
       <div className="min-w-0 flex-1">
         <div className="truncate">{name}</div>
         <div className="text-xs text-on-surface-variant">{member.role === "lead" ? "Lead" : "Member"}</div>
@@ -211,8 +221,9 @@ function TeamMemberRow({
           ) : null}
           <button
             type="button"
-            className={`${textButtonClass} h-8`}
-            onClick={() => void teamController.removeMember(teamId, member.userId).then(report)}
+            className={smallTextButtonClass}
+            aria-label={`Remove from team, ${name}`}
+            onClick={() => void remove()}
           >
             Remove from team
           </button>

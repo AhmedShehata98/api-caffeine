@@ -19,7 +19,7 @@ export function UserAvatar() {
           type="button"
           aria-label={label ?? "Account"}
           onClick={() => setOpen(true)}
-          className="rounded-full p-1 hover:bg-surface-highest"
+          className="state-layer rounded-full p-1"
         >
           <PersonAvatar name={label ?? ""} seed={user.id} imageUrl={user.avatarUrl} radius={16} />
         </button>

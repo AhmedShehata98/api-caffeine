@@ -108,7 +108,7 @@ export function MindMapView({ map, layout, expanded, activeNode, viewport, onVie
           const active = activeNode === id;
           const caption = `${node.label}: ${node.value}`;
           const box = `absolute flex items-center gap-1 rounded-tag border px-2 text-left font-mono text-xs ${
-            active ? "border-primary bg-primary-container text-on-primary-container" : "border-outline-variant bg-surface text-on-surface"
+            active ? "border-primary bg-primary-container text-on-primary-container" : "border-input-border bg-surface text-on-surface"
           }`;
           const style = { left: at.x, top: at.y, width: nodeWidth, height: nodeHeight };
           return branch ? (
@@ -119,7 +119,7 @@ export function MindMapView({ map, layout, expanded, activeNode, viewport, onVie
               aria-expanded={open}
               onClick={() => onToggle(id)}
               style={style}
-              className={box}
+              className={`state-layer ${box}`}
             >
               {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
               <span className="min-w-0 flex-1 truncate">{caption}</span>

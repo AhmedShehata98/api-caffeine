@@ -1,7 +1,10 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
-import { outlinedButtonClass } from "../../lib/ui/Dialog";
+import { filledButtonClass, outlinedButtonClass } from "../../lib/ui/buttons";
+import { controlClass } from "../../lib/ui/forms";
+import { IconButton } from "../../lib/ui/IconButton";
+import { CircularProgress } from "../../lib/ui/Progress";
 
 interface FieldProps {
   label: string;
@@ -50,14 +53,18 @@ export function AuthTextField(props: FieldProps) {
           aria-describedby={error || helper ? `${id}-note` : undefined}
           onChange={(e) => props.onChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && props.onSubmit?.()}
-          className={`h-12 w-full rounded-card border bg-surface-lowest px-3 outline-none focus:border-primary disabled:opacity-50 ${
-            error ? "border-error" : "border-input-border"
-          } ${props.mono ? "font-mono text-xl tracking-[0.5em]" : ""} ${props.trailing ? "pr-11" : ""}`}
+          className={`h-12 w-full px-3 ${controlClass} ${props.mono ? "font-mono text-xl! tracking-[0.5em]" : ""} ${
+            props.trailing ? "pr-12" : ""
+          }`}
         />
         {props.trailing ? <div className="absolute inset-y-0 right-1 flex items-center">{props.trailing}</div> : null}
       </div>
       {error || helper ? (
-        <p id={`${id}-note`} className={`text-xs ${error ? "text-error" : "text-on-surface-variant"}`}>
+        <p
+          id={`${id}-note`}
+          role={error ? "alert" : undefined}
+          className={`text-xs ${error ? "text-error" : "text-on-surface-variant"}`}
+        >
           {error ?? helper}
         </p>
       ) : null}
@@ -74,16 +81,12 @@ export function AuthPasswordField(props: Omit<FieldProps, "type" | "trailing">) 
       type={visible ? "text" : "password"}
       autoComplete={props.autoComplete ?? "off"}
       trailing={
-        <button
-          type="button"
-          aria-label={label}
-          title={label}
+        <IconButton
+          icon={visible ? EyeOff : Eye}
+          label={label}
           disabled={props.disabled}
           onClick={() => setVisible((v) => !v)}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-highest disabled:opacity-50"
-        >
-          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-        </button>
+        />
       }
     />
   );
@@ -99,21 +102,8 @@ export function AuthSubmitButton({
   onClick: (() => void) | undefined;
 }) {
   return (
-    <button
-      type="button"
-      disabled={busy || !onClick}
-      onClick={onClick}
-      className="flex h-12 w-full items-center justify-center rounded-full bg-primary font-medium text-on-primary hover:opacity-90 disabled:opacity-60"
-    >
-      {busy ? (
-        <span
-          role="progressbar"
-          aria-label={label}
-          className="h-5 w-5 animate-spin rounded-full border-2 border-on-primary border-t-transparent"
-        />
-      ) : (
-        <span className="truncate">{label}</span>
-      )}
+    <button type="button" disabled={busy || !onClick} onClick={onClick} className={`${filledButtonClass} h-12! w-full`}>
+      {busy ? <CircularProgress label={label} size={20} /> : <span className="truncate">{label}</span>}
     </button>
   );
 }
@@ -125,14 +115,22 @@ export function AuthLink({ label, onClick }: { label: string; onClick: (() => vo
       type="button"
       disabled={!onClick}
       onClick={onClick}
-      className="truncate rounded px-1 text-sm font-medium text-primary hover:underline disabled:opacity-50"
+      className="state-layer h-6 truncate rounded-tag px-1 text-label-l text-primary hover:text-primary-strong hover:underline disabled:text-on-surface/38 disabled:no-underline"
     >
       {label}
     </button>
   );
 }
 
-export function AuthLinkRow({ text, label, onClick }: { text: string; label: string; onClick: (() => void) | undefined }) {
+export function AuthLinkRow({
+  text,
+  label,
+  onClick,
+}: {
+  text: string;
+  label: string;
+  onClick: (() => void) | undefined;
+}) {
   return (
     <div className="flex items-center justify-center gap-1 text-sm">
       <span className="truncate text-on-surface-variant">{text}</span>
@@ -153,14 +151,14 @@ function GitHubMark() {
 export function GitHubOption({ onClick }: { onClick: (() => void) | undefined }) {
   return (
     <div className="flex flex-col gap-4">
-      <button type="button" disabled={!onClick} onClick={onClick} className={`${outlinedButtonClass} !h-12 gap-2`}>
+      <button type="button" disabled={!onClick} onClick={onClick} className={`${outlinedButtonClass} h-12!`}>
         <GitHubMark />
         <span className="truncate">Continue with GitHub</span>
       </button>
       <div className="flex items-center gap-3">
-        <span className="h-px flex-1 bg-outline/50" />
+        <span className="h-px flex-1 bg-outline-variant" />
         <span className="text-xs text-on-surface-variant">or</span>
-        <span className="h-px flex-1 bg-outline/50" />
+        <span className="h-px flex-1 bg-outline-variant" />
       </div>
     </div>
   );

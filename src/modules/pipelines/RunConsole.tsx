@@ -175,13 +175,13 @@ export function RunConsole({ run, steps, onInspect }: Props) {
           if (view.expanded) collapseDuringRun();
           setView({ ...view, expanded: !view.expanded });
         }}
-        className="flex w-full items-center justify-between py-2"
+        className="state-layer flex h-10 w-full items-center justify-between rounded-tag px-2 focus-visible:-outline-offset-2"
       >
-        <span className="truncate">Execution console · session only</span>
+        <span className="truncate text-title-s">Execution console · session only</span>
         {view.expanded ? <ChevronDown size={18} aria-hidden /> : <ChevronUp size={18} aria-hidden />}
       </button>
       {view.expanded ? (
-        <div className="flex h-[190px] flex-col">
+        <div className="flex h-[190px] flex-col px-2">
           <p className="truncate">
             {count("passed")} passed · {count("failed")} failed · {count("skipped")} skipped · {count("disabled")}{" "}
             disabled{cancelled === 0 ? "" : ` · ${cancelled} cancelled`}
@@ -197,21 +197,24 @@ export function RunConsole({ run, steps, onInspect }: Props) {
                       type="button"
                       aria-label="Step result"
                       title="Select step result"
-                      className="flex min-w-0 flex-1 items-center gap-1 py-2 text-left"
+                      className="state-layer flex h-8 min-w-0 flex-1 items-center gap-1 rounded-card border border-input-border px-3 text-left"
                     >
                       <span className="min-w-0 flex-1 truncate">{selected.name}</span>
                       <ChevronDown size={16} aria-hidden />
                     </button>
                   </DropdownMenu.Trigger>
                   <DropdownMenu.Portal>
-                    <DropdownMenu.Content className={`${menuContentClass} max-h-72 w-72 overflow-y-auto`}>
+                    <DropdownMenu.Content className={`${menuContentClass} w-72`}>
                       {available.map((s) => (
                         <DropdownMenu.Item
                           key={s.id}
-                          className={`${menuItemClass} flex items-center gap-2`}
+                          data-current={s.id === selected.id}
+                          className={menuItemClass}
                           onSelect={() => setChosen({ run: run.id, stepId: s.id })}
                         >
-                          <span className="w-4">{s.id === selected.id ? <Check size={16} aria-hidden /> : null}</span>
+                          <span className="w-[18px] shrink-0">
+                            {s.id === selected.id ? <Check size={18} aria-hidden /> : null}
+                          </span>
                           <span className="truncate">{s.name}</span>
                         </DropdownMenu.Item>
                       ))}
@@ -222,7 +225,13 @@ export function RunConsole({ run, steps, onInspect }: Props) {
                   Inspect step
                 </button>
               </div>
-              <div key={selected.id} className="min-h-0 flex-1 overflow-y-auto">
+              <div
+                key={selected.id}
+                role="region"
+                aria-label="Step result details"
+                tabIndex={0}
+                className="min-h-0 flex-1 overflow-y-auto pt-2 focus-visible:-outline-offset-2"
+              >
                 <StepDetails result={result} />
               </div>
             </>

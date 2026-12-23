@@ -3,8 +3,9 @@ import { Folder, Layers, Moon, Network, Route, Settings, Sun, type LucideIcon } 
 
 import logo from "../assets/logo_256.png";
 import { showFailure } from "../lib/ui/toast";
-import { Tooltip } from "../lib/ui/Tooltip";
+import { IconButton } from "../lib/ui/IconButton";
 import { UserAvatar } from "../modules/auth/auth";
+import { requestPath } from "../modules/requests/requests";
 import { useSettingsStore } from "../modules/settings/settings";
 
 interface Destination {
@@ -34,46 +35,41 @@ export function NavRail() {
   return (
     <nav
       aria-label="Sections"
-      className="flex w-24 shrink-0 flex-col items-stretch border-r border-outline-variant bg-surface-container py-3 max-[1099px]:w-[72px]"
+      className="flex w-24 shrink-0 flex-col items-stretch border-r border-outline-variant bg-surface-container py-3 max-[1099px]:w-[88px]"
     >
       <img src={logo} alt="API Caffeine" width={40} height={40} className="mx-auto" />
       <div className="mt-4 flex flex-col">
         {destinations.map(({ label, icon: Icon, to }) => {
-          const selected = pathname.startsWith(to);
+          // An open request belongs to its collection.
+          const selected = pathname.startsWith(to) || (to === "/collections" && pathname.startsWith(requestPath));
           return (
-            <Tooltip key={to} text={label}>
-              <Link
-                to={to}
-                aria-current={selected ? "page" : undefined}
-                className={`flex h-16 flex-col items-center justify-center gap-0.5 ${
-                  selected ? "text-primary" : "text-on-surface-variant"
+            <Link
+              key={to}
+              to={to}
+              aria-current={selected ? "page" : undefined}
+              className={`group flex h-16 flex-col items-center justify-center gap-1 -outline-offset-2 transition-colors focus-visible:-outline-offset-2 ${
+                selected ? "text-primary" : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              <span
+                className={`state-layer flex h-8 w-14 items-center justify-center rounded-full group-hover:[--state-opacity:8%] group-active:[--state-opacity:10%] ${
+                  selected ? "bg-primary-container text-on-primary-container" : ""
                 }`}
               >
-                <span
-                  className={`rounded-dialog px-[18px] py-2 transition-colors ${
-                    selected ? "bg-primary-container text-on-primary-container" : ""
-                  }`}
-                >
-                  <Icon size={21} aria-hidden />
-                </span>
-                <span className="max-w-full truncate px-1 text-[11px]">{label}</span>
-              </Link>
-            </Tooltip>
+                <Icon size={22} aria-hidden />
+              </span>
+              <span className="max-w-full truncate px-0.5 text-label-m">{label}</span>
+            </Link>
           );
         })}
       </div>
       <div className="mt-auto flex flex-col items-center gap-2">
         <UserAvatar />
-        <Tooltip text={dark ? "Switch to light theme" : "Switch to dark theme"}>
-          <button
-            type="button"
-            aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-            onClick={() => void toggleTheme()}
-            className="rounded-full p-2 text-on-surface-variant hover:bg-surface-high"
-          >
-            {dark ? <Moon size={22} aria-hidden /> : <Sun size={22} aria-hidden />}
-          </button>
-        </Tooltip>
+        <IconButton
+          icon={dark ? Moon : Sun}
+          label={dark ? "Switch to light theme" : "Switch to dark theme"}
+          onClick={() => void toggleTheme()}
+        />
       </div>
     </nav>
   );

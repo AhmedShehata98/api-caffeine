@@ -3,6 +3,7 @@ import { create } from "zustand";
 
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog, filledButtonClass, outlinedButtonClass, textButtonClass } from "./Dialog";
+import { TextField } from "./TextField";
 
 interface NameRequest {
   kind: "name";
@@ -74,7 +75,8 @@ function ConflictDialog({ request }: { request: ConflictRequest }) {
       open
       onOpenChange={(open) => !open && finish(null)}
       title="Changed by someone else"
-      width={380}
+      width={420}
+      description={`Someone saved a newer version of ${request.itemLabel} while you were editing. Load their version, or save yours on top of it.`}
       actions={
         <>
           <button type="button" className={textButtonClass} onClick={() => finish(null)}>
@@ -88,12 +90,7 @@ function ConflictDialog({ request }: { request: ConflictRequest }) {
           </button>
         </>
       }
-    >
-      <p className="text-sm">
-        Someone saved a newer version of {request.itemLabel} while you were editing. Load their version, or save
-        yours on top of it.
-      </p>
-    </Dialog>
+    />
   );
 }
 
@@ -129,16 +126,14 @@ function NameDialog({ request }: { request: NameRequest }) {
           finish(value);
         }}
       >
-        <label className="block text-sm">
-          <span className="text-on-surface-variant">{request.label}</span>
-          <input
-            ref={input}
-            autoFocus
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            className="mt-1 h-10 w-full rounded-card border border-outline bg-surface px-3 text-on-surface outline-none focus:border-primary"
-          />
-        </label>
+        <TextField
+          ref={input}
+          label={request.label}
+          autoFocus
+          autoComplete="off"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
       </form>
     </Dialog>
   );

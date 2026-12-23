@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { fieldClass } from "../../lib/ui/forms";
+import { SelectField, TextField } from "../../lib/ui/TextField";
 import { useCollections } from "../collections/collections";
 import { useSaveDialog, type SaveRequestChoice } from "./saveFlow";
 
@@ -59,32 +59,23 @@ function SaveForm({
         }}
         className="flex flex-col gap-4"
       >
-        <label className="block text-sm">
-          <span className="text-on-surface-variant">Request name</span>
-          <input
-            autoFocus
-            value={name}
-            onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => setName(e.target.value)}
-            className={`${fieldClass} mt-1`}
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="text-on-surface-variant">Collection</span>
-          <select value={selected} onChange={(e) => setPicked(e.target.value)} className={`${fieldClass} mt-1`}>
-            {collections.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-            <option value={newCollection}>New collection…</option>
-          </select>
-        </label>
+        <TextField
+          label="Request name"
+          autoFocus
+          value={name}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <SelectField label="Collection" value={selected} onChange={(e) => setPicked(e.target.value)}>
+          {collections.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+          <option value={newCollection}>New collection…</option>
+        </SelectField>
         {selected === newCollection ? (
-          <label className="block text-sm">
-            <span className="text-on-surface-variant">Collection name</span>
-            <input value={newName} onChange={(e) => setNewName(e.target.value)} className={`${fieldClass} mt-1`} />
-          </label>
+          <TextField label="Collection name" value={newName} onChange={(e) => setNewName(e.target.value)} />
         ) : null}
       </form>
     </Dialog>

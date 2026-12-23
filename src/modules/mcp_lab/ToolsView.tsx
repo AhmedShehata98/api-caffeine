@@ -15,9 +15,12 @@ import { failureMessage, unwrap } from "../../lib/query";
 import { askConfirm } from "../../lib/ui/dialogs";
 import { CodeView } from "../../lib/ui/CodeView";
 import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { selectClass } from "../../lib/ui/forms";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 import { showFailure } from "../../lib/ui/toast";
+import { copyText } from "../../lib/ui/copy";
+import { IconButton } from "../../lib/ui/IconButton";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { SelectField } from "../../lib/ui/TextField";
 import { useLabPreferences } from "./preferences";
 import { SchemaForm } from "./SchemaForm";
 import { argumentsText, jsonValue } from "./toolForm";
@@ -148,7 +151,11 @@ export function ToolsView({ serverId, connection, onOpenResources }: Props) {
     const hydrating = picked === null;
     // It sets state only after the schema plan has come back from Rust.
     // oxlint-disable-next-line react/set-state-in-effect
-    void select(found, hydrating ? work.draft.text : text, hydrating ? work.draft.raw || prefs.rawToolEditor : picked.raw);
+    void select(
+      found,
+      hydrating ? work.draft.text : text,
+      hydrating ? work.draft.raw || prefs.rawToolEditor : picked.raw,
+    );
     // Only a new list or a different pick should re-run this.
     // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies
   }, [listed, pickedName]);
@@ -277,30 +284,23 @@ export function ToolsView({ serverId, connection, onOpenResources }: Props) {
   return (
     <div className="h-full overflow-y-auto p-6">
       <div className="flex items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate font-headline text-xl">Tools</h3>
-        <button
-          type="button"
-          title="Refresh tools"
-          aria-label="Refresh tools"
+        <h3 className="min-w-0 flex-1 truncate font-headline text-title-l">Tools</h3>
+        <IconButton
+          icon={RefreshCw}
+          label="Refresh tools"
           disabled={tools.isFetching}
           onClick={() => void tools.refetch()}
-          className="rounded-full p-2 hover:bg-surface-high disabled:opacity-50"
-        >
-          <RefreshCw size={18} aria-hidden />
-        </button>
+        />
       </div>
-      {tools.isPending ? <p className="mt-3 text-sm text-on-surface-variant">Loading tools…</p> : null}
-      {tools.isError ? (
-        <p className="mt-3 text-sm text-error">{failureMessage(tools.error)}</p>
-      ) : null}
+      {tools.isPending ? <LoadingView label="Loading tools…" /> : null}
+      {tools.isError ? <ErrorView message={failureMessage(tools.error)} onRetry={() => void tools.refetch()} /> : null}
       {listed ? (
         listed.length === 0 ? (
-          <p className="mt-3 text-sm text-on-surface-variant">This server lists no tools.</p>
+          <EmptyView message="This server lists no tools." />
         ) : (
-          <label className="mt-3 block text-sm">
-            <span className="mb-1 block">Select tool</span>
-            <select
-              className={`${selectClass} h-10 w-full`}
+          <div className="mt-3">
+            <SelectField
+              label="Select tool"
               disabled={running}
               value={tool?.name ?? ""}
               onChange={(e) => {
@@ -314,8 +314,8 @@ export function ToolsView({ serverId, connection, onOpenResources }: Props) {
                   {t.title ?? t.name}
                 </option>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          </div>
         )
       ) : null}
       {tool !== null && picked !== null ? (
@@ -349,13 +349,13 @@ export function ToolsView({ serverId, connection, onOpenResources }: Props) {
             </p>
           ) : null}
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={`${filledButtonClass} gap-2`} disabled={running} onClick={() => void call()}>
+            <button type="button" className={filledButtonClass} disabled={running} onClick={() => void call()}>
               <Play size={18} aria-hidden /> {running ? "Calling…" : "Call tool · Ctrl+Enter"}
             </button>
             <button
               type="button"
-              className={`${textButtonClass} gap-2`}
-              onClick={() => void navigator.clipboard.writeText(argumentsJson)}
+              className={textButtonClass}
+              onClick={() => void copyText(argumentsJson, "Arguments copied")}
             >
               <Copy size={16} aria-hidden /> Copy arguments JSON
             </button>

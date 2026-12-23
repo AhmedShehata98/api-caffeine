@@ -45,27 +45,27 @@ export function WelcomeScreen() {
     "New collection": () => void collections.create(),
   };
   return (
-    <div className="flex h-full items-center justify-center overflow-y-auto py-4">
-      <div className="flex w-full min-w-0 flex-col items-center">
-        <h1 className="truncate font-headline text-[32px] font-bold">Welcome to API Caffeine</h1>
+    <div className="flex h-full overflow-y-auto p-6">
+      <div className="m-auto flex w-full min-w-0 flex-col items-center">
+        <h1 className="max-w-full truncate font-headline text-headline-l font-bold">Welcome to API Caffeine</h1>
         <p className="text-sm text-on-surface-variant">
           Create a request, organize your work, or connect to an MCP server.
         </p>
-        <div className="mt-8 grid max-w-[1144px] grid-cols-[repeat(auto-fit,260px)] justify-center gap-4 px-4">
+        <div className="mt-8 grid w-full max-w-[1088px] grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
           {cards.map(({ icon: Icon, badge, title, description, to, action = actions[title] }) => (
             <button
               key={title}
               type="button"
               onClick={() => (action ? action() : to && void navigate({ to }))}
-              className="flex min-h-44 flex-col gap-3 rounded-card border-[1.5px] border-outline bg-surface-highest p-4 text-left cursor-pointer hover:bg-surface-high"
+              className="state-layer flex min-h-44 flex-col gap-3 rounded-card border border-outline-variant bg-surface-high p-4 text-left"
             >
               <span className="flex w-full items-start justify-between">
                 <span className="rounded-card-large bg-primary p-3 text-on-primary">
-                  <Icon size={25} aria-hidden />
+                  <Icon size={24} aria-hidden />
                 </span>
-                <span className="rounded-[9px] border border-outline bg-surface-high px-2.5 py-1 text-xs">{badge}</span>
+                <span className="rounded-tag bg-surface-highest px-2 py-1 text-label-m">{badge}</span>
               </span>
-              <span className="text-base font-medium">{title}</span>
+              <span className="text-title-m">{title}</span>
               <span className="text-sm text-on-surface-variant">{description}</span>
             </button>
           ))}

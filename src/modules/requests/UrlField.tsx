@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 
+import { controlClass } from "../../lib/ui/forms";
 import { splitVariables, variableCompletions } from "./variableCompletion";
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
  * `{{` offers the names. Port of `UrlField` and `VariableHighlightController`.
  */
 export function UrlField({ value, variableNames, onChange, onSubmit }: Props) {
+  const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
   const [cursor, setCursor] = useState<[number, number]>([0, 0]);
@@ -60,8 +62,8 @@ export function UrlField({ value, variableNames, onChange, onSubmit }: Props) {
               // Parts are told apart by position: they are rebuilt on every keystroke.
               // oxlint-disable-next-line react/no-array-index-key
               key={i}
-              className={`rounded-tag px-0.5 font-semibold ${
-                part.variable.resolved ? "bg-primary/15 text-primary" : "bg-status-4xx/15 text-status-4xx"
+              className={`tint-pill rounded-tag px-0.5 font-semibold ${
+                part.variable.resolved ? "text-primary-strong" : "text-status-4xx"
               }`}
             >
               {part.text}
@@ -77,6 +79,8 @@ export function UrlField({ value, variableNames, onChange, onSubmit }: Props) {
         aria-label="Request URL"
         aria-autocomplete="list"
         aria-expanded={completions.length > 0}
+        aria-controls={completions.length > 0 ? listId : undefined}
+        aria-activedescendant={completions.length > 0 ? `${listId}-${active}` : undefined}
         role="combobox"
         spellCheck={false}
         autoComplete="off"
@@ -120,17 +124,19 @@ export function UrlField({ value, variableNames, onChange, onSubmit }: Props) {
           if (e.key === "Enter") onSubmit();
         }}
         // The text itself is drawn by the mirror; the input keeps the caret and the selection.
-        className="relative h-10 w-full rounded-card border border-input-border bg-transparent px-3 font-mono text-sm text-transparent caret-primary outline-none selection:bg-primary/30 focus:border-primary"
+        className={`relative h-10 w-full px-3 font-mono caret-primary selection:bg-primary/30 ${controlClass} bg-transparent! text-transparent!`}
       />
       {completions.length > 0 ? (
         <ul
           role="listbox"
+          id={listId}
           aria-label="Variables"
-          className="absolute top-full left-0 z-30 mt-1 max-h-52 w-80 max-w-full overflow-y-auto rounded-card border border-outline-variant bg-surface-high p-1 shadow-lg"
+          className="absolute top-full left-0 z-30 mt-1 max-h-52 w-80 max-w-full overflow-y-auto rounded-card border border-outline-variant bg-surface-high p-1 shadow-level-2"
         >
           {completions.map((option, i) => (
             <li
               key={option.name}
+              id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
               // Mouse down, not click: the input must not lose focus first.
@@ -138,9 +144,8 @@ export function UrlField({ value, variableNames, onChange, onSubmit }: Props) {
                 e.preventDefault();
                 choose(i);
               }}
-              className={`cursor-pointer truncate rounded-tag px-3 py-1.5 font-mono text-[13px] ${
-                i === active ? "bg-surface-highest" : ""
-              }`}
+              data-highlighted={i === active ? "" : undefined}
+              className="state-layer cursor-pointer truncate rounded-tag px-3 py-1.5 font-mono text-sm"
             >
               {`{{${option.name}}}`}
             </li>

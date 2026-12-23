@@ -2,6 +2,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
 import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
 import { projectController } from "./controller";
 import { useCurrentProject, useOrganizationProjects } from "./queries";
 
@@ -19,7 +20,7 @@ export function ProjectSwitcher() {
         <button
           type="button"
           aria-label={`Project: ${current.name}`}
-          className="flex h-9 items-center gap-1 rounded-full px-2 text-sm text-primary hover:bg-surface-high"
+          className={smallTextButtonClass}
         >
           <span className="max-w-36 truncate">{current.name}</span>
           <ChevronDown size={18} aria-hidden />
@@ -30,6 +31,7 @@ export function ProjectSwitcher() {
           {projects.map((project) => (
             <DropdownMenu.Item
               key={project.id}
+              data-current={project.id === current.id}
               className={menuItemClass}
               onSelect={() => {
                 if (project.id !== current.id) void projectController.open(project.id, current.id);

@@ -16,6 +16,9 @@ import { unwrap } from "../../lib/query";
 import { textButtonClass } from "../../lib/ui/Dialog";
 import { fieldClass, selectClass } from "../../lib/ui/forms";
 import { showFailure } from "../../lib/ui/toast";
+import { IconButton } from "../../lib/ui/IconButton";
+import { listRowSelectedClass } from "../../lib/ui/list";
+import { CircularProgress } from "../../lib/ui/Progress";
 import type { Connection } from "./connections";
 import { localIso } from "./monitorFormat";
 import { useMonitorTicks } from "./monitorTicks";
@@ -76,20 +79,26 @@ function Rows({
             <button
               type="button"
               aria-pressed={selected === row.sequence}
-              className={`flex w-full items-center gap-3 px-3 text-left hover:bg-surface-highest ${
-                selected === row.sequence ? "bg-surface-highest" : ""
+              className={`group state-layer flex w-full items-center gap-3 px-3 text-left focus-visible:-outline-offset-2 ${
+                selected === row.sequence ? listRowSelectedClass : ""
               }`}
               style={{ height: rowHeight }}
               onClick={() => onSelect(row.sequence)}
             >
               {row.frameKind === "warning" ? (
-                <TriangleAlert size={20} aria-hidden className="shrink-0 text-status-4xx" />
+                <TriangleAlert
+                  size={20}
+                  aria-hidden
+                  className="shrink-0 text-status-4xx group-aria-pressed:text-inherit"
+                />
               ) : (
                 <Icon size={20} aria-hidden className="shrink-0" />
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm">{row.title}</span>
-                <span className="block truncate text-xs text-on-surface-variant">{subtitle(row)}</span>
+                <span className="block truncate text-xs text-on-surface-variant group-aria-pressed:text-inherit">
+                  {subtitle(row)}
+                </span>
               </span>
             </button>
           </li>
@@ -145,7 +154,7 @@ export function MonitorView({ serverId, connection, kind, pinned, onPinChanged }
 
   const list =
     rows.length === 0 ? (
-      <p className="p-3 text-sm">
+      <p className="p-3 text-sm text-on-surface-variant">
         {total === 0 ? "No captures yet. Run an operation to see diagnostics." : "No captures match this filter."}
       </p>
     ) : (
@@ -153,7 +162,7 @@ export function MonitorView({ serverId, connection, kind, pinned, onPinChanged }
     );
   const detail =
     selectedRow === null ? (
-      <p className="p-3 text-sm">Select a capture to inspect it.</p>
+      <p className="p-3 text-sm text-on-surface-variant">Select a capture to inspect it.</p>
     ) : (
       <MonitorDetail
         key={`${kind}-${selectedRow.sequence}`}
@@ -175,51 +184,50 @@ export function MonitorView({ serverId, connection, kind, pinned, onPinChanged }
       }}
     >
       <div className="flex flex-wrap items-center gap-4">
-        <h2 className="font-headline text-xl">{titles[kind]}</h2>
+        <h3 className="font-headline text-title-l">{titles[kind]}</h3>
         <span className="truncate text-sm">
           {rows.length} / {total} captures
         </span>
         {connection.era === undefined ? null : (
           <span className="truncate rounded-tag bg-surface-highest px-2 py-1 text-xs">{connection.era} era</span>
         )}
-        <button type="button" className={`${textButtonClass} gap-2`} onClick={() => void clear()}>
+        <button type="button" className={textButtonClass} onClick={() => void clear()}>
           <Eraser size={16} aria-hidden /> Clear captures
         </button>
-        <button
-          type="button"
-          className={textButtonClass}
-          aria-label={pinned ? "Unpin monitor" : "Pin monitor"}
-          title={pinned ? "Unpin monitor" : "Pin monitor"}
+        <IconButton
+          icon={pinned ? Pin : PinOff}
+          label={pinned ? "Unpin monitor" : "Pin monitor"}
           onClick={() => onPinChanged(!pinned)}
-        >
-          {pinned ? <Pin size={18} aria-hidden /> : <PinOff size={18} aria-hidden />}
-        </button>
-        <button
-          type="button"
-          className={textButtonClass}
-          aria-label="Copy filtered sanitized JSON export"
-          title="Copy filtered sanitized JSON export"
+        />
+        <IconButton
+          icon={Copy}
+          label="Copy filtered sanitized JSON export"
           disabled={rows.length === 0 || exporting}
           onClick={() => void exportCaptures(true)}
-        >
-          {exporting ? <span role="progressbar" className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" /> : <Copy size={18} aria-hidden />}
-        </button>
-        <button
-          type="button"
-          className={textButtonClass}
-          aria-label="Export filtered sanitized captures"
-          title="Export filtered sanitized captures"
+        />
+        <IconButton
+          icon={Download}
+          label="Export filtered sanitized captures"
           disabled={rows.length === 0 || exporting}
           onClick={() => void exportCaptures(false)}
-        >
-          <Download size={18} aria-hidden />
-        </button>
+        />
+        {exporting ? <CircularProgress label="Exporting captures" size={20} /> : null}
       </div>
-      {snapshot.isError ? <p className="text-sm">Could not observe diagnostic updates.</p> : null}
-      {exported !== null && "failure" in exported ? <p className="text-sm">{exported.failure}</p> : null}
+      {snapshot.isError ? (
+        <p role="alert" className="text-sm text-error">
+          Could not observe diagnostic updates.
+        </p>
+      ) : null}
+      {exported !== null && "failure" in exported ? (
+        <p role="alert" className="text-sm text-error">
+          {exported.failure}
+        </p>
+      ) : null}
       {exported !== null && "text" in exported ? (
         <div className="space-y-1">
-          <p className="text-sm">{exported.copied ? copiedMessage : "Sanitized JSON export ready to copy."}</p>
+          <p role="status" className="text-sm">
+            {exported.copied ? copiedMessage : "Sanitized JSON export ready to copy."}
+          </p>
           {exported.copied ? null : (
             <pre className="line-clamp-4 max-h-24 overflow-hidden whitespace-pre-wrap break-all text-xs select-text">
               {exported.text}

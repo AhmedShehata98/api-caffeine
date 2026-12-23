@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import type { ResponseField } from "../../lib/ipc/pipelines";
 import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
+import { fieldClass } from "../../lib/ui/forms";
+import { IconButton } from "../../lib/ui/IconButton";
 
 interface Node {
   label: string;
@@ -100,7 +102,7 @@ export function FieldBrowser({ samples, schema, selectedPath, onPick, onClose }:
         onKeyDown={(event) => {
           if (event.key === "Enter" && single) onPick(single.path);
         }}
-        className="h-10 w-full rounded-card border border-outline bg-surface px-3 text-sm outline-none focus:border-primary"
+        className={fieldClass}
       />
       <p role="status" className="h-5 truncate pt-1 text-xs text-on-surface-variant">
         {needle === "" || rows.length === 0
@@ -117,15 +119,14 @@ export function FieldBrowser({ samples, schema, selectedPath, onPick, onClose }:
           return (
             <li key={node.path} className="flex items-center" style={{ paddingLeft: depth * 16 }}>
               {branch ? (
-                <button
-                  type="button"
-                  aria-label={`${closed ? "Expand" : "Collapse"} ${node.label}`}
+                <IconButton
+                  icon={closed ? ChevronRight : ChevronDown}
+                  label={`${closed ? "Expand" : "Collapse"} ${node.label}`}
+                  tooltip={null}
+                  size="dense"
                   aria-expanded={!closed}
                   onClick={() => toggle(node.path)}
-                  className="rounded-full p-2 hover:bg-surface-highest"
-                >
-                  {closed ? <ChevronRight size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
-                </button>
+                />
               ) : (
                 <span className="w-8 shrink-0" />
               )}
@@ -134,11 +135,13 @@ export function FieldBrowser({ samples, schema, selectedPath, onPick, onClose }:
                 title={node.path}
                 aria-current={node.path === selectedPath}
                 onClick={() => (described(node) === "" ? toggle(node.path) : onPick(node.path))}
-                className="min-w-0 flex-1 rounded-card px-2 py-1 text-left hover:bg-surface-highest aria-[current=true]:text-primary"
+                className="group state-layer min-h-8 min-w-0 flex-1 rounded-card px-2 py-1 text-left focus-visible:-outline-offset-2 aria-[current=true]:bg-primary-container aria-[current=true]:text-on-primary-container"
               >
                 <span className="block truncate">{needle === "" ? node.label : node.path}</span>
                 {described(node) === "" ? null : (
-                  <span className="block truncate text-xs text-on-surface-variant">{described(node)}</span>
+                  <span className="block truncate text-xs text-on-surface-variant group-aria-[current=true]:text-inherit">
+                    {described(node)}
+                  </span>
                 )}
               </button>
             </li>

@@ -8,13 +8,13 @@ export function AuthBrandPanel() {
         <p className="text-on-surface-variant">Your collections and environments, on every computer.</p>
         <div className="mt-4 flex flex-col gap-3">
           <div className="flex items-center gap-3 rounded-card bg-surface-container px-3 py-2 font-mono text-sm">
-            <span className="rounded-tag bg-status-2xx/20 px-2 py-0.5 text-xs font-semibold text-method-get">GET</span>
+            <span className="tint-pill rounded-tag px-2 py-0.5 text-xs font-semibold text-method-get">GET</span>
             <span className="truncate">
               <span className="text-primary">{"{{baseUrl}}"}</span>/users/42
             </span>
           </div>
           <div className="flex items-center gap-3 font-mono text-xs text-on-surface-variant">
-            <span className="rounded-tag bg-status-2xx/20 px-2 py-0.5 font-semibold text-status-2xx">200 OK</span>
+            <span className="tint-pill rounded-tag px-2 py-0.5 font-semibold text-status-2xx">200 OK</span>
             <span>84 ms  1.2 KB</span>
           </div>
         </div>

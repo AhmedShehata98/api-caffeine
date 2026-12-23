@@ -3,8 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { completeMcpTemplate, mcpTemplateState, type McpTemplateInput, type McpTemplateState } from "../../lib/ipc/mcp";
 import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { fieldClass } from "../../lib/ui/forms";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
+import { IconButton } from "../../lib/ui/IconButton";
+import { LinearProgress } from "../../lib/ui/Progress";
+import { TextField } from "../../lib/ui/TextField";
 import { useConnections } from "./connections";
 import { JsonResult } from "./JsonResult";
 import { ResourceContentView } from "./ResourceContentView";
@@ -43,7 +45,7 @@ function Listing({
 }) {
   return (
     <div className="space-y-2">
-      {list.loading ? <div role="progressbar" className="h-1 w-full animate-pulse rounded bg-primary" /> : null}
+      {list.loading ? <LinearProgress label={templates ? "Loading templates" : "Loading resources"} /> : null}
       {!list.loading && list.items.length === 0 && list.failure === null ? (
         <p className="text-sm">
           {templates ? "This server has no templates." : "This server has no resources. Enter a URI below or refresh."}
@@ -58,14 +60,14 @@ function Listing({
                 disabled={disabled}
                 aria-pressed={selected === item.uri}
                 onClick={() => onPick(item.uri)}
-                className={`block w-full px-3 py-2 text-left hover:bg-surface-high disabled:opacity-50 ${
+                className={`group state-layer block w-full px-3 py-2 text-left focus-visible:-outline-offset-2 disabled:text-on-surface/38 ${
                   selected === item.uri ? "bg-primary-container text-on-primary-container" : ""
                 }`}
               >
-                <span className="block truncate text-sm font-medium">{item.name}</span>
+                <span className="block truncate text-title-s">{item.name}</span>
                 <span className="block truncate font-mono text-xs">{item.uri}</span>
                 {item.description ? <span className="block truncate text-xs">{item.description}</span> : null}
-                <span className="block truncate text-xs text-on-surface-variant">
+                <span className="block truncate text-xs text-on-surface-variant group-aria-pressed:text-inherit group-disabled:text-inherit">
                   {item.mimeType ?? "Unknown MIME type"}
                 </span>
               </button>
@@ -75,7 +77,9 @@ function Listing({
       ) : null}
       {list.failure !== null ? (
         <>
-          <p className="text-sm">{list.failure}</p>
+          <p role="alert" className="text-sm text-error">
+            {list.failure}
+          </p>
           {list.nextCursor !== null || list.items.length === 0 ? (
             <button type="button" className={textButtonClass} disabled={list.loading} onClick={onMore}>
               Retry resource list
@@ -83,7 +87,7 @@ function Listing({
           ) : null}
         </>
       ) : list.nextCursor !== null ? (
-        <button type="button" className={`${textButtonClass} gap-2`} disabled={list.loading} onClick={onMore}>
+        <button type="button" className={textButtonClass} disabled={list.loading} onClick={onMore}>
           <ChevronDown size={16} aria-hidden /> Load next page
         </button>
       ) : null}
@@ -145,8 +149,7 @@ export function ResourcesView({ serverId, connection }: Props) {
     patch(serverId, connection, { resourceUri: uri, template: { source: null, values: [] } });
   };
 
-  const templateError =
-    shown === null ? null : (shown.state.parseError ?? shown.state.expandError ?? null);
+  const templateError = shown === null ? null : (shown.state.parseError ?? shown.state.expandError ?? null);
   const form = shown !== null && shown.state.parseError === null && templateSource !== null ? shown : null;
 
   const read = async () => {
@@ -175,16 +178,12 @@ export function ResourcesView({ serverId, connection }: Props) {
   return (
     <div className="h-full space-y-4 overflow-y-auto p-6">
       <div className="flex items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate font-headline text-xl">Resources</h3>
-        <button
-          type="button"
-          title="Refresh resource list"
-          aria-label="Refresh resource list"
+        <h3 className="min-w-0 flex-1 truncate font-headline text-title-l">Resources</h3>
+        <IconButton
+          icon={RefreshCw}
+          label="Refresh resource list"
           onClick={() => (mode === "templates" ? templates.refresh() : resources.refresh())}
-          className="rounded-full p-2 hover:bg-surface-high"
-        >
-          <RefreshCw size={18} aria-hidden />
-        </button>
+        />
       </div>
       <SegmentedControl
         label="Resource list"
@@ -222,54 +221,47 @@ export function ResourcesView({ serverId, connection }: Props) {
             patch(serverId, connection, { template: { source: form.source, values } });
             void update(form.source, values);
           }}
-          complete={
-            completions
-              ? (name, inputs) => completeMcpTemplate(serverId, form.source, name, inputs)
-              : null
-          }
+          complete={completions ? (name, inputs) => completeMcpTemplate(serverId, form.source, name, inputs) : null}
         />
       ) : null}
-      {templateError ? <p className="text-sm">{templateError}</p> : null}
-      <div className="space-y-1">
-        <label htmlFor="resource-uri" className="block text-sm">
-          Resource URI
-        </label>
-        <input
-          id="resource-uri"
-          className={`${fieldClass} font-mono`}
-          disabled={running}
-          value={session.resourceUri}
-          onChange={(e) => manual(e.target.value)}
-        />
-        <p className="text-xs text-on-surface-variant">
-          Review before reading. Editing this URI switches to manual input.
+      {templateError ? (
+        <p role="alert" className="text-sm text-error">
+          {templateError}
         </p>
-      </div>
+      ) : null}
+      <TextField
+        label="Resource URI"
+        helper="Review before reading. Editing this URI switches to manual input."
+        className="font-mono"
+        disabled={running}
+        value={session.resourceUri}
+        onChange={(e) => manual(e.target.value)}
+      />
       <button
         type="button"
-        className={`${filledButtonClass} gap-2`}
+        className={filledButtonClass}
         disabled={running || templateError !== null}
         onClick={() => void read()}
       >
         <Eye size={18} aria-hidden /> Read resource · Ctrl+Enter
       </button>
-      {running ? <div role="progressbar" className="h-1 w-full animate-pulse rounded bg-primary" /> : null}
+      {running ? <LinearProgress label="Reading the resource" /> : null}
       {outcome ? (
         <section aria-label="Read result" className="space-y-3 border-t border-outline-variant pt-4">
           <div className="flex items-center gap-3">
-            <h4 className="min-w-0 flex-1 truncate font-medium">Read result · {run.submitted}</h4>
+            <h4 className="min-w-0 flex-1 truncate text-title-m">Read result · {run.submitted}</h4>
             <span className="text-sm">{run.durationMs ?? 0} ms</span>
-            <button
-              type="button"
-              title="Clear resource result"
-              aria-label="Clear resource result"
+            <IconButton
+              icon={X}
+              label="Clear resource result"
               onClick={() => useSessionWork.getState().clear(serverId, connection, "resourceRun")}
-              className="rounded-full p-2 hover:bg-surface-high"
-            >
-              <X size={18} aria-hidden />
-            </button>
+            />
           </div>
-          {outcome.ok ? null : <p className="text-sm">{outcome.failure.message}</p>}
+          {outcome.ok ? null : (
+            <p role="alert" className="text-sm text-error">
+              {outcome.failure.message}
+            </p>
+          )}
           {reads ? (
             <>
               {reads.contents.length === 0 ? <p className="text-sm">This resource returned no content.</p> : null}

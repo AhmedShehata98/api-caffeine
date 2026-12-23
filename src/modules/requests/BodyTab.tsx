@@ -1,3 +1,5 @@
+import { ToggleGroup } from "radix-ui";
+
 import { CodeView } from "../../lib/ui/CodeView";
 import { KeyValueTable } from "./KeyValueTable";
 import type { BodyType, RequestBody } from "./models";
@@ -14,27 +16,29 @@ const types: { value: BodyType; label: string }[] = [
 export function BodyTab({ body, onChange }: { body: RequestBody; onChange: (body: RequestBody) => void }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div role="radiogroup" aria-label="Body type" className="flex gap-2 overflow-x-auto p-2">
+      <ToggleGroup.Root
+        type="single"
+        aria-label="Body type"
+        value={body.type}
+        onValueChange={(value) => {
+          const type = types.find((t) => t.value === value)?.value;
+          if (type) onChange({ ...body, type });
+        }}
+        className="scrollbar-none flex shrink-0 gap-2 overflow-x-auto p-2"
+      >
         {types.map((t) => (
-          <button
+          <ToggleGroup.Item
             key={t.value}
-            type="button"
-            role="radio"
-            aria-checked={body.type === t.value}
-            onClick={() => onChange({ ...body, type: t.value })}
-            className={`h-8 shrink-0 rounded-tag border px-3 text-sm whitespace-nowrap ${
-              body.type === t.value
-                ? "border-transparent bg-primary-container text-on-primary-container"
-                : "border-outline text-on-surface hover:bg-surface-high"
-            }`}
+            value={t.value}
+            className="state-layer h-8 shrink-0 rounded-tag border border-input-border px-3 text-label-l whitespace-nowrap data-[state=on]:border-transparent data-[state=on]:bg-primary-container data-[state=on]:text-on-primary-container pointer-coarse:h-12"
           >
             {t.label}
-          </button>
+          </ToggleGroup.Item>
         ))}
-      </div>
+      </ToggleGroup.Root>
       <div className="min-h-0 flex-1">
         {body.type === "none" ? (
-          <div className="flex h-full items-center justify-center text-sm">This request has no body.</div>
+          <div className="flex h-full items-center justify-center text-sm text-on-surface-variant">This request has no body.</div>
         ) : null}
         {body.type === "json" || body.type === "raw" ? (
           <div className="h-full px-2 pb-2">

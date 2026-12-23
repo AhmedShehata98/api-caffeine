@@ -2,10 +2,10 @@ import { useState, type ReactNode } from "react";
 
 import type { Result } from "../../lib/ipc/result";
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { textAreaClass } from "../../lib/ui/forms";
 import { useOpenEditor } from "./drafts";
 
-export const fieldClass =
-  "mt-1 w-full rounded-card border border-outline bg-surface px-3 py-2 text-on-surface outline-none focus:border-primary disabled:opacity-60";
+export const fieldClass = `mt-1 min-h-10 ${textAreaClass}`;
 
 interface Props {
   title: string;
@@ -52,7 +52,7 @@ export function SaveDialog({ title, confirmLabel, width, save, onClose, children
         </>
       }
     >
-      <div className="max-h-[60vh] space-y-3 overflow-y-auto text-sm">
+      <div className="space-y-3 text-sm">
         {children(saving)}
         {error === null ? null : (
           <p role="alert" className="text-error">

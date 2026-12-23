@@ -1,13 +1,17 @@
-import { EllipsisVertical, Plus } from "lucide-react";
+import { useBlocker } from "@tanstack/react-router";
+import { EllipsisVertical, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 
 import type { Result } from "../../lib/ipc/result";
 import { failureMessage } from "../../lib/query";
 import { askConfirm, askName } from "../../lib/ui/dialogs";
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
+import { filledButtonClass } from "../../lib/ui/buttons";
+import { IconButton } from "../../lib/ui/IconButton";
+import { listRowClass, listRowSelectedClass } from "../../lib/ui/list";
+import { menuContentClass, menuDangerClass, menuItemClass } from "../../lib/ui/menu";
 import { Switch } from "../../lib/ui/Switch";
-import { Tooltip } from "../../lib/ui/Tooltip";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { showFailure } from "../../lib/ui/toast";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../project/project";
 import { environmentController } from "./controller";
@@ -38,22 +42,33 @@ export function EnvironmentsScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [edits, setEdits] = useState<EnvironmentVariable[] | null>(null);
 
-  if (query.isPending) return <p className="p-6 text-sm text-on-surface-variant">Loading environments…</p>;
+  const environments = query.data ?? [];
+  const selected = environments.find((e) => e.id === selectedId) ?? null;
+  const unsaved = edits !== null && selected !== null;
+
+  /** True when nothing would be lost, or the user agrees to lose it. */
+  const mayDiscard = async () =>
+    !unsaved ||
+    (await askConfirm({
+      title: "Discard changes?",
+      message: `The changes to "${selected.name}" are not saved yet.`,
+      confirmLabel: "Discard",
+      destructive: true,
+    }));
+  // Leaving the section would lose the edits too.
+  useBlocker({ shouldBlockFn: async () => !(await mayDiscard()), disabled: !unsaved, enableBeforeUnload: false });
+
+  if (query.isPending) return <LoadingView label="Loading environments…" />;
   if (query.isError) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2">
-        <p className="text-sm">{failureMessage(query.error)}</p>
-        <button type="button" className="text-sm text-primary" onClick={() => void query.refetch()}>
-          Retry
-        </button>
+      <div className="flex h-full items-center justify-center">
+        <ErrorView message={failureMessage(query.error)} onRetry={() => void query.refetch()} />
       </div>
     );
   }
 
-  const environments = query.data;
-  const selected = environments.find((e) => e.id === selectedId) ?? null;
-
-  const select = (environment: Environment) => {
+  const select = async (environment: Environment) => {
+    if (environment.id === selectedId || !(await mayDiscard())) return;
     setSelectedId(environment.id);
     setEdits(null);
   };
@@ -63,7 +78,7 @@ export function EnvironmentsScreen() {
     const name = await askName({ title: "New environment", confirmLabel: "Create", label: "Environment name" });
     if (name === null) return;
     const result = await environmentController.create(project.id, name);
-    if (result.ok) select(result.value);
+    if (result.ok) await select(result.value);
     else showFailure(result.failure);
   };
 
@@ -96,47 +111,40 @@ export function EnvironmentsScreen() {
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-outline-variant bg-surface-container">
         <div className="flex items-center gap-2 p-3">
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-medium">Environments</h1>
+            <h1 className="truncate text-title-s">Environments</h1>
             <p className="truncate text-xs text-on-surface-variant">
               {environments.length} {environments.length === 1 ? "environment" : "environments"}
             </p>
           </div>
-          <Tooltip text={canEdit ? "New environment" : viewerTooltip}>
-            <button
-              type="button"
-              aria-label="New environment"
-              disabled={!canEdit}
-              onClick={() => void create()}
-              className="rounded-full p-2 hover:bg-surface-high disabled:opacity-50"
-            >
-              <Plus size={20} aria-hidden />
-            </button>
-          </Tooltip>
+          <IconButton
+            icon={Plus}
+            label="New environment"
+            tooltip={canEdit ? "New environment" : viewerTooltip}
+            disabled={!canEdit}
+            onClick={() => void create()}
+          />
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto">
+        <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {environments.map((environment) => (
             <li key={environment.id}>
-              <div
-                className={`flex items-center rounded-card pr-1 pl-3 ${
-                  environment.id === selected?.id ? "bg-primary-container/55" : "hover:bg-surface-high"
-                }`}
-              >
+              <div className={`${listRowClass} ${environment.id === selected?.id ? listRowSelectedClass : ""}`}>
                 <button
                   type="button"
-                  onClick={() => select(environment)}
-                  className="min-w-0 flex-1 truncate py-2 text-left text-sm"
+                  aria-current={environment.id === selected?.id ? "true" : undefined}
+                  onClick={() => void select(environment)}
+                  className="min-w-0 flex-1 truncate self-stretch pl-3 text-left text-sm focus-visible:-outline-offset-2"
                 >
                   {environment.name}
                 </button>
                 <DropdownMenu.Root>
                   <DropdownMenu.Trigger asChild>
-                    <button
-                      type="button"
-                      aria-label={`More for ${environment.name}`}
-                      className="rounded-full p-1.5 text-on-surface-variant hover:bg-surface-highest"
-                    >
-                      <EllipsisVertical size={18} aria-hidden />
-                    </button>
+                    <IconButton
+                      icon={EllipsisVertical}
+                      label={`More for ${environment.name}`}
+                      tooltip={null}
+                      size="dense"
+                      className="text-inherit"
+                    />
                   </DropdownMenu.Trigger>
                   <DropdownMenu.Portal>
                     <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
@@ -145,14 +153,14 @@ export function EnvironmentsScreen() {
                         className={menuItemClass}
                         onSelect={() => void rename(environment)}
                       >
-                        Rename
+                        <Pencil size={18} aria-hidden /> Rename
                       </DropdownMenu.Item>
                       <DropdownMenu.Item
                         disabled={!canEdit}
-                        className={menuItemClass}
+                        className={`${menuItemClass} ${menuDangerClass}`}
                         onSelect={() => void remove(environment)}
                       >
-                        Delete
+                        <Trash2 size={18} aria-hidden /> Delete
                       </DropdownMenu.Item>
                     </DropdownMenu.Content>
                   </DropdownMenu.Portal>
@@ -164,16 +172,19 @@ export function EnvironmentsScreen() {
       </aside>
       <section className="flex min-w-0 flex-1 flex-col">
         {selected === null ? (
-          <p className="m-auto text-sm">Select or create an environment</p>
+          <div className="m-auto">
+            <EmptyView icon={Layers} message="Select or create an environment" />
+          </div>
         ) : (
           <>
-            <div className="flex items-center gap-3 p-3">
-              <h2 className="min-w-0 flex-1 truncate font-headline text-base">{selected.name}</h2>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <h2 className="min-w-0 flex-1 truncate font-headline text-title-l">{selected.name}</h2>
+              {unsaved ? <span className="text-xs text-on-surface-variant">Unsaved changes</span> : null}
               <button
                 type="button"
                 disabled={edits === null || !canEdit}
                 onClick={() => void save(selected)}
-                className="h-9 rounded-full bg-primary px-5 text-sm text-on-primary disabled:opacity-40"
+                className={filledButtonClass}
               >
                 Save
               </button>

@@ -2,6 +2,9 @@ import { Eye, EyeOff, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { AssertionInput, OverrideView, StepDetails } from "../../lib/ipc/pipelines";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { IconButton } from "../../lib/ui/IconButton";
+import { LoadingView } from "../../lib/ui/StateView";
 import type { KeyedKind } from "./OverrideDialogs";
 import type { StepSummary } from "./models";
 
@@ -23,23 +26,6 @@ interface Props {
   onDetail: (action: DetailAction) => void;
 }
 
-const iconClass = "rounded-full p-1.5 hover:bg-surface-high disabled:opacity-50";
-
-function IconButton(props: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={props.label}
-      title={props.label}
-      disabled={props.disabled}
-      onClick={props.onClick}
-      className={iconClass}
-    >
-      {props.children}
-    </button>
-  );
-}
-
 function Row({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-1 text-sm">
@@ -53,19 +39,19 @@ function Row({ title, note, children }: { title: string; note?: string; children
 }
 
 export function InputsTab({ details, busy, onDetail }: Props) {
-  if (!details) return <p className="text-sm">Loading…</p>;
+  if (!details) return <LoadingView label="Loading step…" />;
   const keyed = (target: "header" | "query") => {
     const rows = details.overrides.filter((o) => o.target === target);
     return (
       <section className="space-y-1">
         <Row title={target === "header" ? "Header overrides" : "Query overrides"}>
           <IconButton
+            icon={Plus}
+            size="dense"
             label={`Add ${target} override`}
             disabled={busy}
             onClick={() => onDetail({ kind: "override", target, existing: undefined })}
-          >
-            <Plus size={16} aria-hidden />
-          </IconButton>
+          />
         </Row>
         {rows.length === 0 ? (
           <p className="text-xs text-on-surface-variant">
@@ -79,19 +65,19 @@ export function InputsTab({ details, busy, onDetail }: Props) {
           return (
             <Row key={o.name} title={o.name} note={o.removed ? "Removed" : "Overridden"}>
               <IconButton
+                icon={Pencil}
+                size="dense"
                 label={`Edit ${o.name} ${suffix}`}
                 disabled={busy || !o.editable}
                 onClick={() => onDetail({ kind: "override", target, existing: o })}
-              >
-                <Pencil size={16} aria-hidden />
-              </IconButton>
+              />
               <IconButton
+                icon={RotateCcw}
+                size="dense"
                 label={`Reset ${o.name} ${suffix}`}
                 disabled={busy}
                 onClick={() => onDetail({ kind: "reset", target, name: o.name })}
-              >
-                <RotateCcw size={16} aria-hidden />
-              </IconButton>
+              />
             </Row>
           );
         })}
@@ -109,38 +95,38 @@ export function InputsTab({ details, busy, onDetail }: Props) {
       {keyed("query")}
       <Row title="URL" note={hasUrl ? "Overridden" : "Inherited"}>
         <IconButton
+          icon={hasUrl ? Pencil : Plus}
+          size="dense"
           label={hasUrl ? "Edit URL override" : "Add URL override"}
           disabled={busy || (hasUrl && !url?.editable)}
           onClick={() => onDetail({ kind: "override", target: "url", existing: url })}
-        >
-          {hasUrl ? <Pencil size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-        </IconButton>
+        />
         {hasUrl ? (
           <IconButton
+            icon={RotateCcw}
+            size="dense"
             label="Reset URL override"
             disabled={busy}
             onClick={() => onDetail({ kind: "reset", target: "url", name: null })}
-          >
-            <RotateCcw size={16} aria-hidden />
-          </IconButton>
+          />
         ) : null}
       </Row>
       <Row title="Body" note={!hasBody ? "Inherited" : body.state === "removed" ? "Removed" : "Overridden"}>
         <IconButton
+          icon={hasBody ? Pencil : Plus}
+          size="dense"
           label={hasBody ? "Edit body override" : "Add body override"}
           disabled={busy || !body.editable}
           onClick={() => onDetail({ kind: "body" })}
-        >
-          {hasBody ? <Pencil size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-        </IconButton>
+        />
         {hasBody ? (
           <IconButton
+            icon={RotateCcw}
+            size="dense"
             label="Reset body override"
             disabled={busy}
             onClick={() => onDetail({ kind: "reset", target: "body", name: null })}
-          >
-            <RotateCcw size={16} aria-hidden />
-          </IconButton>
+          />
         ) : null}
       </Row>
       {hasBody && body.bodyType !== null && !body.editable ? (
@@ -152,16 +138,21 @@ export function InputsTab({ details, busy, onDetail }: Props) {
   );
 }
 
-const linkClass = "flex items-center gap-2 py-1 text-sm text-primary disabled:opacity-50";
+const linkClass = `${smallTextButtonClass} -ml-3 flex!`;
 
 export function OutputsTab({ step, details, busy, onDetail }: Props) {
   const marked = details?.sensitivePaths ? details.sensitivePaths.split("\n").length : 0;
   return (
     <>
-      <button type="button" disabled={!step.enabled} className={linkClass} onClick={() => onDetail({ kind: "outputs" })}>
+      <button
+        type="button"
+        disabled={!step.enabled}
+        className={linkClass}
+        onClick={() => onDetail({ kind: "outputs" })}
+      >
         <Eye size={16} aria-hidden /> Step outputs
       </button>
-      <p className="text-sm font-medium">Sensitive response paths</p>
+      <p className="text-title-s">Sensitive response paths</p>
       <p className="text-sm">{marked} marked</p>
       <button
         type="button"
@@ -182,12 +173,12 @@ export function AssertionsSection({ details, busy, onDetail }: Props) {
     <section className="space-y-1">
       <Row title="Assertions">
         <IconButton
+          icon={Plus}
+          size="dense"
           label="Add assertion"
           disabled={busy}
           onClick={() => onDetail({ kind: "assertion", existing: undefined })}
-        >
-          <Plus size={16} aria-hidden />
-        </IconButton>
+        />
       </Row>
       {hasStatus ? null : <p className="text-sm">Default: status 200–299</p>}
       {assertions.map((a, index) => (
@@ -195,19 +186,19 @@ export function AssertionsSection({ details, busy, onDetail }: Props) {
         // oxlint-disable-next-line react/no-array-index-key
         <Row key={a.id ?? index} title={a.label}>
           <IconButton
+            icon={Pencil}
+            size="dense"
             label="Edit assertion"
             disabled={busy || !a.input}
             onClick={() => a.input && onDetail({ kind: "assertion", existing: a.input })}
-          >
-            <Pencil size={16} aria-hidden />
-          </IconButton>
+          />
           <IconButton
+            icon={Trash2}
+            size="dense"
             label="Remove assertion"
             disabled={busy || a.id === null}
             onClick={() => a.id !== null && onDetail({ kind: "removeAssertion", id: a.id })}
-          >
-            <Trash2 size={16} aria-hidden />
-          </IconButton>
+          />
         </Row>
       ))}
     </section>

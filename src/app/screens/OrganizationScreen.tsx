@@ -3,7 +3,8 @@ import { Tabs } from "radix-ui";
 import { useState, type ReactNode } from "react";
 
 import { failureMessage } from "../../lib/query";
-import { filledButtonClass } from "../../lib/ui/Dialog";
+import { ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { tabClass, tabListClass } from "../../lib/ui/tabs";
 import { AuditLogPanel } from "../../modules/audit/audit";
 import {
   isAdminRole,
@@ -18,9 +19,6 @@ import { TeamsPanel } from "../../modules/team/team";
 
 export const organizationPath = "/organization";
 
-const tabClass =
-  "h-11 px-4 text-sm text-on-surface-variant outline-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary";
-
 /** Organization settings: overview, members, teams, projects and (for admins) the audit log. */
 export function OrganizationScreen() {
   const { membership, isPending, error, refetch } = useCurrentOrganization();
@@ -31,15 +29,18 @@ export function OrganizationScreen() {
 
   if (error && !membership) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <p>{failureMessage(error)}</p>
-        <button type="button" className={filledButtonClass} onClick={refetch}>
-          Retry
-        </button>
+      <div className="flex h-full items-center justify-center">
+        <ErrorView message={failureMessage(error)} onRetry={refetch} />
       </div>
     );
   }
-  if (isPending || !membership) return <p className="p-6 text-sm text-on-surface-variant">Loading…</p>;
+  if (isPending || !membership) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <LoadingView label="Loading organization…" />
+      </div>
+    );
+  }
 
   const org = membership.organization;
   const tabs: { id: string; label: string; content: ReactNode }[] = [
@@ -75,9 +76,9 @@ function OrganizationTabs({ orgName, tabs }: { orgName: string; tabs: { id: stri
     <Tabs.Root value={tab} onValueChange={setTab} className="flex h-full flex-col">
       <div className="px-6 pt-4">
         <p className="truncate text-xs text-on-surface-variant">{orgName} / Organization settings</p>
-        <h1 className="truncate font-headline text-2xl">Organization settings</h1>
+        <h1 className="truncate font-headline text-headline-s">Organization settings</h1>
       </div>
-      <Tabs.List className="flex border-b border-outline-variant px-4">
+      <Tabs.List aria-label="Organization settings" className={`${tabListClass} mt-2 px-2`}>
         {tabs.map((t) => (
           <Tabs.Trigger key={t.id} value={t.id} className={tabClass}>
             {t.label}
@@ -85,7 +86,7 @@ function OrganizationTabs({ orgName, tabs }: { orgName: string; tabs: { id: stri
         ))}
       </Tabs.List>
       {tabs.map((t) => (
-        <Tabs.Content key={t.id} value={t.id} className="min-h-0 flex-1 overflow-auto outline-none">
+        <Tabs.Content key={t.id} value={t.id} className="min-h-0 flex-1 overflow-auto focus-visible:-outline-offset-2">
           {t.content}
         </Tabs.Content>
       ))}

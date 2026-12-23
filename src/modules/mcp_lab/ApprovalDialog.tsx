@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { McpApprovalSummary } from "../../lib/ipc/mcp";
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { Checkbox } from "../../lib/ui/Checkbox";
 
 interface Props {
   approval: McpApprovalSummary;
@@ -35,7 +36,7 @@ export function ApprovalDialog({ approval, onApprove, onCancel }: Props) {
         </>
       }
     >
-      <div className="max-h-[60vh] space-y-3 overflow-y-auto text-sm">
+      <div className="space-y-3 text-sm">
         <p>
           This program will run on your device with the arguments and environment keys below. Only approve a server you
           trust.
@@ -43,7 +44,7 @@ export function ApprovalDialog({ approval, onApprove, onCancel }: Props) {
         <dl className="space-y-3">
           {fields.map(([label, value]) => (
             <div key={label}>
-              <dt className="font-medium">{label}</dt>
+              <dt className="text-title-s">{label}</dt>
               <dd className="font-mono break-all select-text">{value}</dd>
             </div>
           ))}
@@ -52,9 +53,8 @@ export function ApprovalDialog({ approval, onApprove, onCancel }: Props) {
           <p>Changed since last approval: {approval.changedFields.join(", ")}</p>
         ) : null}
         {approval.storageUnavailable ? <p>Device storage is unavailable. You can approve this launch once.</p> : null}
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
+        <label className="flex items-center gap-1">
+          <Checkbox
             checked={remember}
             disabled={approval.storageUnavailable}
             onChange={(event) => setRemember(event.target.checked)}

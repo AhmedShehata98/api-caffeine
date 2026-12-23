@@ -1,0 +1,145 @@
+/*
+ * Material 3 layer on top of the generated colours in tokens.css: type roles, state layers,
+ * elevation, motion and component helpers. Written by hand; see docs/design/m3-audit.md.
+ */
+
+/* Type roles (M3 type scale). Body medium and small are Tailwind's `text-sm` and `text-xs`. */
+@theme {
+  --text-headline-l: 2rem;
+  --text-headline-l--line-height: 2.5rem;
+  --text-headline-m: 1.75rem;
+  --text-headline-m--line-height: 2.25rem;
+  --text-headline-s: 1.5rem;
+  --text-headline-s--line-height: 2rem;
+  --text-title-l: 1.375rem;
+  --text-title-l--line-height: 1.75rem;
+  --text-title-m: 1rem;
+  --text-title-m--line-height: 1.5rem;
+  --text-title-m--font-weight: 500;
+  --text-title-s: 0.875rem;
+  --text-title-s--line-height: 1.25rem;
+  --text-title-s--font-weight: 500;
+  --text-label-l: 0.875rem;
+  --text-label-l--line-height: 1.25rem;
+  --text-label-l--font-weight: 500;
+  --text-label-m: 0.75rem;
+  --text-label-m--line-height: 1rem;
+  --text-label-m--font-weight: 500;
+  --text-label-s: 0.6875rem;
+  --text-label-s--line-height: 1rem;
+  --text-label-s--font-weight: 500;
+
+  /* Elevation: level 2 for menus, level 3 for dialogs and snackbars. */
+  --shadow-level-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  --shadow-level-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+
+  /* Timings from docs/design/motion.md, with the M3 standard and emphasized curves. */
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  --animate-dialog-in: dialog-in 180ms var(--ease-enter);
+  --animate-dialog-out: dialog-out 140ms var(--ease-exit);
+  --animate-fade-in: fade-in 180ms linear;
+  --animate-fade-out: fade-out 140ms linear;
+  --animate-indeterminate: indeterminate 1.6s var(--ease-standard) infinite;
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+  @keyframes dialog-out {
+    to {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+}
+
+@theme inline {
+  --color-scrim: var(--c-scrim);
+  /* Primary text while its own state layer is behind it: plain primary would drop under 4.5:1. */
+  --color-primary-strong: color-mix(in srgb, var(--c-primary) 70%, var(--c-on-surface));
+}
+
+@property --state-opacity {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+/*
+ * State layer: a tint of the content colour over the container. Hover 8%, focus and pressed 10%
+ * (m3.material.io, Interaction states). Drawn as a background image, so the container colour,
+ * shape and position of the element stay its own.
+ */
+@utility state-layer {
+  --state-color: currentColor;
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--state-color) var(--state-opacity), transparent),
+    color-mix(in srgb, var(--state-color) var(--state-opacity), transparent)
+  );
+  transition-property: --state-opacity, background-color, border-color, color, opacity;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-standard);
+
+  @media (hover: hover) {
+    &:hover {
+      --state-opacity: 8%;
+    }
+  }
+  &:focus-visible,
+  &[data-highlighted],
+  &:active {
+    --state-opacity: 10%;
+  }
+  &:disabled,
+  &[data-disabled],
+  &[aria-disabled="true"] {
+    --state-opacity: 0%;
+  }
+}
+
+/* A tint of the text colour over the page surface, so its contrast does not depend on the row behind it. */
+@utility tint-pill {
+  background-color: color-mix(in srgb, currentColor 15%, var(--c-surface));
+}
+
+/* A strip that scrolls without showing a scrollbar (tab rows). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-outline) transparent;
+  }
+  button:not(:disabled),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}

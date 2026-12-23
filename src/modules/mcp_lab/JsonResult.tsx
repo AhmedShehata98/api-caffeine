@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { CodeView } from "../../lib/ui/CodeView";
 import { textButtonClass } from "../../lib/ui/Dialog";
+import { copyText } from "../../lib/ui/copy";
 import { cut } from "./toolForm";
 
 const shownLimit = 256 * 1024;
@@ -23,8 +24,8 @@ export function JsonResult({ text, label, copyLabel = "Copy result JSON" }: Prop
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className={`${textButtonClass} gap-2`}
-          onClick={() => void navigator.clipboard.writeText(text)}
+          className={textButtonClass}
+          onClick={() => void copyText(text, "Copied")}
         >
           <Copy size={16} aria-hidden /> {copyLabel}
         </button>

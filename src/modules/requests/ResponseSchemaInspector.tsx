@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import { useState } from "react";
 
 import type { SchemaIssue, SchemaTestResult } from "../../lib/ipc/bindings/schema_test";
+import { smallTextButtonClass } from "../../lib/ui/buttons";
 import { schemaIssuePath } from "./schemaIssues";
 
 export interface ShownSchemaResult extends SchemaTestResult {
@@ -48,12 +49,13 @@ export function ResponseSchemaInspector({ result, currentSource, validUtf8, onEd
     <section aria-label="Schema test" className="border-t border-outline-variant bg-surface-low">
       <div role="status" className="flex items-center gap-2 px-2 py-1">
         <Icon size={18} aria-hidden className={`shrink-0 ${color}`} />
-        <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${color}`}>{statusText(result, validUtf8)}</span>
+        <span className={`min-w-0 flex-1 truncate text-title-s ${color}`}>{statusText(result, validUtf8)}</span>
         {result.issues.length > 0 ? (
           <button
             type="button"
+            aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
-            className="rounded-full px-3 py-1 text-sm whitespace-nowrap text-primary hover:bg-surface-high"
+            className={smallTextButtonClass}
           >
             {expanded ? "Hide issues" : "Show issues"}
           </button>
@@ -62,7 +64,7 @@ export function ResponseSchemaInspector({ result, currentSource, validUtf8, onEd
           <button
             type="button"
             onClick={onEdit}
-            className="rounded-full px-3 py-1 text-sm whitespace-nowrap text-primary hover:bg-surface-high"
+            className={smallTextButtonClass}
           >
             Edit schema
           </button>
@@ -83,9 +85,9 @@ export function ResponseSchemaInspector({ result, currentSource, validUtf8, onEd
                 <button
                   type="button"
                   onClick={() => onIssue(issue)}
-                  className="flex w-full flex-col items-start px-4 py-1 text-left hover:bg-surface-high"
+                  className="state-layer flex w-full flex-col items-start px-4 py-1 text-left focus-visible:-outline-offset-2"
                 >
-                  <span className="w-full truncate font-mono text-[13px]">{schemaIssuePath(issue.path)}</span>
+                  <span className="w-full truncate font-mono text-sm">{schemaIssuePath(issue.path)}</span>
                   <span className="w-full truncate text-xs text-on-surface-variant">
                     {missing ? `${issue.condition} · Linked to ${schemaIssuePath(issue.anchor)}` : issue.condition}
                   </span>

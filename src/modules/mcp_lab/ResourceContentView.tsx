@@ -1,10 +1,16 @@
 import { Copy, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { prepareMcpPreview, saveMcpResource, type McpResourceContents, type McpResourcePreview } from "../../lib/ipc/mcp";
+import {
+  prepareMcpPreview,
+  saveMcpResource,
+  type McpResourceContents,
+  type McpResourcePreview,
+} from "../../lib/ipc/mcp";
 import type { Failure } from "../../lib/failure";
 import { CodeView } from "../../lib/ui/CodeView";
 import { textButtonClass } from "../../lib/ui/Dialog";
+import { copyText } from "../../lib/ui/copy";
 import { cut } from "./toolForm";
 
 const shownLimit = 256 * 1024;
@@ -33,7 +39,8 @@ export function ResourceContentView({ contents, label }: Props) {
   useEffect(() => {
     let current = true;
     void prepareMcpPreview(contents).then((result) => {
-      if (current) setMade({ for: contents, result: result.ok ? { preview: result.value } : { failure: result.failure } });
+      if (current)
+        setMade({ for: contents, result: result.ok ? { preview: result.value } : { failure: result.failure } });
     });
     return () => {
       current = false;
@@ -57,20 +64,26 @@ export function ResourceContentView({ contents, label }: Props) {
 
   return (
     <div className="space-y-2">
-      <p className="truncate text-sm font-medium">{label ?? contents.uri}</p>
+      <p className="truncate text-title-s">{label ?? contents.uri}</p>
       <p className="truncate text-xs text-on-surface-variant">{contents.mimeType ?? "Unknown MIME type"}</p>
       {prepared === null ? <p className="text-sm text-on-surface-variant">Preparing…</p> : null}
-      {prepared !== null && "failure" in prepared ? <p className="text-sm">Could not prepare this resource.</p> : null}
-      {preview?.notice ? <p className="text-sm">{preview.notice}</p> : null}
-      {preview?.byteLength != null ? (
-        <p className="text-sm">Binary resource · {preview.byteLength} bytes</p>
+      {prepared !== null && "failure" in prepared ? (
+        <p role="alert" className="text-sm text-error">
+          Could not prepare this resource.
+        </p>
       ) : null}
+      {preview?.notice ? <p className="text-sm">{preview.notice}</p> : null}
+      {preview?.byteLength != null ? <p className="text-sm">Binary resource · {preview.byteLength} bytes</p> : null}
       {preview?.byteLength != null ? (
-        <button type="button" className={`${textButtonClass} gap-2`} disabled={saving} onClick={() => void save()}>
+        <button type="button" className={textButtonClass} disabled={saving} onClick={() => void save()}>
           <Download size={16} aria-hidden /> {saving ? "Saving resource…" : "Save resource"}
         </button>
       ) : null}
-      {saved?.for === contents ? <p className="text-sm">{saved.message}</p> : null}
+      {saved?.for === contents ? (
+        <p role="status" className="text-sm">
+          {saved.message}
+        </p>
+      ) : null}
       {preview?.image && contents.blob !== null && brokenImage !== contents ? (
         <img
           onError={() => setBrokenImage(contents)}
@@ -87,8 +100,8 @@ export function ResourceContentView({ contents, label }: Props) {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className={`${textButtonClass} gap-2`}
-              onClick={() => void navigator.clipboard.writeText(contents.text ?? "")}
+              className={textButtonClass}
+              onClick={() => void copyText(contents.text ?? "", "Resource text copied")}
             >
               <Copy size={16} aria-hidden /> Copy resource text
             </button>

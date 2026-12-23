@@ -2,8 +2,6 @@ import { Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
 import { DialogHost } from "../lib/ui/dialogs";
-import { ToastHost } from "../lib/ui/toast";
-import { TooltipProvider } from "../lib/ui/Tooltip";
 import { OrganizationDialogHost } from "../modules/organization/organization";
 import { LeaveDialogHost } from "../modules/pipelines/pipelines";
 import { McpLabHost } from "../modules/mcp_lab/mcp_lab";
@@ -38,7 +36,7 @@ export function AppShell() {
   }, [showSidebar]);
 
   return (
-    <TooltipProvider>
+    <>
       <div className="flex h-full">
         <NavRail />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -57,12 +55,11 @@ export function AppShell() {
           <StatusBar />
         </div>
       </div>
-      <ToastHost />
       <DialogHost />
       <RequestDialogHost />
       <ImportDialogHost />
       <LeaveDialogHost />
       <OrganizationDialogHost />
-    </TooltipProvider>
+    </>
   );
 }

@@ -29,7 +29,7 @@ function renderGate() {
     ),
   });
   const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/"] }) });
-  return render(<RouterProvider router={router} />);
+  return render(<RouterProvider router={router} />, { wrapper: TooltipProvider });
 }
 
 beforeEach(() => {
@@ -134,7 +134,7 @@ async function open() {
   const fake = setup(null);
   const rootRoute = createRootRoute({ component: () => <AuthScreen emailEnabled /> });
   const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/"] }) });
-  render(<RouterProvider router={router} />);
+  render(<RouterProvider router={router} />, { wrapper: TooltipProvider });
   await screen.findByRole("heading", { name: "Log in" });
   return fake;
 }
@@ -266,7 +266,7 @@ describe("account dialog", () => {
       ),
     });
     const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/"] }) });
-    render(<RouterProvider router={router} />);
+    render(<RouterProvider router={router} />, { wrapper: TooltipProvider });
     await userEvent.click(await screen.findByRole("button", { name: "Maya Lin" }));
     expect(await screen.findByRole("dialog", { name: "Account" })).toBeInTheDocument();
     expect(screen.getByText("maya@acme.dev")).toBeInTheDocument();

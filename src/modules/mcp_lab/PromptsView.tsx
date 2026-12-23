@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { completeMcpPrompt, listMcpPrompts, type McpPrompt } from "../../lib/ipc/mcp";
 import { failureMessage, unwrap } from "../../lib/query";
 import { filledButtonClass } from "../../lib/ui/Dialog";
-import { selectClass } from "../../lib/ui/forms";
+import { IconButton } from "../../lib/ui/IconButton";
+import { LinearProgress } from "../../lib/ui/Progress";
+import { EmptyView, ErrorView } from "../../lib/ui/StateView";
+import { SelectField } from "../../lib/ui/TextField";
 import { CompletionInput } from "./CompletionInput";
 import { ContentBlockView } from "./ContentBlockView";
 import { useConnections } from "./connections";
@@ -85,42 +88,35 @@ export function PromptsView({ serverId, connection, onOpenResources }: Props) {
   return (
     <div className="h-full space-y-4 overflow-y-auto p-6">
       <div className="flex items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate font-headline text-xl">Prompts</h3>
-        <button
-          type="button"
-          title="Refresh prompts"
-          aria-label="Refresh prompts"
+        <h3 className="min-w-0 flex-1 truncate font-headline text-title-l">Prompts</h3>
+        <IconButton
+          icon={RefreshCw}
+          label="Refresh prompts"
           disabled={prompts.isFetching}
           onClick={() => void prompts.refetch()}
-          className="rounded-full p-2 hover:bg-surface-high disabled:opacity-50"
-        >
-          <RefreshCw size={18} aria-hidden />
-        </button>
+        />
       </div>
-      {prompts.isPending || prompts.isFetching ? (
-        <div role="progressbar" className="h-1 w-full animate-pulse rounded bg-primary" />
+      {prompts.isPending || prompts.isFetching ? <LinearProgress label="Loading prompts" /> : null}
+      {prompts.isError ? (
+        <ErrorView message={failureMessage(prompts.error)} onRetry={() => void prompts.refetch()} />
       ) : null}
-      {prompts.isError ? <p className="text-sm">{failureMessage(prompts.error)}</p> : null}
       {listed && listed.length === 0 ? (
-        <p className="text-sm">This server has no prompts. Refresh to check again.</p>
+        <EmptyView message="This server has no prompts. Refresh to check again." />
       ) : null}
       {listed && listed.length > 0 ? (
-        <label className="block text-sm">
-          <span className="mb-1 block">Select prompt</span>
-          <select
-            className={`${selectClass} h-10 w-full`}
-            disabled={running}
-            value={prompt?.name ?? ""}
-            onChange={(e) => select(e.target.value === "" ? null : e.target.value)}
-          >
-            {prompt === null ? <option value="" /> : null}
-            {listed.map((p) => (
-              <option key={p.name} value={p.name}>
-                {p.title ?? p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Select prompt"
+          disabled={running}
+          value={prompt?.name ?? ""}
+          onChange={(e) => select(e.target.value === "" ? null : e.target.value)}
+        >
+          {prompt === null ? <option value="" /> : null}
+          {listed.map((p) => (
+            <option key={p.name} value={p.name}>
+              {p.title ?? p.name}
+            </option>
+          ))}
+        </SelectField>
       ) : null}
       {prompt ? (
         <div className="space-y-4">
@@ -135,11 +131,7 @@ export function PromptsView({ serverId, connection, onOpenResources }: Props) {
                 label={`${label}${argument.required ? " *" : ""}`}
                 value={value}
                 contextToken={JSON.stringify([prompt.name, args])}
-                complete={
-                  completions
-                    ? () => completeMcpPrompt(serverId, prompt, argument.name, args)
-                    : null
-                }
+                complete={completions ? () => completeMcpPrompt(serverId, prompt, argument.name, args) : null}
                 enabled={!running && ready}
                 helperText={argument.description}
                 errorText={tried && argument.required && value.trim() === "" ? `Enter ${label}.` : null}
@@ -149,7 +141,7 @@ export function PromptsView({ serverId, connection, onOpenResources }: Props) {
           })}
           <button
             type="button"
-            className={`${filledButtonClass} gap-2`}
+            className={filledButtonClass}
             disabled={running || !ready}
             onClick={() => void getPrompt()}
           >
@@ -157,29 +149,32 @@ export function PromptsView({ serverId, connection, onOpenResources }: Props) {
           </button>
         </div>
       ) : null}
-      {running ? <div role="progressbar" className="h-1 w-full animate-pulse rounded bg-primary" /> : null}
+      {running ? <LinearProgress label="Getting the prompt" /> : null}
       {outcome ? (
         <section aria-label="Prompt result" className="space-y-3 border-t border-outline-variant pt-4">
           <div className="flex items-center gap-3">
-            <h4 className="min-w-0 flex-1 truncate font-medium">Messages · {run.submitted}</h4>
+            <h4 className="min-w-0 flex-1 truncate text-title-m">Messages · {run.submitted}</h4>
             <span className="text-sm">{run.durationMs ?? 0} ms</span>
-            <button
-              type="button"
-              title="Clear prompt result"
-              aria-label="Clear prompt result"
+            <IconButton
+              icon={X}
+              label="Clear prompt result"
               onClick={() => useSessionWork.getState().clear(serverId, connection, "promptRun")}
-              className="rounded-full p-2 hover:bg-surface-high"
-            >
-              <X size={18} aria-hidden />
-            </button>
+            />
           </div>
-          {outcome.ok ? null : <p className="text-sm">{outcome.failure.message}</p>}
+          {outcome.ok ? null : (
+            <p role="alert" className="text-sm text-error">
+              {outcome.failure.message}
+            </p>
+          )}
           {result ? (
             <>
               {result.description ? <p className="text-sm">{result.description}</p> : null}
               {result.messages.map((message, index) => (
-                <div key={`${run.revision}-${index}`} className="space-y-2 rounded-card border border-outline-variant p-4">
-                  <p className="truncate text-sm font-medium">
+                <div
+                  key={`${run.revision}-${index}`}
+                  className="space-y-2 rounded-card border border-outline-variant p-4"
+                >
+                  <p className="truncate text-title-s">
                     {index + 1}. {message.role}
                   </p>
                   <ContentBlockView

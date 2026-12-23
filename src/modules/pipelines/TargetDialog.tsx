@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Result } from "../../lib/ipc/result";
 import { failureMessage } from "../../lib/query";
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
 import type { Pipeline } from "./models";
 import { usePipelines } from "./queries";
 
@@ -71,16 +72,11 @@ export function TargetDialog({ add, onNew, onClose }: Props) {
     >
       <div className="h-[280px] overflow-y-auto">
         {pipelines.isPending ? (
-          <p className="text-sm">Loading pipelines…</p>
+          <LoadingView label="Loading pipelines…" />
         ) : pipelines.isError ? (
-          <p className="text-sm">
-            {failureMessage(pipelines.error)}{" "}
-            <button type="button" className="text-primary" onClick={() => void pipelines.refetch()}>
-              Retry
-            </button>
-          </p>
+          <ErrorView message={failureMessage(pipelines.error)} onRetry={() => void pipelines.refetch()} />
         ) : pipelines.data.length === 0 ? (
-          <p className="text-sm">No pipelines yet. Create one to add this request.</p>
+          <EmptyView message="No pipelines yet. Create one to add this request." />
         ) : (
           <ul>
             {pipelines.data.map((pipeline) => (
@@ -89,7 +85,7 @@ export function TargetDialog({ add, onNew, onClose }: Props) {
                   type="button"
                   disabled={saving}
                   onClick={() => void choose(pipeline)}
-                  className="flex w-full items-center gap-3 rounded-card px-3 py-2 text-left text-sm hover:bg-surface-high"
+                  className="state-layer flex min-h-10 w-full items-center gap-3 rounded-card px-3 py-2 text-left text-sm focus-visible:-outline-offset-2 disabled:text-on-surface/38"
                 >
                   <span className="min-w-0 flex-1 truncate">{pipeline.name}</span>
                   <Plus size={18} aria-hidden />

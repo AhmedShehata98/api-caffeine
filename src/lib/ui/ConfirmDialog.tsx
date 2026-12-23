@@ -16,6 +16,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, destructive 
       open={open}
       onOpenChange={(next) => !next && onCancel()}
       title={title}
+      description={message}
       actions={
         <>
           <button type="button" className={textButtonClass} onClick={onCancel}>
@@ -26,8 +27,6 @@ export function ConfirmDialog({ open, title, message, confirmLabel, destructive 
           </button>
         </>
       }
-    >
-      <p className="text-sm text-on-surface-variant">{message}</p>
-    </Dialog>
+    />
   );
 }

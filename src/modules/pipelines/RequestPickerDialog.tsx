@@ -7,6 +7,9 @@ import type { Result } from "../../lib/ipc/result";
 import { queryClient } from "../../lib/query";
 import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
 import { MethodPill } from "../../lib/ui/MethodPill";
+import { fieldClass } from "../../lib/ui/forms";
+import { listRowSelectedClass } from "../../lib/ui/list";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { useDestinations } from "./useStepDetails";
 
 interface Props {
@@ -118,26 +121,21 @@ export function RequestPickerDialog({ pick, onClose }: Props) {
             setHighlighted(null);
             setError(null);
           }}
-          className="mt-1 h-10 w-full rounded-card border border-outline bg-surface px-3 text-on-surface outline-none focus:border-primary"
+          className={`${fieldClass} mt-1`}
         />
       </label>
       <p className="mt-1 text-xs text-on-surface-variant">Use Up or Down to choose, Enter to add</p>
       <div id="pick-list" role="listbox" aria-label="Saved requests" className="mt-3 h-[45vh] overflow-y-auto">
         {requests.isLoading ? (
-          <p className="text-sm">Loading requests…</p>
+          <LoadingView label="Loading requests…" />
         ) : requests.error ? (
-          <p className="text-sm">
-            Could not load requests.{" "}
-            <button type="button" className="text-primary" onClick={() => void queryClient.refetchQueries()}>
-              Retry
-            </button>
-          </p>
+          <ErrorView message="Could not load requests." onRetry={() => void queryClient.refetchQueries()} />
         ) : matches.length === 0 ? (
-          <p className="text-sm">No matching saved requests.</p>
+          <EmptyView message="No matching saved requests." />
         ) : (
           groups.map((group) => (
             <div key={group.id} role="group" aria-label={group.name}>
-              <p className="truncate py-2 text-sm font-medium">{group.name}</p>
+              <p className="truncate py-2 text-title-s">{group.name}</p>
               {group.items.map((request) => (
                 <div
                   key={request.id}
@@ -147,14 +145,14 @@ export function RequestPickerDialog({ pick, onClose }: Props) {
                   tabIndex={-1}
                   onClick={() => void select(request)}
                   onKeyDown={onKeyDown}
-                  className={`flex cursor-pointer items-center gap-3 rounded-card px-3 py-2 ${
-                    request.id === activeId ? "bg-primary-container/55" : "hover:bg-surface-high"
+                  className={`state-layer flex cursor-pointer items-center gap-3 rounded-card px-3 py-2 ${
+                    request.id === activeId ? listRowSelectedClass : ""
                   }`}
                 >
                   <MethodPill method={request.draft.method} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{request.name}</span>
-                    <span className="block truncate font-mono text-xs text-on-surface-variant">
+                    <span className={`block truncate font-mono text-xs ${request.id === activeId ? "" : "text-on-surface-variant"}`}>
                       {destinations.get(request.id)}
                     </span>
                   </span>

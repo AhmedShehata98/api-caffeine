@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { editableBindings, type EditableBinding } from "../../lib/ipc/pipelines";
 import { unwrap } from "../../lib/query";
+import { smallOutlinedButtonClass, smallTextButtonClass } from "../../lib/ui/buttons";
+import { IconButton } from "../../lib/ui/IconButton";
 import { fieldClass } from "./SaveDialog";
 import { earlierSteps, environmentExpression, insertVariable, useUsableVariables } from "./variables";
 import { VariablePicker, type PickerContext } from "./VariablePicker";
@@ -25,8 +27,7 @@ interface Selection {
   end: number;
 }
 
-const chipClass =
-  "max-w-full truncate rounded-full border border-outline px-3 py-1 text-xs hover:bg-surface-highest disabled:opacity-50";
+const chipClass = `${smallOutlinedButtonClass} max-w-full shrink! text-xs!`;
 
 /** A text field with variable insertion and binding chips. Port of `PipelineBindingControls`. */
 export function BindingField({ label, value, onChange, context, disabled, json = false, rows, autoFocus }: Props) {
@@ -111,7 +112,7 @@ export function BindingField({ label, value, onChange, context, disabled, json =
           };
           setPicking({ range: completion ?? selected });
         }}
-        className="mt-1 flex items-center gap-1 text-primary disabled:opacity-50"
+        className={`${smallTextButtonClass} -ml-3 mt-1`}
       >
         <Braces size={16} aria-hidden /> Insert variable
       </button>
@@ -130,7 +131,7 @@ export function BindingField({ label, value, onChange, context, disabled, json =
                       className={chipClass}
                       onClick={() => replace(completion, environmentExpression(v.key))}
                     >
-                      env.{v.key}
+                      <span className="truncate">env.{v.key}</span>
                     </button>
                   ))}
             {needle.startsWith("env.")
@@ -145,7 +146,7 @@ export function BindingField({ label, value, onChange, context, disabled, json =
                       className={chipClass}
                       onClick={() => setPicking({ range: completion, source: s.id })}
                     >
-                      Step · {s.name}
+                      <span className="truncate">Step · {s.name}</span>
                     </button>
                   ))}
           </>
@@ -157,23 +158,23 @@ export function BindingField({ label, value, onChange, context, disabled, json =
               disabled={disabled}
               title={`Edit ${value.slice(b.start, b.end)}`}
               onClick={() => setPicking({ range: b, binding: b })}
-              className="min-w-0 truncate py-1 pl-3 text-xs"
+              className="min-w-0 truncate py-1.5 pl-3 text-xs"
             >
               {chipLabel(b)}
             </button>
-            <button
-              type="button"
+            <IconButton
+              icon={X}
+              label={`Clear binding ${chipLabel(b)}`}
+              tooltip={null}
+              size="compact"
               disabled={disabled}
-              aria-label={`Clear binding ${chipLabel(b)}`}
               onClick={() => {
                 restore.current = b.start;
                 setCursor({ start: b.start, end: b.start });
                 onChange(value.slice(0, b.start) + value.slice(b.end));
               }}
-              className="p-1.5"
-            >
-              <X size={12} aria-hidden />
-            </button>
+              className="mx-1"
+            />
           </span>
         ))}
       </div>

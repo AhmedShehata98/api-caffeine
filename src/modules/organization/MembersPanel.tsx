@@ -1,18 +1,26 @@
-import { EllipsisVertical, UserPlus } from "lucide-react";
+import { EllipsisVertical, KeyRound, UserMinus, UserPlus, Users } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
 import { failureMessage } from "../../lib/query";
 import { askConfirm } from "../../lib/ui/dialogs";
 import { filledButtonClass } from "../../lib/ui/Dialog";
 import { selectClass } from "../../lib/ui/forms";
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
+import { IconButton } from "../../lib/ui/IconButton";
+import { menuContentClass, menuDangerClass, menuItemClass } from "../../lib/ui/menu";
 import { PersonAvatar } from "../../lib/ui/PersonAvatar";
 import { RolePill, SectionCard } from "../../lib/ui/SectionCard";
+import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { useSession } from "../auth/auth";
 import { organizationController } from "./controller";
 import { showInviteDialog } from "./dialogs";
 import { reportResult } from "./flows";
-import { isAdminRole, memberDisplayName, type OrganizationMember, type OrganizationMembership, type OrganizationRole } from "./models";
+import {
+  isAdminRole,
+  memberDisplayName,
+  type OrganizationMember,
+  type OrganizationMembership,
+  type OrganizationRole,
+} from "./models";
 import { useOrganizationMembers } from "./queries";
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -26,13 +34,15 @@ export function MembersPanel({ membership }: { membership: OrganizationMembershi
 
   if (org.type === "personal") {
     return (
-      <p className="p-6 text-center text-sm">
-        A personal organization has no members. Convert it to a company organization on the Overview tab to invite people.
-      </p>
+      <EmptyView
+        icon={Users}
+        message="A personal organization has no members. Convert it to a company organization on the Overview tab to invite people."
+      />
     );
   }
-  if (members.isPending) return <p className="p-6 text-sm text-on-surface-variant">Loading…</p>;
-  if (members.isError) return <p className="p-6 text-sm text-error">{failureMessage(members.error)}</p>;
+  if (members.isPending) return <LoadingView label="Loading members…" />;
+  if (members.isError)
+    return <ErrorView message={failureMessage(members.error)} onRetry={() => void members.refetch()} />;
 
   return (
     <div className="p-6">
@@ -44,14 +54,16 @@ export function MembersPanel({ membership }: { membership: OrganizationMembershi
           <button
             type="button"
             disabled={!isAdmin}
-            className={`${filledButtonClass} gap-2`}
-            onClick={() => showInviteDialog({ organizationId: org.id, title: `Invite to ${org.name}`, roles: ["member"] })}
+            className={filledButtonClass}
+            onClick={() =>
+              showInviteDialog({ organizationId: org.id, title: `Invite to ${org.name}`, roles: ["member"] })
+            }
           >
             <UserPlus size={18} aria-hidden /> Invite
           </button>
         }
       >
-        <ul>
+        <ul className="py-2">
           {members.data.map((m) => (
             <MemberRow
               key={m.userId}
@@ -113,7 +125,8 @@ function MemberRow({ member, organizationId, isMe, canManage, canTransfer }: Row
           value={member.role}
           onChange={(e) => {
             const role: OrganizationRole = e.target.value === "admin" ? "admin" : "member";
-            if (role !== member.role) void organizationController.changeRole(organizationId, member.userId, role).then(reportResult);
+            if (role !== member.role)
+              void organizationController.changeRole(organizationId, member.userId, role).then(reportResult);
           }}
         >
           <option value="admin">Admin</option>
@@ -125,20 +138,18 @@ function MemberRow({ member, organizationId, isMe, canManage, canTransfer }: Row
       {canManage || canTransfer ? (
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <button type="button" aria-label="Member actions" className="rounded-full p-1.5 hover:bg-surface-high">
-              <EllipsisVertical size={18} aria-hidden />
-            </button>
+            <IconButton icon={EllipsisVertical} label={`Actions for ${name}`} tooltip={null} size="dense" />
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content align="end" className={menuContentClass}>
-              {canManage ? (
-                <DropdownMenu.Item className={menuItemClass} onSelect={() => void remove()}>
-                  Remove
-                </DropdownMenu.Item>
-              ) : null}
               {canTransfer ? (
                 <DropdownMenu.Item className={menuItemClass} onSelect={() => void transfer()}>
-                  Transfer ownership…
+                  <KeyRound size={18} aria-hidden /> Transfer ownership…
+                </DropdownMenu.Item>
+              ) : null}
+              {canManage ? (
+                <DropdownMenu.Item className={`${menuItemClass} ${menuDangerClass}`} onSelect={() => void remove()}>
+                  <UserMinus size={18} aria-hidden /> Remove
                 </DropdownMenu.Item>
               ) : null}
             </DropdownMenu.Content>
