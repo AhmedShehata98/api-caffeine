@@ -15,7 +15,7 @@ import { fakeWorkspace } from "../test/fakeWorkspace";
 import { setAuditRepositoryForTests } from "../modules/audit/instance";
 import { setAuthRepositoryForTests } from "../modules/auth/session";
 import { setCollectionRepositoryForTests } from "../modules/collections/instance";
-import { useActiveEnvironmentId } from "../modules/environments/environments";
+import { clearEnvironmentSelection } from "../modules/environments/environments";
 import { setEnvironmentBackendForTests } from "../modules/environments/instance";
 import { useOrganizationDialogs } from "../modules/organization/dialogs";
 import { setOrganizationRepositoryForTests } from "../modules/organization/instance";
@@ -151,7 +151,7 @@ beforeEach(() => {
     new FakeEnvironmentWorld([]).secrets,
   );
   setRealtimeFactoryForTests(() => fakeRealtime().realtime);
-  useActiveEnvironmentId.setState({ id: null });
+  clearEnvironmentSelection();
   useOrganizationSelection.setState({ selectedId: null, ready: false });
   useProjectSelection.setState({ selectedId: null, ready: false });
   useOrganizationDialogs.setState({ open: null });

@@ -16,7 +16,7 @@ export function usePreflight(
   pipeline: Pipeline,
   requests: { data: SavedRequest[]; isLoading: boolean; error: unknown },
 ): Preflight {
-  const environmentId = useActiveEnvironmentId((state) => state.id);
+  const environmentId = useActiveEnvironmentId();
   const environments = useEnvironments();
   const environment = environments.data?.find((e) => e.id === environmentId && e.projectId === pipeline.projectId);
   const drafts = Object.fromEntries(requests.data.map((r) => [r.id, r.draft]));

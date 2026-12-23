@@ -14,7 +14,13 @@ import { fakeWorkspace } from "../test/fakeWorkspace";
 import { setAuditRepositoryForTests } from "../modules/audit/instance";
 import { setAuthRepositoryForTests } from "../modules/auth/session";
 import { setCollectionRepositoryForTests } from "../modules/collections/instance";
-import { discardEnvironmentEdits, unsavedEnvironmentName, useActiveEnvironmentId } from "../modules/environments/environments";
+import {
+  activeEnvironmentId,
+  clearEnvironmentSelection,
+  discardEnvironmentEdits,
+  selectEnvironment,
+  unsavedEnvironmentName,
+} from "../modules/environments/environments";
 import { setEnvironmentBackendForTests } from "../modules/environments/instance";
 import { useOrganizationDialogs } from "../modules/organization/dialogs";
 import { setOrganizationRepositoryForTests } from "../modules/organization/instance";
@@ -71,7 +77,7 @@ beforeEach(() => {
   setEnvironmentBackendForTests(environments.repository, environments.secrets);
   live = fakeRealtime();
   setRealtimeFactoryForTests(() => live.realtime);
-  useActiveEnvironmentId.setState({ id: null });
+  clearEnvironmentSelection();
   discardEnvironmentEdits();
   useOrganizationSelection.setState({ selectedId: null, ready: false });
   useProjectSelection.setState({ selectedId: null, ready: false });
@@ -304,28 +310,30 @@ describe("environments", () => {
 
   it("deleting another environment keeps the selection, deleting the selected one clears it", async () => {
     environments.environments.push({ id: "e2", projectId: project, name: "Prod", isProduction: true, version: 1, variables: [] });
-    useActiveEnvironmentId.setState({ id: "e1" });
     await open("/environments");
+    await screen.findByRole("button", { name: "Local" });
+    act(() => selectEnvironment(project, "e1"));
     for (const [name, selected] of [["Prod", "e1"], ["Local", null]] as const) {
       await userEvent.click(await screen.findByRole("button", { name: `More for ${name}` }));
       await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
       await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
       await waitFor(() => expect(screen.queryByRole("button", { name: `More for ${name}` })).toBeNull());
-      expect(useActiveEnvironmentId.getState().id).toBe(selected);
+      expect(activeEnvironmentId(project)).toBe(selected);
     }
   });
 
   it("clears the selection when a teammate deletes the selected environment", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      useActiveEnvironmentId.setState({ id: "e1" });
       await open("/environments");
+      await screen.findByRole("button", { name: "Local" });
+      act(() => selectEnvironment(project, "e1"));
       await screen.findByRole("button", { name: "Environment: Local" });
       await waitFor(() => expect(live.calls).toContain("start u-1"));
       environments.environments.length = 0;
       act(() => live.emitChange({ table: "environments", type: "delete", id: "e1", record: {} }));
       await act(() => vi.advanceTimersByTimeAsync(400));
-      await waitFor(() => expect(useActiveEnvironmentId.getState().id).toBeNull());
+      await waitFor(() => expect(activeEnvironmentId(project)).toBeNull());
     } finally {
       vi.useRealTimers();
     }

@@ -21,7 +21,7 @@ export function useEnvironments() {
     queryKey: environmentKeys.list(projectId ?? ""),
     queryFn: async () => {
       const list = await unwrap(getEnvironmentService().list(projectId ?? ""));
-      dropMissingEdits(projectId ?? "", list);
+      forgetMissing(projectId ?? "", list);
       return list;
     },
     enabled: projectId !== undefined,
@@ -31,32 +31,42 @@ export function useEnvironments() {
 export const cachedEnvironments = (projectId: string): Environment[] =>
   queryClient.getQueryData<Environment[]>(environmentKeys.list(projectId)) ?? [];
 
-/** Edits of an environment that is gone, for example deleted by a teammate, have nothing left to save to. */
-function dropMissingEdits(projectId: string, list: Environment[]): void {
+/** An environment that is gone, for example deleted by a teammate, can be neither selected nor saved to. */
+function forgetMissing(projectId: string, list: Environment[]): void {
+  const selected = activeEnvironmentId(projectId);
+  if (selected !== null && !list.some((e) => e.id === selected)) selectEnvironment(projectId, null);
   const { edits } = useEnvironmentEdits.getState();
   if (edits?.projectId !== projectId || list.some((e) => e.id === edits.environmentId)) return;
   discardEnvironmentEdits();
   useToasts.getState().show(`"${edits.name}" is no longer available, so its unsaved changes were dropped.`);
 }
 
-/** Stores the new list. A selected environment that was deleted, here or by a teammate, is no longer selected. */
+/** Stores the new list. */
 export function setCachedEnvironments(projectId: string, list: Environment[]): void {
-  const { id, select } = useActiveEnvironmentId.getState();
-  const has = (environments: Environment[]) => environments.some((e) => e.id === id);
-  if (has(cachedEnvironments(projectId)) && !has(list)) select(null);
-  dropMissingEdits(projectId, list);
+  forgetMissing(projectId, list);
   queryClient.setQueryData(environmentKeys.list(projectId), list);
 }
 
-/** Which environment variables resolve against. Port of `ActiveEnvironmentIdNotifier`. */
-export const useActiveEnvironmentId = create<{ id: string | null; select: (id: string | null) => void }>((set) => ({
-  id: null,
-  select: (id) => set({ id }),
-}));
+/** The environment variables resolve against, per project, so coming back to a project restores its choice. */
+const useSelection = create<{ byProject: Record<string, string | null> }>(() => ({ byProject: {} }));
+
+export const activeEnvironmentId = (projectId: string): string | null =>
+  useSelection.getState().byProject[projectId] ?? null;
+
+export const selectEnvironment = (projectId: string, id: string | null): void =>
+  useSelection.setState((s) => ({ byProject: { ...s.byProject, [projectId]: id } }));
+
+export const clearEnvironmentSelection = (): void => useSelection.setState({ byProject: {} });
+
+/** The open project's selected environment. */
+export function useActiveEnvironmentId(): string | null {
+  const projectId = useCurrentProject().data?.id;
+  return useSelection((s) => (projectId === undefined ? null : (s.byProject[projectId] ?? null)));
+}
 
 /** The chosen environment, or null when none is chosen or it is not in this project. */
 export function useActiveEnvironment(): Environment | null {
-  const id = useActiveEnvironmentId((s) => s.id);
+  const id = useActiveEnvironmentId();
   const environments = useEnvironments().data ?? [];
   return environments.find((e) => e.id === id) ?? null;
 }
@@ -69,7 +79,7 @@ export function useVariableValues(): VariableValues {
 
 /** What a send needs from the active environment, read now (outside React). */
 export function activeEnvironmentSnapshot(projectId: string): { values: Record<string, string>; missingSecrets: string[] } {
-  const id = useActiveEnvironmentId.getState().id;
+  const id = activeEnvironmentId(projectId);
   const environment = cachedEnvironments(projectId).find((e) => e.id === id);
   if (!environment) return { values: {}, missingSecrets: [] };
   const missing = environment.variables

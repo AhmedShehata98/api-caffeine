@@ -11,8 +11,6 @@ How sure each one is:
 
 | # | Bug | Severity | Certainty |
 | --- | --- | --- | --- |
-| 5 | Pipelines are blocked after switching project | Medium | Same state seen after a delete; the switch itself is read |
-| 6 | View-only members get pipeline actions that do not work | Medium | Read |
 | 7 | cURL import misreads combined short flags | Medium | Read, pinned by a fixture |
 | 8 | An `https://` proxy is used as `http://` | Medium | Read |
 | 9 | A redirect without `Location` shows an error, not the response | Low | Read |
@@ -21,32 +19,9 @@ How sure each one is:
 | 12 | A dated `Retry-After` in the old format counts as zero | Low | Pinned by a fixture |
 | 13 | A crash of the app leaves MCP servers running on macOS and Linux | Medium | Seen in a Linux container on 2026-12-22 |
 
-"B" numbers refer to [migration/BUGS.md](../migration/BUGS.md). Bugs 6 to 12 copy the Flutter app on
+"B" numbers refer to [migration/BUGS.md](../migration/BUGS.md). Bugs 7 to 12 copy the Flutter app on
 purpose, because the migration ported behaviour as it was. Fixing them needs the maintainer's yes, and for
 those with a fixture, a change to the expected result too.
-
-## Pipelines
-
-### 5. Pipelines are blocked after switching project
-
-- **Happens:** select an environment, switch project, open a pipeline. Run is disabled with "Selected environment
-  is missing or inaccessible." The top bar says "No environment". Choosing one clears it.
-- **Cause:** `useActiveEnvironmentId` in `src/modules/environments/queries.ts` holds one id for the whole app and
-  is not changed on a switch. `usePreflight.ts`, `PreviewDialog.tsx` and `variables.ts` treat an unknown id as
-  missing, while `useActiveEnvironment` treats it as none.
-- **Decision needed:** remember the choice per project (recommended, so switching back restores it) or clear it on
-  every switch.
-- **Related:** commit `f9024f4` fixed the same symptom after deleting the selected environment. Keep its tests in
-  `src/app/content.test.tsx` passing.
-
-### 6. View-only members get pipeline actions that do not work (B20)
-
-- **Happens:** a project viewer sees Create, Rename, Duplicate and Delete enabled. Create and Rename fail with a
-  server error. Delete removes nothing and reports no failure.
-- **Cause:** `src/modules/pipelines/PipelinesScreen.tsx` never reads `useCanEdit`. In `supabaseRepository.ts`, a
-  delete that row-level security filters out is not an error.
-- **Fix:** disable them with `viewerTooltip`, as `EnvironmentsScreen.tsx` does. Check the step editor and "Add to
-  pipeline" in the sidebar as well. The server already refuses the changes, so this is not a security hole.
 
 ## MCP Lab
 

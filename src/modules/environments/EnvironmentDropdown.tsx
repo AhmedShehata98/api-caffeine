@@ -2,7 +2,8 @@ import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
 import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
-import { useActiveEnvironment, useActiveEnvironmentId, useEnvironments } from "./queries";
+import { useCurrentProject } from "../project/project";
+import { selectEnvironment, useActiveEnvironment, useEnvironments } from "./queries";
 
 function Mark({ current }: { current: boolean }) {
   return <span className="w-[18px] shrink-0">{current ? <Check size={18} aria-hidden /> : null}</span>;
@@ -12,7 +13,10 @@ function Mark({ current }: { current: boolean }) {
 export function EnvironmentDropdown() {
   const environments = useEnvironments().data ?? [];
   const active = useActiveEnvironment();
-  const select = useActiveEnvironmentId((s) => s.select);
+  const projectId = useCurrentProject().data?.id;
+  const select = (id: string | null) => {
+    if (projectId !== undefined) selectEnvironment(projectId, id);
+  };
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>

@@ -65,7 +65,7 @@ interface Props {
 
 /** What the step would send now. Nothing is sent. Port of `PipelineRequestPreviewDialog`. */
 export function PreviewDialog({ pipeline, stepId, request, onClose }: Props) {
-  const environmentId = useActiveEnvironmentId((state) => state.id);
+  const environmentId = useActiveEnvironmentId();
   const environments = useEnvironments();
   const environment = environments.data?.find((e) => e.id === environmentId && e.projectId === pipeline.projectId);
   const loading = environmentId !== null && environments.isPending;

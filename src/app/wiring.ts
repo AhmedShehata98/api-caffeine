@@ -1,7 +1,7 @@
 import { queryClient } from "../lib/query";
 import { setConfirmAccountChange, setConfirmProjectSwitch, setProjectSelector } from "../lib/workspace";
 import { getSessionStore } from "../modules/auth/auth";
-import { discardEnvironmentEdits } from "../modules/environments/environments";
+import { clearEnvironmentSelection, discardEnvironmentEdits } from "../modules/environments/environments";
 import { useOrganizationSelection } from "../modules/organization/organization";
 import { clearDrafts, clearRun, useRun } from "../modules/pipelines/pipelines";
 import { useProjectSelection } from "../modules/project/project";
@@ -33,6 +33,7 @@ export function wireWorkspace(): () => void {
     userId = next;
     useRequestTabs.getState().closeAll();
     discardEnvironmentEdits();
+    clearEnvironmentSelection();
     clearDrafts();
     clearRun();
     queryClient.clear();

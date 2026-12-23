@@ -140,4 +140,3 @@ Put `state-layer` on anything clickable. It tints hover at 8% and focus and pres
 ## 10. Open decisions
 
 - MCP Lab uses a segmented button to switch views; M3 suggests tabs.
-- The selected environment is kept when you switch project, which blocks pipelines there until one is chosen.

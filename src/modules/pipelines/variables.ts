@@ -49,7 +49,7 @@ function insideJsonString(text: string, end: number) {
 
 /** Variables of the selected environment that a binding can name, by key. */
 export function useUsableVariables() {
-  const id = useActiveEnvironmentId((state) => state.id);
+  const id = useActiveEnvironmentId();
   const environments = useEnvironments();
   const environment = environments.data?.find((e) => e.id === id);
   const variables = new Map(

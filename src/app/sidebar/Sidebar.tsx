@@ -9,11 +9,10 @@ import { filledButtonClass, smallTextButtonClass } from "../../lib/ui/buttons";
 import { controlClass } from "../../lib/ui/forms";
 import { IconButton } from "../../lib/ui/IconButton";
 import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import { useCollections, type Collection } from "../../modules/collections/collections";
 import { openImportDialog } from "../../modules/import/import";
 import { useCanEdit, useCurrentProject } from "../../modules/project/project";
-import { addRequestToPipeline, createPipelineFrom, pipelinesPath } from "../../modules/pipelines/pipelines";
 import { MethodPill } from "../../lib/ui/MethodPill";
 import {
   requestPath,
@@ -176,17 +175,13 @@ function CollectionNode({
   const actions = useCollectionActions();
   const requestActions = useRequestActions();
   const { collection } = group;
-  const navigate = useNavigate();
   const current = useRouterState({ select: (s) => s.location.pathname === `/collections/${collection.id}` });
   const menu: MenuAction[] = [
     { label: "New request", icon: Plus, onSelect: () => requestActions.openNew(collection.id) },
     {
       label: "Create pipeline",
       icon: Workflow,
-      onSelect: () => {
-        createPipelineFrom(collection);
-        void navigate({ to: pipelinesPath });
-      },
+      onSelect: () => actions.createPipeline(collection),
     },
     { label: "Rename", icon: Pencil, onSelect: () => void actions.rename(collection) },
     { label: "Duplicate", icon: Copy, onSelect: () => void actions.duplicate(collection) },
@@ -243,17 +238,12 @@ function RequestNode({ request }: { request: SavedRequest }) {
   const onRequests = useRouterState({ select: (s) => s.location.pathname.startsWith(requestPath) });
   const active = useRequestTabs((s) => s.tabs.find((t) => t.id === s.activeId)?.savedRequestId === request.id) && onRequests;
   const projectId = useCurrentProject().data?.id;
-  const navigate = useNavigate();
   const menu: MenuAction[] = [
     {
       label: "Add to pipeline",
       icon: Workflow,
       disabled: projectId === undefined,
-      onSelect: () => {
-        if (projectId === undefined) return;
-        addRequestToPipeline(request, projectId);
-        void navigate({ to: pipelinesPath });
-      },
+      onSelect: () => actions.addToPipeline(request),
     },
     { label: "Rename", icon: Pencil, onSelect: () => void actions.rename(request) },
     { label: "Duplicate", icon: Copy, onSelect: () => void actions.duplicate(request) },

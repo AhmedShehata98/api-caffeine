@@ -30,7 +30,7 @@ describe("close guard", () => {
   });
 
   it("does not ask twice while the question is open", async () => {
-    let answer = (_: boolean) => {};
+    let answer: (close: boolean) => void = () => {};
     const confirm = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
     const destroy = vi.fn(async () => {});
     const first = onCloseRequested({ preventDefault: vi.fn() }, confirm, destroy);

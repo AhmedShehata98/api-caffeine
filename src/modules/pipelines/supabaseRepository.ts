@@ -48,7 +48,9 @@ export class SupabasePipelineRepository implements PipelineRepository {
 
   delete(projectId: string, id: string): Promise<Result<void>> {
     return guard(async () => {
-      must(await this.client.from("pipelines").delete().eq("project_id", projectId).eq("id", id));
+      const deleted = await this.client.from("pipelines").delete().eq("project_id", projectId).eq("id", id).select("id");
+      // Row-level security skips a row the user may not delete, without an error.
+      if (rowsOf(must(deleted)).length === 0) throw storageFailure("Pipeline was not deleted. It is no longer accessible.");
     });
   }
 }

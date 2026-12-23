@@ -13,7 +13,7 @@ import { listRowClass, listRowSelectedClass } from "../../lib/ui/list";
 import { menuContentClass, menuDangerClass, menuItemClass } from "../../lib/ui/menu";
 import { ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { showFailure } from "../../lib/ui/toast";
-import { useCurrentProject } from "../project/project";
+import { useCanEdit, useCurrentProject, viewerTooltip } from "../project/project";
 import { CreatePipelineDialog, type NewPipeline } from "./CreatePipelineDialog";
 import { useDrafts, visiblePipeline } from "./drafts";
 import { getPipelineService } from "./instance";
@@ -32,13 +32,15 @@ interface RowProps {
   selected: boolean;
   pending: boolean;
   busy: boolean;
+  canEdit: boolean;
   onSelect: () => void;
   onRename: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }
 
-function PipelineRow({ pipeline, selected, pending, busy, onSelect, onRename, onDuplicate, onDelete }: RowProps) {
+function PipelineRow(props: RowProps) {
+  const { pipeline, selected, pending, busy, canEdit, onSelect, onRename, onDuplicate, onDelete } = props;
   return (
     <li>
       <div className={`${listRowClass} gap-2 pl-3 ${selected ? listRowSelectedClass : ""}`}>
@@ -71,13 +73,17 @@ function PipelineRow({ pipeline, selected, pending, busy, onSelect, onRename, on
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
-              <DropdownMenu.Item className={menuItemClass} onSelect={onRename}>
+              <DropdownMenu.Item disabled={!canEdit} className={menuItemClass} onSelect={onRename}>
                 <Pencil size={18} aria-hidden /> Rename
               </DropdownMenu.Item>
-              <DropdownMenu.Item className={menuItemClass} onSelect={onDuplicate}>
+              <DropdownMenu.Item disabled={!canEdit} className={menuItemClass} onSelect={onDuplicate}>
                 <Copy size={18} aria-hidden /> Duplicate
               </DropdownMenu.Item>
-              <DropdownMenu.Item className={`${menuItemClass} ${menuDangerClass}`} onSelect={onDelete}>
+              <DropdownMenu.Item
+                disabled={!canEdit}
+                className={`${menuItemClass} ${menuDangerClass}`}
+                onSelect={onDelete}
+              >
                 <Trash2 size={18} aria-hidden /> Delete
               </DropdownMenu.Item>
             </DropdownMenu.Content>
@@ -92,6 +98,7 @@ function PipelineRow({ pipeline, selected, pending, busy, onSelect, onRename, on
 export function PipelinesScreen() {
   const projectId = useCurrentProject().data?.id;
   const query = usePipelines();
+  const canEdit = useCanEdit();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** The project the create dialog was opened in, and what the sidebar chose for it. */
   const [creating, setCreating] = useState<{ projectId: string; collectionId?: string; requestId?: string } | null>(
@@ -193,6 +200,7 @@ export function PipelinesScreen() {
       if (selectedId === pipeline.id) setSelectedId(null);
     } else {
       showFailure(result.failure);
+      refreshPipelines(pipeline.projectId);
     }
     setBusy(false);
   };
@@ -218,7 +226,13 @@ export function PipelinesScreen() {
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-outline-variant bg-surface-container">
         <div className="flex items-center gap-2 p-3">
           <h1 className="min-w-0 flex-1 truncate text-title-s">Pipelines</h1>
-          <IconButton icon={Plus} label="Create pipeline" disabled={busy} onClick={openCreate} />
+          <IconButton
+            icon={Plus}
+            label="Create pipeline"
+            tooltip={canEdit ? "Create pipeline" : viewerTooltip}
+            disabled={busy || !canEdit}
+            onClick={openCreate}
+          />
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {pipelines.map((pipeline) => (
@@ -228,6 +242,7 @@ export function PipelinesScreen() {
               selected={pipeline.id === selected?.id}
               pending={drafts[pipeline.id] !== undefined}
               busy={busy || running}
+              canEdit={canEdit}
               onSelect={() => setSelectedId(pipeline.id)}
               onRename={() => settled(pipeline) && setRenaming(pipeline)}
               onDuplicate={() => settled(pipeline) && void duplicate(pipeline)}
@@ -253,7 +268,13 @@ export function PipelinesScreen() {
                 : "Create a pipeline to organize a sequence of requests."}
             </p>
             {/* The header button is "Create pipeline" too, as in the Dart app. */}
-            <button type="button" className={filledButtonClass} onClick={openCreate}>
+            <button
+              type="button"
+              title={canEdit ? undefined : viewerTooltip}
+              disabled={!canEdit}
+              className={filledButtonClass}
+              onClick={openCreate}
+            >
               Create pipeline
             </button>
           </div>

@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { Result } from "../../lib/ipc/result";
 import { askConfirm, askName } from "../../lib/ui/dialogs";
 import { showFailure, useToasts } from "../../lib/ui/toast";
+import { addRequestToPipeline, pipelinesPath } from "../../modules/pipelines/pipelines";
 import { refreshCurrentProjectRole, useCanEdit, useCurrentProject, viewerTooltip } from "../../modules/project/project";
 import {
   openSavedRequest,
@@ -39,6 +40,12 @@ export function useRequestActions() {
     openNew(collectionId?: string) {
       useRequestTabs.getState().openNew(collectionId);
       show();
+    },
+
+    addToPipeline(request: SavedRequest) {
+      if (!allowed() || !projectId) return;
+      addRequestToPipeline(request, projectId);
+      void navigate({ to: pipelinesPath });
     },
 
     async rename(request: SavedRequest) {

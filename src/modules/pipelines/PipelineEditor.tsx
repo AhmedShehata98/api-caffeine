@@ -2,7 +2,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { CircleAlert, ClipboardCheck, ListPlus, Play, Plus, Square } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { getEnvironmentService, useActiveEnvironmentId } from "../environments/environments";
+import { activeEnvironmentId, getEnvironmentService } from "../environments/environments";
+import { useCanEdit, viewerTooltip } from "../project/project";
 import { openSavedRequest, requestPath, useSavedRequests, type SavedRequest } from "../requests/requests";
 import { useSettingsStore } from "../settings/settings";
 import { stepDependents, type StepEdit } from "../../lib/ipc/pipelines";
@@ -76,6 +77,9 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
   const own = run?.pipelineId === pipeline.id ? run : null;
   /** An unsaved edit or a run locks further changes, as in the Dart app. */
   const busy = working || running || draft !== undefined;
+  /** Viewers read and run the steps but do not change them. */
+  const canEdit = useCanEdit();
+  const locked = busy || !canEdit;
   /** False once another pipeline or project is on screen. */
   const mounted = useRef(true);
   useEffect(() => {
@@ -148,7 +152,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
   };
 
   const act = (step: StepSummary, action: StepAction) => {
-    if (busy) return;
+    if (locked) return;
     const service = getPipelineService();
     switch (action.kind) {
       case "rename":
@@ -254,7 +258,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
   const canRun = preflight.state === "ready" && preflight.issues.length === 0 && !busy;
 
   const start = async () => {
-    const environmentId = useActiveEnvironmentId.getState().id;
+    const environmentId = activeEnvironmentId(pipeline.projectId);
     let productionConfirmed = false;
     if (environmentId !== null) {
       const listed = await getEnvironmentService().list(pipeline.projectId);
@@ -276,7 +280,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
         if (!productionConfirmed) return;
       }
     }
-    if (!mounted.current || useActiveEnvironmentId.getState().id !== environmentId) {
+    if (!mounted.current || activeEnvironmentId(pipeline.projectId) !== environmentId) {
       refuse("Project or environment changed. Try again.");
       return;
     }
@@ -298,7 +302,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
     if (target?.closest("[role=dialog], [role=alertdialog], [role=menu], input, textarea, select")) return;
     if (event.ctrlKey && event.key === "Enter" && canRun) void launch();
     else if (event.ctrlKey && event.key.toLowerCase() === "s") void flushDraft(pipeline.id);
-    else if (event.key === "Insert" && !busy) setPicking("");
+    else if (event.key === "Insert" && !locked) setPicking("");
     else if (event.ctrlKey && selected && (event.key === "PageDown" || event.key === "PageUp")) {
       const step = event.key === "PageDown" ? 1 : inspectorTabs.length - 1;
       setTab(inspectorTabs[(inspectorTabs.indexOf(tab) + step) % inspectorTabs.length] ?? "config");
@@ -377,8 +381,8 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
         </button>
         <button
           type="button"
-          title="Add step (Insert)"
-          disabled={busy}
+          title={canEdit ? "Add step (Insert)" : viewerTooltip}
+          disabled={locked}
           onClick={() => setPicking("")}
           className={textButtonClass}
         >
@@ -409,7 +413,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
             destinations={destinations}
             selectedId={selected?.id ?? null}
             focusId={focusId}
-            busy={busy}
+            busy={locked}
             issueCounts={issueCounts}
             results={own?.steps}
             onSelect={(stepId) => {
@@ -431,7 +435,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
               lastRequest={own?.steps[selected.id]?.request}
               destination={destinations.get(selected.requestId) ?? ""}
               defaultTimeoutSeconds={defaultTimeout}
-              busy={busy}
+              busy={locked}
               onClose={() => setSelectedId(null)}
               onAction={(action) => act(selected, action)}
               onReplace={() => setPicking(selected.id)}

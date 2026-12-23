@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ import { fakeWorkspace } from "../test/fakeWorkspace";
 import { setAuditRepositoryForTests } from "../modules/audit/instance";
 import { setAuthRepositoryForTests } from "../modules/auth/session";
 import { setCollectionRepositoryForTests } from "../modules/collections/instance";
+import { activeEnvironmentId, clearEnvironmentSelection } from "../modules/environments/environments";
 import { setEnvironmentBackendForTests } from "../modules/environments/instance";
 import { setOrganizationRepositoryForTests } from "../modules/organization/instance";
 import { useOrganizationSelection } from "../modules/organization/selection";
@@ -97,6 +98,7 @@ function stepCommand(cmd: string, args: Record<string, unknown>): unknown {
   return { steps };
 }
 let pipelines: ReturnType<typeof memoryPipelines>;
+let world: ReturnType<typeof fakeWorkspace>;
 
 beforeEach(() => {
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
@@ -107,7 +109,7 @@ beforeEach(() => {
     if (cmd === "pending_request_drafts") return [];
     return stepCommand(cmd, (args ?? {}) as Record<string, unknown>) ?? base.invoke(cmd, args);
   });
-  const world = fakeWorkspace();
+  world = fakeWorkspace();
   setAuthRepositoryForTests(fakeAuthRepository().repo);
   setOrganizationRepositoryForTests(world.organizations);
   setProjectRepositoryForTests(world.projects);
@@ -133,6 +135,7 @@ beforeEach(() => {
   useToasts.setState({ toasts: [] });
   clearDrafts();
   clearRun();
+  clearEnvironmentSelection();
 });
 
 const list = () => screen.getByRole("complementary");
@@ -466,4 +469,91 @@ describe("Pipeline runs", () => {
     finish(undefined);
     expect(await screen.findByText("Pipeline cancelled.")).toBeInTheDocument();
   });
+});
+
+describe("Pipelines for viewers", () => {
+  const flow = {
+    id: "pl-x",
+    projectId: project,
+    name: "Flow",
+    formatVersion: 1,
+    revision: 1,
+    definition: { steps: [{ id: "s1", name: "Login", requestId: "r1", enabled: true }] },
+  };
+
+  it("lets a viewer open and run a pipeline but not change it", async () => {
+    world.data.roles[project] = "viewer";
+    pipelines.rows.push(flow);
+    render(<App router={createAppRouter("/pipelines")} />);
+    await screen.findByText("Select a pipeline from the list or create a new one.");
+    await waitFor(() => {
+      for (const button of screen.getAllByRole("button", { name: "Create pipeline" })) expect(button).toBeDisabled();
+    });
+    await userEvent.click(within(list()).getByRole("button", { name: "Actions for Flow" }));
+    for (const name of ["Rename", "Duplicate", "Delete"]) {
+      expect(await screen.findByRole("menuitem", { name })).toHaveAttribute("aria-disabled", "true");
+    }
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(within(list()).getByRole("button", { name: "Flow" }));
+    expect(await screen.findByRole("button", { name: "Add step" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Actions for step Login" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: /^Login/ }));
+    await userEvent.keyboard("{Delete}{F2}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("switch", { name: "Step enabled" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Replace request" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Run pipeline" })).toBeEnabled());
+  });
+
+  it.each([
+    ["More for Shop", "Create pipeline"],
+    ["More for Login", "Add to pipeline"],
+  ])("tells a viewer instead of opening a dialog: %s, %s", async (more, item) => {
+    world.data.roles[project] = "viewer";
+    await open();
+    await userEvent.click(screen.getByRole("link", { name: "Collections" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Expand Shop" }));
+    await userEvent.click(screen.getByRole("button", { name: more }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+    expect(useToasts.getState().toasts.map((t) => t.message)).toContain("You have view-only access to this project");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+it("keeps the environment choice per project, so a switch neither blocks pipelines nor forgets it", async () => {
+  const environment = (id: string, projectId: string, name: string) => ({
+    id,
+    projectId,
+    name,
+    isProduction: false,
+    version: 1,
+    variables: [],
+  });
+  const device = new FakeEnvironmentWorld([environment("e-api", "p-api", "Api local"), environment("e-web", "p-web", "Web local")]);
+  setEnvironmentBackendForTests(device.repository, device.secrets);
+  const definition = { steps: [{ id: "s1", name: "Login", requestId: "r1", enabled: true }] };
+  pipelines.rows.push({ id: "pl-w", projectId: "p-web", name: "Web flow", formatVersion: 1, revision: 1, definition });
+  useOrganizationSelection.setState({ selectedId: "o-acme", ready: true });
+  useProjectSelection.setState({ selectedId: "p-api", ready: true });
+  render(<App router={createAppRouter("/pipelines")} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Environment: No environment" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Api local" }));
+  expect(await screen.findByRole("button", { name: "Environment: Api local" })).toBeInTheDocument();
+
+  await act(() => useProjectSelection.getState().select("p-web"));
+  await userEvent.click(await screen.findByRole("button", { name: "Web flow" }));
+  expect(screen.getByRole("button", { name: "Environment: No environment" })).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Run pipeline" })).toBeEnabled());
+  expect(screen.queryByText("1 issue")).toBeNull();
+
+  await act(() => useProjectSelection.getState().select("p-api"));
+  expect(await screen.findByRole("button", { name: "Environment: Api local" })).toBeInTheDocument();
+
+  // A teammate deletes it while another project is open: coming back must not bring the block back.
+  await act(() => useProjectSelection.getState().select("p-web"));
+  device.environments = device.environments.filter((e) => e.id !== "e-api");
+  await act(() => queryClient.invalidateQueries({ queryKey: ["environments", "p-api"] }));
+  await act(() => useProjectSelection.getState().select("p-api"));
+  await waitFor(() => expect(activeEnvironmentId("p-api")).toBeNull());
 });
