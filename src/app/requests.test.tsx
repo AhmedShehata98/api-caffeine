@@ -166,6 +166,8 @@ const newTab = async () => {
   await userEvent.click(within(header).getByRole("button", { name: "New request" }));
 };
 const urlField = () => screen.getByRole("combobox", { name: "Request URL" });
+/** After a navigation, which draws the next page a moment later. */
+const findUrlField = () => screen.findByRole("combobox", { name: "Request URL" });
 
 describe("request tabs", () => {
   it("opens a saved request from the sidebar and shows it in a tab", async () => {
@@ -175,7 +177,7 @@ describe("request tabs", () => {
     const tabs = await screen.findByRole("tablist", { name: "Open requests" });
     expect(tabs).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /List users/ })).toHaveAttribute("aria-selected", "true");
-    expect(urlField()).toHaveValue("https://api.test/users");
+    expect(await findUrlField()).toHaveValue("https://api.test/users");
   });
 
   it("starts empty, opens a new request and marks edits with a dot", async () => {
@@ -211,13 +213,30 @@ describe("collection overview", () => {
   it("opens a request and starts a new one", async () => {
     await open("/collections");
     await userEvent.click(await within(sidebar()).findByRole("button", { name: "Users API" }));
+    await screen.findByRole("heading", { name: "Users API" });
     const main = screen.getByRole("main");
     await userEvent.click(await within(main).findByRole("button", { name: /List users/ }));
-    expect(urlField()).toHaveValue("https://api.test/users");
+    expect(await findUrlField()).toHaveValue("https://api.test/users");
 
     await userEvent.click(within(sidebar()).getByRole("button", { name: "Users API" }));
+    await screen.findByRole("heading", { name: "Users API" });
     await userEvent.click(await within(screen.getByRole("main")).findByRole("button", { name: "New request" }));
-    expect(urlField()).toHaveValue("");
+    expect(await findUrlField()).toHaveValue("");
+  });
+
+  it("keeps the collection on show until the next section replaces it", async () => {
+    await open("/collections");
+    await userEvent.click(await within(sidebar()).findByRole("button", { name: "Users API" }));
+    await screen.findByRole("heading", { name: "Users API" });
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => seen.push(document.body.textContent));
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await userEvent.click(screen.getByRole("link", { name: "Settings" }));
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    observer.disconnect();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.join()).not.toContain("Collection not found.");
+    expect(screen.queryByRole("textbox", { name: "Filter requests" })).toBeNull();
   });
 });
 
@@ -303,7 +322,7 @@ describe("saving", () => {
     await open("/collections");
     await userEvent.click(await within(sidebar()).findByRole("button", { name: "Expand Users API" }));
     await userEvent.click(await within(sidebar()).findByRole("button", { name: /^GET\s*List users$/ }));
-    await userEvent.type(urlField(), "/1");
+    await userEvent.type(await findUrlField(), "/1");
     // A teammate saved version 2 meanwhile.
     const row = requests.rows[0];
     if (row) requests.rows[0] = { ...row, version: 2 };

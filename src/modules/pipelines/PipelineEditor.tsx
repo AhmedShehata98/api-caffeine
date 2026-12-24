@@ -12,6 +12,7 @@ import { askConfirm } from "../../lib/ui/dialogs";
 import { filledButtonClass, outlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
 import { showFailure } from "../../lib/ui/toast";
 import { EmptyView } from "../../lib/ui/StateView";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { discardDraft, flushDraft, queueEdit, useDrafts } from "./drafts";
 import { getPipelineService } from "./instance";
 import { stepsOf, type Pipeline, type StepSummary } from "./models";
@@ -96,6 +97,10 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
   /** Null is closed; a step ID replaces that step's request, "" adds a step. */
   const [picking, setPicking] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ kind: "rename" | "timeout"; step: StepSummary } | null>(null);
+  const shownChecking = useDialogValue(checking);
+  const shownDetail = useDialogValue(detail);
+  const shownPicking = useDialogValue(picking);
+  const shownEditing = useDialogValue(editing);
 
   const steps = stepsOf(pipeline);
   if (!steps) return <p className="m-auto text-sm">This pipeline has an unsupported or invalid definition.</p>;
@@ -188,8 +193,8 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
   const store = (change: StepEdit) => settle(getPipelineService().edit(pipeline, change));
 
   const detailDialog = () => {
-    if (!detail) return null;
-    const { action, step } = detail;
+    if (!shownDetail) return null;
+    const { action, step } = shownDetail;
     const found = details[step.id];
     const request = byId.get(step.requestId);
     const previews = Object.fromEntries(
@@ -457,7 +462,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
           }}
         />
       ) : null}
-      {checking ? (
+      {shownChecking ? (
         <PreflightDialog
           preflight={preflight}
           steps={steps}
@@ -471,19 +476,19 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
         />
       ) : null}
       {detailDialog()}
-      {picking === null ? null : <RequestPickerDialog pick={pick} onClose={() => setPicking(null)} />}
-      {editing === null ? null : (
+      {shownPicking === null ? null : <RequestPickerDialog pick={pick} onClose={() => setPicking(null)} />}
+      {shownEditing === null ? null : (
         <TextEditDialog
-          title={editing.kind === "rename" ? "Rename step" : "Step timeout"}
-          label={editing.kind === "rename" ? "Step name" : "Milliseconds (blank uses default)"}
-          confirmLabel={editing.kind === "rename" ? "Rename" : "Save"}
-          initialValue={editing.kind === "rename" ? editing.step.name : (editing.step.timeoutMs?.toString() ?? "")}
+          title={shownEditing.kind === "rename" ? "Rename step" : "Step timeout"}
+          label={shownEditing.kind === "rename" ? "Step name" : "Milliseconds (blank uses default)"}
+          confirmLabel={shownEditing.kind === "rename" ? "Rename" : "Save"}
+          initialValue={shownEditing.kind === "rename" ? shownEditing.step.name : (shownEditing.step.timeoutMs?.toString() ?? "")}
           save={(text) => {
             const service = getPipelineService();
             return settle(
-              editing.kind === "rename"
-                ? service.renameStep(pipeline, editing.step.id, text)
-                : service.setTimeout(pipeline, editing.step.id, text),
+              shownEditing.kind === "rename"
+                ? service.renameStep(pipeline, shownEditing.step.id, text)
+                : service.setTimeout(pipeline, shownEditing.step.id, text),
             );
           }}
           onClose={() => setEditing(null)}

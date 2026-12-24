@@ -33,6 +33,15 @@ async function answer(button: "Cancel" | "Discard", message: string) {
   await userEvent.click(within(dialog).getByRole("button", { name: button }));
 }
 
+/** Starts asking without waiting for the answer: a pending act would hold back the dialog. */
+function start(leave: () => Promise<boolean>) {
+  let left!: Promise<boolean>;
+  act(() => {
+    left = leave();
+  });
+  return { left };
+}
+
 let unwire = () => {};
 
 beforeEach(() => {
@@ -62,7 +71,7 @@ describe.each([
   it("asks about requests and environments; Cancel keeps both", async () => {
     editRequest();
     editVariables(local, []);
-    const left = act(() => leave());
+    const { left } = start(leave);
     await answer("Cancel", message);
     expect(await left).toBe(false);
     expect(tabs()).toBe(1);
@@ -72,14 +81,14 @@ describe.each([
   it("goes on after Discard", async () => {
     editRequest();
     editVariables(local, []);
-    const left = act(() => leave());
+    const { left } = start(leave);
     await answer("Discard", message);
     expect(await left).toBe(true);
   });
 
   it("asks about an environment alone", async () => {
     editVariables(local, []);
-    const left = act(() => leave());
+    const { left } = start(leave);
     await answer("Cancel", 'The environment "Local" has unsaved changes that will be lost.');
     expect(await left).toBe(false);
   });
@@ -93,7 +102,7 @@ describe.each([
 it("a confirmed switch closes the requests and drops the environment edits", async () => {
   editRequest();
   editVariables(local, []);
-  const left = act(() => confirmProjectSwitch());
+  const { left } = start(confirmProjectSwitch);
   await answer("Discard", `Open requests close when you leave this project. ${both}`);
   await left;
   expect(tabs()).toBe(0);

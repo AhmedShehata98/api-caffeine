@@ -6,6 +6,7 @@ import type { ResponseField } from "../../lib/ipc/pipelines";
 import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
 import { smallTextButtonClass } from "../../lib/ui/buttons";
 import { IconButton } from "../../lib/ui/IconButton";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { FieldBrowser } from "./FieldBrowser";
 import { responseExpression, useSampleFields } from "./variables";
 
@@ -29,6 +30,7 @@ export function OutputsDialog({ stepId, fields, preview, onClose }: Props) {
   const [path, setPath] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [browsing, setBrowsing] = useState(false);
+  const showBrowser = useDialogValue(browsing);
   const pick = (next: string) => {
     setPath(next);
     setFeedback(null);
@@ -89,7 +91,7 @@ export function OutputsDialog({ stepId, fields, preview, onClose }: Props) {
           </div>
         )}
       </div>
-      {browsing ? (
+      {showBrowser ? (
         <FieldBrowser samples={samples} schema={fields} selectedPath={path} onPick={pick} onClose={() => setBrowsing(false)} />
       ) : null}
     </Dialog>

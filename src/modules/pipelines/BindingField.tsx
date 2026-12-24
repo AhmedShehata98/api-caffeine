@@ -6,6 +6,7 @@ import { editableBindings, type EditableBinding } from "../../lib/ipc/pipelines"
 import { unwrap } from "../../lib/query";
 import { smallOutlinedButtonClass, smallTextButtonClass } from "../../lib/ui/buttons";
 import { IconButton } from "../../lib/ui/IconButton";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { fieldClass } from "./SaveDialog";
 import { earlierSteps, environmentExpression, insertVariable, useUsableVariables } from "./variables";
 import { VariablePicker, type PickerContext } from "./VariablePicker";
@@ -34,6 +35,7 @@ export function BindingField({ label, value, onChange, context, disabled, json =
   const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const [cursor, setCursor] = useState<Selection>({ start: value.length, end: value.length });
   const [picking, setPicking] = useState<{ range: Selection; binding?: EditableBinding; source?: string } | null>(null);
+  const shownPicking = useDialogValue(picking);
   const restore = useRef<number | null>(null);
   const environment = useUsableVariables();
   const bindings = useQuery<EditableBinding[]>({
@@ -178,17 +180,17 @@ export function BindingField({ label, value, onChange, context, disabled, json =
           </span>
         ))}
       </div>
-      {picking ? (
+      {shownPicking ? (
         <VariablePicker
           context={context}
           initial={{
-            stepId: picking.source ?? picking.binding?.stepId ?? null,
-            field: picking.binding?.field ?? null,
-            suffix: picking.binding?.suffix ?? "",
+            stepId: shownPicking.source ?? shownPicking.binding?.stepId ?? null,
+            field: shownPicking.binding?.field ?? null,
+            suffix: shownPicking.binding?.suffix ?? "",
           }}
           onClose={() => setPicking(null)}
           onPick={(expression) => {
-            replace(picking.range, expression);
+            replace(shownPicking.range, expression);
             setPicking(null);
           }}
         />

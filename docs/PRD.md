@@ -115,6 +115,16 @@ Each feature maps to a module under `lib/modules/`.
 - Proxy: off / custom proxy URL.
 - Settings are stored on the device.
 
+### 5.7.1 App updates (`modules/updates`, Tauri app)
+
+- Installed builds look for a newer release at start and every hour, and download it in the background. The check uses the proxy setting.
+- A small circle above the user avatar shows the download, then a download arrow. Its tooltip names the new version.
+- Settings has an Updates section: the running version, the state of the update, and a button to check now.
+- Nothing is installed until the user clicks the arrow or "Install and restart" in Settings. The app asks about unsaved work, installs and restarts.
+- After the restart, a "What's new" dialog shows the release notes of the new version once. Closing it marks them as read. They come from the version's section in `CHANGELOG.md`.
+- Updates are signed; the app rejects anything not signed with the project's key.
+- The Arch Linux package is updated by hand.
+
 ### 5.8 Account (`modules/auth`)
 
 - **Sign-in is required.** Without a session the app shows a full-screen **Log in** / **Create your account** page; there is no guest mode.

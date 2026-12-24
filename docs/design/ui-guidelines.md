@@ -77,7 +77,8 @@ Put `state-layer` on anything clickable. It tints hover at 8% and focus and pres
 | Menu | `menu.ts` classes; `data-current` marks the choice, `menuDangerClass` marks Delete |
 | Loading, failed or empty panel | `LoadingView`, `ErrorView` with retry, `EmptyView` |
 | Work in progress inside a view | `CircularProgress`, `LinearProgress`; `label` is required |
-| Modal | `Dialog`, never Radix Dialog directly |
+| Progress with a known percent | `ProgressRing`, 32 px with the number inside; `label` is required |
+| Modal | `Dialog`, never Radix Dialog directly. Mount it on `useDialogValue(state)`, or it will not animate |
 | Yes or no, a name, a save conflict | `askConfirm`, `askName`, `askConflict` |
 | Lasting notice in a page | `NoticeBanner` |
 | Short message | `useToasts().show`, `showFailure` for a `Failure` |
@@ -94,11 +95,16 @@ Put `state-layer` on anything clickable. It tints hover at 8% and focus and pres
 - **Field errors** go under the field, through `error`, and the typed value stays. A snackbar is not a field
   error.
 - **Snackbars** show one at a time. Errors stay until dismissed; others leave after 4 s.
+- **App update:** `UpdateIndicator` in the nav rail, right above the user avatar. A ring while the update downloads,
+  then a filled circle with a download arrow that installs it. Hidden when there is no update or no connection.
+- **Release notes:** `ReleaseNotesDialog`, once after an update. It uses the `icon` of `Dialog`, for a dialog that
+  announces something; dialogs that ask a question have no icon.
 - **Tooltips** only repeat or shorten. Never put required information in one.
 - **Text:** short and plain. Labels, chips, tabs and status text stay on one line with an ellipsis. Shortcuts
   say `Ctrl`. Placeholders are examples ("Example: node"), never the label and never something that looks typed.
-- **Motion:** 120 ms feedback, 180 ms dialogs, 240 ms routes, 140 ms exits. Reduced motion is handled
-  globally; do not work around it.
+- **Motion:** 120 ms feedback, 400 ms pages (spring), dialogs 300 ms in and 150 ms out. Pages and dialogs use React's
+  `<ViewTransition>`; see [motion.md](motion.md#tauri-app). Reduced motion is handled globally; do not work
+  around it.
 
 ## 7. Accessibility checklist
 
@@ -119,6 +125,8 @@ Put `state-layer` on anything clickable. It tints hover at 8% and focus and pres
 - Changing an accessible name without searching the tests and `migration/spikes/e2e` for it.
 - Judging the running app after a hot reload. Stores can exist twice, so the top bar and status bar may
   disagree. Reload the page first.
+- Wrapping something in `<ViewTransition>` whose state comes from the router or a zustand store. Those commit
+  synchronously and never animate; defer the value first.
 - Trusting axe alone. It did not notice focus being lost when dialogs closed.
 
 ## 9. Before you call it done

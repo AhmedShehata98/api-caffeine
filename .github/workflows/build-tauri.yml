@@ -127,7 +127,8 @@ jobs:
             out: release
           # The DMG is for Apple Silicon only, cross-compiled on the Intel runner.
           - os: macos-15-intel
-            bundles: dmg
+            # `app` is what the updater downloads.
+            bundles: app,dmg
             rust_targets: aarch64-apple-darwin
             args: --target aarch64-apple-darwin
             out: aarch64-apple-darwin/release
@@ -173,8 +174,21 @@ jobs:
             exit 1
           fi
 
+      # Updates are signed. The app accepts only this key, so losing it ends updates for installed apps.
+      - name: Check the update signing key
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Set the TAURI_SIGNING_PRIVATE_KEY repository secret."
+            exit 1
+          fi
+
       - name: Build installer
         env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: npx tauri build --bundles ${{ matrix.bundles }} ${{ matrix.args }}
@@ -187,6 +201,25 @@ jobs:
           app=src-tauri/target/${{ matrix.out }}/api-caffeine
           lipo "$app" -verify_arch arm64
           codesign --verify --verbose "$app"
+
+      # Tauri leaves the version and architecture out of this name.
+      - name: Name the macOS update
+        if: runner.os == 'macOS'
+        run: |
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          cd "src-tauri/target/${{ matrix.out }}/bundle/macos"
+          mv "API Caffeine.app.tar.gz" "API Caffeine_${version}_aarch64.app.tar.gz"
+          mv "API Caffeine.app.tar.gz.sig" "API Caffeine_${version}_aarch64.app.tar.gz.sig"
+
+      - name: Collect the update signatures
+        run: node scripts/latest-json.mjs signatures src-tauri/target/${{ matrix.out }}/bundle signatures-${{ runner.os }}.json
+
+      - name: Upload the update signatures
+        uses: actions/upload-artifact@v7
+        with:
+          path: signatures-${{ runner.os }}.json
+          archive: false
+          if-no-files-found: error
 
       # One download per installer. `archive: false` keeps the file as it is instead of zipping it,
       # takes a single file, and names the download after that file.
@@ -211,6 +244,14 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: src-tauri/target/${{ matrix.out }}/bundle/dmg/*.dmg
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload macOS update
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          path: src-tauri/target/${{ matrix.out }}/bundle/macos/*.app.tar.gz
           archive: false
           if-no-files-found: error
 
@@ -310,6 +351,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - uses: actions/download-artifact@v8
         with:
           path: dist-release
@@ -319,7 +364,7 @@ jobs:
       - name: Check that every installer is there
         run: |
           ls -l dist-release
-          for ext in exe msi dmg AppImage deb rpm pkg.tar.zst; do
+          for ext in exe msi dmg app.tar.gz AppImage deb rpm pkg.tar.zst; do
             compgen -G "dist-release/*.$ext" > /dev/null || { echo "::error::No .$ext installer."; exit 1; }
           done
 
@@ -327,6 +372,10 @@ jobs:
         run: |
           awk -v tag="$GITHUB_REF_NAME" '/^## \[/ { on = index($0, "[" tag "]") } on && !/^## \[/' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no section for $GITHUB_REF_NAME."; exit 1; }
+
+      # What installed apps read to find this version.
+      - name: Write latest.json
+        run: node scripts/latest-json.mjs manifest dist-release notes.md
 
       - name: Publish
         env:

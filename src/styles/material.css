@@ -33,38 +33,29 @@
   --shadow-level-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
   --shadow-level-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
 
-  /* Timings from docs/design/motion.md, with the M3 standard and emphasized curves. */
+  /*
+   * Timings from docs/design/motion.md. Dialogs and fades use the web curves M3 Expressive publishes for
+   * its default spatial and effects springs.
+   */
   --default-transition-duration: 120ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-expressive-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+  /*
+   * The real M3 Expressive springs, sampled over 400ms: default spatial (damping 0.8, stiffness 380) and
+   * fast spatial (0.6, 800), which overshoots visibly. Use them with a 400ms duration.
+   */
+  --ease-spring: linear(0, 0.044, 0.149, 0.28, 0.417, 0.546, 0.66, 0.755, 0.832, 0.891, 0.935, 0.967, 0.988, 1.002, 1.01, 1.014, 1.015, 1.015, 1.013, 1.011, 1.009, 1.007, 1.005, 1.004, 1);
+  --ease-spring-fast: linear(0, 0.091, 0.294, 0.527, 0.738, 0.902, 1.011, 1.071, 1.094, 1.091, 1.074, 1.052, 1.031, 1.014, 1.002, 0.995, 0.992, 0.991, 0.992, 0.994, 0.996, 0.998, 1, 1, 1);
+  --ease-expressive-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
 
-  --animate-dialog-in: dialog-in 180ms var(--ease-enter);
-  --animate-dialog-out: dialog-out 140ms var(--ease-exit);
   --animate-fade-in: fade-in 180ms linear;
-  --animate-fade-out: fade-out 140ms linear;
   --animate-indeterminate: indeterminate 1.6s var(--ease-standard) infinite;
 
-  @keyframes dialog-in {
-    from {
-      opacity: 0;
-      scale: 0.96;
-    }
-  }
-  @keyframes dialog-out {
-    to {
-      opacity: 0;
-      scale: 0.96;
-    }
-  }
   @keyframes fade-in {
     from {
-      opacity: 0;
-    }
-  }
-  @keyframes fade-out {
-    to {
       opacity: 0;
     }
   }
@@ -119,6 +110,130 @@
   &[data-disabled],
   &[aria-disabled="true"] {
     --state-opacity: 0%;
+  }
+}
+
+/*
+ * Classes React's <ViewTransition> gives to what enters (new) and leaves (old).
+ * `page*` are used in AppShell, `dialog` and `scrim` in lib/ui/Dialog.
+ */
+/* React hides the unchanged rest of the page here; its default 250ms fade would only delay the end. */
+::view-transition-old(root) {
+  animation-duration: 0s;
+}
+
+/*
+ * Pages. One shared movement with the old page leaving ahead of the new one, whose fade starts before the
+ * old one is gone so the area never looks empty. `--vt-x` and `--vt-y` are the way the new page travels.
+ */
+::view-transition-group(.page),
+::view-transition-group(.page-side) {
+  overflow: clip;
+}
+::view-transition-old(.page) {
+  animation:
+    vt-page-out 150ms var(--ease-exit) both,
+    vt-fade-out 120ms var(--ease-expressive-effects) both;
+}
+::view-transition-new(.page) {
+  animation:
+    vt-page-in 400ms var(--ease-spring) both,
+    vt-fade-in 200ms 50ms var(--ease-expressive-effects) both;
+}
+::view-transition-old(.page-down),
+::view-transition-new(.page-down) {
+  --vt-y: 56px;
+}
+::view-transition-old(.page-up),
+::view-transition-new(.page-up) {
+  --vt-y: -56px;
+}
+::view-transition-old(.page-forward),
+::view-transition-new(.page-forward) {
+  --vt-x: 72px;
+}
+::view-transition-old(.page-backward),
+::view-transition-new(.page-backward) {
+  --vt-x: -72px;
+}
+
+/* The sidebar belongs to one section only: it slides out from the rail, and back under it. */
+::view-transition-old(.page-side) {
+  animation:
+    vt-side-out 150ms var(--ease-exit) both,
+    vt-fade-out 120ms var(--ease-expressive-effects) both;
+}
+::view-transition-new(.page-side) {
+  animation:
+    vt-side-in 400ms var(--ease-spring) both,
+    vt-fade-in 150ms var(--ease-expressive-effects) both;
+}
+
+/* A dialog expands downwards into place and collapses upwards. M3 avoids scaling here. */
+::view-transition-new(.dialog) {
+  animation:
+    vt-dialog-in 300ms var(--ease-expressive-spatial) both,
+    vt-fade-in 100ms var(--ease-expressive-effects) both;
+}
+::view-transition-old(.dialog) {
+  animation:
+    vt-dialog-out 150ms var(--ease-exit) both,
+    vt-fade-out 150ms var(--ease-exit) both;
+}
+::view-transition-new(.scrim) {
+  animation: vt-fade-in 200ms var(--ease-expressive-effects) both;
+}
+::view-transition-old(.scrim) {
+  animation: vt-fade-out 150ms var(--ease-expressive-effects) both;
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-page-in {
+  from {
+    translate: var(--vt-x, 0) var(--vt-y, 0);
+  }
+}
+@keyframes vt-page-out {
+  to {
+    translate: calc(var(--vt-x, 0px) * -0.4) calc(var(--vt-y, 0px) * -0.4);
+  }
+}
+@keyframes vt-side-in {
+  from {
+    translate: -96px 0;
+  }
+}
+@keyframes vt-side-out {
+  to {
+    translate: -48px 0;
+  }
+}
+/* The negative insets leave room for the shadow; 44px is the 28px corner plus that room. */
+@keyframes vt-dialog-in {
+  from {
+    translate: 0 -50px;
+    clip-path: inset(-16px -16px 65% -16px round 44px);
+  }
+  to {
+    clip-path: inset(-16px -16px -16px -16px round 44px);
+  }
+}
+@keyframes vt-dialog-out {
+  from {
+    clip-path: inset(-16px -16px -16px -16px round 44px);
+  }
+  to {
+    translate: 0 -50px;
+    clip-path: inset(-16px -16px 65% -16px round 44px);
   }
 }
 

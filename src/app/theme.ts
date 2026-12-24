@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 
 import type { ThemeMode } from "../modules/settings/settings";
@@ -22,4 +23,28 @@ export function useThemeEffect() {
     query.addEventListener("change", apply);
     return () => query.removeEventListener("change", apply);
   }, [mode]);
+
+  // When the OS theme changes, store it as the mode ("system" already follows it).
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    try {
+      void getCurrentWindow()
+        .onThemeChanged(({ payload }) => {
+          if (useSettingsStore.getState().settings.themeMode === "system") return;
+          void useSettingsStore.getState().setThemeMode(payload);
+        })
+        .then((fn) => {
+          if (cancelled) fn();
+          else unlisten = fn;
+        })
+        .catch(() => {});
+    } catch {
+      // Not running inside Tauri (tests, browser): nothing to watch.
+    }
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
 }

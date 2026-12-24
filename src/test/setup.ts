@@ -7,6 +7,13 @@ import { fakeRealtime } from "./fakeRealtime";
 
 afterEach(() => cleanup());
 
+// A failed check replaces the whole app with the offline screen, so tests start connected.
+// A test that needs another answer mocks this module itself.
+vi.mock("../lib/ipc/connectivity", () => ({
+  checkInternet: async () => true,
+  checkSupabase: async () => true,
+}));
+
 // jsdom has no matchMedia; the theme code reads it for "system".
 vi.stubGlobal(
   "matchMedia",

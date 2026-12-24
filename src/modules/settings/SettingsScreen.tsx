@@ -6,6 +6,7 @@ import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 import { Switch } from "../../lib/ui/Switch";
 import { showFailure } from "../../lib/ui/toast";
 import { TextField } from "../../lib/ui/TextField";
+import { SettingsGroup } from "./SettingsGroup";
 import { settingsActions, useSettingsStore } from "./store";
 
 const MIN_TIMEOUT = 1;
@@ -23,9 +24,9 @@ function report(result: Result<unknown>) {
 
 /**
  * Theme, request defaults and proxy. Every change is stored and applied at
- * once; text fields apply on Enter or when they lose focus.
+ * once; text fields apply on Enter or when they lose focus. `children` are more groups, at the end.
  */
-export function SettingsScreen() {
+export function SettingsScreen({ children }: { children?: ReactNode }) {
   const settings = useSettingsStore((s) => s.settings);
   const actions = settingsActions();
 
@@ -65,7 +66,7 @@ export function SettingsScreen() {
           <p className="mt-1 text-sm text-on-surface-variant">Customize the project and request behavior.</p>
         </header>
 
-        <Group title="Appearance" subtitle="Choose how API Caffeine looks.">
+        <SettingsGroup title="Appearance" subtitle="Choose how API Caffeine looks.">
           <div>
             <SegmentedControl
               label="Theme"
@@ -74,9 +75,9 @@ export function SettingsScreen() {
               onChange={(mode) => void actions.setThemeMode(mode).then(report)}
             />
           </div>
-        </Group>
+        </SettingsGroup>
 
-        <Group title="Request defaults" subtitle="Applied when creating or sending requests.">
+        <SettingsGroup title="Request defaults" subtitle="Applied when creating or sending requests.">
           <div className="max-w-60">
             <TextField
               label="Timeout (seconds)"
@@ -94,9 +95,9 @@ export function SettingsScreen() {
             checked={settings.followRedirects}
             onCheckedChange={(v) => void actions.setFollowRedirects(v).then(report)}
           />
-        </Group>
+        </SettingsGroup>
 
-        <Group title="Network proxy" subtitle="Route outgoing requests through a proxy server.">
+        <SettingsGroup title="Network proxy" subtitle="Route outgoing requests through a proxy server.">
           <Switch label="Use a proxy" checked={proxyOn} onCheckedChange={(v) => void changeProxyOn(v)} />
           {proxyOn && (
             <TextField
@@ -110,20 +111,10 @@ export function SettingsScreen() {
               onKeyDown={(e) => e.key === "Enter" && void applyProxy()}
             />
           )}
-        </Group>
+        </SettingsGroup>
+
+        {children}
       </div>
     </div>
-  );
-}
-
-function Group({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-card bg-surface-container p-4">
-      <div>
-        <h2 className="text-title-m">{title}</h2>
-        <p className="mt-1 text-xs text-on-surface-variant">{subtitle}</p>
-      </div>
-      {children}
-    </section>
   );
 }

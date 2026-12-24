@@ -17,6 +17,7 @@ import { SelectField, TextField } from "../../lib/ui/TextField";
 import { copyText } from "../../lib/ui/copy";
 import { failureMessage } from "../../lib/query";
 import { confirmProjectSwitch } from "../../lib/workspace";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { organizationController } from "./controller";
 import { useOrganizationDialogs } from "./dialogs";
 import { reportResult } from "./flows";
@@ -33,7 +34,7 @@ const capitalize = (s: string) => (s === "" ? s : s.charAt(0).toUpperCase() + s.
 
 /** Renders whichever organization dialog `useOrganizationDialogs` says is open. */
 export function OrganizationDialogHost() {
-  const dialog = useOrganizationDialogs((s) => s.open);
+  const dialog = useDialogValue(useOrganizationDialogs((s) => s.open));
   const close = useOrganizationDialogs((s) => s.close);
   if (!dialog) return null;
   switch (dialog.kind) {

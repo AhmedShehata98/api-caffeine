@@ -6,6 +6,7 @@ import { askName } from "../../lib/ui/dialogs";
 import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
 import { showFailure } from "../../lib/ui/toast";
 import { ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { isAdminRole, type OrganizationMembership } from "../organization/organization";
 import { projectController } from "./controller";
 import type { Project } from "./models";
@@ -18,6 +19,7 @@ export function ProjectsPanel({ membership, onOpened }: { membership: Organizati
   const projects = useOrganizationProjects(org.id);
   const current = useCurrentProject().data;
   const [settings, setSettings] = useState<Project | null>(null);
+  const shownSettings = useDialogValue(settings);
 
   async function create() {
     const name = await askName({ title: "New project", confirmLabel: "Create", label: "Project name" });
@@ -73,8 +75,8 @@ export function ProjectsPanel({ membership, onOpened }: { membership: Organizati
           </ul>
         )}
       </div>
-      {settings ? (
-        <ProjectSettingsDialog project={settings} canManage={isAdmin} onClose={() => setSettings(null)} />
+      {shownSettings ? (
+        <ProjectSettingsDialog project={shownSettings} canManage={isAdmin} onClose={() => setSettings(null)} />
       ) : null}
     </div>
   );

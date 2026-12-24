@@ -1,5 +1,5 @@
-import { Outlet, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { CatchBoundary, useRouter } from "@tanstack/react-router";
+import { useEffect, useRef, ViewTransition } from "react";
 
 import { DialogHost } from "../lib/ui/dialogs";
 import { OrganizationDialogHost } from "../modules/organization/organization";
@@ -9,23 +9,44 @@ import { ImportDialogHost } from "../modules/import/import";
 import { RequestDialogHost } from "../modules/requests/requests";
 import { ProjectLiveHost, ProjectRoleBanner } from "../modules/project/project";
 import { ProjectAccessGuard } from "./ProjectAccessGuard";
+import { sectionOf } from "./navigationMotion";
 import { NavRail } from "./NavRail";
 import { Sidebar } from "./sidebar/Sidebar";
 import { WorkspaceLiveData } from "./WorkspaceLiveData";
 import { StatusBar } from "./StatusBar";
 import { TopBar } from "./TopBar";
+import { useShownPage } from "./useShownPage";
+
+/** Classes styled in material.css, by the transition type that `useShownPage` adds. */
+const pageMotion = {
+  "nav-down": "page page-down",
+  "nav-up": "page page-up",
+  "nav-forward": "page page-forward",
+  "nav-backward": "page page-backward",
+  default: "none",
+};
 
 /** Nav rail, top bar, page content and status bar. */
 export function AppShell() {
   const filterRef = useRef<HTMLInputElement>(null);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const showSidebar = pathname.startsWith("/collections") || pathname.startsWith("/request");
+  const router = useRouter();
+  const { routeId, pathname } = useShownPage();
+  const showSidebar = sectionOf(pathname) === "collections";
+  const Page =
+    routeId === undefined
+      ? undefined
+      : router.routesById[routeId].options.component;
 
   // Ctrl+K focuses the sidebar filter, on the sections that show the sidebar.
   useEffect(() => {
     if (!showSidebar) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+      if (
+        event.ctrlKey &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k"
+      ) {
         event.preventDefault();
         filterRef.current?.focus();
         filterRef.current?.select();
@@ -46,11 +67,24 @@ export function AppShell() {
           <ProjectLiveHost />
           <WorkspaceLiveData />
           <McpLabHost />
-          <div className="flex min-h-0 flex-1">
-            {showSidebar ? <Sidebar filterRef={filterRef} /> : null}
-            <main className="min-w-0 flex-1">
-              <Outlet />
-            </main>
+          <div className="flex min-h-0 flex-1 ">
+            {showSidebar ? (
+              <ViewTransition default="none" enter="page-side" exit="page-side">
+                <Sidebar filterRef={filterRef} />
+              </ViewTransition>
+            ) : null}
+            <ViewTransition
+              key={routeId}
+              default="none"
+              enter={pageMotion}
+              exit={pageMotion}
+            >
+              <main className="min-w-0 flex-1">
+                <CatchBoundary getResetKey={() => pathname}>
+                  {Page ? <Page /> : null}
+                </CatchBoundary>
+              </main>
+            </ViewTransition>
           </div>
           <StatusBar />
         </div>

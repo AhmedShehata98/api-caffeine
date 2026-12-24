@@ -1,5 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, FileDown, RotateCcw, Settings, XSquare } from "lucide-react";
+import {
+  EllipsisVertical,
+  FileDown,
+  RotateCcw,
+  Settings,
+  XSquare,
+} from "lucide-react";
 import { useEffect } from "react";
 import { DropdownMenu } from "radix-ui";
 
@@ -31,8 +37,10 @@ export function TopBar() {
     void loadRecoveredDrafts();
   }, []);
   return (
-    <header className="flex h-11 shrink-0 items-center gap-1 border-b border-outline-variant bg-surface-container pr-3 pl-1">
-      <OrganizationSwitcher onOpenSettings={() => void navigate({ to: organizationPath })} />
+    <header className="flex h-14 max-h-14 shrink-0 items-center gap-1 border-b border-outline-variant bg-surface-container px-4">
+      <OrganizationSwitcher
+        onOpenSettings={() => void navigate({ to: organizationPath })}
+      />
       <ProjectSwitcher />
       <RequestTabBar />
       <EnvironmentDropdown />
@@ -40,10 +48,18 @@ export function TopBar() {
       <LayoutToggleButton />
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <IconButton icon={EllipsisVertical} label="More options" size="dense" />
+          <IconButton
+            icon={EllipsisVertical}
+            label="More options"
+            size="dense"
+          />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={4}
+            className={menuContentClass}
+          >
             {recovered > 0 ? (
               <DropdownMenu.Item
                 className={menuItemClass}
@@ -54,10 +70,14 @@ export function TopBar() {
                   });
                 }}
               >
-                <RotateCcw size={18} aria-hidden /> Restore {recovered} unsaved from this device
+                <RotateCcw size={18} aria-hidden /> Restore {recovered} unsaved
+                from this device
               </DropdownMenu.Item>
             ) : null}
-            <DropdownMenu.Item className={menuItemClass} onSelect={openImportDialog}>
+            <DropdownMenu.Item
+              className={menuItemClass}
+              onSelect={openImportDialog}
+            >
               <FileDown size={18} aria-hidden /> Import…
             </DropdownMenu.Item>
             <DropdownMenu.Item
@@ -67,7 +87,10 @@ export function TopBar() {
             >
               <XSquare size={18} aria-hidden /> Close all tabs
             </DropdownMenu.Item>
-            <DropdownMenu.Item className={menuItemClass} onSelect={() => void navigate({ to: "/settings" })}>
+            <DropdownMenu.Item
+              className={menuItemClass}
+              onSelect={() => void navigate({ to: "/settings" })}
+            >
               <Settings size={18} aria-hidden /> Settings
             </DropdownMenu.Item>
           </DropdownMenu.Content>

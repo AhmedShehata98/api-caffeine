@@ -13,6 +13,7 @@ import { listRowClass, listRowSelectedClass } from "../../lib/ui/list";
 import { menuContentClass, menuDangerClass, menuItemClass } from "../../lib/ui/menu";
 import { ErrorView, LoadingView } from "../../lib/ui/StateView";
 import { showFailure } from "../../lib/ui/toast";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../project/project";
 import { CreatePipelineDialog, type NewPipeline } from "./CreatePipelineDialog";
 import { useDrafts, visiblePipeline } from "./drafts";
@@ -107,6 +108,9 @@ export function PipelinesScreen() {
   const [targeting, setTargeting] = useState<Extract<PipelineLaunch, { kind: "request" }> | null>(null);
   const [focus, setFocus] = useState<{ pipelineId: string; stepId: string } | null>(null);
   const [renaming, setRenaming] = useState<Pipeline | null>(null);
+  const shownCreating = useDialogValue(creating);
+  const shownTargeting = useDialogValue(targeting);
+  const shownRenaming = useDialogValue(renaming);
   const [busy, setBusy] = useState(false);
   const drafts = useDrafts((state) => state.drafts);
   const running = useRun((state) => state.run?.running === true);
@@ -280,10 +284,10 @@ export function PipelinesScreen() {
           </div>
         )}
       </section>
-      {creating === null ? null : (
+      {shownCreating === null ? null : (
         <CreatePipelineDialog
-          initialCollectionId={creating.collectionId}
-          initialRequestId={creating.requestId}
+          initialCollectionId={shownCreating.collectionId}
+          initialRequestId={shownCreating.requestId}
           create={create}
           onClose={(created) => {
             setCreating(null);
@@ -291,12 +295,12 @@ export function PipelinesScreen() {
           }}
         />
       )}
-      {targeting === null ? null : (
+      {shownTargeting === null ? null : (
         <TargetDialog
           add={addLaunched}
           onNew={() => {
             setTargeting(null);
-            setCreating(targeting);
+            setCreating(shownTargeting);
           }}
           onClose={(added) => {
             setTargeting(null);
@@ -307,13 +311,13 @@ export function PipelinesScreen() {
           }}
         />
       )}
-      {renaming === null ? null : (
+      {shownRenaming === null ? null : (
         <TextEditDialog
           title="Rename pipeline"
           label="Pipeline name"
           confirmLabel="Rename"
-          initialValue={renaming.name}
-          save={(name) => rename(renaming, name)}
+          initialValue={shownRenaming.name}
+          save={(name) => rename(shownRenaming, name)}
           onClose={() => setRenaming(null)}
         />
       )}

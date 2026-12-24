@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-save-release-notes"
+description = "Enables the save_release_notes command without any pre-configured scope."
+commands.allow = ["save_release_notes"]
+
+[[permission]]
+identifier = "deny-save-release-notes"
+description = "Denies the save_release_notes command without any pre-configured scope."
+commands.deny = ["save_release_notes"]

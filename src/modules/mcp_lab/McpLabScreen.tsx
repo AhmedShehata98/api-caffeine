@@ -12,6 +12,7 @@ import { IconButton } from "../../lib/ui/IconButton";
 import { listRowClass, listRowSelectedClass } from "../../lib/ui/list";
 import { separatorClass } from "../../lib/ui/separator";
 import { ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { useCurrentProject } from "../project/project";
 import { ApprovalDialog } from "./ApprovalDialog";
 import { useConnections } from "./connections";
@@ -98,7 +99,10 @@ export function McpLabScreen() {
   const shown = servers.filter((s) => s.draft.name.toLowerCase().includes(filter.toLowerCase()));
   /** A dialog opened in another project must not act on this one. */
   const open = editing !== null && editing.projectId === projectId ? editing : null;
-  const waiting = Object.entries(connections).find(([, c]) => c.phase === "approval" && !c.busy);
+  const shownServer = useDialogValue(open);
+  const [waitingId, waiting] = Object.entries(connections).find(([, c]) => c.phase === "approval" && !c.busy) ?? [];
+  const approvalId = useDialogValue(waitingId);
+  const approval = useDialogValue(waiting);
 
   const edit = async (server: McpServer | null) => {
     if (projectId === undefined) return;
@@ -227,23 +231,23 @@ export function McpLabScreen() {
           )}
         </Panel>
       </Group>
-      {open === null ? null : (
+      {shownServer === null ? null : (
         <ServerDialog
-          projectId={open.projectId}
-          server={open.server}
-          secrets={open.secrets}
+          projectId={shownServer.projectId}
+          server={shownServer.server}
+          secrets={shownServer.secrets}
           onClose={(saved) => {
             setEditing(null);
             if (saved) setSelectedId(saved.id);
           }}
         />
       )}
-      {waiting?.[1].approval ? (
+      {approvalId !== undefined && approval?.approval ? (
         <ApprovalDialog
-          key={waiting[1].token}
-          approval={waiting[1].approval}
-          onApprove={(remember) => void approve(waiting[0], remember)}
-          onCancel={() => void disconnect(waiting[0])}
+          key={approval.token}
+          approval={approval.approval}
+          onApprove={(remember) => void approve(approvalId, remember)}
+          onCancel={() => void disconnect(approvalId)}
         />
       ) : null}
     </div>
