@@ -1,5 +1,27 @@
 # Change log
 
+## [v3.1.1](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.1.1) · 2026-12-24
+
+The app can now update itself. Install this version by hand; later versions arrive in the app.
+
+### New
+
+- Updates download in the background. A small circle above your avatar shows the progress, then a download arrow. Nothing is installed until you click it, and the app asks about unsaved work first.
+- Settings has an Updates section with the running version and a "Check for updates" button.
+- After an update, a "What's new" dialog shows the release notes once.
+- A full-screen notice says when you are offline or our servers do not answer. The app checks again by itself, and your open work stays on this device.
+
+### Changes
+
+- The status bar shows the real connection: Ready, Online or Offline.
+- Pages, dialogs and the navigation rail have smoother motion. It is off when your system asks for reduced motion.
+- The sign-in page has a new look and lists the main features.
+- When your system switches between light and dark, the app switches too.
+
+### Good to know
+
+- On Arch Linux, keep updating the package by hand.
+
 ## [v3.0.1](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.0.1) · 2026-12-24
 
 ### Changes
