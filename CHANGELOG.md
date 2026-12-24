@@ -1,5 +1,11 @@
 # Change log
 
+## [v3.1.2](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.1.2) · 2026-12-24
+
+### Fixes
+
+- The theme you choose now stays when your system switches between light and dark. Choose System in Settings to follow it. If the app changed your theme before, choose it once more.
+
 ## [v3.1.1](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.1.1) · 2026-12-24
 
 The app can now update itself. Install this version by hand; later versions arrive in the app.
