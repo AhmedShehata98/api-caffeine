@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { queryClient } from "../lib/query";
+import { clearDialogs } from "../lib/ui/dialogs";
 import { useToasts } from "../lib/ui/toast";
 import { setConfirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
@@ -70,7 +71,11 @@ async function open(path = "/request") {
   await screen.findByRole("navigation", { name: "Sections" });
 }
 
+/** The page is hidden from queries until the closing dialog is gone. */
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
 beforeEach(() => {
+  clearDialogs();
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   queryClient.clear();
@@ -202,6 +207,7 @@ describe("request tabs", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close Untitled request" }));
     expect(await screen.findByText('Close "Untitled request"?')).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await closed();
     expect(useRequestTabs.getState().tabs).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Close Untitled request" }));
     await userEvent.click(await screen.findByRole("button", { name: "Discard" }));

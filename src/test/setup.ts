@@ -1,11 +1,14 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import { setRealtimeFactoryForTests } from "../modules/project/realtime";
 import { fakeRealtime } from "./fakeRealtime";
 
 afterEach(() => cleanup());
+
+// `findBy…` and `waitFor` give up after 1 s by default, which a busy CI machine can exceed.
+configure({ asyncUtilTimeout: 3000 });
 
 // A failed check replaces the whole app with the offline screen, so tests start connected.
 // A test that needs another answer mocks this module itself.

@@ -43,6 +43,9 @@ const push = (request: NewRequest) =>
 /** By id: an answered dialog stays on screen for a moment, and answering it twice must not drop the next one. */
 const remove = (id: number) => useDialogs.setState((s) => ({ queue: s.queue.filter((r) => r.id !== id) }));
 
+/** Drops every open question. Tests use it, so a dialog left open cannot cover the next test. */
+export const clearDialogs = () => useDialogs.setState({ queue: [] });
+
 /** Asks for a name. Resolves to the text as typed (callers validate it), or null when cancelled. */
 export function askName(options: {
   title: string;

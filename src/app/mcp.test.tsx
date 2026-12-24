@@ -14,6 +14,7 @@ import type {
 } from "../lib/ipc/mcp";
 import { ok } from "../lib/ipc/result";
 import { queryClient } from "../lib/query";
+import { clearDialogs } from "../lib/ui/dialogs";
 import { useToasts } from "../lib/ui/toast";
 import { setConfirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
@@ -324,6 +325,7 @@ function mcpCommand(cmd: string, args: Record<string, unknown>): unknown {
 }
 
 beforeEach(() => {
+  clearDialogs();
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   queryClient.clear();
@@ -363,7 +365,8 @@ beforeEach(() => {
   useToasts.setState({ toasts: [] });
 });
 
-const dialog = () => screen.getByRole("dialog");
+/** Dialogs open one render after the click, so this waits. */
+const dialog = () => screen.findByRole("dialog");
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 const called = (cmd: string) => mcpCalls.filter((c) => c.cmd === cmd);
 
@@ -377,7 +380,7 @@ async function open() {
 
 async function addServer() {
   await userEvent.click(await open());
-  const form = within(dialog());
+  const form = within(await dialog());
   await userEvent.type(form.getByRole("textbox", { name: "Server name" }), "Local");
   await userEvent.type(form.getByRole("textbox", { name: "Command" }), "node");
   await userEvent.click(form.getByRole("button", { name: "Add variable" }));
@@ -406,8 +409,8 @@ describe("MCP Lab", () => {
     // The webview never sends a secret value to connect.
     expect(JSON.stringify(called("mcp_connect")[0]!.args["server"])).not.toContain("canary-value");
 
-    await userEvent.click(within(dialog()).getByRole("checkbox", { name: "Remember on this device" }));
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Approve and connect" }));
+    await userEvent.click(within(await dialog()).getByRole("checkbox", { name: "Remember on this device" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Approve and connect" }));
     expect(await screen.findByRole("button", { name: "Disconnect" })).toBeInTheDocument();
     expect(called("mcp_approve")[0]!.args).toEqual({ serverId: "m1", remember: true });
     expect(screen.getByText("Fixture")).toBeInTheDocument();
@@ -419,7 +422,7 @@ describe("MCP Lab", () => {
     await waitFor(() => expect(connect).toBeEnabled());
     await userEvent.click(connect);
     await screen.findByRole("dialog", { name: "Allow local server launch?" });
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Cancel" }));
     await closed();
     expect(called("mcp_disconnect")).toHaveLength(1);
     expect(called("mcp_approve")).toHaveLength(0);
@@ -431,7 +434,7 @@ describe("MCP Lab", () => {
     const name = within(await screen.findByRole("dialog")).getByRole("textbox", { name: "Server name" });
     await userEvent.clear(name);
     await userEvent.type(name, "Renamed");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Save server" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Save server" }));
     await closed();
     expect(await screen.findByRole("heading", { name: "Renamed" })).toBeInTheDocument();
     expect(secrets.get("m1")).toEqual({ "env.API_TOKEN": "canary-value" });
@@ -450,7 +453,7 @@ describe("MCP Lab tools", () => {
     await waitFor(() => expect(connect).toBeEnabled());
     await userEvent.click(connect);
     await screen.findByRole("dialog", { name: "Allow local server launch?" });
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Approve and connect" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Approve and connect" }));
     await screen.findByRole("radio", { name: "Tools" });
     await userEvent.click(screen.getByRole("radio", { name: "Tools" }));
     await screen.findByRole("combobox", { name: "Select tool" });
@@ -685,7 +688,7 @@ describe("MCP Lab monitor", () => {
     await waitFor(() => expect(connect).toBeEnabled());
     await userEvent.click(connect);
     await screen.findByRole("dialog", { name: "Allow local server launch?" });
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Approve and connect" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Approve and connect" }));
     await userEvent.click(await screen.findByRole("radio", { name: view }));
   }
 
