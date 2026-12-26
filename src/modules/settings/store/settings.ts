@@ -6,14 +6,7 @@ import { readSupabaseConfig } from "../../../lib/supabase/client";
 import { getSettings, updateSettings } from "../../../lib/ipc/settings";
 import { toFailure, type Result } from "../../../lib/ipc/result";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-
-export const defaultSettings: AppSettings = {
-  themeMode: "dark",
-  timeoutSeconds: 30,
-  followRedirects: true,
-  stackedLayout: true,
-  proxyUrl: null,
-};
+import { defaultSettings } from "../constants/defaults";
 
 /** The OS theme as reported by the window; dark when it cannot be read (e.g. outside Tauri). */
 async function systemThemeMode(): Promise<ThemeMode> {

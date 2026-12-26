@@ -2,7 +2,8 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeBackend } from "../test/fakeBackend";
-import { defaultSettings, useSettingsStore } from "../modules/settings/store/settings";
+import { useSettingsStore } from "../modules/settings/store/settings";
+import { defaultSettings } from "../modules/settings/constants/defaults";
 import { useThemeEffect } from "./theme";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));

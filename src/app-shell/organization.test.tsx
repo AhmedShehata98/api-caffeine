@@ -18,7 +18,8 @@ import { useOrganizationSelection } from "../modules/organization/store/selectio
 import { setProjectRepositoryForTests } from "../modules/project/services/instance";
 import { useProjectSelection } from "../modules/project/store/selection";
 import { setTeamRepositoryForTests } from "../modules/team/services/instance";
-import { defaultSettings, useSettingsStore } from "../modules/settings/store/settings";
+import { useSettingsStore } from "../modules/settings/store/settings";
+import { defaultSettings } from "../modules/settings/constants/defaults";
 import { emptyDraft } from "../modules/requests/services/models";
 import { useRequestTabs } from "../modules/requests/requests";
 import { App } from "./App";

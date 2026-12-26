@@ -27,7 +27,8 @@ import { setRealtimeFactoryForTests } from "../modules/project/services/realtime
 import { useProjectSelection } from "../modules/project/store/selection";
 import { setSavedRequestRepositoryForTests } from "../modules/requests/services/instance";
 import { emptyDraft } from "../modules/requests/services/models";
-import { defaultSettings, useSettingsStore } from "../modules/settings/store/settings";
+import { useSettingsStore } from "../modules/settings/store/settings";
+import { defaultSettings } from "../modules/settings/constants/defaults";
 import { setTeamRepositoryForTests } from "../modules/team/services/instance";
 import { clearDrafts } from "../modules/pipelines/store/drafts";
 import { clearRun } from "../modules/pipelines/store/runs";

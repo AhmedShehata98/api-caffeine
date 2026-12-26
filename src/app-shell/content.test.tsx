@@ -29,7 +29,8 @@ import { useOrganizationSelection } from "../modules/organization/store/selectio
 import { setProjectRepositoryForTests } from "../modules/project/services/instance";
 import { setRealtimeFactoryForTests } from "../modules/project/services/realtime";
 import { useProjectSelection } from "../modules/project/store/selection";
-import { defaultSettings, useSettingsStore } from "../modules/settings/store/settings";
+import { useSettingsStore } from "../modules/settings/store/settings";
+import { defaultSettings } from "../modules/settings/constants/defaults";
 import { setTeamRepositoryForTests } from "../modules/team/services/instance";
 import { App } from "./App";
 import { createAppRouter } from "./router";

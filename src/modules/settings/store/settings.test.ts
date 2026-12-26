@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeBackend } from "../../../test/fakeBackend";
-import { defaultSettings, useSettingsStore } from "./settings";
+import { useSettingsStore } from "./settings";
+import { defaultSettings } from "../constants/defaults";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => core);

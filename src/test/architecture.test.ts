@@ -11,16 +11,12 @@ const notMovedYet = new Set([
   "auth",
   "collections",
   "environments",
-  "import",
-  "legacy_import",
   "mcp_lab",
   "organization",
   "pipelines",
   "project",
   "requests",
-  "settings",
   "team",
-  "updates",
 ]);
 
 function filesUnder(dir: string): string[] {
