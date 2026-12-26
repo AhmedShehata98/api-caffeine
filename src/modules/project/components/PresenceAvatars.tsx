@@ -1,7 +1,7 @@
 import { useSession } from "../../auth/auth";
 import { Tooltip } from "../../../components/Tooltip";
 import type { PresenceUser } from "../../../lib/realtime/projectRealtime";
-import { useProjectPresence } from "../services/realtime";
+import { useProjectPresence } from "../store/presence";
 
 const maxShown = 4;
 

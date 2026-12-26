@@ -2,7 +2,8 @@ import { useState } from "react";
 
 import { NoticeBanner } from "../../../components/NoticeBanner";
 import type { ProjectRole } from "../services/models";
-import { useCurrentProjectRole, viewerTooltip } from "../services/cache";
+import { viewerTooltip } from "../constants/access";
+import { useCurrentProjectRole } from "../hooks/useCurrentProjectRole";
 
 interface State {
   previous: ProjectRole | null;

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { useSession, userLabel } from "../../auth/auth";
 import { connectProjectRealtime } from "../services/realtime";
-import { useCurrentProject } from "../services/cache";
+import { useCurrentProject } from "../hooks/useCurrentProject";
 
 /** Keeps the live channel open for the current project while someone is signed in. Renders nothing. */
 export function ProjectLiveHost() {

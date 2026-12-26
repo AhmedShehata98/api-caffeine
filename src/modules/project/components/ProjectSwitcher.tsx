@@ -4,7 +4,8 @@ import { DropdownMenu } from "radix-ui";
 import { menuContentClass, menuItemClass } from "../../../components/menu";
 import { smallTextButtonClass } from "../../../components/buttons";
 import { projectController } from "../services/controller";
-import { useCurrentProject, useOrganizationProjects } from "../services/cache";
+import { useOrganizationProjects } from "../hooks/useOrganizationProjects";
+import { useCurrentProject } from "../hooks/useCurrentProject";
 
 /** The open project in the top bar. With two or more projects it opens a menu to switch. */
 export function ProjectSwitcher() {

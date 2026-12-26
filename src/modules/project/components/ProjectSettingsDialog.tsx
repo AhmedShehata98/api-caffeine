@@ -13,7 +13,8 @@ import { memberDisplayName, showInviteDialog, useOrganizationMembers } from "../
 import { useOrganizationTeams } from "../../team/team";
 import { projectController } from "../services/controller";
 import type { Project, ProjectRole } from "../services/models";
-import { useProjectMembers, useProjectTeams } from "../services/cache";
+import { useProjectTeams } from "../hooks/useProjectTeams";
+import { useProjectMembers } from "../hooks/useProjectMembers";
 
 const report = (result: Result<unknown>) => {
   if (!result.ok) showFailure(result.failure);

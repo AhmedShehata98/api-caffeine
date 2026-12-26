@@ -1,15 +1,17 @@
-import { create } from "zustand";
-
 import { getSupabase } from "../../../lib/supabase/client";
-import { ProjectRealtime, type PresenceUser, type ProjectChange, type ProjectLive } from "../../../lib/realtime/projectRealtime";
+import {
+  ProjectRealtime,
+  type PresenceUser,
+  type ProjectChange,
+  type ProjectLive,
+} from "../../../lib/realtime/projectRealtime";
+import { useProjectPresence } from "../store/presence";
 
 type ChangeListener = (change: ProjectChange) => void;
 
 const listeners = new Set<ChangeListener>();
-let active: ProjectLive | null = null;
 
-/** Who else is in the open project. Empty while signed out or between projects. */
-export const useProjectPresence = create<{ users: PresenceUser[] }>(() => ({ users: [] }));
+let active: ProjectLive | null = null;
 
 /** Changes other people (and this user's other windows) make to the open project's data. */
 export function subscribeProjectChanges(listener: ChangeListener): () => void {
@@ -23,6 +25,7 @@ export function setOpenItem(item: string | null): Promise<void> {
 }
 
 type RealtimeFactory = (projectId: string) => ProjectLive;
+
 let factory: RealtimeFactory = (id) => new ProjectRealtime(getSupabase(), id);
 
 /** Tests replace the channel so no socket is opened. */

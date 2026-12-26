@@ -11,7 +11,8 @@ import { isAdminRole, type OrganizationMembership } from "../../organization/org
 import { projectController } from "../services/controller";
 import type { Project } from "../services/models";
 import { ProjectSettingsDialog } from "./ProjectSettingsDialog";
-import { useCurrentProject, useOrganizationProjects } from "../services/cache";
+import { useOrganizationProjects } from "../hooks/useOrganizationProjects";
+import { useCurrentProject } from "../hooks/useCurrentProject";
 
 export function ProjectsPanel({ membership, onOpened }: { membership: OrganizationMembership; onOpened?: () => void }) {
   const org = membership.organization;

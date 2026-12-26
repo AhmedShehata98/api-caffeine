@@ -12,7 +12,8 @@ import { getSessionStore, setAuthRepositoryForTests } from "../../auth/services/
 import { setAuditRepositoryForTests } from "../../audit/services/instance";
 import { setProjectRepositoryForTests } from "../../project/services/instance";
 import { projectController } from "../../project/services/controller";
-import { useCanEdit, useCurrentProject } from "../../project/services/cache";
+import { useCanEdit } from "../../project/hooks/useCanEdit";
+import { useCurrentProject } from "../../project/hooks/useCurrentProject";
 import { useProjectSelection } from "../../project/store/selection";
 import { setTeamRepositoryForTests } from "../../team/services/instance";
 import { organizationController } from "../services/controller";
