@@ -160,10 +160,13 @@ fn alive(pid: u64) -> bool {
             .expect("tasklist");
         String::from_utf8_lossy(&out.stdout).contains(&format!("\"{pid}\""))
     } else {
-        std::process::Command::new("kill")
-            .args(["-0", &pid.to_string()])
-            .status()
-            .is_ok_and(|s| s.success())
+        // Not `kill -0`: that also succeeds for a zombie.
+        let out = std::process::Command::new("ps")
+            .args(["-o", "stat=", "-p", &pid.to_string()])
+            .output()
+            .expect("ps");
+        let state = String::from_utf8_lossy(&out.stdout);
+        !state.trim().is_empty() && !state.trim().starts_with('Z')
     }
 }
 
@@ -334,6 +337,72 @@ async fn close_and_crash_take_the_whole_process_tree() {
         .unwrap();
     connected.session.close().await.unwrap();
     assert!(gone(child).await, "the server's child outlived its crash");
+}
+
+/// Where the copy of this test binary that plays the app writes the process IDs.
+const HARD_KILL_REPORT: &str = "API_CAFFEINE_TEST_HARD_KILL_REPORT";
+
+/// The app is killed and cleans up nothing. The server ignores the end of its input, so
+/// only the job object (Windows) or the watchdog (macOS, Linux) can end it.
+#[tokio::test]
+async fn a_hard_kill_of_the_app_takes_the_whole_process_tree() {
+    if let Some(report) = std::env::var_os(HARD_KILL_REPORT) {
+        return play_the_app(report.into()).await;
+    }
+    let folder = tempfile::tempdir().unwrap();
+    let report = folder.path().join("pids");
+    let mut app = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "a_hard_kill_of_the_app_takes_the_whole_process_tree",
+        ])
+        .env(HARD_KILL_REPORT, &report)
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let pids: Vec<u64> = loop {
+        let text = std::fs::read_to_string(&report).unwrap_or_default();
+        if let Some(line) = text.strip_suffix('\n') {
+            break line.split(' ').map(|pid| pid.parse().unwrap()).collect();
+        }
+        assert!(Instant::now() < deadline, "the server never started");
+        assert!(app.try_wait().unwrap().is_none(), "the app ended early");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    let [server, child] = pids[..] else {
+        panic!("expected two process IDs: {pids:?}");
+    };
+    assert!(alive(server) && alive(child));
+
+    app.kill().unwrap(); // SIGKILL or TerminateProcess
+    app.wait().unwrap();
+    let (server_gone, child_gone) = (gone(server).await, gone(child).await);
+    if cfg!(unix) {
+        // Leave nothing behind when the test fails.
+        for pid in [server, child] {
+            let _ = std::process::Command::new("kill")
+                .args(["-9", &pid.to_string()])
+                .stderr(std::process::Stdio::null())
+                .status();
+        }
+    }
+    assert!(server_gone, "the server outlived the app");
+    assert!(child_gone, "the server's child outlived the app");
+}
+
+async fn play_the_app(report: PathBuf) {
+    let connected = open("hang", ProtocolEra::Legacy, &Log::default())
+        .await
+        .unwrap();
+    let pids = connected
+        .session
+        .request("tools/call", call("spawn-child"), None, None)
+        .await
+        .unwrap();
+    std::fs::write(report, format!("{} {}\n", pids["serverPid"], pids["pid"])).unwrap();
+    // Longer than the test waits; it kills this process long before.
+    tokio::time::sleep(Duration::from_secs(60)).await;
 }
 
 #[tokio::test]

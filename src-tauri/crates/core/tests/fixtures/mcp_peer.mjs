@@ -114,7 +114,7 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
     }
     if (params.name === "spawn-child") {
       const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
-      reply(id, { pid: child.pid });
+      reply(id, { pid: child.pid, serverPid: process.pid });
       return;
     }
     if (params.name === "exit-leaving-child") {

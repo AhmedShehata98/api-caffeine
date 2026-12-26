@@ -1,5 +1,6 @@
 //! Resolves and starts a local server. Ports `McpStdioLauncher`; a process group
-//! or job object (D16) replaces `setsid` and `taskkill`.
+//! or job object (D16) replaces `setsid` and `taskkill`, and on Unix a watchdog (D26)
+//! ends the group when the app dies.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -9,6 +10,8 @@ use process_wrap::tokio::{ChildWrapper, CommandWrap, KillOnDrop};
 
 use super::error::McpError;
 use super::trust::LaunchSnapshot;
+#[cfg(unix)]
+use super::watchdog::Watchdog;
 
 /// Inherited variables a server gets. Everything else must be configured.
 const ALLOWED: [&str; 21] = [
@@ -38,6 +41,13 @@ const ALLOWED: [&str; 21] = [
 /// The `PATHEXT` endings a process can be started from; the rest, such as `.JS`, need
 /// a script host.
 const STARTABLE: [&str; 4] = [".COM", ".EXE", ".BAT", ".CMD"];
+
+const NOT_STARTED: &str = "Could not start the MCP server process.";
+
+#[cfg(unix)]
+fn not_started() -> McpError {
+    McpError::unreachable(NOT_STARTED)
+}
 
 /// `canonicalize` adds a `\\?\` prefix on Windows that Dart does not; the path is
 /// part of the approval digest.
@@ -203,8 +213,16 @@ pub async fn resolve(
     Err(McpError::unreachable("Executable not found."))
 }
 
-/// Starts exactly the approved snapshot, in its own process group or job.
-pub fn start(snapshot: &LaunchSnapshot) -> Result<Box<dyn ChildWrapper>, McpError> {
+/// A running server and what ends it if the app dies.
+pub struct Launched {
+    pub child: Box<dyn ChildWrapper>,
+    #[cfg(unix)]
+    pub(super) watchdog: Watchdog,
+}
+
+/// Starts exactly the approved snapshot, in its own process group or job. Must run
+/// inside a tokio runtime.
+pub fn start(snapshot: &LaunchSnapshot) -> Result<Launched, McpError> {
     if !Path::new(&snapshot.executable).is_absolute() || !Path::new(&snapshot.cwd).is_absolute() {
         return Err(McpError::unreachable(
             "Resolve absolute launch paths before approval.",
@@ -246,14 +264,27 @@ pub fn start(snapshot: &LaunchSnapshot) -> Result<Box<dyn ChildWrapper>, McpErro
     #[cfg(unix)]
     command.wrap(process_wrap::tokio::ProcessGroup::leader());
     command.wrap(KillOnDrop);
-    command.spawn().map_err(|error| {
+    #[cfg(unix)]
+    let mut watchdog = Watchdog::start().map_err(|_| not_started())?;
+    let child = command.spawn().map_err(|error| {
         // Match Windows error codes, never localized exception text or argv.
         let code = error.raw_os_error().filter(|_| cfg!(windows));
         McpError::unreachable(match code {
             Some(577) => "Windows could not verify the MCP executable signature. Use a trusted signed build or contact your administrator.",
             Some(1260) => "Windows application policy blocked the MCP executable. Use an approved build or contact your administrator.",
             Some(225 | 226) => "Windows security blocked or removed the MCP executable. Review Protection history and use a trusted build.",
-            _ => "Could not start the MCP server process.",
+            _ => NOT_STARTED,
         })
+    })?;
+    // A failure drops the watchdog and the child, which ends the server.
+    #[cfg(unix)]
+    child
+        .id()
+        .ok_or_else(not_started)
+        .and_then(|group| watchdog.guard(group).map_err(|_| not_started()))?;
+    Ok(Launched {
+        child,
+        #[cfg(unix)]
+        watchdog,
     })
 }
