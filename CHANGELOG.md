@@ -1,5 +1,11 @@
 # Change log
 
+## [v3.1.3](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.1.3) · 2026-12-26
+
+### Fixes
+
+- On Windows, the setup and uninstall programs now show the API Caffeine icon.
+
 ## [v3.1.2](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.1.2) · 2026-12-24
 
 ### Fixes
