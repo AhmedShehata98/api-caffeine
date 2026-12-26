@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import type { McpApprovalSummary } from "../../lib/ipc/mcp";
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { Checkbox } from "../../lib/ui/Checkbox";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { Checkbox } from "../../components/Checkbox";
 
 interface Props {
   approval: McpApprovalSummary;

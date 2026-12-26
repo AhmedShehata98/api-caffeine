@@ -1,7 +1,7 @@
 import { ArrowDownToLine } from "lucide-react";
 
-import { ProgressRing } from "../../lib/ui/Progress";
-import { Tooltip } from "../../lib/ui/Tooltip";
+import { ProgressRing } from "../../components/Progress";
+import { Tooltip } from "../../components/Tooltip";
 import { installOrReport } from "./installOrReport";
 import { useUpdates } from "./store";
 

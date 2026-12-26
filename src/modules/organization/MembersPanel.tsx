@@ -2,14 +2,14 @@ import { EllipsisVertical, KeyRound, UserMinus, UserPlus, Users } from "lucide-r
 import { DropdownMenu } from "radix-ui";
 
 import { failureMessage } from "../../lib/query";
-import { askConfirm } from "../../lib/ui/dialogs";
-import { filledButtonClass } from "../../lib/ui/Dialog";
-import { selectClass } from "../../lib/ui/forms";
-import { IconButton } from "../../lib/ui/IconButton";
-import { menuContentClass, menuDangerClass, menuItemClass } from "../../lib/ui/menu";
-import { PersonAvatar } from "../../lib/ui/PersonAvatar";
-import { RolePill, SectionCard } from "../../lib/ui/SectionCard";
-import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { askConfirm } from "../../components/dialog/dialogs";
+import { filledButtonClass } from "../../components/dialog/Dialog";
+import { selectClass } from "../../components/forms";
+import { IconButton } from "../../components/IconButton";
+import { menuContentClass, menuDangerClass, menuItemClass } from "../../components/menu";
+import { PersonAvatar } from "../../components/PersonAvatar";
+import { RolePill, SectionCard } from "../../components/SectionCard";
+import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
 import { useSession } from "../auth/auth";
 import { organizationController } from "./controller";
 import { showInviteDialog } from "./dialogs";

@@ -2,9 +2,9 @@ import { Eye, EyeOff, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { AssertionInput, OverrideView, StepDetails } from "../../lib/ipc/pipelines";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { IconButton } from "../../lib/ui/IconButton";
-import { LoadingView } from "../../lib/ui/StateView";
+import { smallTextButtonClass } from "../../components/buttons";
+import { IconButton } from "../../components/IconButton";
+import { LoadingView } from "../../components/StateView";
 import type { KeyedKind } from "./OverrideDialogs";
 import type { StepSummary } from "./models";
 

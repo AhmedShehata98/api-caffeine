@@ -3,8 +3,8 @@ import { useState } from "react";
 import type { Failure } from "../../lib/failure";
 import type { McpCompletion } from "../../lib/ipc/mcp";
 import type { Result } from "../../lib/ipc/result";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { TextField } from "../../lib/ui/TextField";
+import { smallTextButtonClass } from "../../components/buttons";
+import { TextField } from "../../components/TextField";
 
 interface Props {
   /** The argument this field fills; the Suggest button names it. */

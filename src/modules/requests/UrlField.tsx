@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 
-import { controlClass } from "../../lib/ui/forms";
+import { controlClass } from "../../components/forms";
 import { splitVariables, variableCompletions } from "./variableCompletion";
 
 interface Props {

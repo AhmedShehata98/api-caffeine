@@ -1,9 +1,9 @@
 import { confirmAccountChange } from "../../lib/workspace";
 import { useState } from "react";
 
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { PersonAvatar } from "../../lib/ui/PersonAvatar";
-import { showFailure } from "../../lib/ui/toast";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { PersonAvatar } from "../../components/PersonAvatar";
+import { showFailure } from "../../components/toast/toast";
 import { userLabel, type AuthUser } from "./models";
 import { useSessionStore } from "./session";
 

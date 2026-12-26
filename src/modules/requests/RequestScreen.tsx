@@ -2,8 +2,8 @@ import { Plus } from "lucide-react";
 import { useEffect } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
-import { filledButtonClass } from "../../lib/ui/Dialog";
-import { separatorClass } from "../../lib/ui/separator";
+import { filledButtonClass } from "../../components/dialog/Dialog";
+import { separatorClass } from "../../components/separator";
 import { useSettingsStore } from "../settings/settings";
 import { useCurrentProject } from "../project/project";
 import { RequestEditor } from "./RequestEditor";

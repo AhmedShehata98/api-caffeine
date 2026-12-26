@@ -4,9 +4,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { editableBindings, type EditableBinding } from "../../lib/ipc/pipelines";
 import { unwrap } from "../../lib/query";
-import { smallOutlinedButtonClass, smallTextButtonClass } from "../../lib/ui/buttons";
-import { IconButton } from "../../lib/ui/IconButton";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { smallOutlinedButtonClass, smallTextButtonClass } from "../../components/buttons";
+import { IconButton } from "../../components/IconButton";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { fieldClass } from "./SaveDialog";
 import { earlierSteps, environmentExpression, insertVariable, useUsableVariables } from "./variables";
 import { VariablePicker, type PickerContext } from "./VariablePicker";

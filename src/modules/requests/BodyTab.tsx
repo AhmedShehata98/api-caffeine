@@ -1,6 +1,6 @@
 import { ToggleGroup } from "radix-ui";
 
-import { CodeView } from "../../lib/ui/CodeView";
+import { CodeView } from "../../components/CodeView";
 import { KeyValueTable } from "./KeyValueTable";
 import type { BodyType, RequestBody } from "./models";
 

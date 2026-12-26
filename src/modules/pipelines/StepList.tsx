@@ -17,10 +17,10 @@ import { useEffect, useRef, useState } from "react";
 
 import type { SavedRequest } from "../requests/requests";
 import type { StepDetails, StepResult } from "../../lib/ipc/pipelines";
-import { IconButton } from "../../lib/ui/IconButton";
-import { listRowClass, listRowSelectedClass } from "../../lib/ui/list";
-import { menuContentClass, menuDangerClass, menuItemClass } from "../../lib/ui/menu";
-import { MethodPill } from "../../lib/ui/MethodPill";
+import { IconButton } from "../../components/IconButton";
+import { listRowClass, listRowSelectedClass } from "../../components/list";
+import { menuContentClass, menuDangerClass, menuItemClass } from "../../components/menu";
+import { MethodPill } from "../../components/MethodPill";
 import type { StepSummary } from "./models";
 import { stepStatusText } from "./RunConsole";
 

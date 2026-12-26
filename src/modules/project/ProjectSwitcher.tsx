@@ -1,8 +1,8 @@
 import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { menuContentClass, menuItemClass } from "../../components/menu";
+import { smallTextButtonClass } from "../../components/buttons";
 import { projectController } from "./controller";
 import { useCurrentProject, useOrganizationProjects } from "./queries";
 

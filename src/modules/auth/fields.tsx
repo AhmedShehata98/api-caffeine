@@ -1,10 +1,10 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
-import { filledButtonClass, outlinedButtonClass } from "../../lib/ui/buttons";
-import { controlClass } from "../../lib/ui/forms";
-import { IconButton } from "../../lib/ui/IconButton";
-import { CircularProgress } from "../../lib/ui/Progress";
+import { filledButtonClass, outlinedButtonClass } from "../../components/buttons";
+import { controlClass } from "../../components/forms";
+import { IconButton } from "../../components/IconButton";
+import { CircularProgress } from "../../components/Progress";
 
 interface FieldProps {
   label: string;

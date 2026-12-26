@@ -7,7 +7,7 @@ import { fakeBackend } from "../test/fakeBackend";
 import { setAuthRepositoryForTests } from "../modules/auth/session";
 import { defaultSettings, useSettingsStore } from "../modules/settings/store";
 import { useUpdates } from "../modules/updates/store";
-import { useToasts } from "../lib/ui/toast";
+import { useToasts } from "../components/toast/toast";
 import { App } from "./App";
 import { createAppRouter } from "./router";
 

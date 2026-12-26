@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { discardDraft, flushDraft, hasPendingDrafts, useDrafts } from "./drafts";
 import { answerLeave, useLeavePrompt } from "./leave";
 

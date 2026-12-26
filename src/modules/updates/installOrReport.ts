@@ -1,4 +1,4 @@
-import { showFailure } from "../../lib/ui/toast";
+import { showFailure } from "../../components/toast/toast";
 import { installUpdate } from "./store";
 
 /** Installs the ready update and says when that fails. */

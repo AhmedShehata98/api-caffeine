@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import { useState } from "react";
 
 import type { SchemaIssue, SchemaTestResult } from "../../lib/ipc/bindings/schema_test";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { smallTextButtonClass } from "../../components/buttons";
 import { schemaIssuePath } from "./schemaIssues";
 
 export interface ShownSchemaResult extends SchemaTestResult {

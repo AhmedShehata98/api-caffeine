@@ -8,16 +8,16 @@ import {
   filledButtonClass,
   outlinedButtonClass,
   textButtonClass,
-} from "../../lib/ui/Dialog";
-import { errorTextClass } from "../../lib/ui/forms";
-import { NoticeBanner } from "../../lib/ui/NoticeBanner";
-import { useToasts } from "../../lib/ui/toast";
-import { ErrorView, LoadingView } from "../../lib/ui/StateView";
-import { SelectField, TextField } from "../../lib/ui/TextField";
-import { copyText } from "../../lib/ui/copy";
+} from "../../components/dialog/Dialog";
+import { errorTextClass } from "../../components/forms";
+import { NoticeBanner } from "../../components/NoticeBanner";
+import { useToasts } from "../../components/toast/toast";
+import { ErrorView, LoadingView } from "../../components/StateView";
+import { SelectField, TextField } from "../../components/TextField";
+import { copyText } from "../../components/copy";
 import { failureMessage } from "../../lib/query";
 import { confirmProjectSwitch } from "../../lib/workspace";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { organizationController } from "./controller";
 import { useOrganizationDialogs } from "./dialogs";
 import { reportResult } from "./flows";

@@ -4,8 +4,8 @@ import { environmentValues, useActiveEnvironmentId, useEnvironments } from "../e
 import type { SavedRequest } from "../requests/requests";
 import { previewStepRequest, type Diagnostics } from "../../lib/ipc/pipelines";
 import { failureMessage, unwrap } from "../../lib/query";
-import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
-import { ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { Dialog, textButtonClass } from "../../components/dialog/Dialog";
+import { ErrorView, LoadingView } from "../../components/StateView";
 import type { Pipeline } from "./models";
 
 const formats = {

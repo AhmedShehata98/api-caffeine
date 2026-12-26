@@ -8,8 +8,8 @@ import {
   type ReactNode,
 } from "react";
 
-import { filledButtonClass } from "../lib/ui/buttons";
-import { CircularProgress } from "../lib/ui/Progress";
+import { filledButtonClass } from "../components/buttons";
+import { CircularProgress } from "../components/Progress";
 import {
   recheckConnection,
   useSettingsStore,

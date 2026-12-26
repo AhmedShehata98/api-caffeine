@@ -3,10 +3,10 @@ import { useState } from "react";
 
 import type { Preview } from "../../lib/ipc/bindings/pipeline";
 import type { ResponseField } from "../../lib/ipc/pipelines";
-import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { IconButton } from "../../lib/ui/IconButton";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { Dialog, textButtonClass } from "../../components/dialog/Dialog";
+import { smallTextButtonClass } from "../../components/buttons";
+import { IconButton } from "../../components/IconButton";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { FieldBrowser } from "./FieldBrowser";
 import { responseExpression, useSampleFields } from "./variables";
 

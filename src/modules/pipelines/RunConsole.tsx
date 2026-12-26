@@ -3,8 +3,8 @@ import { DropdownMenu } from "radix-ui";
 import { useEffect, useState } from "react";
 
 import type { StepResult } from "../../lib/ipc/pipelines";
-import { textButtonClass } from "../../lib/ui/Dialog";
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
+import { textButtonClass } from "../../components/dialog/Dialog";
+import { menuContentClass, menuItemClass } from "../../components/menu";
 import type { StepSummary } from "./models";
 import { RequestDiagnostics } from "./PreviewDialog";
 import { collapseDuringRun, type Run } from "./runs";

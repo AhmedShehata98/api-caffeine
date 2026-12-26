@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { inspectMcpServer, type McpInspection } from "../../lib/ipc/mcp";
 import { queryClient, unwrap } from "../../lib/query";
-import { showFailure } from "../../lib/ui/toast";
+import { showFailure } from "../../components/toast/toast";
 import { useCurrentProject } from "../project/project";
 import { useConnections } from "./connections";
 import { getMcpServerRepository } from "./instance";

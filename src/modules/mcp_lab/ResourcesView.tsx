@@ -2,11 +2,11 @@ import { Eye, RefreshCw, ChevronDown, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { completeMcpTemplate, mcpTemplateState, type McpTemplateInput, type McpTemplateState } from "../../lib/ipc/mcp";
-import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { SegmentedControl } from "../../lib/ui/SegmentedControl";
-import { IconButton } from "../../lib/ui/IconButton";
-import { LinearProgress } from "../../lib/ui/Progress";
-import { TextField } from "../../lib/ui/TextField";
+import { filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { IconButton } from "../../components/IconButton";
+import { LinearProgress } from "../../components/Progress";
+import { TextField } from "../../components/TextField";
 import { useConnections } from "./connections";
 import { JsonResult } from "./JsonResult";
 import { ResourceContentView } from "./ResourceContentView";

@@ -5,11 +5,11 @@ import { useCollections } from "../collections/collections";
 import { useSavedRequests, type SavedRequest } from "../requests/requests";
 import type { Result } from "../../lib/ipc/result";
 import { queryClient } from "../../lib/query";
-import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
-import { MethodPill } from "../../lib/ui/MethodPill";
-import { fieldClass } from "../../lib/ui/forms";
-import { listRowSelectedClass } from "../../lib/ui/list";
-import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { Dialog, textButtonClass } from "../../components/dialog/Dialog";
+import { MethodPill } from "../../components/MethodPill";
+import { fieldClass } from "../../components/forms";
+import { listRowSelectedClass } from "../../components/list";
+import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
 import { useDestinations } from "./useStepDetails";
 
 interface Props {

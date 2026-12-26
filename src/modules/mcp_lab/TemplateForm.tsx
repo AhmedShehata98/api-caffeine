@@ -2,9 +2,9 @@ import { useId } from "react";
 
 import type { McpCompletion, McpTemplateInput, McpTemplateInputKind, McpTemplateState } from "../../lib/ipc/mcp";
 import type { Result } from "../../lib/ipc/result";
-import { Checkbox } from "../../lib/ui/Checkbox";
-import { textAreaClass } from "../../lib/ui/forms";
-import { SelectField } from "../../lib/ui/TextField";
+import { Checkbox } from "../../components/Checkbox";
+import { textAreaClass } from "../../components/forms";
+import { SelectField } from "../../components/TextField";
 import { CompletionInput } from "./CompletionInput";
 
 interface Props {

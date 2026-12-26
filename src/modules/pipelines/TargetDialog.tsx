@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import type { Result } from "../../lib/ipc/result";
 import { failureMessage } from "../../lib/query";
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
 import type { Pipeline } from "./models";
 import { usePipelines } from "./queries";
 

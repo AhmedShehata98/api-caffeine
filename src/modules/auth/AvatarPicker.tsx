@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-import { PersonAvatar } from "../../lib/ui/PersonAvatar";
+import { PersonAvatar } from "../../components/PersonAvatar";
 import { AuthLink } from "./fields";
 import type { AvatarImage } from "./models";
 

@@ -7,11 +7,11 @@ import { useSavedRequests } from "../requests/requests";
 import type { Result } from "../../lib/ipc/result";
 import { validateName } from "../../lib/names";
 import { queryClient } from "../../lib/query";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { Checkbox } from "../../lib/ui/Checkbox";
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { IconButton } from "../../lib/ui/IconButton";
-import { SelectField, TextField } from "../../lib/ui/TextField";
+import { smallTextButtonClass } from "../../components/buttons";
+import { Checkbox } from "../../components/Checkbox";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { IconButton } from "../../components/IconButton";
+import { SelectField, TextField } from "../../components/TextField";
 import type { Pipeline } from "./models";
 
 export interface NewPipeline {

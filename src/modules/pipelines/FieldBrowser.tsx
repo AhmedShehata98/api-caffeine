@@ -2,9 +2,9 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import type { ResponseField } from "../../lib/ipc/pipelines";
-import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
-import { fieldClass } from "../../lib/ui/forms";
-import { IconButton } from "../../lib/ui/IconButton";
+import { Dialog, textButtonClass } from "../../components/dialog/Dialog";
+import { fieldClass } from "../../components/forms";
+import { IconButton } from "../../components/IconButton";
 
 interface Node {
   label: string;

@@ -1,7 +1,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
+import { menuContentClass, menuItemClass } from "../../components/menu";
 import { useCurrentProject } from "../project/project";
 import { selectEnvironment, useActiveEnvironment, useEnvironments } from "./queries";
 

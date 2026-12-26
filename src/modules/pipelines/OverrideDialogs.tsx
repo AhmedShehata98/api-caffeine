@@ -5,7 +5,7 @@ import type { Result } from "../../lib/ipc/result";
 import { BindingField } from "./BindingField";
 import { fieldClass, SaveDialog } from "./SaveDialog";
 import type { PickerContext } from "./VariablePicker";
-import { Switch } from "../../lib/ui/Switch";
+import { Switch } from "../../components/Switch";
 
 type Save = (item: unknown) => Promise<Result<unknown>>;
 

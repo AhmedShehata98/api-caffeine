@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { queryClient } from "../lib/query";
-import { clearDialogs } from "../lib/ui/dialogs";
-import { useToasts } from "../lib/ui/toast";
+import { clearDialogs } from "../components/dialog/dialogs";
+import { useToasts } from "../components/toast/toast";
 import { setConfirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
 import { fakeBackend } from "../test/fakeBackend";

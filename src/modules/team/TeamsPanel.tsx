@@ -2,11 +2,11 @@ import { ChevronDown, Link as LinkIcon, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 
 import { failureMessage } from "../../lib/query";
-import { askConfirm, askName } from "../../lib/ui/dialogs";
-import { filledButtonClass, smallOutlinedButtonClass, smallTextButtonClass } from "../../lib/ui/buttons";
-import { selectClass } from "../../lib/ui/forms";
-import { showFailure, useToasts } from "../../lib/ui/toast";
-import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { askConfirm, askName } from "../../components/dialog/dialogs";
+import { filledButtonClass, smallOutlinedButtonClass, smallTextButtonClass } from "../../components/buttons";
+import { selectClass } from "../../components/forms";
+import { showFailure, useToasts } from "../../components/toast/toast";
+import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
 import { useSession } from "../auth/auth";
 import {
   isAdminRole,

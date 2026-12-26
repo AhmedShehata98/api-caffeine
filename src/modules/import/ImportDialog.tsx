@@ -3,11 +3,11 @@ import { Upload } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
 
-import { Dialog, filledButtonClass, outlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { errorTextClass, textAreaClass } from "../../lib/ui/forms";
-import { CircularProgress } from "../../lib/ui/Progress";
-import { tabClass, tabListClass } from "../../lib/ui/tabs";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { Dialog, filledButtonClass, outlinedButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { errorTextClass, textAreaClass } from "../../components/forms";
+import { CircularProgress } from "../../components/Progress";
+import { tabClass, tabListClass } from "../../components/tabs";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { useCurrentProject } from "../project/project";
 import { requestPath } from "../requests/requests";
 import { closeImportDialog, useImportDialog } from "./dialogState";

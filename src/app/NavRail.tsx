@@ -12,8 +12,8 @@ import {
 import { useState } from "react";
 
 import logo from "../assets/logo_256.png";
-import { showFailure } from "../lib/ui/toast";
-import { IconButton } from "../lib/ui/IconButton";
+import { showFailure } from "../components/toast/toast";
+import { IconButton } from "../components/IconButton";
 import { UserAvatar } from "../modules/auth/auth";
 import { requestPath } from "../modules/requests/requests";
 import { useSettingsStore } from "../modules/settings/settings";

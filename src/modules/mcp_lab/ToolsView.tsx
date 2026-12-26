@@ -12,15 +12,15 @@ import {
   type McpTool,
 } from "../../lib/ipc/mcp";
 import { failureMessage, unwrap } from "../../lib/query";
-import { askConfirm } from "../../lib/ui/dialogs";
-import { CodeView } from "../../lib/ui/CodeView";
-import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { SegmentedControl } from "../../lib/ui/SegmentedControl";
-import { showFailure } from "../../lib/ui/toast";
-import { copyText } from "../../lib/ui/copy";
-import { IconButton } from "../../lib/ui/IconButton";
-import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
-import { SelectField } from "../../lib/ui/TextField";
+import { askConfirm } from "../../components/dialog/dialogs";
+import { CodeView } from "../../components/CodeView";
+import { filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { showFailure } from "../../components/toast/toast";
+import { copyText } from "../../components/copy";
+import { IconButton } from "../../components/IconButton";
+import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
+import { SelectField } from "../../components/TextField";
 import { useLabPreferences } from "./preferences";
 import { SchemaForm } from "./SchemaForm";
 import { argumentsText, jsonValue } from "./toolForm";

@@ -2,8 +2,8 @@ import { Circle, CircleCheck, Link, Pencil, Trash2, Unlink } from "lucide-react"
 
 import type { McpInspection } from "../../lib/ipc/mcp";
 import { failureMessage } from "../../lib/query";
-import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { SectionCard } from "../../lib/ui/SectionCard";
+import { filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { SectionCard } from "../../components/SectionCard";
 import type { Connection } from "./connections";
 import type { McpServer } from "./models";
 import { useInspection } from "./queries";

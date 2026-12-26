@@ -1,4 +1,4 @@
-import { askConfirm } from "../lib/ui/dialogs";
+import { askConfirm } from "../components/dialog/dialogs";
 import { unsavedEnvironmentName } from "../modules/environments/environments";
 import { confirmLeavingPipelines } from "../modules/pipelines/pipelines";
 import { unsavedTabCount } from "../modules/requests/requests";

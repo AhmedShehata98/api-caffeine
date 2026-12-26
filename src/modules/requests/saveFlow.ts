@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
-import { askConflict } from "../../lib/ui/dialogs";
-import { showFailure } from "../../lib/ui/toast";
+import { askConflict } from "../../components/dialog/dialogs";
+import { showFailure } from "../../components/toast/toast";
 import { requestController } from "./controller";
 import { activeTab, useRequestTabs } from "./tabs";
 import type { Result } from "../../lib/ipc/result";

@@ -1,5 +1,5 @@
-import { CodeView } from "../../lib/ui/CodeView";
-import { Switch } from "../../lib/ui/Switch";
+import { CodeView } from "../../components/CodeView";
+import { Switch } from "../../components/Switch";
 import { draftEdits } from "./draftEdits";
 import type { HttpRequestDraft } from "./models";
 

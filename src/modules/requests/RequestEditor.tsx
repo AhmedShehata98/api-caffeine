@@ -1,7 +1,7 @@
 import { Tabs } from "radix-ui";
 import { useState } from "react";
 
-import { tabClass, tabListClass } from "../../lib/ui/tabs";
+import { tabClass, tabListClass } from "../../components/tabs";
 import { AuthTab } from "./AuthTab";
 import { BodyTab } from "./BodyTab";
 import { draftEdits } from "./draftEdits";

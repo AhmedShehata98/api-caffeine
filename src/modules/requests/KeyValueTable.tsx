@@ -1,10 +1,10 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { Checkbox } from "../../lib/ui/Checkbox";
-import { controlClass, textAreaClass } from "../../lib/ui/forms";
-import { IconButton } from "../../lib/ui/IconButton";
+import { smallTextButtonClass } from "../../components/buttons";
+import { Checkbox } from "../../components/Checkbox";
+import { controlClass, textAreaClass } from "../../components/forms";
+import { IconButton } from "../../components/IconButton";
 import { formatBulk, parseBulk } from "./bulkEdit";
 import { newRow, type KeyValue } from "./models";
 

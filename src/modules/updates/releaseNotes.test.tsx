@@ -6,8 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => core);
 
-import { ToastHost, useToasts } from "../../lib/ui/toast";
-import { TooltipProvider } from "../../lib/ui/Tooltip";
+import { useToasts } from "../../components/toast/toast";
+import { ToastHost } from "../../components/toast/ToastHost";
+import { TooltipProvider } from "../../components/Tooltip";
 import { parseNotes } from "./notes";
 import { ReleaseNotesDialog } from "./updates";
 

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 
 import type { Result } from "../../lib/ipc/result";
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { textAreaClass } from "../../lib/ui/forms";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { textAreaClass } from "../../components/forms";
 import { useOpenEditor } from "./drafts";
 
 export const fieldClass = `mt-1 min-h-10 ${textAreaClass}`;

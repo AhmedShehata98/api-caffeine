@@ -2,11 +2,11 @@ import { FolderKanban, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { failureMessage } from "../../lib/query";
-import { askName } from "../../lib/ui/dialogs";
-import { filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { showFailure } from "../../lib/ui/toast";
-import { ErrorView, LoadingView } from "../../lib/ui/StateView";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { askName } from "../../components/dialog/dialogs";
+import { filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { showFailure } from "../../components/toast/toast";
+import { ErrorView, LoadingView } from "../../components/StateView";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { isAdminRole, type OrganizationMembership } from "../organization/organization";
 import { projectController } from "./controller";
 import type { Project } from "./models";

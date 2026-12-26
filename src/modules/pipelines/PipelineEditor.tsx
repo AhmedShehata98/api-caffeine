@@ -8,11 +8,11 @@ import { openSavedRequest, requestPath, useSavedRequests, type SavedRequest } fr
 import { useSettingsStore } from "../settings/settings";
 import { stepDependents, type StepEdit } from "../../lib/ipc/pipelines";
 import type { Result } from "../../lib/ipc/result";
-import { askConfirm } from "../../lib/ui/dialogs";
-import { filledButtonClass, outlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { showFailure } from "../../lib/ui/toast";
-import { EmptyView } from "../../lib/ui/StateView";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { askConfirm } from "../../components/dialog/dialogs";
+import { filledButtonClass, outlinedButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { showFailure } from "../../components/toast/toast";
+import { EmptyView } from "../../components/StateView";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { discardDraft, flushDraft, queueEdit, useDrafts } from "./drafts";
 import { getPipelineService } from "./instance";
 import { stepsOf, type Pipeline, type StepSummary } from "./models";

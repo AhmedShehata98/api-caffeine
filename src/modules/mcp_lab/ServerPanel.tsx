@@ -1,10 +1,10 @@
 import { Unlink } from "lucide-react";
 import { useState } from "react";
 
-import { filledButtonClass } from "../../lib/ui/Dialog";
-import { SegmentedControl } from "../../lib/ui/SegmentedControl";
-import { Switch } from "../../lib/ui/Switch";
-import { showFailure } from "../../lib/ui/toast";
+import { filledButtonClass } from "../../components/dialog/Dialog";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { Switch } from "../../components/Switch";
+import { showFailure } from "../../components/toast/toast";
 import type { Connection } from "./connections";
 import type { McpServer } from "./models";
 import { useLabPreferences } from "./preferences";

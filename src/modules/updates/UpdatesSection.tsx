@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { currentVersion } from "../../lib/ipc/updater";
-import { filledButtonClass, outlinedButtonClass } from "../../lib/ui/buttons";
+import { filledButtonClass, outlinedButtonClass } from "../../components/buttons";
 import { SettingsGroup } from "../settings/settings";
 import { installOrReport } from "./installOrReport";
 import { checkForUpdate, useUpdates, type UpdateState } from "./store";

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { showFailure } from "../../lib/ui/toast";
+import { showFailure } from "../../components/toast/toast";
 import { hasPendingDrafts, useDrafts } from "./drafts";
 
 export const useLeavePrompt = create<{ resolve: ((leave: boolean) => void) | null }>(() => ({ resolve: null }));

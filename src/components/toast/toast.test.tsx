@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { showFailure, ToastHost, useToasts } from "./toast";
-import { TooltipProvider } from "./Tooltip";
+import { showFailure, useToasts } from "./toast";
+import { ToastHost } from "./ToastHost";
+import { TooltipProvider } from "../Tooltip";
 
 const status = () => screen.getByRole("status");
 const show = (message: string) => act(() => useToasts.getState().show(message));

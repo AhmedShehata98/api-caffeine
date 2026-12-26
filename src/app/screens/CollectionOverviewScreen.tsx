@@ -2,10 +2,10 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { filledButtonClass } from "../../lib/ui/buttons";
-import { IconButton } from "../../lib/ui/IconButton";
-import { MethodPill } from "../../lib/ui/MethodPill";
-import { EmptyView, LoadingView } from "../../lib/ui/StateView";
+import { filledButtonClass } from "../../components/buttons";
+import { IconButton } from "../../components/IconButton";
+import { MethodPill } from "../../components/MethodPill";
+import { EmptyView, LoadingView } from "../../components/StateView";
 import { useCollections } from "../../modules/collections/collections";
 import { useSavedRequests } from "../../modules/requests/requests";
 import { useCollectionActions } from "../sidebar/useCollectionActions";

@@ -1,4 +1,4 @@
-import { textButtonClass } from "../../lib/ui/Dialog";
+import { textButtonClass } from "../../components/dialog/Dialog";
 import { ContentBlockView } from "./ContentBlockView";
 import { JsonResult } from "./JsonResult";
 import { OutputSchemaNotice } from "./OutputSchemaNotice";

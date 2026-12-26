@@ -4,7 +4,7 @@ import { buildAssertion, type AssertionInput } from "../../lib/ipc/pipelines";
 import type { Result } from "../../lib/ipc/result";
 import { newStepId } from "./models";
 import { fieldClass, SaveDialog } from "./SaveDialog";
-import { Switch } from "../../lib/ui/Switch";
+import { Switch } from "../../components/Switch";
 
 interface AssertionProps {
   existing: AssertionInput | undefined;

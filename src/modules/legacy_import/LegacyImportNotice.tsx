@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 import { saveRequestDrafts } from "../../lib/ipc/drafts";
 import { acknowledgeLegacyImport, legacyImportReport, type ImportReport } from "../../lib/ipc/legacy";
-import { Dialog, filledButtonClass } from "../../lib/ui/Dialog";
-import { showFailure } from "../../lib/ui/toast";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { Dialog, filledButtonClass } from "../../components/dialog/Dialog";
+import { showFailure } from "../../components/toast/toast";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { draftsFromLegacy } from "./drafts";
 
 function plural(count: number, one: string, many: string) {

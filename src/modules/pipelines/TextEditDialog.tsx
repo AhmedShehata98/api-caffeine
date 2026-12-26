@@ -2,8 +2,8 @@ import { useOpenEditor } from "./drafts";
 import { useState } from "react";
 
 import type { Result } from "../../lib/ipc/result";
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { TextField } from "../../lib/ui/TextField";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { TextField } from "../../components/TextField";
 
 interface Props {
   title: string;

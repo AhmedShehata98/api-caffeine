@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { presenceUsers, toChange } from "../../lib/realtime/projectRealtime";
 import { queryClient } from "../../lib/query";
-import { TooltipProvider } from "../../lib/ui/Tooltip";
+import { TooltipProvider } from "../../components/Tooltip";
 import { fakeAuthRepository } from "../../test/fakeAuth";
 import { fakeBackend } from "../../test/fakeBackend";
 import { fakeRealtime } from "../../test/fakeRealtime";

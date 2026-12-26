@@ -2,10 +2,10 @@ import { useState, type ReactNode } from "react";
 
 import type { ThemeMode } from "../../lib/ipc/bindings/settings";
 import type { Result } from "../../lib/ipc/result";
-import { SegmentedControl } from "../../lib/ui/SegmentedControl";
-import { Switch } from "../../lib/ui/Switch";
-import { showFailure } from "../../lib/ui/toast";
-import { TextField } from "../../lib/ui/TextField";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { Switch } from "../../components/Switch";
+import { showFailure } from "../../components/toast/toast";
+import { TextField } from "../../components/TextField";
 import { SettingsGroup } from "./SettingsGroup";
 import { settingsActions, useSettingsStore } from "./store";
 

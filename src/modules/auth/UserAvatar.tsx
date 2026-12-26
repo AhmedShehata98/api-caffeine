@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { PersonAvatar } from "../../lib/ui/PersonAvatar";
-import { Tooltip } from "../../lib/ui/Tooltip";
+import { PersonAvatar } from "../../components/PersonAvatar";
+import { Tooltip } from "../../components/Tooltip";
 import { AccountDialog } from "./AccountDialog";
 import { userLabel } from "./models";
 import { useSession } from "./session";

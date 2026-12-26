@@ -3,11 +3,11 @@ import { Tabs } from "radix-ui";
 
 import type { SavedRequest } from "../requests/requests";
 import type { Diagnostics, StepDetails } from "../../lib/ipc/pipelines";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { IconButton } from "../../lib/ui/IconButton";
-import { MethodPill } from "../../lib/ui/MethodPill";
-import { Switch } from "../../lib/ui/Switch";
-import { tabClass, tabListClass } from "../../lib/ui/tabs";
+import { smallTextButtonClass } from "../../components/buttons";
+import { IconButton } from "../../components/IconButton";
+import { MethodPill } from "../../components/MethodPill";
+import { Switch } from "../../components/Switch";
+import { tabClass, tabListClass } from "../../components/tabs";
 import type { StepSummary } from "./models";
 import { RequestDiagnostics } from "./PreviewDialog";
 import type { StepAction } from "./StepList";

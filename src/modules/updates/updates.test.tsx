@@ -11,8 +11,9 @@ vi.mock("@tauri-apps/api/app", () => ({ getVersion: async () => "3.0.1" }));
 const releaseNotes = vi.hoisted(() => ({ saveReleaseNotes: vi.fn() }));
 vi.mock("../../lib/ipc/releaseNotes", () => releaseNotes);
 
-import { ToastHost, useToasts } from "../../lib/ui/toast";
-import { TooltipProvider } from "../../lib/ui/Tooltip";
+import { useToasts } from "../../components/toast/toast";
+import { ToastHost } from "../../components/toast/ToastHost";
+import { TooltipProvider } from "../../components/Tooltip";
 import { useSettingsStore } from "../settings/settings";
 import { checkForUpdate, useUpdates, watchUpdates } from "./store";
 import { UpdateIndicator, UpdatesSection } from "./updates";

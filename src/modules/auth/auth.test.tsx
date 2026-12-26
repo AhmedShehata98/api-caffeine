@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fail, ok } from "../../lib/ipc/result";
-import { useToasts } from "../../lib/ui/toast";
-import { TooltipProvider } from "../../lib/ui/Tooltip";
+import { useToasts } from "../../components/toast/toast";
+import { TooltipProvider } from "../../components/Tooltip";
 import { fakeAuthRepository, maya } from "../../test/fakeAuth";
 import { AuthScreen } from "./AuthScreen";
 import { SessionGate } from "./SessionGate";

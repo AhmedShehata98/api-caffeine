@@ -1,8 +1,8 @@
 import { CircleAlert, CircleCheck, ChevronRight } from "lucide-react";
 
 import type { Issue } from "../../lib/ipc/pipelines";
-import { Dialog, textButtonClass } from "../../lib/ui/Dialog";
-import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { Dialog, textButtonClass } from "../../components/dialog/Dialog";
+import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
 import type { StepSummary } from "./models";
 import type { Preflight } from "./usePreflight";
 

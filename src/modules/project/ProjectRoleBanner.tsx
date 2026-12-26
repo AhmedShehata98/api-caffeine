@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { NoticeBanner } from "../../lib/ui/NoticeBanner";
+import { NoticeBanner } from "../../components/NoticeBanner";
 import type { ProjectRole } from "./models";
 import { useCurrentProjectRole, viewerTooltip } from "./queries";
 

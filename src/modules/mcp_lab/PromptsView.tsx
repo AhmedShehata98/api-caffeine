@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { completeMcpPrompt, listMcpPrompts, type McpPrompt } from "../../lib/ipc/mcp";
 import { failureMessage, unwrap } from "../../lib/query";
-import { filledButtonClass } from "../../lib/ui/Dialog";
-import { IconButton } from "../../lib/ui/IconButton";
-import { LinearProgress } from "../../lib/ui/Progress";
-import { EmptyView, ErrorView } from "../../lib/ui/StateView";
-import { SelectField } from "../../lib/ui/TextField";
+import { filledButtonClass } from "../../components/dialog/Dialog";
+import { IconButton } from "../../components/IconButton";
+import { LinearProgress } from "../../components/Progress";
+import { EmptyView, ErrorView } from "../../components/StateView";
+import { SelectField } from "../../components/TextField";
 import { CompletionInput } from "./CompletionInput";
 import { ContentBlockView } from "./ContentBlockView";
 import { useConnections } from "./connections";

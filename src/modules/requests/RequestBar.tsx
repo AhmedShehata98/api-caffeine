@@ -1,8 +1,8 @@
 import { Save, Send, Square } from "lucide-react";
 
-import { Tooltip } from "../../lib/ui/Tooltip";
-import { filledButtonClass, outlinedButtonClass } from "../../lib/ui/Dialog";
-import { IconButton } from "../../lib/ui/IconButton";
+import { Tooltip } from "../../components/Tooltip";
+import { filledButtonClass, outlinedButtonClass } from "../../components/dialog/Dialog";
+import { IconButton } from "../../components/IconButton";
 import { useActiveEnvironment, useVariableValues } from "../environments/environments";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../project/project";
 import { draftEdits } from "./draftEdits";

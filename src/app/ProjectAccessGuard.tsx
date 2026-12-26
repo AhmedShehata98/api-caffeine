@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
-import { showFailure, useToasts } from "../lib/ui/toast";
+import { showFailure, useToasts } from "../components/toast/toast";
 import { discardEnvironmentEdits } from "../modules/environments/environments";
 import { keepUnsavedTabs, useRequestTabs } from "../modules/requests/requests";
 import {

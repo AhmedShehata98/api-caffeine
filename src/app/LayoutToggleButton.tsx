@@ -1,7 +1,7 @@
 import { Columns2, Rows2 } from "lucide-react";
 
-import { showFailure } from "../lib/ui/toast";
-import { IconButton } from "../lib/ui/IconButton";
+import { showFailure } from "../components/toast/toast";
+import { IconButton } from "../components/IconButton";
 import { useSettingsStore } from "../modules/settings/settings";
 
 async function toggle() {

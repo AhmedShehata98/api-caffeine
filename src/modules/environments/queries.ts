@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 import { createDebouncer } from "../../lib/debounce";
 import { queryClient, unwrap } from "../../lib/query";
-import { useToasts } from "../../lib/ui/toast";
+import { useToasts } from "../../components/toast/toast";
 import { useCurrentProject, type ProjectChange } from "../project/project";
 import { discardEnvironmentEdits, useEnvironmentEdits } from "./edits";
 import { getEnvironmentService } from "./instance";

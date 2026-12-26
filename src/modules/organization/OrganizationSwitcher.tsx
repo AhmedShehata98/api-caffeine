@@ -1,8 +1,8 @@
 import { Building2, IdCard, Check, Link as LinkIcon, Plus, Settings, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
-import { menuContentClass, menuItemClass, menuSeparatorClass } from "../../lib/ui/menu";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { menuContentClass, menuItemClass, menuSeparatorClass } from "../../components/menu";
+import { smallTextButtonClass } from "../../components/buttons";
 import { useOrganizationDialogs, showJoinDialog } from "./dialogs";
 import { startCreateOrganization } from "./flows";
 import { organizationController } from "./controller";

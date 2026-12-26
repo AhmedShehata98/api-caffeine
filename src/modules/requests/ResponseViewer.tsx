@@ -2,9 +2,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { CircleAlert, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { NoticeBanner } from "../../lib/ui/NoticeBanner";
-import { textButtonClass } from "../../lib/ui/buttons";
-import { CircularProgress } from "../../lib/ui/Progress";
+import { NoticeBanner } from "../../components/NoticeBanner";
+import { textButtonClass } from "../../components/buttons";
+import { CircularProgress } from "../../components/Progress";
 import { environmentsPath } from "../environments/environments";
 import { useCurrentProject } from "../project/project";
 import { ResponseResultView } from "./ResponseResultView";

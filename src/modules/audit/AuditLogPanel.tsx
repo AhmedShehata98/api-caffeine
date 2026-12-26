@@ -2,11 +2,11 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { failureMessage, unwrap } from "../../lib/query";
-import { outlinedButtonClass } from "../../lib/ui/Dialog";
-import { selectClass } from "../../lib/ui/forms";
-import { PersonAvatar } from "../../lib/ui/PersonAvatar";
-import { SectionCard } from "../../lib/ui/SectionCard";
-import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { outlinedButtonClass } from "../../components/dialog/Dialog";
+import { selectClass } from "../../components/forms";
+import { PersonAvatar } from "../../components/PersonAvatar";
+import { SectionCard } from "../../components/SectionCard";
+import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
 import { getAuditRepository } from "./instance";
 import type { AuditEntry, AuditFilter } from "./models";
 import { auditEntityTypes, changedFields, describeAudit, relativeTime } from "./text";

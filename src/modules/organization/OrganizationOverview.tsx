@@ -1,6 +1,6 @@
 import { Building2, Trash2 } from "lucide-react";
 
-import { filledButtonClass, outlinedButtonClass } from "../../lib/ui/Dialog";
+import { filledButtonClass, outlinedButtonClass } from "../../components/dialog/Dialog";
 import { useOrganizationDialogs } from "./dialogs";
 import { startConvertOrganization } from "./flows";
 import type { OrganizationMembership } from "./models";

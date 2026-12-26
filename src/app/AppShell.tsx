@@ -1,7 +1,7 @@
 import { CatchBoundary, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, ViewTransition } from "react";
 
-import { DialogHost } from "../lib/ui/dialogs";
+import { DialogHost } from "../components/dialog/DialogHost";
 import { OrganizationDialogHost } from "../modules/organization/organization";
 import { LeaveDialogHost } from "../modules/pipelines/pipelines";
 import { McpLabHost } from "../modules/mcp_lab/mcp_lab";

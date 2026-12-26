@@ -1,5 +1,5 @@
 import { useSession } from "../auth/auth";
-import { Tooltip } from "../../lib/ui/Tooltip";
+import { Tooltip } from "../../components/Tooltip";
 import type { PresenceUser } from "../../lib/realtime/projectRealtime";
 import { useProjectPresence } from "./realtime";
 

@@ -2,9 +2,9 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
-import { askConfirm } from "../../lib/ui/dialogs";
-import { MethodPill } from "../../lib/ui/MethodPill";
-import { IconButton } from "../../lib/ui/IconButton";
+import { askConfirm } from "../../components/dialog/dialogs";
+import { MethodPill } from "../../components/MethodPill";
+import { IconButton } from "../../components/IconButton";
 import { requestPath } from "./routes";
 import { isDirty, type RequestTab } from "./models";
 import { useRequestTabs } from "./tabs";

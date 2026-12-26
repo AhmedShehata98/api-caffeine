@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { SelectField, TextField } from "../../lib/ui/TextField";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { SelectField, TextField } from "../../components/TextField";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { useCollections } from "../collections/collections";
 import { useSaveDialog, type SaveRequestChoice } from "./saveFlow";
 

@@ -3,17 +3,17 @@ import { DropdownMenu } from "radix-ui";
 import { useState, type Ref } from "react";
 
 import { failureMessage } from "../../lib/query";
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
-import { MenuRow, type MenuAction } from "../../lib/ui/MenuRow";
-import { filledButtonClass, smallTextButtonClass } from "../../lib/ui/buttons";
-import { controlClass } from "../../lib/ui/forms";
-import { IconButton } from "../../lib/ui/IconButton";
-import { EmptyView, ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { menuContentClass, menuItemClass } from "../../components/menu";
+import { MenuRow, type MenuAction } from "../../components/MenuRow";
+import { filledButtonClass, smallTextButtonClass } from "../../components/buttons";
+import { controlClass } from "../../components/forms";
+import { IconButton } from "../../components/IconButton";
+import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
 import { useRouterState } from "@tanstack/react-router";
 import { useCollections, type Collection } from "../../modules/collections/collections";
 import { openImportDialog } from "../../modules/import/import";
 import { useCanEdit, useCurrentProject } from "../../modules/project/project";
-import { MethodPill } from "../../lib/ui/MethodPill";
+import { MethodPill } from "../../components/MethodPill";
 import {
   requestPath,
   useRequestTabs,

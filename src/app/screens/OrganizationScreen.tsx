@@ -3,8 +3,8 @@ import { Tabs } from "radix-ui";
 import { useState, type ReactNode } from "react";
 
 import { failureMessage } from "../../lib/query";
-import { ErrorView, LoadingView } from "../../lib/ui/StateView";
-import { tabClass, tabListClass } from "../../lib/ui/tabs";
+import { ErrorView, LoadingView } from "../../components/StateView";
+import { tabClass, tabListClass } from "../../components/tabs";
 import { AuditLogPanel } from "../../modules/audit/audit";
 import {
   isAdminRole,

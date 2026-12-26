@@ -2,10 +2,10 @@ import { useState, type ReactNode } from "react";
 
 import type { Failure } from "../../lib/failure";
 import { useLive } from "../../lib/useLive";
-import { NoticeBanner } from "../../lib/ui/NoticeBanner";
-import { showFailure } from "../../lib/ui/toast";
-import { outlinedButtonClass } from "../../lib/ui/buttons";
-import { CircularProgress } from "../../lib/ui/Progress";
+import { NoticeBanner } from "../../components/NoticeBanner";
+import { showFailure } from "../../components/toast/toast";
+import { outlinedButtonClass } from "../../components/buttons";
+import { CircularProgress } from "../../components/Progress";
 import { AuthBrandPanel } from "./AuthBrandPanel";
 import { AvatarPicker } from "./AvatarPicker";
 import {

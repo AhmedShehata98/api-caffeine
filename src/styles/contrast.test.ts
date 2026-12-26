@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { tintFor } from "../lib/ui/PersonAvatar";
+import { tintFor } from "../components/PersonAvatar";
 
 /*
  * WCAG 2.2 AA contrast of the colour pairs the components really use, in both themes:

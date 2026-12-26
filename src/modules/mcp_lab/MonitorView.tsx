@@ -13,12 +13,12 @@ import {
   type RpcFrameKind,
 } from "../../lib/ipc/mcp";
 import { unwrap } from "../../lib/query";
-import { textButtonClass } from "../../lib/ui/Dialog";
-import { fieldClass, selectClass } from "../../lib/ui/forms";
-import { showFailure } from "../../lib/ui/toast";
-import { IconButton } from "../../lib/ui/IconButton";
-import { listRowSelectedClass } from "../../lib/ui/list";
-import { CircularProgress } from "../../lib/ui/Progress";
+import { textButtonClass } from "../../components/dialog/Dialog";
+import { fieldClass, selectClass } from "../../components/forms";
+import { showFailure } from "../../components/toast/toast";
+import { IconButton } from "../../components/IconButton";
+import { listRowSelectedClass } from "../../components/list";
+import { CircularProgress } from "../../components/Progress";
 import type { Connection } from "./connections";
 import { localIso } from "./monitorFormat";
 import { useMonitorTicks } from "./monitorTicks";

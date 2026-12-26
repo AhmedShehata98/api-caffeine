@@ -2,7 +2,7 @@ import { ExternalLink } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { mcpResourceUriProblem, type McpContentBlock, type McpResourceContents } from "../../lib/ipc/mcp";
-import { textButtonClass } from "../../lib/ui/Dialog";
+import { textButtonClass } from "../../components/dialog/Dialog";
 import { useConnections } from "./connections";
 import { ResourceContentView } from "./ResourceContentView";
 import { useSessionWork } from "./sessionWork";

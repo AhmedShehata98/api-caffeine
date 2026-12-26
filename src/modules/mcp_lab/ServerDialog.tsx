@@ -3,12 +3,12 @@ import { useState } from "react";
 
 import type { ProtocolEra, Transport } from "../../lib/ipc/mcp";
 import type { Result } from "../../lib/ipc/result";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { errorTextClass, fieldClass } from "../../lib/ui/forms";
-import { showFailure } from "../../lib/ui/toast";
-import { IconButton } from "../../lib/ui/IconButton";
-import { SelectField, TextField } from "../../lib/ui/TextField";
+import { smallTextButtonClass } from "../../components/buttons";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { errorTextClass, fieldClass } from "../../components/forms";
+import { showFailure } from "../../components/toast/toast";
+import { IconButton } from "../../components/IconButton";
+import { SelectField, TextField } from "../../components/TextField";
 import { useConnections } from "./connections";
 import { mcpCatalog } from "./instance";
 import { isCredentialHeader, type McpServer } from "./models";

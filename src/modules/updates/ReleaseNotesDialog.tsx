@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 
 import { openExternal } from "../../lib/ipc/links";
 import { clearReleaseNotes, pendingReleaseNotes, type ReleaseNotes } from "../../lib/ipc/releaseNotes";
-import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { showFailure } from "../../lib/ui/toast";
-import { useDialogValue } from "../../lib/ui/useDialogValue";
+import { Dialog, filledButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { showFailure } from "../../components/toast/toast";
+import { useDialogValue } from "../../components/dialog/useDialogValue";
 import { parseNotes, type Inline } from "./notes";
 
 const releasesUrl = "https://github.com/AhmedShehata98/api-caffeine/releases/tag/";

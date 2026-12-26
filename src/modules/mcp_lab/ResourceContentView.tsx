@@ -8,9 +8,9 @@ import {
   type McpResourcePreview,
 } from "../../lib/ipc/mcp";
 import type { Failure } from "../../lib/failure";
-import { CodeView } from "../../lib/ui/CodeView";
-import { textButtonClass } from "../../lib/ui/Dialog";
-import { copyText } from "../../lib/ui/copy";
+import { CodeView } from "../../components/CodeView";
+import { textButtonClass } from "../../components/dialog/Dialog";
+import { copyText } from "../../components/copy";
 import { cut } from "./toolForm";
 
 const shownLimit = 256 * 1024;

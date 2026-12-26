@@ -2,7 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DialogHost } from "../lib/ui/dialogs";
+import { DialogHost } from "../components/dialog/DialogHost";
 import { confirmAccountChange, confirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
 import { fakeBackend } from "../test/fakeBackend";

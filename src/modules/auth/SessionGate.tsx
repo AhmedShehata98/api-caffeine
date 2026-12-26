@@ -3,8 +3,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { AuthScreen } from "./AuthScreen";
 import { getAuthRepository, useSessionStore } from "./session";
-import { showFailure } from "../../lib/ui/toast";
-import { ErrorView, LoadingView } from "../../lib/ui/StateView";
+import { showFailure } from "../../components/toast/toast";
+import { ErrorView, LoadingView } from "../../components/StateView";
 import { subscribeLinks } from "../../lib/ipc/links";
 import { getSessionStore } from "./session";
 

@@ -1,11 +1,11 @@
 import { Plus, Trash2 } from "lucide-react";
 
 import type { McpFormSpec } from "../../lib/ipc/mcp";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { Checkbox } from "../../lib/ui/Checkbox";
-import { IconButton } from "../../lib/ui/IconButton";
-import { Switch } from "../../lib/ui/Switch";
-import { SelectField, TextField } from "../../lib/ui/TextField";
+import { smallTextButtonClass } from "../../components/buttons";
+import { Checkbox } from "../../components/Checkbox";
+import { IconButton } from "../../components/IconButton";
+import { Switch } from "../../components/Switch";
+import { SelectField, TextField } from "../../components/TextField";
 import { isVariantValue, type VariantValue } from "./toolForm";
 
 interface FieldProps {

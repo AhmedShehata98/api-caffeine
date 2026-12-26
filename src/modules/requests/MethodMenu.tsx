@@ -1,8 +1,8 @@
 import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
-import { menuContentClass, menuItemClass } from "../../lib/ui/menu";
-import { MethodPill } from "../../lib/ui/MethodPill";
+import { menuContentClass, menuItemClass } from "../../components/menu";
+import { MethodPill } from "../../components/MethodPill";
 import { httpMethods, type HttpMethod } from "./models";
 
 export function MethodMenu({ method, onChange }: { method: HttpMethod; onChange: (method: HttpMethod) => void }) {

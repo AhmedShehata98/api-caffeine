@@ -11,10 +11,10 @@ import {
   type McpNetworkBodySide,
 } from "../../lib/ipc/mcp";
 import { unwrap } from "../../lib/query";
-import { CodeView } from "../../lib/ui/CodeView";
-import { textButtonClass } from "../../lib/ui/Dialog";
-import { SegmentedControl } from "../../lib/ui/SegmentedControl";
-import { LinearProgress } from "../../lib/ui/Progress";
+import { CodeView } from "../../components/CodeView";
+import { textButtonClass } from "../../components/dialog/Dialog";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { LinearProgress } from "../../components/Progress";
 import { headerDisplay, headerLimit } from "./monitorFormat";
 
 type Pane = "requestBody" | "responseBody" | "request" | "response";

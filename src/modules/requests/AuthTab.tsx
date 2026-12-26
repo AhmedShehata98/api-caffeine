@@ -1,5 +1,5 @@
-import { SegmentedControl } from "../../lib/ui/SegmentedControl";
-import { TextField } from "../../lib/ui/TextField";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { TextField } from "../../components/TextField";
 import type { RequestAuth } from "./models";
 
 type Kind = RequestAuth["type"];

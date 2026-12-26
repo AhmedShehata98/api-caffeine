@@ -1,11 +1,11 @@
 import { Eye, EyeOff, Lock, LockOpen, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { askConfirm } from "../../lib/ui/dialogs";
-import { smallTextButtonClass } from "../../lib/ui/buttons";
-import { Checkbox } from "../../lib/ui/Checkbox";
-import { controlClass } from "../../lib/ui/forms";
-import { IconButton } from "../../lib/ui/IconButton";
+import { askConfirm } from "../../components/dialog/dialogs";
+import { smallTextButtonClass } from "../../components/buttons";
+import { Checkbox } from "../../components/Checkbox";
+import { controlClass } from "../../components/forms";
+import { IconButton } from "../../components/IconButton";
 import { newVariable, type EnvironmentVariable } from "./models";
 
 interface Props {

@@ -2,11 +2,11 @@ import { Link as LinkIcon, Pencil, UserPlus, Users, X } from "lucide-react";
 import { useState } from "react";
 
 import type { Result } from "../../lib/ipc/result";
-import { askConfirm, askName } from "../../lib/ui/dialogs";
-import { Dialog, smallOutlinedButtonClass, textButtonClass } from "../../lib/ui/Dialog";
-import { selectClass } from "../../lib/ui/forms";
-import { showFailure, useToasts } from "../../lib/ui/toast";
-import { IconButton } from "../../lib/ui/IconButton";
+import { askConfirm, askName } from "../../components/dialog/dialogs";
+import { Dialog, smallOutlinedButtonClass, textButtonClass } from "../../components/dialog/Dialog";
+import { selectClass } from "../../components/forms";
+import { showFailure, useToasts } from "../../components/toast/toast";
+import { IconButton } from "../../components/IconButton";
 import { confirmProjectSwitch } from "../../lib/workspace";
 import { useSession } from "../auth/auth";
 import { memberDisplayName, showInviteDialog, useOrganizationMembers } from "../organization/organization";

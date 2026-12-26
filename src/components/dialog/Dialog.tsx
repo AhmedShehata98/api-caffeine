@@ -13,7 +13,7 @@ export {
   smallOutlinedButtonClass,
   smallTextButtonClass,
   textButtonClass,
-} from "./buttons";
+} from "../buttons";
 
 interface Props {
   open: boolean;

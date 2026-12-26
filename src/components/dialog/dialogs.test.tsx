@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { askConfirm, DialogHost } from "./dialogs";
+import { DialogHost } from "./DialogHost";
+import { askConfirm } from "./dialogs";
 
 const ask = (title: string) => askConfirm({ title, message: "Sure?", confirmLabel: "Yes" });
 

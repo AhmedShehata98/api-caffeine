@@ -23,9 +23,9 @@ import {
 import { PresenceAvatars, ProjectSwitcher } from "../modules/project/project";
 import { openImportDialog } from "../modules/import/import";
 import { LayoutToggleButton } from "./LayoutToggleButton";
-import { IconButton } from "../lib/ui/IconButton";
-import { menuContentClass, menuItemClass } from "../lib/ui/menu";
-import { showFailure } from "../lib/ui/toast";
+import { IconButton } from "../components/IconButton";
+import { menuContentClass, menuItemClass } from "../components/menu";
+import { showFailure } from "../components/toast/toast";
 import { organizationPath } from "./screens/OrganizationScreen";
 
 /** 44 px top bar with the open request tabs. */

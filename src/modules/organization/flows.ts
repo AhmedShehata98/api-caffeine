@@ -1,5 +1,5 @@
-import { showFailure } from "../../lib/ui/toast";
-import { askName } from "../../lib/ui/dialogs";
+import { showFailure } from "../../components/toast/toast";
+import { askName } from "../../components/dialog/dialogs";
 import { confirmProjectSwitch } from "../../lib/workspace";
 import type { Result } from "../../lib/ipc/result";
 import { organizationController } from "./controller";
