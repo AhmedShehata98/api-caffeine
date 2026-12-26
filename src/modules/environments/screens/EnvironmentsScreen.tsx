@@ -17,7 +17,7 @@ import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/proj
 import { environmentController } from "../services/controller";
 import { discardEnvironmentEdits, editVariables, useEnvironmentEdits } from "../store/edits";
 import type { Environment } from "../services/models";
-import { useEnvironments } from "../services/cache";
+import { useEnvironments } from "../hooks/useEnvironments";
 import { VariableTable } from "../components/VariableTable";
 
 const report = (result: Result<unknown>) => {

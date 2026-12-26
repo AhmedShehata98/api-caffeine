@@ -3,7 +3,9 @@ import { DropdownMenu } from "radix-ui";
 
 import { menuContentClass, menuItemClass } from "../../../components/menu";
 import { useCurrentProject } from "../../project/project";
-import { selectEnvironment, useActiveEnvironment, useEnvironments } from "../services/cache";
+import { useActiveEnvironment } from "../hooks/useActiveEnvironment";
+import { selectEnvironment } from "../store/selection";
+import { useEnvironments } from "../hooks/useEnvironments";
 
 function Mark({ current }: { current: boolean }) {
   return <span className="w-[18px] shrink-0">{current ? <Check size={18} aria-hidden /> : null}</span>;
