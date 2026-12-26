@@ -1,5 +1,3 @@
-
-
 export const auditEntityTypes = [
   "organization",
   "project",

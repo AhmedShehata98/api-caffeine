@@ -1,5 +1,3 @@
-
-
 const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 
 /** `DateTime.toLocal().toIso8601String()`: local time, no offset. */
