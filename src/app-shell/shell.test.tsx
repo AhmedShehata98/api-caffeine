@@ -11,6 +11,7 @@ import { useUpdates } from "../modules/updates/store/updates";
 import { useToasts } from "../components/toast/toast";
 import { App } from "./App";
 import { createAppRouter } from "./router";
+import { useConnectionStore } from "../store/connection";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => core);
@@ -35,7 +36,8 @@ beforeEach(() => {
   setAuthRepositoryForTests(fakeAuthRepository().repo);
   connection.internet = true;
   connection.supabase = true;
-  useSettingsStore.setState({ settings: defaultSettings, loaded: false, networkOnline: true, supabaseUp: null });
+  useSettingsStore.setState({ settings: defaultSettings, loaded: false });
+  useConnectionStore.setState({ networkOnline: true, supabaseUp: null });
   useToasts.setState({ toasts: [] });
   useUpdates.setState({ state: { status: "idle" } });
   document.documentElement.dataset.theme = "dark";

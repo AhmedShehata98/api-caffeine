@@ -17,6 +17,7 @@ import { TooltipProvider } from "../../../components/Tooltip";
 import { useSettingsStore } from "../../settings/settings";
 import { checkForUpdate, useUpdates, watchUpdates } from "../store/updates";
 import { UpdateIndicator, UpdatesSection } from "../updates";
+import { useConnectionStore } from "../../../store/connection";
 
 type Emit = (event: { event: string; data?: { contentLength?: number; chunkLength?: number } }) => void;
 
@@ -75,7 +76,8 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   useUpdates.setState({ state: { status: "idle" } });
   useToasts.setState({ toasts: [] });
-  useSettingsStore.setState((s) => ({ loaded: true, networkOnline: true, settings: { ...s.settings, proxyUrl: null } }));
+  useSettingsStore.setState((s) => ({ loaded: true, settings: { ...s.settings, proxyUrl: null } }));
+  useConnectionStore.setState({ networkOnline: true });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -249,10 +251,10 @@ describe("update checks", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(updater.check).toHaveBeenCalledTimes(1);
 
-    useSettingsStore.setState({ networkOnline: false });
+    useConnectionStore.setState({ networkOnline: false });
     await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
     expect(updater.check).toHaveBeenCalledTimes(1);
-    useSettingsStore.setState({ networkOnline: true });
+    useConnectionStore.setState({ networkOnline: true });
     await vi.advanceTimersByTimeAsync(0);
     expect(updater.check).toHaveBeenCalledTimes(2);
 

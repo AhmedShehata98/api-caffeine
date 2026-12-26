@@ -5,6 +5,7 @@ import { ok } from "../../../lib/ipc/result";
 import { saveReleaseNotes } from "../../../lib/ipc/releaseNotes";
 import { findUpdate, type AvailableUpdate, type DownloadProgress } from "../../../lib/ipc/updater";
 import { useSettingsStore } from "../../settings/settings";
+import { useConnectionStore } from "../../../store/connection";
 
 export type UpdateState =
   /** `last` is how the previous check ended: a failure message, or null when this is the newest version. */
@@ -70,19 +71,23 @@ const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 export function watchUpdates(): () => void {
   let due = true;
   const checkIfDue = () => {
-    const { loaded, networkOnline } = useSettingsStore.getState();
+    const { loaded } = useSettingsStore.getState();
+    const { networkOnline } = useConnectionStore.getState();
     if (!due || !loaded || !networkOnline) return;
     due = false;
     void checkForUpdate();
   };
   checkIfDue();
-  const unsubscribe = useSettingsStore.subscribe(checkIfDue);
+  // The proxy and the network arrive in either order, so both can make a waiting check possible.
+  const unsubscribeSettings = useSettingsStore.subscribe(checkIfDue);
+  const unsubscribeConnection = useConnectionStore.subscribe(checkIfDue);
   const timer = setInterval(() => {
     due = true;
     checkIfDue();
   }, CHECK_INTERVAL_MS);
   return () => {
-    unsubscribe();
+    unsubscribeSettings();
+    unsubscribeConnection();
     clearInterval(timer);
   };
 }

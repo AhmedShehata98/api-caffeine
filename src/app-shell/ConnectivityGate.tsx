@@ -10,10 +10,7 @@ import {
 
 import { filledButtonClass } from "../components/buttons";
 import { CircularProgress } from "../components/Progress";
-import {
-  recheckConnection,
-  useSettingsStore,
-} from "../modules/settings/settings";
+import { recheckConnection, useConnectionStore } from "../store/connection";
 import { NavRail } from "./nav-rail/components/NavRail";
 
 type Blocked = "offline" | "serviceDown";
@@ -46,7 +43,7 @@ const views: Record<Blocked, View> = {
  * answer. `supabaseUp` stays null until the first check, so a slow start is not a failure.
  */
 function useBlocked(): Blocked | null {
-  return useSettingsStore((s) => {
+  return useConnectionStore((s) => {
     if (!s.networkOnline) return "offline";
     return s.supabaseUp === false ? "serviceDown" : null;
   });

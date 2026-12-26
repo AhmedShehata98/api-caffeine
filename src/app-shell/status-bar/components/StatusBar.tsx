@@ -1,6 +1,7 @@
 import { LayoutToggleButton } from "../../LayoutToggleButton";
 import { useActiveBaseUrl, useActiveEnvironment } from "../../../modules/environments/environments";
-import { connectionStatus, useSettingsStore, type ConnectionStatus } from "../../../modules/settings/settings";
+import { useSettingsStore } from "../../../modules/settings/settings";
+import { connectionStatus, useConnectionStore, type ConnectionStatus } from "../../../store/connection";
 
 const connectionView: Record<ConnectionStatus, { label: string; dot: string }> = {
   offline: { label: "Offline", dot: "bg-status-5xx" },
@@ -22,7 +23,7 @@ function proxyText(proxyUrl: string | null): string {
 /** 28 px status bar: state and environment on the left, proxy state on the right. */
 export function StatusBar() {
   const proxyUrl = useSettingsStore((s) => s.settings.proxyUrl);
-  const status = useSettingsStore((s) => connectionStatus(s.networkOnline, s.supabaseUp));
+  const status = useConnectionStore((s) => connectionStatus(s.networkOnline, s.supabaseUp));
   const connection = connectionView[status];
   const environment = useActiveEnvironment();
   const baseUrl = useActiveBaseUrl();
