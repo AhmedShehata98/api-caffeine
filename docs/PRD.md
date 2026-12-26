@@ -1,11 +1,11 @@
 # API Caffeine — Product Requirements Document (MVP)
 
-_Status: Draft · Last updated: 2026-11-15_
+_Status: Draft · Last updated: 2026-12-26_
 
 Related docs:
 
 - Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
-- Data model: [data_model.md](data_model.md)
+- Data model: [DATA_MODEL.md](DATA_MODEL.md)
 - Design progress (Stitch): [design/stitch-mvp-progress.md](design/stitch-mvp-progress.md)
 - Agent / coding rules: [../agents.md](../agents.md)
 - Implementation plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
@@ -15,7 +15,7 @@ Related docs:
 
 ## 1. Overview
 
-**API Caffeine** is a lightweight desktop API client built with Flutter. Developers
+**API Caffeine** is a lightweight desktop API client built with Tauri. Developers
 use it to build, send, organize and inspect HTTP requests, in the style of
 Postman or Insomnia but faster and simpler.
 
@@ -58,9 +58,9 @@ cookie editing, client certificates, console, response visualizer.
 
 ## 5. Scope — MVP Features
 
-Each feature maps to a module under `lib/modules/`.
+Each feature maps to a module under `src/modules/`.
 
-### 5.1 Workspace shell (`app/`, `core/ui/`)
+### 5.1 Workspace shell (`src/app/`, `src/lib/ui/`)
 
 - Nav rail (Collections, Environments, Settings) with theme toggle, help and the user avatar at the bottom.
 - Top bar with request tabs (method pill, name, unsaved dot, close) and a "+" new-tab button.
@@ -115,7 +115,7 @@ Each feature maps to a module under `lib/modules/`.
 - Proxy: off / custom proxy URL.
 - Settings are stored on the device.
 
-### 5.7.1 App updates (`modules/updates`, Tauri app)
+### 5.7.1 App updates (`modules/updates`)
 
 - Installed builds look for a newer release at start and every hour, and download it in the background. The check uses the proxy setting.
 - A small circle above the user avatar shows the download, then a download arrow. Its tooltip names the new version.
@@ -128,7 +128,7 @@ Each feature maps to a module under `lib/modules/`.
 ### 5.8 Account (`modules/auth`)
 
 - **Sign-in is required.** Without a session the app shows a full-screen **Log in** / **Create your account** page; there is no guest mode.
-- **Methods:** Continue with GitHub, or email and password. Email and password is shown disabled as "coming soon" until the hosted project has an SMTP server (`emailSignInEnabledProvider`).
+- **Methods:** Continue with GitHub, or email and password. Email and password is shown disabled as "coming soon" until the hosted project has an SMTP server (build setting `VITE_EMAIL_SIGN_IN`).
 - **Profile:** email, full name and an optional picture (PNG, JPEG or WebP, up to 2 MB). Email sign-up asks for them; GitHub provides them.
 - **Email sign-up** is confirmed with a 6-digit code typed in the app. The code can be sent again.
 - **Forgot password** emails a 6-digit code, then asks for a new password (at least 8 characters).
@@ -152,7 +152,7 @@ Full requirements: [features/mcp-lab/feature-specification.md](features/mcp-lab/
 - Server catalog stored in Supabase per project; secret values stay on the device.
 - OAuth for remote servers; server-initiated requests (elicitation, sampling, roots), tasks and multi-round tool calls.
 - Reuses environments (`{{variables}}`), tabs, status bar and collections.
-- Built on the `mcp_dart` package. Starting a local server always needs the user's approval on each device.
+- The MCP client is part of the Rust core (`src-tauri/crates/core/src/mcp/`). Starting a local server always needs the user's approval on each device.
 
 ### 5.10 Team collaboration (`modules/organization`, `team`, `project`, `audit`)
 
@@ -193,7 +193,7 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 | Area           | Requirement                                                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Platforms      | Desktop first: Windows, macOS, Linux                                                                                                                          |
-| Performance    | Cold start under 2 s; UI stays at 60 fps; a 5 MB JSON response opens without freezing the UI (parse off the main isolate)                                     |
+| Performance    | Cold start under 2 s; UI stays at 60 fps; a 5 MB JSON response opens without freezing the UI (parse in Rust, not in the webview)                                     |
 | Reliability    | Requests can be cancelled; timeouts are configurable; no crash on malformed responses                                                                         |
 | Errors         | Infrastructure errors never reach the UI raw; they are mapped to `Failure` types with clear messages                                                          |
 | Security       | Supabase Row Level Security on every table; only the anon key ships in the app; secret values stay on the device (OS secure storage) and are masked in the UI |
@@ -206,17 +206,18 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 
 - Material 3 Expressive, orange brand seed `#FF6A00`, dark theme first, light theme second. Primary is `#FF6A00` in dark mode and `#B84D00` in light mode.
 - Fonts: Google Sans Flex (headlines), Inter (UI), JetBrains Mono (URLs and code), bundled as assets.
-- Method and status colors defined as a `ThemeExtension` in `lib/core/ui/theme/`.
-- `lib/core/ui/theme/` is the source of truth for colors and takes precedence over Stitch references; see the [current color tokens](design/stitch-mvp-progress.md#current-color-tokens).
+- Method and status colors defined as tokens in `src/styles/tokens.css`.
+- The tokens are the source of truth for colors and take precedence over Stitch references; see the [UI guidelines](design/ui-guidelines.md).
 - 12 MVP screens designed in Stitch; see the screen inventory in
   [design/stitch-mvp-progress.md](design/stitch-mvp-progress.md).
 
 ## 9. Technical Summary
 
-- Flutter + Dart, modular monolith (see [ARCHITECTURE.md](ARCHITECTURE.md)).
-- State: Riverpod · Routing: go_router · HTTP: Dio · Models: freezed + json_serializable.
-- Database: Supabase (PostgreSQL); schema in [data_model.md](data_model.md), migrations in `supabase/migrations/`.
-- Full package list and reasons: see **Core Stack** in [../agents.md](../agents.md).
+- Tauri v2: React + TypeScript UI, Rust core; modular monolith (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+- Server data: TanStack Query · Client state: Zustand · Routing: TanStack Router · Styling: Tailwind CSS.
+- HTTP requests, pipelines, MCP sessions, imports and device storage run in Rust (`reqwest`, `tokio`).
+- Database: Supabase (PostgreSQL); schema in [DATA_MODEL.md](DATA_MODEL.md), migrations in `supabase/migrations/`.
+- Full stack: see **Core stack** in [../agents.md](../agents.md).
 
 ---
 
@@ -227,7 +228,7 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 | Q1  | ~~Is sign-in required for the MVP?~~ **Resolved (changed 2026-12-19):** yes. Sign-in is required, with GitHub or email and password (see §5.8).                                                                                                                                                          | Auth module with a full-screen sign-in page |
 | Q2  | ~~Should the app work offline?~~ **Resolved:** out of scope for the MVP (online-only); revisit after M6. With Supabase only, collections need a network connection to load.                                                                                                                                       | Local cache deferred             |
 | Q3  | ~~Should secret variables be stored in Supabase or only on the device?~~ **Resolved:** secret values stay on the device (OS secure storage); Supabase stores the key and `secret` flag with a placeholder value. See [MCP Lab spec §6.4](features/mcp-lab/feature-specification.md#64-data-persistence-proposed). | Security and sync behavior       |
-| Q4  | ~~`lib/common/` or `lib/core/`?~~ **Resolved:** rename `lib/common/` to `lib/core/`.                                                                                                                                                                                                                              | Folder rename (Phase 0)          |
+| Q4  | ~~Where does shared code live?~~ **Resolved:** in `src/lib/`; shared Rust logic is in `src-tauri/crates/core/`. | Folder structure |
 
 ---
 
