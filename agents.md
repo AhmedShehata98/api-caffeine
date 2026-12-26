@@ -29,14 +29,36 @@ React UI ─► hooks / controllers ─► services ─► repositories ─► S
 ```
 
 - The app is a modular monolith. Each folder in `src/modules/` is an independent module.
-- Other modules and `src/app/` import only a module's public API file, `src/modules/<name>/<name>.ts`.
-- No circular dependencies between modules. Move shared contracts to `src/lib/`, or connect the modules in `src/app/wiring.ts`.
-- `src/lib/` never imports from `src/modules/` or `src/app/`; modules never import from `src/app/`.
+- Other modules and `src/app-shell/` import only a module's public API file, `src/modules/<name>/<name>.ts`.
+- No circular dependencies between modules. Move shared contracts to `src/lib/`, or connect the modules in `src/app-shell/wiring.ts`.
+- Import direction: `app-shell → modules → components and store → lib`. Never import the other way.
 - Components never call repositories, the Supabase client or `invoke` directly.
 - Database queries live only in repository implementations. Services depend on the repository interface, not on the Supabase class.
 - `invoke` is called only in `src/lib/ipc/`, through typed wrappers.
 - Tauri commands stay thin: check input, call the core, convert the result. Logic goes in `src-tauri/crates/core/`, which must not depend on `tauri`.
 - Create only the folders and files a module needs. An empty layer is noise.
+
+### Frontend folders
+
+```
+src/
+├── app-shell/                # application layout, router and wiring
+│   └── <layout-part>/        # sidebar/, top-bar/, nav-rail/, status-bar/
+│       ├── components/
+│       ├── hooks/
+│       └── services/
+├── modules/<name>/           # business areas
+├── components/               # app-wide common components
+├── store/                    # global state shared across the app
+├── lib/                      # shared code without UI
+├── styles/, assets/, test/
+└── main.tsx
+```
+
+- `src/store/` holds only state that no single module owns. State that belongs to a module lives in that module's `store/` folder.
+- `src/components/` holds app-wide common components: checkbox, switch, buttons, inputs, dropdown, avatar and so on. They know nothing about modules. A component used by one module only stays in that module's `components/` folder.
+- A common component with more than two files gets its own `kebab-case` folder, such as `src/components/dialog/`. Tests count as files. With one or two files it sits directly in `src/components/`.
+- Each layout part keeps its own components, hooks and services in its folder under `src/app-shell/`.
 
 ### Module folders
 
@@ -47,11 +69,12 @@ src/modules/<name>/
 ├── screens/        # screens and the module's routes
 ├── hooks/          # custom React Hooks (use*)
 ├── constants/      # constants of this module
+├── store/          # Zustand stores of this module
 └── services/       # business logic and data access, if needed
 ```
 
 - New modules use this structure. What goes in each folder: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#folders-in-a-module).
-- The existing modules are still flat. Put new files in the right folder, but move existing files only when the task asks for it.
+- The code has not moved yet: the existing modules are flat, the layout is still in `src/app/`, the common components are still in `src/lib/ui/`, and `src/store/` does not exist. Put new files in the right folder, but move existing files only when the task asks for it. Until `src/app/` and `src/lib/ui/` move, add layout files and common components there, next to the others.
 
 ## Core stack
 
@@ -60,7 +83,7 @@ src/modules/<name>/
 | Desktop shell | Tauri v2; Windows, macOS, Linux |
 | UI | React 19, TypeScript (strict), Vite |
 | Styling | Tailwind CSS v4 on the tokens in `src/styles/` |
-| Components | `src/lib/ui` on top of `radix-ui`; icons from `lucide-react` |
+| Components | `src/components/` on top of `radix-ui`; icons from `lucide-react` |
 | Server data | TanStack Query |
 | Client state | Zustand |
 | Routing | TanStack Router with in-memory history |
@@ -94,7 +117,7 @@ Exact versions are in `package.json` and the `Cargo.toml` files. The package man
 - Avoid unnecessary memoization: use `useMemo` and `useCallback` only for a measured cost or a reference that must stay stable.
 - Keep business logic out of components; it belongs in `services/`.
 - Server data belongs in TanStack Query; do not copy it into a Zustand store.
-- Keep one Zustand store per responsibility.
+- Keep one Zustand store per responsibility, in the module's `store/` folder, or in `src/store/` if no module owns it.
 - `src/lib/ipc/bindings/` and `src/styles/tokens.css` are generated. Never edit them by hand.
 
 ### Rust
@@ -110,6 +133,7 @@ Exact versions are in `package.json` and the `Cargo.toml` files. The package man
 | Item | Convention | Example |
 | ---- | ---------- | ------- |
 | Module folders | `snake_case` | `mcp_lab/` |
+| Folders in `app-shell/` and `components/` | `kebab-case` | `nav-rail/` |
 | React components and their files | `PascalCase` | `SaveRequestDialog.tsx` |
 | Other TypeScript files, variables, functions | `camelCase` | `saveFlow.ts` |
 | Hooks | `use` prefix | `useCollections` |
@@ -136,7 +160,7 @@ Exact versions are in `package.json` and the `Cargo.toml` files. The package man
 
 **Read [docs/design/ui-guidelines.md](docs/design/ui-guidelines.md) before any UI change.** It covers principles, tokens, which shared component to use, interaction rules and the accessibility checklist.
 
-- Reuse `src/lib/ui` before writing a new component.
+- Reuse the common components (`src/components/`, today `src/lib/ui/`) before writing a new one.
 - Use the token names, never hex values or Tailwind palette colours. The tokens win over the Stitch designs.
 - Dark is the primary theme; light must also work. Keep WCAG 2.2 AA in both.
 - The brand colour is orange `#FF6A00`; primary is `#FF6A00` in dark and `#B84D00` in light.

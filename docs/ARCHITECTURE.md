@@ -5,7 +5,7 @@ API Caffeine is a desktop app built with **Tauri v2**, **React** and **Rust**, w
 ```
 ┌──────────────────────── Desktop app ────────────────────────┐
 │  Webview: React + TypeScript (src/)                         │
-│    app ─► modules ─► lib                                    │
+│    app-shell ─► modules ─► components, store ─► lib         │
 │              │         │ src/lib/ipc                        │
 │              │         ▼                                    │
 │              │   Tauri commands (src-tauri/src/commands/)   │
@@ -40,9 +40,26 @@ A pipeline run uses both sides: TypeScript loads the pipeline and checks access 
 ```
 src/
 ├── main.tsx                  # Entry point
-├── app/                      # Shell, router, sidebar, app-level screens
+├── app-shell/                # Application layout
+│   ├── App.tsx
 │   ├── router.tsx            # Composes the module routes
-│   └── wiring.ts             # Connects modules to each other
+│   ├── wiring.ts             # Connects modules to each other
+│   ├── screens/              # Screens that combine several modules
+│   ├── sidebar/              # One folder per layout part
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   └── services/
+│   ├── top-bar/
+│   ├── nav-rail/
+│   └── status-bar/
+├── components/               # App-wide common components
+│   ├── Checkbox.tsx          # One or two files: directly here
+│   ├── Switch.tsx
+│   └── dialog/               # More than two files: its own folder
+│       ├── Dialog.tsx
+│       ├── Dialog.test.tsx
+│       └── useDialogValue.ts
+├── store/                    # Global state that no single module owns
 ├── modules/<module_name>/    # Business areas (section 3)
 ├── lib/                      # Shared, knows nothing about modules
 │   ├── failure.ts            # Failure type
@@ -50,8 +67,7 @@ src/
 │   ├── ipc/                  # Typed wrappers around Tauri commands
 │   │   └── bindings/         # Generated from Rust by ts-rs
 │   ├── supabase/             # Client, guard, error mapping, row parsing
-│   ├── realtime/             # Live project changes and presence
-│   └── ui/                   # Shared components
+│   └── realtime/             # Live project changes and presence
 ├── styles/                   # Tokens and Tailwind theme
 ├── assets/                   # Fonts and images
 └── test/                     # Test setup and shared fakes
@@ -77,6 +93,15 @@ supabase/
 └── seed.sql                  # Local data
 ```
 
+### Frontend top level
+
+- **`app-shell/`** holds the application layout. Each layout part has its own folder with `components/`, `hooks/` and `services/`, and only the folders it needs. Layout folders use `kebab-case`.
+- **`components/`** holds app-wide common components: checkbox, switch, buttons, inputs, dropdown, avatar and so on. They may use `lib`, but know nothing about modules or `src/store/`; they get what they need through props. A component with more than two files, tests included, gets its own `kebab-case` folder.
+- **`store/`** holds global state shared across the app. State that belongs to one module stays in that module's `store/`, even if others read it through the public API: settings, for example, belong to `settings`.
+- **Import direction:** `app-shell → modules → components and store → lib`, never the other way.
+
+> **Current state:** the layout is still in `src/app/`, where only the sidebar has its own folder. The common components are still in `src/lib/ui/`, and `src/store/` does not exist yet. Moving `src/app/` or `src/lib/ui/` is a task of its own, without behaviour changes; until then, new files of that kind go next to the existing ones.
+
 ---
 
 ## 3. Modules
@@ -96,6 +121,8 @@ src/modules/<module_name>/
 ├── hooks/                    # Custom React Hooks
 │   └── useResponseBody.ts
 ├── constants/                # Constants of this module
+├── store/                    # Zustand stores of this module
+│   └── tabs.ts
 └── services/                 # Business logic and data access, if needed
     ├── models.ts
     ├── service.ts
@@ -107,11 +134,12 @@ src/modules/<module_name>/
 
 | Folder | Contains | Rules |
 | ------ | -------- | ----- |
-| `components/` | Dialogs, panels, rows, fields | No business logic. Components used by several modules go in `src/lib/ui/` |
+| `components/` | Dialogs, panels, rows, fields | No business logic. Common components go in `src/components/` |
 | `screens/` | `*Screen.tsx` and `routes.tsx` | Compose components and hooks |
 | `hooks/` | `use*` Hooks, including TanStack Query hooks | One file per Hook, named after it |
 | `constants/` | Limits, default values, option lists | Plain values, no logic |
-| `services/` | The files below, plus validators, stores and cache updates | No JSX |
+| `store/` | Zustand stores | One store per responsibility. State shared by the whole app goes in `src/store/` |
+| `services/` | The files below, plus validators and cache updates | No JSX |
 
 Files in `services/`:
 
@@ -124,7 +152,7 @@ Files in `services/`:
 | `instance.ts` | Builds the service with its repository; lets tests replace it |
 | `controller.ts` | Actions for the UI: call the service, then update the cache |
 
-**Dependency direction:** `screens → components → hooks → services → constants`. A folder may import from any folder to its right, never to its left. `routes.tsx` is exported through the public API.
+**Dependency direction:** `screens → components → hooks → store and services → constants`. A folder may import from any folder to its right, never to its left. `store/` and `services/` may import each other, but two files must not form a cycle. `routes.tsx` is exported through the public API.
 
 **Not every folder is required.** Create only what the module needs; a small module may have just `components/` and `hooks/`. Tests sit next to the file they test.
 
@@ -135,8 +163,8 @@ React Hooks rules are in [../agents.md](../agents.md#typescript-and-react).
 ### Module rules
 
 1. **Public API only.** Import `modules/<name>/<name>`, never another module's internal files.
-2. **No cycles.** Move a shared contract to `src/lib/`, or connect the modules in `src/app/wiring.ts`.
-3. **One direction.** `app` may import modules and `lib`; modules may import `lib`; `lib` imports neither.
+2. **No cycles.** Move a shared contract to `src/lib/`, or connect the modules in `src/app-shell/wiring.ts`.
+3. **One direction.** `app-shell → modules → components and store → lib` (section 2).
 4. **Cohesive.** If a module grows too large, split it into two modules.
 
 ```ts
@@ -184,7 +212,8 @@ rename(id: string, name: string, expectedVersion?: number): Promise<Result<Colle
 | Kind | Where |
 | ---- | ----- |
 | Data from Supabase | TanStack Query, no automatic retries |
-| Client state shared between components | Zustand, one store per responsibility |
+| Client state of one module | Zustand, in the module's `store/` |
+| Client state no single module owns | Zustand, in `src/store/` |
 | State of one component | React state |
 | Runtime state of Rust commands | Tauri managed state (`app.manage`) |
 | Data that survives a restart on this device | Rust stores |
@@ -261,7 +290,7 @@ Operations that can fail return `Result<T>`, either `{ ok: true, value }` or `{ 
 - [ ] Create only the folders from section 3 that the module needs.
 - [ ] Define the repository interface before the implementation.
 - [ ] Return `Result` and `Failure`, never raw errors.
-- [ ] Add its routes to `src/app/router.tsx`.
+- [ ] Add its routes to `src/app-shell/router.tsx`.
 - [ ] For a new table: add a migration with RLS policies, and SQL tests.
 - [ ] Add tests next to the code.
 - [ ] Run the checks in [../agents.md](../agents.md#commands).
