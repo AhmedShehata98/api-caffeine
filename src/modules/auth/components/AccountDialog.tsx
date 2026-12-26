@@ -5,7 +5,7 @@ import { Dialog, filledButtonClass, textButtonClass } from "../../../components/
 import { PersonAvatar } from "../../../components/PersonAvatar";
 import { showFailure } from "../../../components/toast/toast";
 import { userLabel, type AuthUser } from "../services/models";
-import { useSessionStore } from "../services/instance";
+import { useSessionStore } from "../hooks/useSessionStore";
 
 interface Props {
   user: AuthUser;

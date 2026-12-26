@@ -17,10 +17,8 @@ import {
   GitHubOption,
 } from "../components/AuthFields";
 import type { AvatarImage, EmailCodePurpose } from "../services/models";
-import { useSessionStore } from "../services/instance";
+import { useSessionStore } from "../hooks/useSessionStore";
 import {
-  emailCodeLength,
-  minPasswordLength,
   validateAvatar,
   validateEmail,
   validateEmailCode,
@@ -28,6 +26,7 @@ import {
   validateNewPassword,
   validatePasswordGiven,
 } from "../services/validators";
+import { emailCodeLength, minPasswordLength } from "../constants/limits";
 
 type Step = "logIn" | "signUp" | "confirmEmail" | "forgotPassword" | "newPassword" | "gitHub";
 

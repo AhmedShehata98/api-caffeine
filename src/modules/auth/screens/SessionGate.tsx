@@ -2,11 +2,9 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { AuthScreen } from "./AuthScreen";
-import { getAuthRepository, useSessionStore } from "../services/instance";
-import { showFailure } from "../../../components/toast/toast";
+import { startSession } from "../services/startSession";
+import { useSessionStore } from "../hooks/useSessionStore";
 import { ErrorView, LoadingView } from "../../../components/StateView";
-import { subscribeLinks } from "../../../lib/ipc/links";
-import { getSessionStore } from "../services/instance";
 
 const signedIn = (user: { isAnonymous: boolean } | null) => user !== null && !user.isAnonymous;
 
@@ -21,16 +19,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const wasSignedIn = useRef(false);
 
-  useEffect(() => {
-    getSessionStore().getState().start();
-    const repository = getAuthRepository();
-    const stopErrors = repository.onCallbackError(showFailure);
-    const stopLinks = subscribeLinks((url) => repository.handleCallback(url));
-    return () => {
-      stopErrors();
-      stopLinks();
-    };
-  }, []);
+  useEffect(() => startSession(), []);
 
   const user = session.user;
   useEffect(() => {

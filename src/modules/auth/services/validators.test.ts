@@ -8,10 +8,6 @@ import { TimeoutError } from "../../../lib/supabase/mapError";
 import { mapAuthError, mapEmailAuthError } from "./errors";
 import { userLabel } from "./models";
 import {
-  avatarExtensions,
-  emailCodeLength,
-  maxAvatarBytes,
-  minPasswordLength,
   validateAvatar,
   validateEmail,
   validateEmailCode,
@@ -19,6 +15,7 @@ import {
   validateNewPassword,
   validatePasswordGiven,
 } from "./validators";
+import { avatarExtensions, emailCodeLength, maxAvatarBytes, minPasswordLength } from "../constants/limits";
 
 // Expected values come from the Dart code (test/migration/slice3_auth_fixtures_test.dart).
 const expectFailure = (actual: Failure | null, expected: Record<string, unknown>) => {

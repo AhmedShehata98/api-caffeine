@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AsyncStorage } from "../../../lib/ipc/authStorage";
 import { createSupabase } from "../../../lib/supabase/client";
-import { SupabaseAuthRepository } from "./repository";
+import { SupabaseAuthRepository } from "./supabaseRepository";
 
 const url = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;

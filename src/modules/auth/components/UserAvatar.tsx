@@ -4,7 +4,7 @@ import { PersonAvatar } from "../../../components/PersonAvatar";
 import { Tooltip } from "../../../components/Tooltip";
 import { AccountDialog } from "./AccountDialog";
 import { userLabel } from "../services/models";
-import { useSession } from "../services/instance";
+import { useSession } from "../hooks/useSession";
 
 /** The signed-in user's picture or initial, for the nav rail. Clicking it opens the Account dialog. */
 export function UserAvatar() {

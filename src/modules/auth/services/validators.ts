@@ -1,11 +1,7 @@
 import type { Failure } from "../../../lib/failure";
 import { validationFailure } from "../../../lib/failure";
 import type { AvatarImage } from "./models";
-
-export const minPasswordLength = 8;
-export const emailCodeLength = 6;
-export const maxAvatarBytes = 2 * 1024 * 1024;
-export const avatarExtensions = ["png", "jpg", "jpeg", "webp"];
+import { avatarExtensions, emailCodeLength, maxAvatarBytes, minPasswordLength } from "../constants/limits";
 
 const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const code = /^[0-9]{6}$/;
