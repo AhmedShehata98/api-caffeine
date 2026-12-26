@@ -14,7 +14,6 @@ const notMovedYet = new Set([
   "pipelines",
   "project",
   "requests",
-  "team",
 ]);
 
 function filesUnder(dir: string): string[] {

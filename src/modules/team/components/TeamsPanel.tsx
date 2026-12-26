@@ -19,7 +19,8 @@ import {
 import { teamController } from "../services/controller";
 import type { Result } from "../../../lib/ipc/result";
 import type { Team, TeamMember, TeamRole } from "../services/models";
-import { useOrganizationTeams, useTeamMembers } from "../services/cache";
+import { useTeamMembers } from "../hooks/useTeamMembers";
+import { useOrganizationTeams } from "../hooks/useOrganizationTeams";
 
 const report = (result: Result<unknown>) => {
   if (!result.ok) showFailure(result.failure);
