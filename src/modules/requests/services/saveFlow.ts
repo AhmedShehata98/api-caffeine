@@ -1,37 +1,10 @@
-import { create } from "zustand";
-
 import { askConflict } from "../../../components/dialog/dialogs";
 import { showFailure } from "../../../components/toast/toast";
 import { requestController } from "./controller";
 import { activeTab, useRequestTabs } from "../store/tabs";
 import type { Result } from "../../../lib/ipc/result";
 import type { SavedRequest } from "./models";
-
-export interface SaveRequestChoice {
-  name: string;
-  collectionId: string | null;
-  newCollectionName: string | null;
-}
-
-interface SaveDialogState {
-  request: { initialName: string; initialCollectionId: string | null; resolve: (choice: SaveRequestChoice | null) => void } | null;
-}
-
-export const useSaveDialog = create<SaveDialogState>(() => ({ request: null }));
-
-const askSaveChoice = (initialName: string, initialCollectionId: string | null) =>
-  new Promise<SaveRequestChoice | null>((resolve) => {
-    useSaveDialog.setState({
-      request: {
-        initialName,
-        initialCollectionId,
-        resolve: (choice) => {
-          useSaveDialog.setState({ request: null });
-          resolve(choice);
-        },
-      },
-    });
-  });
+import { askSaveChoice } from "../store/saveDialog";
 
 /**
  * Saves the open tab. A new request asks where; a conflict (someone saved first) asks to load theirs

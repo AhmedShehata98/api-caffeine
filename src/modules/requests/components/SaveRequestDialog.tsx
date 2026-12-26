@@ -4,7 +4,8 @@ import { Dialog, filledButtonClass, textButtonClass } from "../../../components/
 import { SelectField, TextField } from "../../../components/TextField";
 import { useDialogValue } from "../../../components/dialog/useDialogValue";
 import { useCollections } from "../../collections/collections";
-import { useSaveDialog, type SaveRequestChoice } from "../services/saveFlow";
+import { useSaveDialog } from "../store/saveDialog";
+import { type SaveRequestChoice } from "../store/saveDialog";
 
 const newCollection = "__new_collection__";
 

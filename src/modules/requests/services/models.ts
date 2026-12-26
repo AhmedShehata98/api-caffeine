@@ -10,10 +10,9 @@ import type {
   ResponseMeta,
 } from "../../../lib/ipc/bindings/request";
 import { optBool, optNumber, optString, reqString, type Row } from "../../../lib/supabase/rows";
+import { httpMethods } from "../constants/httpMethods";
 
 export type { ApiKeyLocation, BodyType, HttpMethod, HttpRequestDraft, KeyValue, RequestAuth, RequestBody, ResponseMeta };
-
-export const httpMethods: readonly HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
 export const emptyDraft = (): HttpRequestDraft => ({
   method: "GET",

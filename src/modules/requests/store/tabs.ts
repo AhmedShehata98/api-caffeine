@@ -10,8 +10,7 @@ import {
   type SavedRequest,
   type SendState,
 } from "../services/models";
-
-export const untitledRequestName = "Untitled request";
+import { untitledRequestName } from "../constants/names";
 
 export interface RequestTabsState {
   tabs: RequestTab[];
@@ -20,11 +19,15 @@ export interface RequestTabsState {
 
 /** Tabs that have a request on its way, so closing them can stop it. */
 const inFlight = new Set<string>();
+
 export const markInFlight = (tabId: string) => void inFlight.add(tabId);
+
 export const clearInFlight = (tabId: string) => void inFlight.delete(tabId);
+
 export const isInFlight = (tabId: string) => inFlight.has(tabId);
 
 let counter = 0;
+
 const nextTabId = () => `tab-${(counter += 1)}`;
 
 const withParamsFromUrl = (draft: HttpRequestDraft): HttpRequestDraft => ({

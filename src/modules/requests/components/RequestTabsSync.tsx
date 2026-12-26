@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { useCollections } from "../../collections/collections";
 import { useRequestTabs } from "../store/tabs";
-import { useSavedRequests } from "../services/cache";
+import { useSavedRequests } from "../hooks/useSavedRequests";
 
 /**
  * Keeps open tabs in step with what is stored: a deleted collection closes its tabs (and drops their

@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 const notMovedYet = new Set([
   "mcp_lab",
   "pipelines",
-  "requests",
 ]);
 
 function filesUnder(dir: string): string[] {

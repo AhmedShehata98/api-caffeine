@@ -2,26 +2,12 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
-import { askConfirm } from "../../../components/dialog/dialogs";
 import { MethodPill } from "../../../components/MethodPill";
 import { IconButton } from "../../../components/IconButton";
-import { requestPath } from "../screens/routes";
-import { isDirty, type RequestTab } from "../services/models";
+import { requestPath } from "../constants/paths";
+import { isDirty } from "../services/models";
 import { useRequestTabs } from "../store/tabs";
-
-/** Closes a tab; one with unsaved edits asks first. */
-export async function closeRequestTab(tab: RequestTab): Promise<void> {
-  if (isDirty(tab)) {
-    const discard = await askConfirm({
-      title: `Close "${tab.name}"?`,
-      message: "This request has unsaved changes that will be lost.",
-      confirmLabel: "Discard",
-      destructive: true,
-    });
-    if (!discard) return;
-  }
-  useRequestTabs.getState().close(tab.id);
-}
+import { closeRequestTab } from "../services/closeTabs";
 
 const tabElementId = (id: string) => `request-tab-${id}`;
 
@@ -119,19 +105,4 @@ export function RequestTabBar() {
       />
     </div>
   );
-}
-
-/** Closes every tab; with unsaved edits it asks once for all of them. */
-export async function closeAllRequestTabs(): Promise<void> {
-  const unsaved = useRequestTabs.getState().tabs.filter(isDirty).length;
-  if (unsaved > 0) {
-    const discard = await askConfirm({
-      title: "Close all requests?",
-      message: `${unsaved} ${unsaved === 1 ? "request has" : "requests have"} unsaved changes that will be lost.`,
-      confirmLabel: "Discard",
-      destructive: true,
-    });
-    if (!discard) return;
-  }
-  useRequestTabs.getState().closeAll();
 }

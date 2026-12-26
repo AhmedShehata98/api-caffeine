@@ -3,7 +3,8 @@ import { DropdownMenu } from "radix-ui";
 
 import { menuContentClass, menuItemClass } from "../../../components/menu";
 import { MethodPill } from "../../../components/MethodPill";
-import { httpMethods, type HttpMethod } from "../services/models";
+import { type HttpMethod } from "../services/models";
+import { httpMethods } from "../constants/httpMethods";
 
 export function MethodMenu({ method, onChange }: { method: HttpMethod; onChange: (method: HttpMethod) => void }) {
   return (
