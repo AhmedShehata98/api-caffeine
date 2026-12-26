@@ -1,6 +1,6 @@
-import { LayoutToggleButton } from "./LayoutToggleButton";
-import { useActiveBaseUrl, useActiveEnvironment } from "../modules/environments/environments";
-import { connectionStatus, useSettingsStore, type ConnectionStatus } from "../modules/settings/settings";
+import { LayoutToggleButton } from "../../LayoutToggleButton";
+import { useActiveBaseUrl, useActiveEnvironment } from "../../../modules/environments/environments";
+import { connectionStatus, useSettingsStore, type ConnectionStatus } from "../../../modules/settings/settings";
 
 const connectionView: Record<ConnectionStatus, { label: string; dot: string }> = {
   offline: { label: "Offline", dot: "bg-status-5xx" },

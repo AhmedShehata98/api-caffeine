@@ -8,8 +8,8 @@ import { MethodPill } from "../../components/MethodPill";
 import { EmptyView, LoadingView } from "../../components/StateView";
 import { useCollections } from "../../modules/collections/collections";
 import { useSavedRequests } from "../../modules/requests/requests";
-import { useCollectionActions } from "../sidebar/useCollectionActions";
-import { useRequestActions } from "../sidebar/useRequestActions";
+import { useCollectionActions } from "../sidebar/hooks/useCollectionActions";
+import { useRequestActions } from "../sidebar/hooks/useRequestActions";
 
 /** One collection: its name, actions and requests. */
 export function CollectionOverviewScreen() {

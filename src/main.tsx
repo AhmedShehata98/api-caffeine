@@ -1,8 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "./app/App";
-import { installCloseGuard } from "./app/closeGuard";
+import { App } from "./app-shell/App";
+import { installCloseGuard } from "./app-shell/closeGuard";
 import "./styles/app.css";
 
 installCloseGuard();

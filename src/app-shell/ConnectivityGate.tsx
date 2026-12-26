@@ -14,7 +14,7 @@ import {
   recheckConnection,
   useSettingsStore,
 } from "../modules/settings/settings";
-import { NavRail } from "./NavRail";
+import { NavRail } from "./nav-rail/components/NavRail";
 
 type Blocked = "offline" | "serviceDown";
 

@@ -1,5 +1,5 @@
 import { requestPath } from "../modules/requests/requests";
-import { destinations } from "./NavRail";
+import { destinations } from "./nav-rail/services/destinations";
 
 export type NavigationMotion = "nav-forward" | "nav-backward" | "nav-down" | "nav-up";
 

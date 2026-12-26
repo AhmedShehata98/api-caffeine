@@ -10,11 +10,11 @@ import { RequestDialogHost } from "../modules/requests/requests";
 import { ProjectLiveHost, ProjectRoleBanner } from "../modules/project/project";
 import { ProjectAccessGuard } from "./ProjectAccessGuard";
 import { sectionOf } from "./navigationMotion";
-import { NavRail } from "./NavRail";
-import { Sidebar } from "./sidebar/Sidebar";
+import { NavRail } from "./nav-rail/components/NavRail";
+import { Sidebar } from "./sidebar/components/Sidebar";
 import { WorkspaceLiveData } from "./WorkspaceLiveData";
-import { StatusBar } from "./StatusBar";
-import { TopBar } from "./TopBar";
+import { StatusBar } from "./status-bar/components/StatusBar";
+import { TopBar } from "./top-bar/components/TopBar";
 import { useShownPage } from "./useShownPage";
 
 /** Classes styled in material.css, by the transition type that `useShownPage` adds. */

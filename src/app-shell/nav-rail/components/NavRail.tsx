@@ -1,43 +1,16 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-  Folder,
-  Layers,
-  Moon,
-  Network,
-  Route,
-  Settings,
-  Sun,
-  type LucideIcon,
-} from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useState } from "react";
 
-import logo from "../assets/logo_256.png";
-import { showFailure } from "../components/toast/toast";
-import { IconButton } from "../components/IconButton";
-import { UserAvatar } from "../modules/auth/auth";
-import { requestPath } from "../modules/requests/requests";
-import { useSettingsStore } from "../modules/settings/settings";
-import { UpdateIndicator } from "../modules/updates/updates";
-import { confirmLeavingSession } from "./unsavedWork";
-
-interface Destination {
-  label: string;
-  icon: LucideIcon;
-  to:
-    | "/collections"
-    | "/environments"
-    | "/pipelines"
-    | "/mcp-lab"
-    | "/settings";
-}
-
-export const destinations: Destination[] = [
-  { label: "Collections", icon: Folder, to: "/collections" },
-  { label: "Environments", icon: Layers, to: "/environments" },
-  { label: "Pipelines", icon: Route, to: "/pipelines" },
-  { label: "MCP Lab", icon: Network, to: "/mcp-lab" },
-  { label: "Settings", icon: Settings, to: "/settings" },
-];
+import logo from "../../../assets/logo_256.png";
+import { showFailure } from "../../../components/toast/toast";
+import { IconButton } from "../../../components/IconButton";
+import { UserAvatar } from "../../../modules/auth/auth";
+import { requestPath } from "../../../modules/requests/requests";
+import { useSettingsStore } from "../../../modules/settings/settings";
+import { UpdateIndicator } from "../../../modules/updates/updates";
+import { confirmLeavingSession } from "../../unsavedWork";
+import { destinations } from "../services/destinations";
 
 async function toggleTheme() {
   const result = await useSettingsStore.getState().toggleTheme();

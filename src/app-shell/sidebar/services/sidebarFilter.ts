@@ -1,5 +1,5 @@
-import type { Collection } from "../../modules/collections/collections";
-import type { SavedRequest } from "../../modules/requests/requests";
+import type { Collection } from "../../../modules/collections/collections";
+import type { SavedRequest } from "../../../modules/requests/requests";
 
 export interface SidebarGroup {
   collection: Collection;

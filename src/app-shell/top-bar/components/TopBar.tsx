@@ -9,8 +9,8 @@ import {
 import { useEffect } from "react";
 import { DropdownMenu } from "radix-ui";
 
-import { EnvironmentDropdown } from "../modules/environments/environments";
-import { OrganizationSwitcher } from "../modules/organization/organization";
+import { EnvironmentDropdown } from "../../../modules/environments/environments";
+import { OrganizationSwitcher } from "../../../modules/organization/organization";
 import {
   RequestTabBar,
   requestPath,
@@ -19,14 +19,14 @@ import {
   restoreRecoveredDrafts,
   useRecoveredDrafts,
   useRequestTabs,
-} from "../modules/requests/requests";
-import { PresenceAvatars, ProjectSwitcher } from "../modules/project/project";
-import { openImportDialog } from "../modules/import/import";
-import { LayoutToggleButton } from "./LayoutToggleButton";
-import { IconButton } from "../components/IconButton";
-import { menuContentClass, menuItemClass } from "../components/menu";
-import { showFailure } from "../components/toast/toast";
-import { organizationPath } from "./screens/OrganizationScreen";
+} from "../../../modules/requests/requests";
+import { PresenceAvatars, ProjectSwitcher } from "../../../modules/project/project";
+import { openImportDialog } from "../../../modules/import/import";
+import { LayoutToggleButton } from "../../LayoutToggleButton";
+import { IconButton } from "../../../components/IconButton";
+import { menuContentClass, menuItemClass } from "../../../components/menu";
+import { showFailure } from "../../../components/toast/toast";
+import { organizationPath } from "../../screens/OrganizationScreen";
 
 /** 44 px top bar with the open request tabs. */
 export function TopBar() {

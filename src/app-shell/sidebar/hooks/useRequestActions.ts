@@ -1,17 +1,17 @@
 import { useNavigate } from "@tanstack/react-router";
 
-import type { Result } from "../../lib/ipc/result";
-import { askConfirm, askName } from "../../components/dialog/dialogs";
-import { showFailure, useToasts } from "../../components/toast/toast";
-import { addRequestToPipeline, pipelinesPath } from "../../modules/pipelines/pipelines";
-import { refreshCurrentProjectRole, useCanEdit, useCurrentProject, viewerTooltip } from "../../modules/project/project";
+import type { Result } from "../../../lib/ipc/result";
+import { askConfirm, askName } from "../../../components/dialog/dialogs";
+import { showFailure, useToasts } from "../../../components/toast/toast";
+import { addRequestToPipeline, pipelinesPath } from "../../../modules/pipelines/pipelines";
+import { refreshCurrentProjectRole, useCanEdit, useCurrentProject, viewerTooltip } from "../../../modules/project/project";
 import {
   openSavedRequest,
   requestController,
   requestPath,
   useRequestTabs,
   type SavedRequest,
-} from "../../modules/requests/requests";
+} from "../../../modules/requests/requests";
 
 function report(result: Result<unknown>) {
   if (result.ok) return;

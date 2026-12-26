@@ -2,8 +2,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowDownUp, Folder, Network, Send, type LucideIcon } from "lucide-react";
 
 import { openImportDialog } from "../../modules/import/import";
-import { useCollectionActions } from "../sidebar/useCollectionActions";
-import { useRequestActions } from "../sidebar/useRequestActions";
+import { useCollectionActions } from "../sidebar/hooks/useCollectionActions";
+import { useRequestActions } from "../sidebar/hooks/useRequestActions";
 
 interface Card {
   icon: LucideIcon;

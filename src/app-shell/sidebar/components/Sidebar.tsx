@@ -2,27 +2,27 @@ import { ChevronDown, ChevronRight, Copy, Folder, FolderPlus, Pencil, Plus, Sear
 import { DropdownMenu } from "radix-ui";
 import { useState, type Ref } from "react";
 
-import { failureMessage } from "../../lib/query";
-import { menuContentClass, menuItemClass } from "../../components/menu";
-import { MenuRow, type MenuAction } from "../../components/MenuRow";
-import { filledButtonClass, smallTextButtonClass } from "../../components/buttons";
-import { controlClass } from "../../components/forms";
-import { IconButton } from "../../components/IconButton";
-import { EmptyView, ErrorView, LoadingView } from "../../components/StateView";
+import { failureMessage } from "../../../lib/query";
+import { menuContentClass, menuItemClass } from "../../../components/menu";
+import { MenuRow, type MenuAction } from "../../../components/MenuRow";
+import { filledButtonClass, smallTextButtonClass } from "../../../components/buttons";
+import { controlClass } from "../../../components/forms";
+import { IconButton } from "../../../components/IconButton";
+import { EmptyView, ErrorView, LoadingView } from "../../../components/StateView";
 import { useRouterState } from "@tanstack/react-router";
-import { useCollections, type Collection } from "../../modules/collections/collections";
-import { openImportDialog } from "../../modules/import/import";
-import { useCanEdit, useCurrentProject } from "../../modules/project/project";
-import { MethodPill } from "../../components/MethodPill";
+import { useCollections, type Collection } from "../../../modules/collections/collections";
+import { openImportDialog } from "../../../modules/import/import";
+import { useCanEdit, useCurrentProject } from "../../../modules/project/project";
+import { MethodPill } from "../../../components/MethodPill";
 import {
   requestPath,
   useRequestTabs,
   useSavedRequests,
   type SavedRequest,
-} from "../../modules/requests/requests";
-import { useRequestActions } from "./useRequestActions";
-import { filterSidebar, type SidebarGroup } from "./sidebarFilter";
-import { useCollectionActions } from "./useCollectionActions";
+} from "../../../modules/requests/requests";
+import { useRequestActions } from "../hooks/useRequestActions";
+import { filterSidebar, type SidebarGroup } from "../services/sidebarFilter";
+import { useCollectionActions } from "../hooks/useCollectionActions";
 
 export const sidebarWidth = 280;
 
