@@ -1,4 +1,4 @@
-import { useOpenEditor } from "../store/drafts";
+import { useOpenEditor } from "../hooks/useOpenEditor";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
 

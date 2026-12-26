@@ -1,4 +1,4 @@
-import { useOpenEditor } from "../store/drafts";
+import { useOpenEditor } from "../hooks/useOpenEditor";
 import { useState } from "react";
 
 import { useCollections } from "../../collections/collections";
@@ -10,7 +10,7 @@ import { MethodPill } from "../../../components/MethodPill";
 import { fieldClass } from "../../../components/forms";
 import { listRowSelectedClass } from "../../../components/list";
 import { EmptyView, ErrorView, LoadingView } from "../../../components/StateView";
-import { useDestinations } from "../hooks/useStepDetails";
+import { useDestinations } from "../hooks/useDestinations";
 
 interface Props {
   /** Null leaves the picker open, for a choice the user took back. */

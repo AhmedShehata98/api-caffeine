@@ -1,4 +1,4 @@
-import { useOpenEditor } from "../store/drafts";
+import { useOpenEditor } from "../hooks/useOpenEditor";
 import { useState } from "react";
 
 import type { Result } from "../../../lib/ipc/result";

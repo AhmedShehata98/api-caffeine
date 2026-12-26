@@ -22,7 +22,8 @@ import { forgetResults, isRunning, useRun } from "../store/runs";
 import { usePipelineLaunch, type PipelineLaunch } from "../store/launch";
 import { stepsOf, type Pipeline } from "../services/models";
 import { PipelineEditor } from "../components/PipelineEditor";
-import { putPipeline, refreshPipelines, usePipelines } from "../services/cache";
+import { putPipeline, refreshPipelines } from "../services/cache";
+import { usePipelines } from "../hooks/usePipelines";
 import { TargetDialog } from "../components/TargetDialog";
 import { TextEditDialog } from "../components/TextEditDialog";
 

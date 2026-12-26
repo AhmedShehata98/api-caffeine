@@ -12,9 +12,8 @@ import type { StepSummary } from "../services/models";
 import { RequestDiagnostics } from "./PreviewDialog";
 import type { StepAction } from "./StepList";
 import { AssertionsSection, InputsTab, OutputsTab, type DetailAction } from "./StepTabs";
+import { inspectorTabs, type InspectorTab } from "../constants/inspectorTabs";
 
-export const inspectorTabs = ["config", "inputs", "outputs", "tests", "advanced"] as const;
-export type InspectorTab = (typeof inspectorTabs)[number];
 const tabLabels: Record<InspectorTab, string> = {
   config: "Config",
   inputs: "Inputs",
@@ -49,8 +48,11 @@ const bodyLabels: Record<string, string> = {
   urlEncoded: "x-www-form-urlencoded",
   raw: "Raw",
 };
+
 const inspectorTabClass = `${tabClass} min-w-0 flex-1 justify-center px-1! text-label-m!`;
+
 const contentClass = "min-h-0 flex-1 space-y-3 overflow-y-auto pt-3";
+
 const linkClass = `${smallTextButtonClass} -ml-3 flex!`;
 
 function schemaLine(request: SavedRequest): string {

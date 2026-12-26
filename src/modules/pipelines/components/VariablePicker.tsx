@@ -11,7 +11,9 @@ import { useDialogValue } from "../../../components/dialog/useDialogValue";
 import { FieldBrowser } from "./FieldBrowser";
 import type { StepSummary } from "../services/models";
 import { fieldClass } from "./SaveDialog";
-import { earlierSteps, environmentExpression, responseExpression, useSampleFields, useUsableVariables } from "../services/variables";
+import { earlierSteps, environmentExpression, responseExpression } from "../services/variables";
+import { useSampleFields } from "../hooks/useSampleFields";
+import { useUsableVariables } from "../hooks/useUsableVariables";
 
 export interface PickerContext {
   steps: StepSummary[];

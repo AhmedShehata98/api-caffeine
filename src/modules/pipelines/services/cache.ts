@@ -1,23 +1,10 @@
 import { forgetResults } from "../store/runs";
-import { useQuery } from "@tanstack/react-query";
-
 import { createDebouncer } from "../../../lib/debounce";
-import { queryClient, unwrap } from "../../../lib/query";
-import { useCurrentProject, type ProjectChange } from "../../project/project";
-import { getPipelineService } from "./instance";
+import { queryClient } from "../../../lib/query";
+import type { ProjectChange } from "../../project/project";
 import type { Pipeline } from "./models";
 
-const listKey = (projectId: string) => ["pipelines", projectId] as const;
-
-/** The open project's pipelines. */
-export function usePipelines() {
-  const projectId = useCurrentProject().data?.id;
-  return useQuery<Pipeline[]>({
-    queryKey: listKey(projectId ?? ""),
-    queryFn: () => unwrap(getPipelineService().list(projectId ?? "")),
-    enabled: projectId !== undefined,
-  });
-}
+export const listKey = (projectId: string) => ["pipelines", projectId] as const;
 
 export function refreshPipelines(projectId: string): void {
   void queryClient.invalidateQueries({ queryKey: listKey(projectId) });

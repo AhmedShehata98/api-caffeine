@@ -22,15 +22,19 @@ import { BodyOverrideDialog, KeyedOverrideDialog } from "./OverrideDialogs";
 import { OutputsDialog } from "./OutputsDialog";
 import { PreviewDialog } from "./PreviewDialog";
 import { RequestPickerDialog } from "./RequestPickerDialog";
-import { RunConsole, runMessage } from "./RunConsole";
+import { RunConsole } from "./RunConsole";
+import { runMessage } from "../services/runText";
 import { cancelRun, startRun, useRun } from "../store/runs";
-import { inspectorTabs, StepInspector, type InspectorTab } from "./StepInspector";
+import { StepInspector } from "./StepInspector";
+import { type InspectorTab } from "../constants/inspectorTabs";
+import { inspectorTabs } from "../constants/inspectorTabs";
 import { StepList, type StepAction } from "./StepList";
 import type { DetailAction } from "./StepTabs";
 import { AssertionDialog, SensitivePathsDialog } from "./TestDialogs";
 import { TextEditDialog } from "./TextEditDialog";
 import { usePreflight } from "../hooks/usePreflight";
-import { useDestinations, useStepDetails } from "../hooks/useStepDetails";
+import { useStepDetails } from "../hooks/useStepDetails";
+import { useDestinations } from "../hooks/useDestinations";
 
 /** Where each kind of issue is fixed. */
 const tabFor = {

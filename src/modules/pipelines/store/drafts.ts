@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { create } from "zustand";
 
 import { fail, ok, type Result } from "../../../lib/ipc/result";
@@ -29,10 +28,13 @@ interface Drafts {
 export const useDrafts = create<Drafts>(() => ({ drafts: {}, openEditors: 0 }));
 
 const delayMs = 400;
+
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
 const inFlight = new Map<string, Promise<Result<void>>>();
 
 const draftOf = (id: string): Draft | undefined => useDrafts.getState().drafts[id];
+
 const put = (id: string, draft: Draft | null) =>
   useDrafts.setState((state) => {
     const drafts = { ...state.drafts };
@@ -95,12 +97,4 @@ export function clearDrafts(): void {
   for (const timer of timers.values()) clearTimeout(timer);
   timers.clear();
   useDrafts.setState({ drafts: {} });
-}
-
-/** Counts an editor dialog as open while it is mounted. */
-export function useOpenEditor(): void {
-  useEffect(() => {
-    useDrafts.setState((state) => ({ openEditors: state.openEditors + 1 }));
-    return () => useDrafts.setState((state) => ({ openEditors: state.openEditors - 1 }));
-  }, []);
 }

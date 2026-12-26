@@ -8,7 +8,8 @@ import { smallOutlinedButtonClass, smallTextButtonClass } from "../../../compone
 import { IconButton } from "../../../components/IconButton";
 import { useDialogValue } from "../../../components/dialog/useDialogValue";
 import { fieldClass } from "./SaveDialog";
-import { earlierSteps, environmentExpression, insertVariable, useUsableVariables } from "../services/variables";
+import { earlierSteps, environmentExpression, insertVariable } from "../services/variables";
+import { useUsableVariables } from "../hooks/useUsableVariables";
 import { VariablePicker, type PickerContext } from "./VariablePicker";
 
 interface Props {

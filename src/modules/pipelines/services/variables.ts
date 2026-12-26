@@ -1,8 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
-
-import { sampleResponseFields, validExpressions, type ResponseField } from "../../../lib/ipc/pipelines";
-import { unwrap } from "../../../lib/query";
-import { useActiveEnvironmentId, useEnvironments } from "../../environments/environments";
 import type { StepSummary } from "./models";
 
 export const environmentExpression = (key: string) => `{{env[${JSON.stringify(key)}]}}`;
@@ -45,41 +40,4 @@ function insideJsonString(text: string, end: number) {
     else if (character === '"') quoted = !quoted;
   }
   return quoted;
-}
-
-/** Variables of the selected environment that a binding can name, by key. */
-export function useUsableVariables() {
-  const id = useActiveEnvironmentId();
-  const environments = useEnvironments();
-  const environment = environments.data?.find((e) => e.id === id);
-  const variables = new Map(
-    (environment?.variables ?? [])
-      .filter((v) => v.enabled && !v.missingOnDevice && v.key.trim() !== "")
-      .map((v) => [v.key.trim(), v.secret]),
-  );
-  const keys = [...variables.keys()];
-  const valid = useQuery<boolean[]>({
-    queryKey: ["usable-variables", keys],
-    queryFn: () => unwrap(validExpressions(keys.map(environmentExpression))),
-  });
-  return {
-    selected: id !== null,
-    loading: id !== null && environments.isPending,
-    error: id === null ? null : environments.error,
-    retry: () => void environments.refetch(),
-    missing: id !== null && !environments.isPending && environment === undefined,
-    variables: keys.filter((_, i) => valid.data?.[i]).map((key) => ({ key, secret: variables.get(key) === true })),
-  };
-}
-
-/** Fields of the latest run's response. A cut preview is not offered. */
-export function useSampleFields(preview: { text: string; truncated: boolean } | null | undefined): ResponseField[] {
-  const text = preview && !preview.truncated ? preview.text : null;
-  const fields = useQuery<ResponseField[]>({
-    queryKey: ["sample-fields", text],
-    queryFn: () => unwrap(sampleResponseFields(text ?? "")),
-    enabled: text !== null,
-    gcTime: 0,
-  });
-  return fields.data ?? [];
 }

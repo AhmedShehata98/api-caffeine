@@ -22,7 +22,7 @@ import { listRowClass, listRowSelectedClass } from "../../../components/list";
 import { menuContentClass, menuDangerClass, menuItemClass } from "../../../components/menu";
 import { MethodPill } from "../../../components/MethodPill";
 import type { StepSummary } from "../services/models";
-import { stepStatusText } from "./RunConsole";
+import { stepStatusText } from "../services/runText";
 
 export type StepAction =
   | { kind: "move"; index: number }

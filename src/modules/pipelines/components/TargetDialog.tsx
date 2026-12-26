@@ -1,4 +1,4 @@
-import { useOpenEditor } from "../store/drafts";
+import { useOpenEditor } from "../hooks/useOpenEditor";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -7,7 +7,7 @@ import { failureMessage } from "../../../lib/query";
 import { Dialog, filledButtonClass, textButtonClass } from "../../../components/dialog/Dialog";
 import { EmptyView, ErrorView, LoadingView } from "../../../components/StateView";
 import type { Pipeline } from "../services/models";
-import { usePipelines } from "../services/cache";
+import { usePipelines } from "../hooks/usePipelines";
 
 interface Props {
   add: (pipeline: Pipeline) => Promise<Result<Pipeline>>;

@@ -8,7 +8,8 @@ import { smallTextButtonClass } from "../../../components/buttons";
 import { IconButton } from "../../../components/IconButton";
 import { useDialogValue } from "../../../components/dialog/useDialogValue";
 import { FieldBrowser } from "./FieldBrowser";
-import { responseExpression, useSampleFields } from "../services/variables";
+import { responseExpression } from "../services/variables";
+import { useSampleFields } from "../hooks/useSampleFields";
 
 const outputs = [
   ["status", "HTTP status"],
