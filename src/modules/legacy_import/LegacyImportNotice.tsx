@@ -4,6 +4,7 @@ import { saveRequestDrafts } from "../../lib/ipc/drafts";
 import { acknowledgeLegacyImport, legacyImportReport, type ImportReport } from "../../lib/ipc/legacy";
 import { Dialog, filledButtonClass } from "../../lib/ui/Dialog";
 import { showFailure } from "../../lib/ui/toast";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { draftsFromLegacy } from "./drafts";
 
 function plural(count: number, one: string, many: string) {
@@ -25,12 +26,13 @@ export function importedLines(report: ImportReport): string[] {
 
 /** Tells the user, once, what the first start copied from the earlier version. */
 export function LegacyImportNotice() {
-  const [report, setReport] = useState<ImportReport | null>(null);
+  const [found, setReport] = useState<ImportReport | null>(null);
+  const report = useDialogValue(found);
   useEffect(() => {
     let current = true;
-    void legacyImportReport().then((found) => {
+    void legacyImportReport().then((result) => {
       // oxlint-disable-next-line react/set-state-in-effect
-      if (current) setReport(found);
+      if (current) setReport(result);
     });
     return () => {
       current = false;

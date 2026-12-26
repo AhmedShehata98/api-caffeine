@@ -31,6 +31,8 @@ node_modules/
 *.pem
 *.p12
 *.pfx
+# A literal "~" folder, made when a tool does not expand the home path (tauri signer generate).
+/~/
 
 # Logs
 logs/

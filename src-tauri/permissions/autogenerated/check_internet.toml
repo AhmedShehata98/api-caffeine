@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-check-internet"
+description = "Enables the check_internet command without any pre-configured scope."
+commands.allow = ["check_internet"]
+
+[[permission]]
+identifier = "deny-check-internet"
+description = "Denies the check_internet command without any pre-configured scope."
+commands.deny = ["check_internet"]

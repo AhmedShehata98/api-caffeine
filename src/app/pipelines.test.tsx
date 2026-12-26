@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { queryClient } from "../lib/query";
+import { clearDialogs } from "../lib/ui/dialogs";
 import { useToasts } from "../lib/ui/toast";
 import { setConfirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
@@ -101,6 +102,7 @@ let pipelines: ReturnType<typeof memoryPipelines>;
 let world: ReturnType<typeof fakeWorkspace>;
 
 beforeEach(() => {
+  clearDialogs();
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   queryClient.clear();
@@ -139,7 +141,8 @@ beforeEach(() => {
 });
 
 const list = () => screen.getByRole("complementary");
-const dialog = () => screen.getByRole("dialog");
+/** Dialogs open one render after the click, so this waits. */
+const dialog = () => screen.findByRole("dialog");
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
 async function open() {
@@ -159,10 +162,10 @@ async function menu(name: string, item: string) {
 
 async function createBlank(name: string) {
   await startNew();
-  const field = within(dialog()).getByRole("textbox", { name: "Pipeline name" });
+  const field = within(await dialog()).getByRole("textbox", { name: "Pipeline name" });
   await userEvent.clear(field);
   await userEvent.type(field, name);
-  await userEvent.click(within(dialog()).getByRole("button", { name: "Create" }));
+  await userEvent.click(within(await dialog()).getByRole("button", { name: "Create" }));
   await closed();
 }
 
@@ -177,10 +180,10 @@ describe("Pipelines", () => {
   it("creates one step per chosen request, in the chosen order", async () => {
     await open();
     await startNew();
-    await userEvent.selectOptions(within(dialog()).getByRole("combobox", { name: "Start from" }), "collection");
-    await userEvent.selectOptions(within(dialog()).getByRole("combobox", { name: "Collection" }), "c1");
-    await userEvent.click(within(dialog()).getAllByRole("button", { name: "Move request down" })[0]!);
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Create" }));
+    await userEvent.selectOptions(within(await dialog()).getByRole("combobox", { name: "Start from" }), "collection");
+    await userEvent.selectOptions(within(await dialog()).getByRole("combobox", { name: "Collection" }), "c1");
+    await userEvent.click(within(await dialog()).getAllByRole("button", { name: "Move request down" })[0]!);
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Create" }));
     await closed();
 
     const steps = await screen.findByRole("list", { name: "Steps" });
@@ -193,9 +196,9 @@ describe("Pipelines", () => {
   it("asks for a collection and a request before creating from one", async () => {
     await open();
     await startNew();
-    await userEvent.selectOptions(within(dialog()).getByRole("combobox", { name: "Start from" }), "collection");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Create" }));
-    expect(within(dialog()).getByRole("alert")).toHaveTextContent("Select a collection and at least one request.");
+    await userEvent.selectOptions(within(await dialog()).getByRole("combobox", { name: "Start from" }), "collection");
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Create" }));
+    expect(within(await dialog()).getByRole("alert")).toHaveTextContent("Select a collection and at least one request.");
     expect(pipelines.rows).toHaveLength(0);
   });
 
@@ -205,14 +208,14 @@ describe("Pipelines", () => {
     await menu("Old", "Rename");
     const row = pipelines.rows[0]!;
     pipelines.rows[0] = { ...row, revision: 9 };
-    const field = within(dialog()).getByRole("textbox", { name: "Pipeline name" });
+    const field = within(await dialog()).getByRole("textbox", { name: "Pipeline name" });
     await userEvent.clear(field);
     await userEvent.type(field, "New");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Rename" }));
-    expect(await within(dialog()).findByRole("alert")).toHaveTextContent("Reload before saving.");
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Rename" }));
+    expect(await within(await dialog()).findByRole("alert")).toHaveTextContent("Reload before saving.");
 
     pipelines.rows[0] = row;
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Rename" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Rename" }));
     await closed();
     expect(await within(list()).findByRole("button", { name: "New" })).toBeInTheDocument();
   });
@@ -221,8 +224,8 @@ describe("Pipelines", () => {
     await open();
     await createBlank("Gone");
     await menu("Gone", "Delete");
-    expect(dialog()).toHaveTextContent('Delete "Gone"? Original requests remain intact.');
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Delete" }));
+    expect(await dialog()).toHaveTextContent('Delete "Gone"? Original requests remain intact.');
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("Create a pipeline to organize a sequence of requests.")).toBeInTheDocument();
     expect(pipelines.rows).toHaveLength(0);
   });
@@ -235,7 +238,7 @@ const rows = () =>
 
 async function addStep(name: string) {
   await userEvent.click(screen.getByRole("button", { name: "Add step" }));
-  await userEvent.click(await within(dialog()).findByRole("option", { name: new RegExp(name) }));
+  await userEvent.click(await within(await dialog()).findByRole("option", { name: new RegExp(name) }));
   await closed();
 }
 
@@ -267,15 +270,15 @@ describe("Pipeline steps", () => {
     await waitFor(() => expect(stored().map((s) => s.name)).toEqual(["Login", "Login copy", "Orders"]));
 
     await stepMenu("Orders", "Rename step");
-    const field = within(dialog()).getByRole("textbox", { name: "Step name" });
+    const field = within(await dialog()).getByRole("textbox", { name: "Step name" });
     await userEvent.clear(field);
     await userEvent.type(field, "List orders");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Rename" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Rename" }));
     await closed();
 
     await stepMenu("Login copy", "Remove step");
-    expect(dialog()).toHaveTextContent("The original request remains intact.");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Remove" }));
+    expect(await dialog()).toHaveTextContent("The original request remains intact.");
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(stored().map((s) => s.name)).toEqual(["Login", "List orders"]));
   });
 
@@ -288,19 +291,19 @@ describe("Pipeline steps", () => {
 
     await userEvent.click(within(details).getByRole("tab", { name: "Advanced" }));
     await userEvent.click(within(details).getByRole("button", { name: "Set step timeout" }));
-    const field = within(dialog()).getByRole("textbox", { name: /Milliseconds/ });
+    const field = within(await dialog()).getByRole("textbox", { name: /Milliseconds/ });
     await userEvent.type(field, "soon");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
-    expect(await within(dialog()).findByRole("alert")).toHaveTextContent("whole number");
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Save" }));
+    expect(await within(await dialog()).findByRole("alert")).toHaveTextContent("whole number");
     await userEvent.clear(field);
     await userEvent.type(field, "5000");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Save" }));
     await closed();
     expect(within(details).getByText("5000 ms")).toBeInTheDocument();
 
     await userEvent.click(within(details).getByRole("tab", { name: "Config" }));
     await userEvent.click(within(details).getByRole("button", { name: "Replace request" }));
-    await userEvent.click(await within(dialog()).findByRole("option", { name: /Orders/ }));
+    await userEvent.click(await within(await dialog()).findByRole("option", { name: /Orders/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
     await waitFor(() => expect(stored()[0]?.requestId).toBe("r2"));
   });
@@ -389,7 +392,7 @@ describe("Pipeline drafts and checks", () => {
     expect(await screen.findByText("1 issue")).toBeInTheDocument();
     expect(screen.getByLabelText("Issues in Orders")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Check pipeline" }));
-    await userEvent.click(within(dialog()).getByRole("button", { name: /Environment variable/ }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: /Environment variable/ }));
     const details = await screen.findByRole("complementary", { name: "Step details" });
     expect(within(details).getByRole("tab", { name: "Advanced" })).toHaveAttribute("aria-selected", "true");
     expect(details).toHaveTextContent("Orders");

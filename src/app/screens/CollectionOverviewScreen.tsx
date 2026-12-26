@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 
 import { filledButtonClass } from "../../lib/ui/buttons";
 import { IconButton } from "../../lib/ui/IconButton";
@@ -12,7 +13,10 @@ import { useRequestActions } from "../sidebar/useRequestActions";
 
 /** One collection: its name, actions and requests. */
 export function CollectionOverviewScreen() {
-  const { collectionId } = useParams({ strict: false });
+  const { collectionId: current } = useParams({ strict: false });
+  // The router drops the param at once, while this page stays on show until its exit animation starts.
+  const [collectionId, setCollectionId] = useState(current);
+  if (current !== undefined && current !== collectionId) setCollectionId(current);
   const navigate = useNavigate();
   const actions = useCollectionActions();
   const requestActions = useRequestActions();

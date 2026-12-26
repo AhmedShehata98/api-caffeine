@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog, filledButtonClass, outlinedButtonClass, textButtonClass } from "./Dialog";
 import { TextField } from "./TextField";
+import { useDialogValue } from "./useDialogValue";
 
 interface NameRequest {
   kind: "name";
@@ -29,14 +30,21 @@ interface ConflictRequest {
   resolve: (value: ConflictChoice | null) => void;
 }
 
-type Request = NameRequest | ConfirmRequest | ConflictRequest;
+type Request = (NameRequest | ConfirmRequest | ConflictRequest) & { id: number };
+type NewRequest = NameRequest | ConfirmRequest | ConflictRequest;
 
 export type ConflictChoice = "reload" | "overwrite";
 
 const useDialogs = create<{ queue: Request[] }>(() => ({ queue: [] }));
 
-const push = (request: Request) => useDialogs.setState((s) => ({ queue: [...s.queue, request] }));
-const pop = () => useDialogs.setState((s) => ({ queue: s.queue.slice(1) }));
+let nextId = 1;
+const push = (request: NewRequest) =>
+  useDialogs.setState((s) => ({ queue: [...s.queue, { ...request, id: nextId++ }] }));
+/** By id: an answered dialog stays on screen for a moment, and answering it twice must not drop the next one. */
+const remove = (id: number) => useDialogs.setState((s) => ({ queue: s.queue.filter((r) => r.id !== id) }));
+
+/** Drops every open question. Tests use it, so a dialog left open cannot cover the next test. */
+export const clearDialogs = () => useDialogs.setState({ queue: [] });
 
 /** Asks for a name. Resolves to the text as typed (callers validate it), or null when cancelled. */
 export function askName(options: {
@@ -65,10 +73,10 @@ export function askConflict(itemLabel: string): Promise<ConflictChoice | null> {
   return new Promise((resolve) => push({ kind: "conflict", itemLabel, resolve }));
 }
 
-function ConflictDialog({ request }: { request: ConflictRequest }) {
+function ConflictDialog({ request }: { request: ConflictRequest & { id: number } }) {
   const finish = (result: ConflictChoice | null) => {
     request.resolve(result);
-    pop();
+    remove(request.id);
   };
   return (
     <Dialog
@@ -94,13 +102,13 @@ function ConflictDialog({ request }: { request: ConflictRequest }) {
   );
 }
 
-function NameDialog({ request }: { request: NameRequest }) {
+function NameDialog({ request }: { request: NameRequest & { id: number } }) {
   const [value, setValue] = useState(request.initialValue);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.select(), []);
   const finish = (result: string | null) => {
     request.resolve(result);
-    pop();
+    remove(request.id);
   };
   return (
     <Dialog
@@ -141,16 +149,17 @@ function NameDialog({ request }: { request: NameRequest }) {
 
 /** Renders the dialog asked for by `askName` / `askConfirm`, one at a time. */
 export function DialogHost() {
-  const request = useDialogs((s) => s.queue[0]);
+  const request = useDialogValue(useDialogs((s) => s.queue[0]));
   if (!request) return null;
-  if (request.kind === "conflict") return <ConflictDialog key={request.itemLabel} request={request} />;
-  if (request.kind === "name") return <NameDialog key={request.title + request.initialValue} request={request} />;
+  if (request.kind === "conflict") return <ConflictDialog key={request.id} request={request} />;
+  if (request.kind === "name") return <NameDialog key={request.id} request={request} />;
   const finish = (result: boolean) => {
     request.resolve(result);
-    pop();
+    remove(request.id);
   };
   return (
     <ConfirmDialog
+      key={request.id}
       open
       title={request.title}
       message={request.message}

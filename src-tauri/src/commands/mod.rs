@@ -1,9 +1,11 @@
 pub mod auth;
+pub mod connectivity;
 pub mod drafts;
 pub mod import;
 pub mod legacy;
 pub mod mcp;
 pub mod pipelines;
+pub mod release_notes;
 pub mod requests;
 pub mod secrets;
 pub mod selection;

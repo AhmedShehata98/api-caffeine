@@ -4,6 +4,7 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "get_settings",
             "update_settings",
+            "check_internet",
             "auth_storage_get",
             "auth_storage_set",
             "auth_storage_remove",
@@ -11,6 +12,9 @@ fn main() {
             "open_external",
             "get_last_selection",
             "set_last_selection",
+            "save_release_notes",
+            "pending_release_notes",
+            "clear_release_notes",
             "get_environment_secrets",
             "set_environment_secrets",
             "remove_environment_secrets",

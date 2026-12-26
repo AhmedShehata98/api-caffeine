@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pending-release-notes"
+description = "Enables the pending_release_notes command without any pre-configured scope."
+commands.allow = ["pending_release_notes"]
+
+[[permission]]
+identifier = "deny-pending-release-notes"
+description = "Denies the pending_release_notes command without any pre-configured scope."
+commands.deny = ["pending_release_notes"]

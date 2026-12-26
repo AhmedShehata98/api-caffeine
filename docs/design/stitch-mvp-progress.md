@@ -80,6 +80,25 @@ These replace screen 13: sign-in is now required and there is no guest mode. The
 | Auth states & Account dialog | — | Sent at 10:33 UTC; do not resend. Built in Flutter in the style of the log in screen |
 | Log in & Sign up (light) | — | Not generated; built from the light theme tokens |
 
+## Connectivity states (2026-12-23)
+
+Full-screen takeover: top bar, sidebar and status bar hidden. The nav rail stays with logo, five disabled items (38% opacity, no active pill) and the theme toggle only; the user avatar is hidden. The same layout is shown when the user is logged out. Dark only so far.
+
+| Screen | Screen ID | Status |
+| --- | --- | --- |
+| Network offline | `af3385dd6b7a44c09cacd27acac1da75` | ✅ Landed in ~5 min. Rail, copy and one-line labels verified in HTML. Wifi-off icon, "Try again", "Checking again in 10 s" |
+| Service unavailable (Supabase down) | `3554da56354648098a6e888f1d3024ac` | ✅ Returned directly. Same shell; amber cloud-off icon, "Try again" + "View status", "Last checked just now · retrying in 15 s" |
+
+Nits: the HTML `<title>` of the second screen still says "Network Offline"; its demo script overwrites the status line with the offline countdown (prototype only, ignore). Light variants not generated.
+
+## App updates (2026-12-24)
+
+| Screen | Screen ID | Status |
+| --- | --- | --- |
+| Nav rail update indicator (dark and light) | `f4be0786412d48a887bb40dfdf01b8fa` | ✅ Landed after the call timed out. The app matches it |
+| Release notes dialog (dark) | `5ea1844cbdc941eb8e6a4cb37059c85c` | ✅ Landed after the call timed out. Built from it: icon beside the title, secondary body text, "View on GitHub" and "Got it" |
+The indicator: a 32 px circle right above the user avatar. Downloading is a 3 px progress ring with the percent inside; ready is a filled primary circle with a download arrow. Tooltips "Downloading v3.0.2 · 42%" and "Update to v3.0.2". Hidden when there is no update.
+
 ## MCP Lab screens (Phase 8, started 2026-11-15)
 
 Spec: [../features/mcp-lab/feature-specification.md](../features/mcp-lab/feature-specification.md). Dark design system `assets/1955584032106423519`.

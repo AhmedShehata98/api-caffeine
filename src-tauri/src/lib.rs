@@ -22,6 +22,8 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             app.manage(commands::settings::SettingsState::new(
@@ -48,6 +50,9 @@ pub fn run() {
             app.manage(commands::selection::SelectionState::new(
                 dir.join("selection.json"),
             ));
+            app.manage(commands::release_notes::ReleaseNotesState::new(
+                dir.join("release_notes.json"),
+            ));
 
             // The installer registers the scheme; a dev build has no installer, so
             // register it for this run (Windows and Linux only).
@@ -73,6 +78,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::settings::get_settings,
             commands::settings::update_settings,
+            commands::connectivity::check_internet,
             commands::auth::auth_storage_get,
             commands::auth::auth_storage_set,
             commands::auth::auth_storage_remove,
@@ -85,6 +91,9 @@ pub fn run() {
             commands::import::pick_postman_collection,
             commands::selection::get_last_selection,
             commands::selection::set_last_selection,
+            commands::release_notes::save_release_notes,
+            commands::release_notes::pending_release_notes,
+            commands::release_notes::clear_release_notes,
             commands::secrets::get_environment_secrets,
             commands::secrets::set_environment_secrets,
             commands::secrets::remove_environment_secrets,

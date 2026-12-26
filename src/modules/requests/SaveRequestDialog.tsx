@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
 import { SelectField, TextField } from "../../lib/ui/TextField";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { useCollections } from "../collections/collections";
 import { useSaveDialog, type SaveRequestChoice } from "./saveFlow";
 
@@ -84,7 +85,7 @@ function SaveForm({
 
 /** Shows the Save request dialog while a save is waiting for a choice. */
 export function RequestDialogHost() {
-  const request = useSaveDialog((s) => s.request);
+  const request = useDialogValue(useSaveDialog((s) => s.request));
   if (!request) return null;
   return <SaveForm initialName={request.initialName} initialCollectionId={request.initialCollectionId} resolve={request.resolve} />;
 }

@@ -8,7 +8,8 @@ import { readSupabaseConfig } from "../lib/supabase/client";
 import { ToastHost } from "../lib/ui/toast";
 import { TooltipProvider } from "../lib/ui/Tooltip";
 import { LegacyImportNotice } from "../modules/legacy_import/LegacyImportNotice";
-import { useSettingsStore } from "../modules/settings/settings";
+import { useSettingsStore, watchNetworkStatus } from "../modules/settings/settings";
+import { ReleaseNotesDialog, watchUpdates } from "../modules/updates/updates";
 import { router as appRouter } from "./router";
 import { wireWorkspace } from "./wiring";
 import { useThemeEffect } from "./theme";
@@ -20,6 +21,9 @@ export function App({ router = appRouter }: { router?: typeof appRouter } = {}) 
     void useSettingsStore.getState().load();
   }, []);
   useThemeEffect();
+  useEffect(() => watchNetworkStatus(), []);
+  // A dev build is not an installed app, so there is nothing to update.
+  useEffect(() => (import.meta.env.PROD ? watchUpdates() : undefined), []);
   useEffect(() => (readSupabaseConfig() ? wireWorkspace() : undefined), []);
   useEffect(() => {
     // OS links (sign-in callback, invitations) reach the app through Rust.
@@ -38,6 +42,7 @@ export function App({ router = appRouter }: { router?: typeof appRouter } = {}) 
         <RouterProvider router={router} />
         <ToastHost />
         <LegacyImportNotice />
+        <ReleaseNotesDialog />
       </TooltipProvider>
     </QueryClientProvider>
   );

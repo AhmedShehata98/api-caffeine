@@ -17,5 +17,5 @@
     "noEmit": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "scripts/tokens.mjs", "vite.config.ts"]
+  "include": ["src", "scripts/latest-json.mjs", "scripts/tokens.mjs", "vite.config.ts"]
 }

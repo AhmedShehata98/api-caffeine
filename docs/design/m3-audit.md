@@ -79,7 +79,7 @@ Welcome, sign-in, account, audit log and pipelines had only component-level prob
 | Shape | Pill buttons, 28 px dialogs. Fields stay at 12 px (brand) |
 | Elevation | Level 2 menus, level 3 dialogs and snackbars |
 | States | Hover 8%, focus and pressed 10%, disabled 38% content on 12% container |
-| Motion | 120, 180 and 240 ms from [motion.md](motion.md), exit 140 ms, off with reduced motion |
+| Motion | 120 ms feedback, 400 ms pages, 300 ms dialogs, 150 ms dialog exit, from [motion.md](motion.md#tauri-app); off with reduced motion |
 
 Deliberate deviations:
 

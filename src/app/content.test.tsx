@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { queryClient } from "../lib/query";
+import { clearDialogs } from "../lib/ui/dialogs";
 import { useToasts } from "../lib/ui/toast";
 import { setConfirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
@@ -50,7 +51,11 @@ async function open(path = "/collections") {
 
 const collection = (id: string, name: string, position: number) => ({ id, projectId: project, name, position, version: 1 });
 
+/** The page is hidden from queries until the closing dialog is gone. */
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
 beforeEach(() => {
+  clearDialogs();
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   queryClient.clear();
@@ -114,6 +119,7 @@ describe("sidebar", () => {
     await userEvent.click(within(screen.getByRole("main")).getByRole("button", { name: /New collection/ }));
     await userEvent.type(await screen.findByRole("textbox", { name: "Collection name" }), "From welcome");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await closed();
     expect(await within(sidebar()).findByText("From welcome")).toBeInTheDocument();
   });
 
@@ -124,6 +130,7 @@ describe("sidebar", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "New collection" }));
     await userEvent.type(await screen.findByRole("textbox", { name: "Collection name" }), "  Orders ");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await closed();
     expect(await within(sidebar()).findByText("Orders")).toBeInTheDocument();
     expect(collections.calls).toContain("create Orders @2");
 
@@ -133,6 +140,7 @@ describe("sidebar", () => {
     await userEvent.clear(field);
     await userEvent.type(field, "Orders v2");
     await userEvent.click(screen.getByRole("button", { name: "Rename" }));
+    await closed();
     expect(await within(sidebar()).findByText("Orders v2")).toBeInTheDocument();
 
     await userEvent.click(within(sidebar()).getByRole("button", { name: "More for Billing" }));
@@ -143,6 +151,7 @@ describe("sidebar", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
     expect(await screen.findByText("This collection will be deleted.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await closed();
     await waitFor(() => expect(within(sidebar()).queryByText("Billing copy")).not.toBeInTheDocument());
   });
 
@@ -152,7 +161,10 @@ describe("sidebar", () => {
     expect(await screen.findByRole("heading", { name: "Users API" })).toBeInTheDocument();
     expect(screen.getByText("This collection has no requests yet.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Delete", description: "" }));
+    // Not the page's own Delete button, which has the same name.
+    const confirm = await screen.findByRole("dialog");
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await closed();
     expect(await screen.findByText("Welcome to API Caffeine")).toBeInTheDocument();
     expect(collections.rows.map((c) => c.name)).toEqual(["Billing"]);
   });
@@ -202,6 +214,7 @@ describe("environments", () => {
     await userEvent.click(await screen.findByRole("button", { name: "New environment" }));
     await userEvent.type(await screen.findByRole("textbox", { name: "Environment name" }), "Staging");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await closed();
     expect(await screen.findByRole("heading", { name: "Staging" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Add variable" }));
@@ -222,6 +235,7 @@ describe("environments", () => {
     await userEvent.click(screen.getByRole("button", { name: "Secret, token", pressed: true }));
     expect(await screen.findByText("Stop keeping this value secret?")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await closed();
     expect(screen.getByRole("button", { name: "Secret, token", pressed: true })).toBeInTheDocument();
   });
 
@@ -249,6 +263,7 @@ describe("environments", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
     expect(await screen.findByText('Delete "Local" and its variables?')).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await closed();
     await waitFor(() => expect(environments.environments).toHaveLength(0));
     expect(environments.device.has("e1")).toBe(false);
     expect(await screen.findByText("Select or create an environment")).toBeInTheDocument();
@@ -263,6 +278,7 @@ describe("environments", () => {
     await userEvent.click(screen.getByRole("button", { name: "Prod" }));
     const keep = await screen.findByRole("dialog", { name: "Discard changes?" });
     await userEvent.click(within(keep).getByRole("button", { name: "Cancel" }));
+    await closed();
     expect(screen.getByLabelText("Value, baseUrl")).toHaveValue("http://localhost:3000/v2");
 
     await userEvent.click(screen.getByRole("link", { name: "Settings" }));
@@ -317,6 +333,7 @@ describe("environments", () => {
       await userEvent.click(await screen.findByRole("button", { name: `More for ${name}` }));
       await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
       await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+      await closed();
       await waitFor(() => expect(screen.queryByRole("button", { name: `More for ${name}` })).toBeNull());
       expect(activeEnvironmentId(project)).toBe(selected);
     }

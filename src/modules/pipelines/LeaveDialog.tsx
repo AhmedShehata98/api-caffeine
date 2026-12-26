@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { discardDraft, flushDraft, hasPendingDrafts, useDrafts } from "./drafts";
 import { answerLeave, useLeavePrompt } from "./leave";
 
@@ -74,5 +75,6 @@ function Prompt() {
 }
 
 export function LeaveDialogHost() {
-  return useLeavePrompt((state) => state.resolve) ? <Prompt /> : null;
+  const asking = useLeavePrompt((state) => state.resolve !== null);
+  return useDialogValue(asking) ? <Prompt /> : null;
 }

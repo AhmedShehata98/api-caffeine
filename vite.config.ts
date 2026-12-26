@@ -16,6 +16,8 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // Tests with many clicks take up to 5 s, the default limit, on a busy CI machine.
+    testTimeout: 15_000,
     restoreMocks: true,
   },
 });

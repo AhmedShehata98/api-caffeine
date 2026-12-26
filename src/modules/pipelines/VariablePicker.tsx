@@ -7,6 +7,7 @@ import { validExpressions, type StepDetails } from "../../lib/ipc/pipelines";
 import { failureMessage } from "../../lib/query";
 import { Dialog, filledButtonClass, textButtonClass } from "../../lib/ui/Dialog";
 import { smallTextButtonClass } from "../../lib/ui/buttons";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { FieldBrowser } from "./FieldBrowser";
 import type { StepSummary } from "./models";
 import { fieldClass } from "./SaveDialog";
@@ -37,6 +38,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
   const [path, setPath] = useState(initial?.suffix ?? "");
   const [error, setError] = useState<string | null>(null);
   const [browsing, setBrowsing] = useState(false);
+  const showBrowser = useDialogValue(browsing);
   const needle = query.trim().toLowerCase();
 
   const earlier = earlierSteps(context.steps, context.stepId).filter(
@@ -207,7 +209,7 @@ export function VariablePicker({ context, initial, onPick, onClose }: Props) {
           </>
         )}
       </div>
-      {browsing ? (
+      {showBrowser ? (
         <FieldBrowser
           samples={samples}
           schema={schema}

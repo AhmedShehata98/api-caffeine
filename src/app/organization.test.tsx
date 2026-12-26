@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { dispatchLink } from "../lib/ipc/links";
 import { queryClient } from "../lib/query";
+import { clearDialogs } from "../lib/ui/dialogs";
 import { useToasts } from "../lib/ui/toast";
 import { setConfirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
@@ -35,7 +36,11 @@ async function open(path = "/collections") {
   await screen.findByRole("navigation", { name: "Sections" });
 }
 
+/** The page is hidden from queries until the closing dialog is gone. */
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
 beforeEach(() => {
+  clearDialogs();
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   queryClient.clear();
@@ -190,6 +195,7 @@ describe("organization settings", () => {
     expect(await screen.findByText("Backend")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "New team" }));
     await userEvent.type(await screen.findByLabelText("Team name"), "Design{Enter}");
+    await closed();
     expect(await screen.findByText("Design")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("tab", { name: "Projects" }));
@@ -213,6 +219,8 @@ describe("organization settings", () => {
     // Removing takes access away, so it asks first.
     await userEvent.click(screen.getByRole("button", { name: "Remove Maya Lin" }));
     await userEvent.click(within(await screen.findByRole("dialog", { name: "Remove Maya Lin?" })).getByRole("button", { name: "Cancel" }));
+    // The access dialog stays open underneath, so only the question goes away.
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Remove Maya Lin?" })).not.toBeInTheDocument());
     expect(screen.getByLabelText("Role of Maya Lin")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Remove Maya Lin" }));
     await userEvent.click(within(await screen.findByRole("dialog", { name: "Remove Maya Lin?" })).getByRole("button", { name: "Remove" }));

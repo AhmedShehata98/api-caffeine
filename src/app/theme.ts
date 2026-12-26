@@ -10,7 +10,7 @@ export function resolveTheme(mode: ThemeMode, systemDark: boolean): ResolvedThem
   return mode;
 }
 
-/** Keeps `<html data-theme>` in step with the setting and the OS preference. */
+/** Keeps `<html data-theme>` in step with the setting. Only System mode follows the OS. */
 export function useThemeEffect() {
   const mode = useSettingsStore((s) => s.settings.themeMode);
   useEffect(() => {

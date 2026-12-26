@@ -1,5 +1,33 @@
 # Desktop motion
 
+## Tauri app
+
+Pages and dialogs use React's `<ViewTransition>`. The curves and class rules are in `src/styles/material.css`.
+
+| Interaction | Material pattern | Behaviour |
+| --- | --- | --- |
+| Another rail section | Top level, plus direction | The new page travels 56 px along the rail's direction on the default spatial spring, 400 ms. The old one leaves first, in 150 ms, and the fades overlap |
+| Collections sidebar | Enter and exit | Slides out from the rail, and back under it |
+| Rail indicator | None published | The pill travels to the new item on springs. Its front edge uses the fast spring, so it stretches on the way |
+| Welcome, collection, request | Forward and backward | The same movement sideways, 72 px |
+| Request tabs, collection to collection | None | Instant |
+| Dialog opens | Enter | Expands downwards over 300 ms with the expressive default spatial curve; fades in over 100 ms |
+| Dialog closes | Exit | Collapses upwards and fades, 150 ms, emphasized accelerate |
+
+`--ease-spring` and `--ease-spring-fast` are Compose's expressive default and fast spatial springs, sampled over
+400 ms, so always give them that duration. Material's own top-level transition only fades; moving in the rail's
+direction is our addition. The distances, the fade overlap and the shorter dialog time (its spring is 500 ms) are
+ours too: React plays one transition at a time, and a dialog cannot be clicked while it opens.
+
+- `<ViewTransition>` only animates a React Transition. The router and zustand commit synchronously, so
+  `useShownPage` holds the previous page and `useDialogValue` defers what mounts a dialog.
+- A new navigation skips the animation that is still running, so quick clicks do not queue.
+- The router's own `viewTransition` option must stay off; two transitions would cancel each other.
+- A page can stay on show for a moment after the router has left it, so it must not rely on route params being there.
+- Without View Transitions in the webview, everything switches instantly.
+
+The rest of this file is about the Flutter app.
+
 ## Where to use motion
 
 Use `AppMotion` from the core UI theme for timings, accessibility and Material styles. Both themes have reduced variants. The app follows either of Flutter’s disable-animations and accessible-navigation signals. Keep controls operable throughout transitions. Native window operations and shutdown remain OS and application lifecycle responsibilities.

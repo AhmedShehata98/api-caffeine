@@ -7,6 +7,7 @@ import { Dialog, filledButtonClass, outlinedButtonClass, textButtonClass } from 
 import { errorTextClass, textAreaClass } from "../../lib/ui/forms";
 import { CircularProgress } from "../../lib/ui/Progress";
 import { tabClass, tabListClass } from "../../lib/ui/tabs";
+import { useDialogValue } from "../../lib/ui/useDialogValue";
 import { useCurrentProject } from "../project/project";
 import { requestPath } from "../requests/requests";
 import { closeImportDialog, useImportDialog } from "./dialogState";
@@ -137,6 +138,6 @@ function ImportForm() {
 
 /** Mounted once in the shell; renders the dialog while it is open. */
 export function ImportDialogHost() {
-  const open = useImportDialog((s) => s.open);
+  const open = useDialogValue(useImportDialog((s) => s.open));
   return open ? <ImportForm /> : null;
 }

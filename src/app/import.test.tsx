@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fail } from "../lib/ipc/result";
 import { queryClient } from "../lib/query";
+import { clearDialogs } from "../lib/ui/dialogs";
 import { useToasts } from "../lib/ui/toast";
 import { setConfirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
@@ -62,7 +63,11 @@ async function open(path = "/collections") {
   await screen.findByRole("navigation", { name: "Sections" });
 }
 
+/** The page is hidden from queries until the closing dialog is gone. */
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
 beforeEach(() => {
+  clearDialogs();
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   queryClient.clear();
@@ -107,19 +112,20 @@ beforeEach(() => {
 });
 
 const sidebar = () => screen.getByRole("complementary");
-const dialog = () => screen.getByRole("dialog");
+/** Dialogs open one render after the click, so this waits. */
+const dialog = () => screen.findByRole("dialog");
 async function openDialog() {
   await userEvent.click(await within(sidebar()).findByRole("button", { name: "Import" }));
   await screen.findByRole("dialog", { name: "Import" });
 }
-const typeCommand = (text: string) => userEvent.type(within(dialog()).getByRole("textbox", { name: "cURL command" }), text);
+const typeCommand = async (text: string) => userEvent.type(within(await dialog()).getByRole("textbox", { name: "cURL command" }), text);
 
 describe("cURL import", () => {
   it("opens a pasted command as a new unsaved tab", async () => {
     await open();
     await openDialog();
     await typeCommand("curl -X POST https://api.test/users");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Import" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Import" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     const tab = useRequestTabs.getState().tabs[0];
@@ -136,7 +142,7 @@ describe("cURL import", () => {
     await open();
     await openDialog();
     await typeCommand("curl x");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Import" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Import" }));
     await waitFor(() => expect(useRequestTabs.getState().tabs).toHaveLength(1));
     expect(useRequestTabs.getState().tabs[0]?.draft.params).toEqual([
       { key: "q", value: "dart", enabled: true },
@@ -149,13 +155,13 @@ describe("cURL import", () => {
     await open();
     await openDialog();
     await typeCommand("curl x");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Import" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Import" }));
 
-    expect(await within(dialog()).findByText("Imported 1 request.")).toBeInTheDocument();
-    expect(within(dialog()).getByText(/Option --max-time was ignored\./)).toBeInTheDocument();
-    expect(within(dialog()).getByText("Skipped (1)")).toBeInTheDocument();
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Done" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await within(await dialog()).findByText("Imported 1 request.")).toBeInTheDocument();
+    expect(within(await dialog()).getByText(/Option --max-time was ignored\./)).toBeInTheDocument();
+    expect(within(await dialog()).getByText("Skipped (1)")).toBeInTheDocument();
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Done" }));
+    await closed();
   });
 
   it("shows why a command cannot be read and keeps the dialog open", async () => {
@@ -163,16 +169,16 @@ describe("cURL import", () => {
     await open();
     await openDialog();
     await typeCommand("hello");
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Import" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Import" }));
 
-    expect(await within(dialog()).findByRole("alert")).toHaveTextContent("This does not look like a cURL command.");
+    expect(await within(await dialog()).findByRole("alert")).toHaveTextContent("This does not look like a cURL command.");
     expect(useRequestTabs.getState().tabs).toHaveLength(0);
   });
 });
 
 const choose = async () => {
-  await userEvent.click(within(dialog()).getByRole("tab", { name: "Postman" }));
-  await userEvent.click(within(dialog()).getByRole("button", { name: "Choose file" }));
+  await userEvent.click(within(await dialog()).getByRole("tab", { name: "Postman" }));
+  await userEvent.click(within(await dialog()).getByRole("button", { name: "Choose file" }));
 };
 
 describe("Postman import", () => {
@@ -191,9 +197,9 @@ describe("Postman import", () => {
     await openDialog();
     await choose();
 
-    expect(await within(dialog()).findByText('Imported 3 requests into "Petstore".')).toBeInTheDocument();
-    expect(within(dialog()).getByText("Skipped (2)")).toBeInTheDocument();
-    expect(within(dialog()).getByText(/Auth type "oauth2" on "Graph" is not supported\./)).toBeInTheDocument();
+    expect(await within(await dialog()).findByText('Imported 3 requests into "Petstore".')).toBeInTheDocument();
+    expect(within(await dialog()).getByText("Skipped (2)")).toBeInTheDocument();
+    expect(within(await dialog()).getByText(/Auth type "oauth2" on "Graph" is not supported\./)).toBeInTheDocument();
     expect(collections.rows.map((c) => c.name)).toEqual(["Petstore"]);
     expect(requests.rows.map((r) => [r.name, r.position])).toEqual([
       ["List pets", 0],
@@ -206,7 +212,8 @@ describe("Postman import", () => {
       { key: "offset", value: "5", enabled: false },
     ]);
 
-    await userEvent.click(within(dialog()).getByRole("button", { name: "Done" }));
+    await userEvent.click(within(await dialog()).getByRole("button", { name: "Done" }));
+    await closed();
     expect(await within(sidebar()).findByText("Petstore")).toBeInTheDocument();
   });
 
@@ -216,7 +223,7 @@ describe("Postman import", () => {
     await openDialog();
     await choose();
     expect(collections.rows).toHaveLength(0);
-    expect(within(dialog()).getByRole("button", { name: "Choose file" })).toBeInTheDocument();
+    expect(within(await dialog()).getByRole("button", { name: "Choose file" })).toBeInTheDocument();
   });
 
   it("reports a file that is not a collection", async () => {
@@ -224,7 +231,7 @@ describe("Postman import", () => {
     await open();
     await openDialog();
     await choose();
-    expect(await within(dialog()).findByRole("alert")).toHaveTextContent("This file is not a Postman collection.");
+    expect(await within(await dialog()).findByRole("alert")).toHaveTextContent("This file is not a Postman collection.");
     expect(collections.rows).toHaveLength(0);
   });
 
@@ -233,7 +240,7 @@ describe("Postman import", () => {
     await open();
     await openDialog();
     await choose();
-    expect(await within(dialog()).findByRole("alert")).toHaveTextContent("The collection has no requests to import.");
+    expect(await within(await dialog()).findByRole("alert")).toHaveTextContent("The collection has no requests to import.");
     expect(collections.rows).toHaveLength(0);
   });
 
@@ -246,8 +253,8 @@ describe("Postman import", () => {
     await open();
     await openDialog();
     await choose();
-    expect(await within(dialog()).findByRole("alert")).toHaveTextContent("Disk is full.");
-    expect(within(dialog()).queryByText(/^Imported/)).not.toBeInTheDocument();
+    expect(await within(await dialog()).findByRole("alert")).toHaveTextContent("Disk is full.");
+    expect(within(await dialog()).queryByText(/^Imported/)).not.toBeInTheDocument();
   });
 });
 

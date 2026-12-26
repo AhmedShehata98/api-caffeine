@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,12 +6,18 @@ import { fakeAuthRepository } from "../test/fakeAuth";
 import { fakeBackend } from "../test/fakeBackend";
 import { setAuthRepositoryForTests } from "../modules/auth/session";
 import { defaultSettings, useSettingsStore } from "../modules/settings/store";
+import { useUpdates } from "../modules/updates/store";
 import { useToasts } from "../lib/ui/toast";
 import { App } from "./App";
 import { createAppRouter } from "./router";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => core);
+const connection = vi.hoisted(() => ({ internet: true, supabase: true }));
+vi.mock("../lib/ipc/connectivity", () => ({
+  checkInternet: async () => connection.internet,
+  checkSupabase: async () => connection.supabase,
+}));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 
 async function open(path: string = "/collections", initial = {}) {
@@ -26,10 +32,25 @@ beforeEach(() => {
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   setAuthRepositoryForTests(fakeAuthRepository().repo);
-  useSettingsStore.setState({ settings: defaultSettings, loaded: false });
+  connection.internet = true;
+  connection.supabase = true;
+  useSettingsStore.setState({ settings: defaultSettings, loaded: false, networkOnline: true, supabaseUp: null });
   useToasts.setState({ toasts: [] });
+  useUpdates.setState({ state: { status: "idle" } });
   document.documentElement.dataset.theme = "dark";
 });
+
+function expectOnlyDisabledRail() {
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /account/i })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /theme/ })).toBeInTheDocument();
+  // The app stays mounted but hidden underneath: only the visible tree counts.
+  expect(screen.getAllByRole("navigation")).toHaveLength(1);
+  const rail = within(screen.getByRole("navigation", { name: "Sections" }));
+  for (const name of ["Collections", "Environments", "Pipelines", "MCP Lab", "Settings"]) {
+    expect(rail.getByText(name).closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+  }
+}
 
 describe("shell", () => {
   it("shows the five sections and the welcome screen", async () => {
@@ -39,8 +60,45 @@ describe("shell", () => {
     }
     expect(screen.getByRole("heading", { name: "Welcome to API Caffeine" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Collections" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByText("Ready")).toBeInTheDocument();
+    expect(await screen.findByText("Ready")).toBeInTheDocument();
     expect(screen.getByText("Proxy: Off")).toBeInTheDocument();
+  });
+
+  it("takes over the screen when Supabase does not answer, and returns when it does", async () => {
+    connection.supabase = false;
+    await open();
+    expect(await screen.findByRole("heading", { name: "Can't reach API Caffeine servers" })).toBeInTheDocument();
+    expectOnlyDisabledRail();
+    connection.supabase = true;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("link", { name: "Collections" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Can't reach API Caffeine servers" })).not.toBeInTheDocument();
+  });
+
+  it("takes over the screen without internet", async () => {
+    connection.internet = false;
+    await open();
+    expect(await screen.findByRole("heading", { name: "You're offline" })).toBeInTheDocument();
+    expectOnlyDisabledRail();
+  });
+
+  it("shows the app update right above the user avatar, and not without a connection", async () => {
+    useUpdates.setState({ state: { status: "downloading", version: "3.0.2", progress: 42 } });
+    await open();
+    const ring = await screen.findByRole("progressbar", { name: "Downloading v3.0.2" });
+    expect(ring.nextElementSibling).toHaveAccessibleName("Maya Lin");
+    connection.internet = false;
+    act(() => void window.dispatchEvent(new Event("offline")));
+    expect(await screen.findByRole("heading", { name: "You're offline" })).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar", { name: "Downloading v3.0.2" })).not.toBeInTheDocument();
+  });
+
+  it("shows the notice instead of the sign-in page when signed out", async () => {
+    connection.internet = false;
+    setAuthRepositoryForTests(fakeAuthRepository(null).repo);
+    await open();
+    expect(await screen.findByRole("heading", { name: "You're offline" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /continue with github/i })).not.toBeInTheDocument();
   });
 
   it("navigates between sections", async () => {

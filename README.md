@@ -86,6 +86,17 @@ The [workflow](.github/workflows/build-tauri.yml) builds the installers for tags
 test build that stays on the run page. A `v*` tag also publishes a GitHub release, with the notes from
 [CHANGELOG.md](CHANGELOG.md).
 
+### Update signing
+
+Installed apps update themselves from the `latest.json` of the newest GitHub release, and accept only files
+signed with the project's key. The workflow needs two repository secrets:
+
+- `TAURI_SIGNING_PRIVATE_KEY`: the content of the private key file.
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password. Leave it out if the key has none.
+
+Keep the key and its password backed up outside the repository. Without them, installed apps can never be
+updated again. To build an installer on a machine without the key, run `npx tauri build --no-sign`.
+
 ## Run 2.0 from source (Flutter)
 
 The Flutter source is not in this branch. Check out the `v2.0` tag and run every command from the
