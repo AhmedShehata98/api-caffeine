@@ -1,7 +1,7 @@
 /** Public interface of the auth module. Other modules import only this file. */
-export { AuthScreen } from "./AuthScreen";
-export { UserAvatar } from "./UserAvatar";
-export { SessionGate } from "./SessionGate";
-export { useSession, useSessionStore, getAuthRepository, getSessionStore } from "./session";
-export { userLabel } from "./models";
-export type { AuthUser } from "./models";
+export { AuthScreen } from "./screens/AuthScreen";
+export { UserAvatar } from "./components/UserAvatar";
+export { SessionGate } from "./screens/SessionGate";
+export { useSession, useSessionStore, getAuthRepository, getSessionStore } from "./services/instance";
+export { userLabel } from "./services/models";
+export type { AuthUser } from "./services/models";

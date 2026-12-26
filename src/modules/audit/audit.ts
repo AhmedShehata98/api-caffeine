@@ -1,4 +1,4 @@
 /** Public interface of the audit module. Other modules import only this file. */
-export type { AuditEntry, AuditFilter } from "./models";
-export { auditEntityTypes, describeAudit, changedFields, relativeTime } from "./text";
-export { AuditLogPanel } from "./AuditLogPanel";
+export type { AuditEntry, AuditFilter } from "./services/models";
+export { auditEntityTypes, describeAudit, changedFields, relativeTime } from "./services/text";
+export { AuditLogPanel } from "./components/AuditLogPanel";

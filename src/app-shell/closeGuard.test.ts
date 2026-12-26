@@ -20,7 +20,7 @@ describe("close guard", () => {
   });
 
   it("asks even when only an editor is open", async () => {
-    const { useDrafts } = await import("../modules/pipelines/drafts");
+    const { useDrafts } = await import("../modules/pipelines/store/drafts");
     const { onCloseRequested: real } = await import("./closeGuard");
     useDrafts.setState({ openEditors: 1 });
     const destroy = vi.fn(async () => {});

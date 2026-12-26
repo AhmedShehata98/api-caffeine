@@ -1,7 +1,7 @@
 import { conflictFailure } from "../lib/failure";
 import { fail, ok } from "../lib/ipc/result";
-import type { HttpRequestDraft, SavedRequest } from "../modules/requests/models";
-import type { SavedRequestRepository } from "../modules/requests/repository";
+import type { HttpRequestDraft, SavedRequest } from "../modules/requests/services/models";
+import type { SavedRequestRepository } from "../modules/requests/services/repository";
 
 /** An in-memory repository that records what the service asked for. */
 export function memoryRequests(initial: SavedRequest[] = []) {

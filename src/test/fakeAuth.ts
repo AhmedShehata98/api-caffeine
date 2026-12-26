@@ -2,8 +2,8 @@ import { vi } from "vitest";
 
 import type { Failure } from "../lib/failure";
 import { fail, ok, type Result } from "../lib/ipc/result";
-import type { AuthUser } from "../modules/auth/models";
-import type { AuthRepository } from "../modules/auth/repository";
+import type { AuthUser } from "../modules/auth/services/models";
+import type { AuthRepository } from "../modules/auth/services/repository";
 
 export const maya: AuthUser = {
   id: "u-1",

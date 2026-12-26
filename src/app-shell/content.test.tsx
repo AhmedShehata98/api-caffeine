@@ -12,9 +12,9 @@ import { memoryCollections } from "../test/fakeCollections";
 import { FakeEnvironmentWorld } from "../test/fakeEnvironments";
 import { fakeRealtime } from "../test/fakeRealtime";
 import { fakeWorkspace } from "../test/fakeWorkspace";
-import { setAuditRepositoryForTests } from "../modules/audit/instance";
-import { setAuthRepositoryForTests } from "../modules/auth/session";
-import { setCollectionRepositoryForTests } from "../modules/collections/instance";
+import { setAuditRepositoryForTests } from "../modules/audit/services/instance";
+import { setAuthRepositoryForTests } from "../modules/auth/services/instance";
+import { setCollectionRepositoryForTests } from "../modules/collections/services/instance";
 import {
   activeEnvironmentId,
   clearEnvironmentSelection,
@@ -22,15 +22,15 @@ import {
   selectEnvironment,
   unsavedEnvironmentName,
 } from "../modules/environments/environments";
-import { setEnvironmentBackendForTests } from "../modules/environments/instance";
-import { useOrganizationDialogs } from "../modules/organization/dialogs";
-import { setOrganizationRepositoryForTests } from "../modules/organization/instance";
-import { useOrganizationSelection } from "../modules/organization/selection";
-import { setProjectRepositoryForTests } from "../modules/project/instance";
-import { setRealtimeFactoryForTests } from "../modules/project/realtime";
-import { useProjectSelection } from "../modules/project/selection";
-import { defaultSettings, useSettingsStore } from "../modules/settings/store";
-import { setTeamRepositoryForTests } from "../modules/team/instance";
+import { setEnvironmentBackendForTests } from "../modules/environments/services/instance";
+import { useOrganizationDialogs } from "../modules/organization/store/dialogs";
+import { setOrganizationRepositoryForTests } from "../modules/organization/services/instance";
+import { useOrganizationSelection } from "../modules/organization/store/selection";
+import { setProjectRepositoryForTests } from "../modules/project/services/instance";
+import { setRealtimeFactoryForTests } from "../modules/project/services/realtime";
+import { useProjectSelection } from "../modules/project/store/selection";
+import { defaultSettings, useSettingsStore } from "../modules/settings/store/settings";
+import { setTeamRepositoryForTests } from "../modules/team/services/instance";
 import { App } from "./App";
 import { createAppRouter } from "./router";
 

@@ -1,7 +1,7 @@
 import { conflictFailure } from "../lib/failure";
 import { fail, ok } from "../lib/ipc/result";
 import type { Collection } from "../modules/collections/collections";
-import type { CollectionRepository } from "../modules/collections/repository";
+import type { CollectionRepository } from "../modules/collections/services/repository";
 
 /** An in-memory repository that records what the service asked for. */
 export function memoryCollections(initial: Collection[] = [], projectId = "p") {

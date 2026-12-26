@@ -1,8 +1,8 @@
 import { fail, ok, type Result } from "../lib/ipc/result";
 import { conflictFailure, storageFailure } from "../lib/failure";
-import type { Environment, EnvironmentVariable } from "../modules/environments/models";
-import type { EnvironmentRepository } from "../modules/environments/repository";
-import type { SecretsPort } from "../modules/environments/service";
+import type { Environment, EnvironmentVariable } from "../modules/environments/services/models";
+import type { EnvironmentRepository } from "../modules/environments/services/repository";
+import type { SecretsPort } from "../modules/environments/services/service";
 
 /** What the database and this device hold, for tests of the environment service. */
 export class FakeEnvironmentWorld {

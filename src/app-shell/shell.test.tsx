@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeAuthRepository } from "../test/fakeAuth";
 import { fakeBackend } from "../test/fakeBackend";
-import { setAuthRepositoryForTests } from "../modules/auth/session";
-import { defaultSettings, useSettingsStore } from "../modules/settings/store";
-import { useUpdates } from "../modules/updates/store";
+import { setAuthRepositoryForTests } from "../modules/auth/services/instance";
+import { defaultSettings, useSettingsStore } from "../modules/settings/store/settings";
+import { useUpdates } from "../modules/updates/store/updates";
 import { useToasts } from "../components/toast/toast";
 import { App } from "./App";
 import { createAppRouter } from "./router";

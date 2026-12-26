@@ -1,7 +1,7 @@
 /** Public interface of the project module. Other modules import only this file. */
-export type { Project, ProjectMember, ProjectRole, ProjectTeamAccess } from "./models";
-export { canEdit } from "./models";
-export { useProjectSelection } from "./selection";
+export type { Project, ProjectMember, ProjectRole, ProjectTeamAccess } from "./services/models";
+export { canEdit } from "./services/models";
+export { useProjectSelection } from "./store/selection";
 export {
   useCurrentProject,
   useOrganizationProjects,
@@ -10,13 +10,13 @@ export {
   useProjectMembers,
   useProjectTeams,
   viewerTooltip,
-} from "./queries";
-export { projectController } from "./controller";
-export { ProjectSwitcher } from "./ProjectSwitcher";
-export { ProjectRoleBanner } from "./ProjectRoleBanner";
-export { ProjectsPanel } from "./ProjectsPanel";
-export { PresenceAvatars } from "./PresenceAvatars";
-export { ProjectLiveHost } from "./ProjectLiveHost";
-export { subscribeProjectChanges, setOpenItem, useProjectPresence } from "./realtime";
+} from "./services/cache";
+export { projectController } from "./services/controller";
+export { ProjectSwitcher } from "./components/ProjectSwitcher";
+export { ProjectRoleBanner } from "./components/ProjectRoleBanner";
+export { ProjectsPanel } from "./components/ProjectsPanel";
+export { PresenceAvatars } from "./components/PresenceAvatars";
+export { ProjectLiveHost } from "./components/ProjectLiveHost";
+export { subscribeProjectChanges, setOpenItem, useProjectPresence } from "./services/realtime";
 export type { PresenceUser, ProjectChange } from "../../lib/realtime/projectRealtime";
-export { refreshCurrentProjectRole } from "./queries";
+export { refreshCurrentProjectRole } from "./services/cache";
