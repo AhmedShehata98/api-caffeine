@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { defaultLabPreferences, useLabPreferences } from "./preferences";
+import { useLabPreferences } from "./preferences";
+import { defaultLabPreferences } from "../constants/preferences";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => core);

@@ -11,7 +11,8 @@ import { useConnections } from "../store/connections";
 import { JsonResult } from "./JsonResult";
 import { ResourceContentView } from "./ResourceContentView";
 import { type ResourceList, useResourceList } from "../hooks/useResourceList";
-import { useSession, useSessionWork } from "../store/sessionWork";
+import { useSessionWork } from "../store/sessionWork";
+import { useSession } from "../hooks/useSession";
 import { TemplateForm } from "./TemplateForm";
 
 interface Props {

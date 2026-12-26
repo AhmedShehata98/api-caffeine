@@ -13,7 +13,8 @@ import { CompletionInput } from "./CompletionInput";
 import { ContentBlockView } from "./ContentBlockView";
 import { useConnections } from "../store/connections";
 import { JsonResult } from "./JsonResult";
-import { useSession, useSessionWork } from "../store/sessionWork";
+import { useSessionWork } from "../store/sessionWork";
+import { useSession } from "../hooks/useSession";
 
 interface Props {
   serverId: string;

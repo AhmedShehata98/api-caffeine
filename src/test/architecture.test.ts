@@ -5,11 +5,6 @@ import { describe, expect, it } from "vitest";
 
 // The import rules of agents.md and docs/ARCHITECTURE.md. Production files only: tests may reach inside.
 
-/** Modules whose files still sit at the module root. */
-const notMovedYet = new Set([
-  "mcp_lab",
-]);
-
 function filesUnder(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = posix.join(dir, name);
@@ -110,7 +105,7 @@ describe("architecture", () => {
   it("keeps only the public file at a module root", () => {
     const stray = all.filter((file) => {
       const module = /^src\/modules\/([^/]+)\/[^/]+$/.exec(file)?.[1];
-      return module !== undefined && !notMovedYet.has(module) && file !== publicFile(module);
+      return module !== undefined && file !== publicFile(module);
     });
     expect(stray).toEqual([]);
   });
@@ -118,7 +113,7 @@ describe("architecture", () => {
   it("imports in one direction inside a module", () => {
     const broken = edges.filter(({ from, to }) => {
       const module = moduleOf(from);
-      if (!module || module !== moduleOf(to) || notMovedYet.has(module) || from === publicFile(module)) return false;
+      if (!module || module !== moduleOf(to) || from === publicFile(module)) return false;
       const source = folderRanks[folderOf(from) ?? ""];
       const target = folderRanks[folderOf(to) ?? ""];
       return source === undefined || target === undefined || target > source;

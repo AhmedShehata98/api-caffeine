@@ -25,7 +25,8 @@ import { useLabPreferences } from "../store/preferences";
 import { SchemaForm } from "./SchemaForm";
 import { argumentsText, jsonValue } from "../services/toolForm";
 import { ToolResult } from "./ToolResult";
-import { useToolWork, useWork } from "../store/toolWork";
+import { useToolWork } from "../store/toolWork";
+import { useWork } from "../hooks/useWork";
 
 interface Props {
   serverId: string;

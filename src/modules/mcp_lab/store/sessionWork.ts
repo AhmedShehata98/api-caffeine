@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { create } from "zustand";
 
 import {
@@ -46,7 +45,7 @@ export interface SessionWork {
 
 const idle = <T>(): Run<T> => ({ running: false, outcome: null, submitted: "", durationMs: null, revision: 0 });
 
-const fresh = (connection: number): SessionWork => ({
+export const fresh = (connection: number): SessionWork => ({
   connection,
   resourceUri: "",
   template: { source: null, values: [] },
@@ -127,9 +126,3 @@ export const useSessionWork = create<State>((set, get) => {
     },
   };
 });
-
-/** The work of this server's current connection. */
-export function useSession(serverId: string, connection: number): SessionWork {
-  const found = useSessionWork((s) => (s.work[serverId]?.connection === connection ? s.work[serverId] : undefined));
-  return useMemo(() => found ?? fresh(connection), [found, connection]);
-}

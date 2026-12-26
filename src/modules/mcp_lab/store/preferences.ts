@@ -2,14 +2,7 @@ import { create } from "zustand";
 
 import { getMcpPreferences, setMcpPreferences, type McpLabPreferences } from "../../../lib/ipc/mcp";
 import { ok, type Result } from "../../../lib/ipc/result";
-
-/** The same values the Flutter app starts with. */
-export const defaultLabPreferences: McpLabPreferences = {
-  monitorPinned: false,
-  confirmDestructiveTools: true,
-  sidebarRatio: 0.25,
-  rawToolEditor: false,
-};
+import { defaultLabPreferences } from "../constants/preferences";
 
 interface State {
   /** False until Rust has answered, so the layout does not jump. */

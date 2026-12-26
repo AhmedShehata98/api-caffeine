@@ -1,3 +1,5 @@
+
+
 const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 
 /** `DateTime.toLocal().toIso8601String()`: local time, no offset. */
@@ -20,6 +22,3 @@ export function headerDisplay(value: string): string {
     return value;
   }
 }
-
-/** A header value longer than this is cut when shown. */
-export const headerLimit = 4096;

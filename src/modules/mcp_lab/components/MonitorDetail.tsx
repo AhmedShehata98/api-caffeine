@@ -15,7 +15,8 @@ import { CodeView } from "../../../components/CodeView";
 import { textButtonClass } from "../../../components/dialog/Dialog";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { LinearProgress } from "../../../components/Progress";
-import { headerDisplay, headerLimit } from "../services/monitorFormat";
+import { headerDisplay } from "../services/monitorFormat";
+import { headerLimit } from "../constants/limits";
 
 type Pane = "requestBody" | "responseBody" | "request" | "response";
 

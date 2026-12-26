@@ -6,7 +6,7 @@ import { filledButtonClass, textButtonClass } from "../../../components/dialog/D
 import { SectionCard } from "../../../components/SectionCard";
 import type { Connection } from "../store/connections";
 import type { McpServer } from "../services/models";
-import { useInspection } from "../services/cache";
+import { useInspection } from "../hooks/useInspection";
 import { connectionLabel } from "../services/status";
 
 interface Props {

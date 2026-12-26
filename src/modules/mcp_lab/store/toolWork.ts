@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { create } from "zustand";
 
 import { callMcpTool, type McpTool, type McpToolCall } from "../../../lib/ipc/mcp";
@@ -32,7 +31,7 @@ const active = (serverId: string, connection: number) =>
 
 export const emptyDraft: ToolDraft = { tool: null, text: "{}", raw: false };
 
-const fresh = (connection: number): ToolWork => ({
+export const fresh = (connection: number): ToolWork => ({
   connection,
   draft: emptyDraft,
   submitted: null,
@@ -92,9 +91,3 @@ export const useToolWork = create<State>((set, get) => {
     },
   };
 });
-
-/** The work of this server's current connection. */
-export function useWork(serverId: string, connection: number): ToolWork {
-  const found = useToolWork((s) => (s.work[serverId]?.connection === connection ? s.work[serverId] : undefined));
-  return useMemo(() => found ?? fresh(connection), [found, connection]);
-}
