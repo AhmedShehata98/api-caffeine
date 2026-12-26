@@ -60,7 +60,7 @@ cookie editing, client certificates, console, response visualizer.
 
 Each feature maps to a module under `src/modules/`.
 
-### 5.1 Workspace shell (`src/app/`, `src/lib/ui/`)
+### 5.1 Workspace shell (`src/app-shell/`, `src/components/`)
 
 - Nav rail (Collections, Environments, Settings) with theme toggle, help and the user avatar at the bottom.
 - Top bar with request tabs (method pill, name, unsaved dot, close) and a "+" new-tab button.

@@ -41,7 +41,7 @@ A pipeline run uses both sides: TypeScript loads the pipeline and checks access 
 src/
 ├── main.tsx                  # Entry point
 ├── app-shell/                # Application layout
-│   ├── App.tsx
+│   ├── App.tsx               # Also AppShell, the gates and what several parts share
 │   ├── router.tsx            # Composes the module routes
 │   ├── wiring.ts             # Connects modules to each other
 │   ├── screens/              # Screens that combine several modules
@@ -55,11 +55,13 @@ src/
 ├── components/               # App-wide common components
 │   ├── Checkbox.tsx          # One or two files: directly here
 │   ├── Switch.tsx
-│   └── dialog/               # More than two files: its own folder
-│       ├── Dialog.tsx
-│       ├── Dialog.test.tsx
-│       └── useDialogValue.ts
+│   ├── dialog/               # More than two files: its own folder
+│   │   ├── Dialog.tsx
+│   │   ├── Dialog.test.tsx
+│   │   └── useDialogValue.ts
+│   └── toast/
 ├── store/                    # Global state that no single module owns
+│   └── connection.ts         # Whether the internet and Supabase answer
 ├── modules/<module_name>/    # Business areas (section 3)
 ├── lib/                      # Shared, knows nothing about modules
 │   ├── failure.ts            # Failure type
@@ -100,8 +102,6 @@ supabase/
 - **`store/`** holds global state shared across the app. State that belongs to one module stays in that module's `store/`, even if others read it through the public API: settings, for example, belong to `settings`.
 - **Import direction:** `app-shell → modules → components and store → lib`, never the other way.
 
-> **Current state:** the layout is still in `src/app/`, where only the sidebar has its own folder. The common components are still in `src/lib/ui/`, and `src/store/` does not exist yet. Moving `src/app/` or `src/lib/ui/` is a task of its own, without behaviour changes; until then, new files of that kind go next to the existing ones.
-
 ---
 
 ## 3. Modules
@@ -129,13 +129,14 @@ src/modules/<module_name>/
     ├── repository.ts
     ├── supabaseRepository.ts
     ├── instance.ts
+    ├── cache.ts
     └── controller.ts
 ```
 
 | Folder | Contains | Rules |
 | ------ | -------- | ----- |
 | `components/` | Dialogs, panels, rows, fields | No business logic. Common components go in `src/components/` |
-| `screens/` | `*Screen.tsx` and `routes.tsx` | Compose components and hooks |
+| `screens/` | `*Screen.tsx`, `routes.tsx` and other route-level components, such as `SessionGate.tsx` | Compose components and hooks |
 | `hooks/` | `use*` Hooks, including TanStack Query hooks | One file per Hook, named after it |
 | `constants/` | Limits, default values, option lists | Plain values, no logic |
 | `store/` | Zustand stores | One store per responsibility. State shared by the whole app goes in `src/store/` |
@@ -150,13 +151,12 @@ Files in `services/`:
 | `supabaseRepository.ts` | Supabase implementation |
 | `service.ts` | Validation and business rules |
 | `instance.ts` | Builds the service with its repository; lets tests replace it |
+| `cache.ts` | TanStack Query keys, cache reads and updates, realtime changes |
 | `controller.ts` | Actions for the UI: call the service, then update the cache |
 
 **Dependency direction:** `screens → components → hooks → store and services → constants`. A folder may import from any folder to its right, never to its left. `store/` and `services/` may import each other, but two files must not form a cycle. `routes.tsx` is exported through the public API.
 
 **Not every folder is required.** Create only what the module needs; a small module may have just `components/` and `hooks/`. Tests sit next to the file they test.
-
-> **Current state:** the existing modules are still flat, with all their files at the module root, and `queries.ts` holds both the query hooks and the cache updates. New modules and new files use the folders above. Move existing files only as a task of its own, without behaviour changes.
 
 React Hooks rules are in [../agents.md](../agents.md#typescript-and-react).
 
@@ -166,6 +166,8 @@ React Hooks rules are in [../agents.md](../agents.md#typescript-and-react).
 2. **No cycles.** Move a shared contract to `src/lib/`, or connect the modules in `src/app-shell/wiring.ts`.
 3. **One direction.** `app-shell → modules → components and store → lib` (section 2).
 4. **Cohesive.** If a module grows too large, split it into two modules.
+
+`src/test/architecture.test.ts` checks the first three rules, the folder order inside a module and where `invoke` is imported. It reads production files only: tests may import a module's internals.
 
 ```ts
 // Good: the public API of another module
@@ -177,7 +179,7 @@ import { SupabaseProjectRepository } from "../project/supabaseRepository";
 
 ### Example: `collections`
 
-The paths show the target structure.
+Paths are inside the module.
 
 ```ts
 // services/repository.ts

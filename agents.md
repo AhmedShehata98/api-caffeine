@@ -74,7 +74,6 @@ src/modules/<name>/
 ```
 
 - New modules use this structure. What goes in each folder: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#folders-in-a-module).
-- The code has not moved yet: the existing modules are flat, the layout is still in `src/app/`, the common components are still in `src/lib/ui/`, and `src/store/` does not exist. Put new files in the right folder, but move existing files only when the task asks for it. Until `src/app/` and `src/lib/ui/` move, add layout files and common components there, next to the others.
 
 ## Core stack
 
@@ -160,7 +159,7 @@ Exact versions are in `package.json` and the `Cargo.toml` files. The package man
 
 **Read [docs/design/ui-guidelines.md](docs/design/ui-guidelines.md) before any UI change.** It covers principles, tokens, which shared component to use, interaction rules and the accessibility checklist.
 
-- Reuse the common components (`src/components/`, today `src/lib/ui/`) before writing a new one.
+- Reuse the common components (`src/components/`) before writing a new one.
 - Use the token names, never hex values or Tailwind palette colours. The tokens win over the Stitch designs.
 - Dark is the primary theme; light must also work. Keep WCAG 2.2 AA in both.
 - The brand colour is orange `#FF6A00`; primary is `#FF6A00` in dark and `#B84D00` in light.

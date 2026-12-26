@@ -18,7 +18,7 @@ problems were in the layer above. Every file wrote its own states, fields, tabs,
 progress, so they drifted apart, and several failed WCAG AA.
 
 The fix is one hand-written Material layer (`src/styles/material.css`) and a set of shared components
-(`src/lib/ui/`). All sections now use them.
+(`src/components/`). All sections now use them.
 
 | axe rule, in the real window | Before | After |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Deliberate deviations:
 
 - **Tokens** (`src/styles/material.css`): type roles, elevation, motion, state layer, pill tint, scrollbars.
   The generated `tokens.css` is untouched.
-- **New shared parts** (`src/lib/ui/`): buttons, `IconButton`, `Checkbox`, `Progress`, tabs, `StateView`
+- **New shared parts** (`src/components/`): buttons, `IconButton`, `Checkbox`, `Progress`, tabs, `StateView`
   (empty, error, loading), `TextField`, `SelectField`, list rows, separators, copy with feedback.
 - **Reworked**: dialog, confirmation, menu, switch, segmented control, tooltip, banner, avatar, pills,
   snackbar, code view.
