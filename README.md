@@ -7,12 +7,7 @@
 A fast, lightweight desktop API client for building, sending, organizing and
 testing HTTP requests, for Windows, macOS and Linux.
 
-There are two versions of the app:
-
-| Version | Built with | Source | Status |
-| ------- | ---------- | ------ | ------ |
-| 3.0 | Tauri (Rust and React) | repository root | Current release |
-| 2.0 | Flutter | [tag `v2.0`](https://github.com/AhmedShehata98/api-caffeine/tree/v2.0) | Previous release |
+Built with [Tauri](https://v2.tauri.app/), React and Rust.
 
 [Download the latest release](https://github.com/AhmedShehata98/api-caffeine/releases/latest) ·
 [Change log](CHANGELOG.md) ·
@@ -58,76 +53,27 @@ There are two versions of the app:
 The [pipeline guide](docs/features/pipelines/README.md#keyboard-shortcuts) lists
 the pipeline editor shortcuts.
 
-## Run 3.0 from source (Tauri)
-
-You need Node.js 26, Rust 1.100 or later, the
-[Tauri system packages](https://v2.tauri.app/start/prerequisites/) for your platform and a
-Supabase project (see [Start the backend](#2-start-the-backend)).
-
-```sh
-npm ci
-cp .env.example .env.local   # then fill in the Supabase URL and anon key
-npx tauri dev
-```
-
-Checks and installers:
-
-```sh
-npm run typecheck
-npm run lint
-npm test
-npx tauri build
-```
-
-Run the Rust checks from `src-tauri/`: `cargo fmt --all --check`,
-`cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`.
-
-The [workflow](.github/workflows/build-tauri.yml) builds the installers for tags. A `tauri-v*` tag is a
-test build that stays on the run page. A `v*` tag also publishes a GitHub release, with the notes from
-[CHANGELOG.md](CHANGELOG.md).
-
-### Update signing
-
-Installed apps update themselves from the `latest.json` of the newest GitHub release, and accept only files
-signed with the project's key. The workflow needs two repository secrets:
-
-- `TAURI_SIGNING_PRIVATE_KEY`: the content of the private key file.
-- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password. Leave it out if the key has none.
-
-Keep the key and its password backed up outside the repository. Without them, installed apps can never be
-updated again. To build an installer on a machine without the key, run `npx tauri build --no-sign`.
-
-## Run 2.0 from source (Flutter)
-
-The Flutter source is not in this branch. Check out the `v2.0` tag and run every command from the
-repository root.
+## Run from source
 
 ### Requirements
 
-- [Flutter](https://docs.flutter.dev/get-started/install) on the stable channel,
-  with Dart 3.13.7 or later and desktop support for your platform
+- Node.js 26 and Rust 1.100 or later
+- The [Tauri system packages](https://v2.tauri.app/start/prerequisites/) for your platform
 - A Supabase project, or the
   [Supabase CLI](https://supabase.com/docs/guides/local-development) and Docker to
   run one locally
-- On Linux: `libgtk-3-dev` and `libsecret-1-dev` to build, and a keyring at runtime
 
 ### 1. Get the code
 
 ```sh
 git clone https://github.com/AhmedShehata98/api-caffeine.git
 cd api-caffeine
-git checkout v2.0
-flutter pub get
-```
-
-Generated code is committed. After changing a `freezed` or `json_serializable`
-model, regenerate it:
-
-```sh
-dart run build_runner build --delete-conflicting-outputs
+npm ci
 ```
 
 ### 2. Start the backend
+
+Skip this step if you use a hosted Supabase project.
 
 ```sh
 supabase start
@@ -140,20 +86,32 @@ seed data. `supabase status` prints the API URL and anon key for the next step.
 
 ### 3. Run the app
 
+Copy the example settings:
+
 ```sh
-flutter run -d windows --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_ANON_KEY=<anon-key>
+cp .env.example .env.local
 ```
 
-Use `macos` or `linux` in place of `windows` on those platforms. Both values are
-required; without them the app opens on a missing configuration screen. Use only
-the anon key, never the service-role key.
+Set these values in `.env.local`, which Git ignores:
 
-### GitHub sign-in
+| Setting | Value |
+| ------- | ----- |
+| `VITE_SUPABASE_URL` | The API URL, `http://127.0.0.1:54321` for local Supabase |
+| `VITE_SUPABASE_ANON_KEY` | The anon key. Never use the service-role key |
+| `VITE_EMAIL_SIGN_IN` | Optional. `true` turns on email and password sign-in |
 
-Email sign-in is disabled until the hosted project has an SMTP server. To use it
-locally, set `emailSignInEnabledProvider` to `true` and open
-<http://127.0.0.1:54324> to read the 6-digit codes. To test GitHub sign-in against
-local Supabase:
+Then start the app:
+
+```sh
+npx tauri dev
+```
+
+### Sign-in
+
+The app needs an account. With local Supabase, the quickest way is email: set
+`VITE_EMAIL_SIGN_IN=true` and read the 6-digit codes at <http://127.0.0.1:54324>.
+
+To use GitHub sign-in with local Supabase:
 
 1. Create a GitHub OAuth app with the callback URL
    `http://127.0.0.1:54321/auth/v1/callback`.
@@ -164,12 +122,9 @@ local Supabase:
    SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET=<client-secret>
    ```
 
-3. On Windows, build the app once, then register the `api-caffeine://` links that
-   return you to it:
-
-   ```powershell
-   powershell -File windows\register_url_scheme.ps1
-   ```
+GitHub returns you to the app through an `api-caffeine://` link. On Windows and
+Linux, `npx tauri dev` registers these links. On macOS, only an installed app can
+open them.
 
 A hosted Supabase project also needs:
 
@@ -177,44 +132,74 @@ A hosted Supabase project also needs:
   `api-caffeine://auth-callback` in its redirect URLs
 - email confirmation enabled, a minimum password length of 8 and anonymous
   sign-ins disabled
-- before email sign-in is enabled: its own SMTP server, and the email templates from `supabase/templates/`, which
-  show the 6-digit code
+- before email sign-in is enabled: its own SMTP server, and the email templates
+  from `supabase/templates/`, which show the 6-digit code
 
-## Test and build 2.0
+## Test
 
-```sh
-flutter analyze
-flutter test
-flutter build windows --dart-define=SUPABASE_URL=<url> --dart-define=SUPABASE_ANON_KEY=<anon-key>
-```
-
-Integration tests are skipped unless you pass a local Supabase URL and key:
+From the repository root:
 
 ```sh
-flutter test test/integration --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_ANON_KEY=<anon-key>
+npm run typecheck
+npm run lint
+npm test
+npm run build
 ```
 
-There is no CI for 2.0 any more; its release workflow is disabled.
+From `src-tauri/`, after `npm run build`:
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+With local Supabase running, `supabase test db` runs the database tests. The
+integration tests in `npm test` are skipped unless `SUPABASE_URL` and
+`SUPABASE_ANON_KEY` are set in the environment. Use local Supabase for them, never
+a hosted project.
+
+## Build and release
+
+`npx tauri build` builds the installers for your platform. Without the update
+signing key, run `npx tauri build --no-sign`.
+
+The [workflow](.github/workflows/build-tauri.yml) builds the installers for tags:
+
+- A `tauri-v*` tag is a test build that stays on the run page.
+- A `v*` tag also publishes a GitHub release, with the notes from
+  [CHANGELOG.md](CHANGELOG.md). Installed apps then update to it.
+
+### Update signing
+
+Installed apps update themselves from the `latest.json` of the newest GitHub
+release, and accept only files signed with the project's key. The workflow needs
+two repository secrets:
+
+- `TAURI_SIGNING_PRIVATE_KEY`: the content of the private key file.
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password. Leave it out if the key has none.
+
+Keep the key and its password backed up outside the repository. Without them,
+installed apps can never be updated again.
 
 ## Project structure
 
-API Caffeine is a modular monolith. Each module exposes one public API file, and
-other modules import only that file.
+API Caffeine is a modular monolith: a React UI, a Rust core and Supabase for
+shared data. Each UI module exposes one public API file, and other modules import
+only that file.
 
 ```text
-src/            # 3.0 UI (React): app/, lib/, modules/
-src-tauri/      # 3.0 Rust core and desktop shell
-supabase/       # Database migrations, tests and seed data, shared by both
-migration/      # Flutter to Tauri notes, fixtures and spikes
-docs/           # Product, architecture and feature docs
+src/                     # React UI and TypeScript modules
+src-tauri/               # Desktop shell (src/) and Rust core (crates/core/)
+supabase/                # Database migrations, tests and seed data
+scripts/, packaging/     # Token and release scripts, Arch Linux package
+docs/                    # Product, architecture, design and feature docs
+migration/               # Test fixtures and notes from the move to Tauri
 ```
-
-The Flutter app (2.0) uses Riverpod for state, go_router for navigation, Dio for HTTP and Supabase
-for data and accounts.
 
 ## Contributing
 
 Read the [project rules](agents.md) and [architecture guide](docs/ARCHITECTURE.md)
 before making changes. Database details are in the
-[data model](docs/DATA_MODEL.md). Run the checks of the app you changed before
+[data model](docs/DATA_MODEL.md). Run the checks for every side you changed before
 opening a pull request.
