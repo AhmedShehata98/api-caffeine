@@ -1,17 +1,15 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { failureMessage, unwrap } from "../../../lib/query";
+import { failureMessage } from "../../../lib/query";
 import { outlinedButtonClass } from "../../../components/dialog/Dialog";
 import { selectClass } from "../../../components/forms";
 import { PersonAvatar } from "../../../components/PersonAvatar";
 import { SectionCard } from "../../../components/SectionCard";
 import { EmptyView, ErrorView, LoadingView } from "../../../components/StateView";
-import { getAuditRepository } from "../services/instance";
-import type { AuditEntry, AuditFilter } from "../services/models";
-import { auditEntityTypes, changedFields, describeAudit, relativeTime } from "../services/text";
-
-const pageSize = 50;
+import { useAuditLog } from "../hooks/useAuditLog";
+import type { AuditEntry } from "../services/models";
+import { changedFields, describeAudit, relativeTime } from "../services/text";
+import { auditEntityTypes } from "../constants/entityTypes";
 
 interface Props {
   organizationId: string;
@@ -26,17 +24,7 @@ export function AuditLogPanel({ organizationId, projects = {}, members = {} }: P
   const [projectId, setProjectId] = useState("");
   const [entityType, setEntityType] = useState("");
 
-  const filter: AuditFilter = { organizationId, projectId: projectId || null, entityType: entityType || null };
-  // Each page starts after the last entry of the one before it. A new filter starts a new list.
-  const log = useInfiniteQuery({
-    queryKey: ["audit", organizationId, projectId, entityType],
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        getAuditRepository().list(filter, { before: pageParam === null ? null : new Date(pageParam), limit: pageSize }),
-      ),
-    getNextPageParam: (last) => (last.length >= pageSize ? (last[last.length - 1]?.createdAt ?? null) : null),
-  });
+  const log = useAuditLog({ organizationId, projectId: projectId || null, entityType: entityType || null });
   const entries = log.data?.pages.flat() ?? [];
   const more = log.hasNextPage;
   const loading = log.isFetching;

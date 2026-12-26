@@ -1,20 +1,5 @@
 import type { AuditEntry } from "./models";
 
-export const auditEntityTypes = [
-  "organization",
-  "project",
-  "team",
-  "collection",
-  "request",
-  "pipeline",
-  "mcp_server",
-  "project_team",
-  "project_member",
-  "organization_member",
-  "team_member",
-  "invitation",
-];
-
 /** "Created project", "Updated team"... Unknown verbs fall back to the action words. */
 export function describeAudit(entry: Pick<AuditEntry, "action" | "entityType">): string {
   const entity = entry.entityType.replaceAll("_", " ");
