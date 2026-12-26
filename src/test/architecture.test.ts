@@ -11,7 +11,6 @@ const notMovedYet = new Set([
   "collections",
   "environments",
   "mcp_lab",
-  "organization",
   "pipelines",
   "project",
   "requests",

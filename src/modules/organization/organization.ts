@@ -13,12 +13,10 @@ export { isAdminRole, memberDisplayName, invitationLink } from "./services/model
 export { parseInviteToken, inviteTokenFromUrl } from "./services/inviteLink";
 export { invitationFailureMessage, invitationProblem } from "./services/service";
 export { useOrganizationSelection } from "./store/selection";
-export {
-  useOrganizations,
-  useCurrentOrganization,
-  useOrganizationMembers,
-  useDeletedOrganizations,
-} from "./services/cache";
+export { useDeletedOrganizations } from "./hooks/useDeletedOrganizations";
+export { useOrganizationMembers } from "./hooks/useOrganizationMembers";
+export { useCurrentOrganization } from "./hooks/useCurrentOrganization";
+export { useOrganizations } from "./hooks/useOrganizations";
 export { organizationController } from "./services/controller";
 export { OrganizationSwitcher } from "./components/OrganizationSwitcher";
 export { OrganizationOverview } from "./components/OrganizationOverview";

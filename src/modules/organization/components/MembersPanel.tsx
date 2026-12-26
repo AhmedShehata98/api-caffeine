@@ -21,7 +21,7 @@ import {
   type OrganizationMembership,
   type OrganizationRole,
 } from "../services/models";
-import { useOrganizationMembers } from "../services/cache";
+import { useOrganizationMembers } from "../hooks/useOrganizationMembers";
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

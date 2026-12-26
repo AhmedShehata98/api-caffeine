@@ -17,7 +17,7 @@ import { useProjectSelection } from "../../project/store/selection";
 import { setTeamRepositoryForTests } from "../../team/services/instance";
 import { organizationController } from "../services/controller";
 import { setOrganizationRepositoryForTests } from "../services/instance";
-import { useCurrentOrganization } from "../services/cache";
+import { useCurrentOrganization } from "./useCurrentOrganization";
 import { useOrganizationSelection } from "../store/selection";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));

@@ -6,7 +6,8 @@ import { smallTextButtonClass } from "../../../components/buttons";
 import { useOrganizationDialogs, showJoinDialog } from "../store/dialogs";
 import { startCreateOrganization } from "../services/flows";
 import { organizationController } from "../services/controller";
-import { useCurrentOrganization, useOrganizations } from "../services/cache";
+import { useCurrentOrganization } from "../hooks/useCurrentOrganization";
+import { useOrganizations } from "../hooks/useOrganizations";
 
 /** The organization name in the top bar, with the menu to switch, create, join and restore. */
 export function OrganizationSwitcher({ onOpenSettings }: { onOpenSettings: () => void }) {

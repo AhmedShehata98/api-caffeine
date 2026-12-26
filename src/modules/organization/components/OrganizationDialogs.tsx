@@ -22,7 +22,7 @@ import { organizationController } from "../services/controller";
 import { useOrganizationDialogs } from "../store/dialogs";
 import { reportResult } from "../services/flows";
 import { invitationLink, type CreatedInvitation, type InvitationPreview, type Organization } from "../services/models";
-import { useDeletedOrganizations } from "../services/cache";
+import { useDeletedOrganizations } from "../hooks/useDeletedOrganizations";
 import { invitationFailureMessage, invitationProblem } from "../services/service";
 
 const day = (iso: string) => {
