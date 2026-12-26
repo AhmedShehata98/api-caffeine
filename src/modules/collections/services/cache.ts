@@ -1,9 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-
-import { queryClient, unwrap } from "../../../lib/query";
+import { queryClient } from "../../../lib/query";
 import type { ProjectChange } from "../../project/project";
-import { useCurrentProject } from "../../project/project";
-import { getCollectionService } from "./instance";
 import { toCollection, type Collection } from "./models";
 
 export const collectionKeys = {
@@ -11,16 +7,6 @@ export const collectionKeys = {
 };
 
 const byPosition = (list: Collection[]) => list.toSorted((a, b) => a.position - b.position);
-
-/** The open project's collections, in order. */
-export function useCollections() {
-  const projectId = useCurrentProject().data?.id;
-  return useQuery<Collection[]>({
-    queryKey: collectionKeys.list(projectId ?? ""),
-    queryFn: () => unwrap(getCollectionService().list(projectId ?? "")),
-    enabled: projectId !== undefined,
-  });
-}
 
 export const cachedCollections = (projectId: string): Collection[] =>
   queryClient.getQueryData<Collection[]>(collectionKeys.list(projectId)) ?? [];

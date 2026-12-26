@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 
 /** Modules whose files still sit at the module root. */
 const notMovedYet = new Set([
-  "collections",
   "environments",
   "mcp_lab",
   "pipelines",
