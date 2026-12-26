@@ -13,13 +13,7 @@ import { Dialog, filledButtonClass, textButtonClass } from "../../../components/
 import { IconButton } from "../../../components/IconButton";
 import { SelectField, TextField } from "../../../components/TextField";
 import type { Pipeline } from "../services/models";
-
-export interface NewPipeline {
-  name: string;
-  /** Null for a blank pipeline. */
-  collectionId: string | null;
-  requestIds: string[];
-}
+import type { NewPipeline } from "../services/controller";
 
 interface Props {
   /** Set when the sidebar opened the dialog for a collection or one of its requests. */

@@ -15,14 +15,13 @@ import { ErrorView, LoadingView } from "../../../components/StateView";
 import { showFailure } from "../../../components/toast/toast";
 import { useDialogValue } from "../../../components/dialog/useDialogValue";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
-import { CreatePipelineDialog, type NewPipeline } from "../components/CreatePipelineDialog";
+import { CreatePipelineDialog } from "../components/CreatePipelineDialog";
 import { useDrafts, visiblePipeline } from "../store/drafts";
-import { getPipelineService } from "../services/instance";
-import { forgetResults, isRunning, useRun } from "../store/runs";
+import { pipelineController, type NewPipeline } from "../services/controller";
+import { isRunning, useRun } from "../store/runs";
 import { usePipelineLaunch, type PipelineLaunch } from "../store/launch";
 import { stepsOf, type Pipeline } from "../services/models";
 import { PipelineEditor } from "../components/PipelineEditor";
-import { putPipeline, refreshPipelines } from "../services/cache";
 import { usePipelines } from "../hooks/usePipelines";
 import { TargetDialog } from "../components/TargetDialog";
 import { TextEditDialog } from "../components/TextEditDialog";
@@ -148,19 +147,7 @@ export function PipelinesScreen() {
 
   const create = async (input: NewPipeline) => {
     if (creating === null || projectId !== creating.projectId) return projectChanged();
-    const creatingIn = creating.projectId;
-    const service = getPipelineService();
-    const result =
-      input.collectionId === null
-        ? await service.create(creatingIn, input.name)
-        : await service.createFromCollection({
-            projectId: creatingIn,
-            name: input.name,
-            collectionId: input.collectionId,
-            requestIds: input.requestIds,
-          });
-    if (result.ok) refreshPipelines(creatingIn);
-    return result;
+    return pipelineController.create(creating.projectId, input);
   };
 
   /** A pipeline with unsaved edits is saved or discarded first. */
@@ -172,20 +159,15 @@ export function PipelinesScreen() {
 
   const rename = async (pipeline: Pipeline, name: string) => {
     if (projectId !== pipeline.projectId) return projectChanged();
-    const result = await getPipelineService().rename(pipeline, name);
-    if (result.ok) {
-      forgetResults(pipeline.id);
-      refreshPipelines(pipeline.projectId);
-      setSelectedId(pipeline.id);
-    }
+    const result = await pipelineController.rename(pipeline, name);
+    if (result.ok) setSelectedId(pipeline.id);
     return result;
   };
 
   const duplicate = async (pipeline: Pipeline) => {
     setBusy(true);
-    const result = await getPipelineService().duplicate(pipeline, pipelines);
-    if (result.ok) refreshPipelines(pipeline.projectId);
-    else showFailure(result.failure);
+    const result = await pipelineController.duplicate(pipeline, pipelines);
+    if (!result.ok) showFailure(result.failure);
     setBusy(false);
   };
 
@@ -198,15 +180,9 @@ export function PipelinesScreen() {
     });
     if (!confirmed) return;
     setBusy(true);
-    const result = await getPipelineService().delete(pipeline);
-    if (result.ok) {
-      refreshPipelines(pipeline.projectId);
-      forgetResults(pipeline.id);
-      if (selectedId === pipeline.id) setSelectedId(null);
-    } else {
-      showFailure(result.failure);
-      refreshPipelines(pipeline.projectId);
-    }
+    const result = await pipelineController.delete(pipeline);
+    if (!result.ok) showFailure(result.failure);
+    else if (selectedId === pipeline.id) setSelectedId(null);
     setBusy(false);
   };
 
@@ -220,10 +196,7 @@ export function PipelinesScreen() {
     const request = requests.find((r) => r.id === targeting.requestId);
     if (!request) return fail(storageFailure("Request is missing or inaccessible."));
     if (drafts[pipeline.id]) return fail(storageFailure("Save pipeline changes before adding a request."));
-    const result = await getPipelineService().addStep(pipeline, request);
-    if (result.ok) putPipeline(result.value);
-    else refreshPipelines(pipeline.projectId);
-    return result;
+    return pipelineController.addStep(pipeline, request);
   };
 
   return (

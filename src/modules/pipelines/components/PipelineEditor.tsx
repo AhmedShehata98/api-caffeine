@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { CircleAlert, ClipboardCheck, ListPlus, Play, Plus, Square } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { activeEnvironmentId, getEnvironmentService } from "../../environments/environments";
+import { activeEnvironmentId } from "../../environments/environments";
 import { useCanEdit, viewerTooltip } from "../../project/project";
 import { openSavedRequest, requestPath, useSavedRequests, type SavedRequest } from "../../requests/requests";
 import { useSettingsStore } from "../../settings/settings";
@@ -17,7 +17,8 @@ import { discardDraft, flushDraft, queueEdit, useDrafts } from "../store/drafts"
 import { getPipelineService } from "../services/instance";
 import { stepsOf, type Pipeline, type StepSummary } from "../services/models";
 import { PreflightDialog } from "./PreflightDialog";
-import { putPipeline, refreshPipelines } from "../services/cache";
+import { pipelineController } from "../services/controller";
+import { prepareRun } from "../services/prepareRun";
 import { BodyOverrideDialog, KeyedOverrideDialog } from "./OverrideDialogs";
 import { OutputsDialog } from "./OutputsDialog";
 import { PreviewDialog } from "./PreviewDialog";
@@ -114,9 +115,7 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
   /** Shows what was saved, or reloads after a refusal. */
   const settle = async (change: Promise<Result<Pipeline>>) => {
     setBusy(true);
-    const result = await change;
-    if (result.ok) putPipeline(result.value);
-    else refreshPipelines(pipeline.projectId);
+    const result = await pipelineController.apply(pipeline, change);
     setBusy(false);
     return result;
   };
@@ -267,33 +266,13 @@ export function PipelineEditor({ pipeline, initialFocusId }: Props) {
   const canRun = preflight.state === "ready" && preflight.issues.length === 0 && !busy;
 
   const start = async () => {
-    const environmentId = activeEnvironmentId(pipeline.projectId);
-    let productionConfirmed = false;
-    if (environmentId !== null) {
-      const listed = await getEnvironmentService().list(pipeline.projectId);
-      if (!listed.ok) {
-        showFailure(listed.failure);
-        return;
-      }
-      const environment = listed.value.find((e) => e.id === environmentId && e.projectId === pipeline.projectId);
-      if (!environment) {
-        refuse("Environment is missing or inaccessible.");
-        return;
-      }
-      if (environment.isProduction) {
-        productionConfirmed = await askConfirm({
-          title: "Run in production?",
-          message: `Run "${pipeline.name}" using "${environment.name}"? Requests may change real data.`,
-          confirmLabel: "Run pipeline",
-        });
-        if (!productionConfirmed) return;
-      }
-    }
-    if (!mounted.current || activeEnvironmentId(pipeline.projectId) !== environmentId) {
+    const prepared = await prepareRun(pipeline);
+    if (!prepared) return;
+    if (!mounted.current || activeEnvironmentId(pipeline.projectId) !== prepared.environmentId) {
       refuse("Project or environment changed. Try again.");
       return;
     }
-    void startRun({ pipeline, environmentId, productionConfirmed, defaultTimeoutMs: defaultTimeout * 1000 });
+    void startRun({ pipeline, ...prepared, defaultTimeoutMs: defaultTimeout * 1000 });
   };
 
   const launch = async () => {
