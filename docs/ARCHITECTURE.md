@@ -83,24 +83,54 @@ supabase/
 
 Current modules: `audit`, `auth`, `collections`, `environments`, `import`, `legacy_import`, `mcp_lab`, `organization`, `pipelines`, `project`, `requests`, `settings`, `team`, `updates`.
 
-### Files in a module
+### Folders in a module
+
+```
+src/modules/<module_name>/
+├── <module_name>.ts          # PUBLIC API, the only file at the module root
+├── components/               # UI components of this module
+│   └── SaveRequestDialog.tsx
+├── screens/                  # Route-level components and routes.tsx
+│   ├── RequestScreen.tsx
+│   └── routes.tsx
+├── hooks/                    # Custom React Hooks
+│   └── useResponseBody.ts
+├── constants/                # Constants of this module
+└── services/                 # Business logic and data access, if needed
+    ├── models.ts
+    ├── service.ts
+    ├── repository.ts
+    ├── supabaseRepository.ts
+    ├── instance.ts
+    └── controller.ts
+```
+
+| Folder | Contains | Rules |
+| ------ | -------- | ----- |
+| `components/` | Dialogs, panels, rows, fields | No business logic. Components used by several modules go in `src/lib/ui/` |
+| `screens/` | `*Screen.tsx` and `routes.tsx` | Compose components and hooks |
+| `hooks/` | `use*` Hooks, including TanStack Query hooks | One file per Hook, named after it |
+| `constants/` | Limits, default values, option lists | Plain values, no logic |
+| `services/` | The files below, plus validators, stores and cache updates | No JSX |
+
+Files in `services/`:
 
 | File | Responsibility |
 | ---- | -------------- |
-| `<module_name>.ts` | **Public API**, the only file others import |
 | `models.ts` | Types, and row-to-model conversion |
 | `repository.ts` | Repository interface |
 | `supabaseRepository.ts` | Supabase implementation |
 | `service.ts` | Validation and business rules |
 | `instance.ts` | Builds the service with its repository; lets tests replace it |
-| `queries.ts` | TanStack Query hooks, cache keys, realtime updates |
 | `controller.ts` | Actions for the UI: call the service, then update the cache |
-| `routes.tsx` | Module routes |
-| `*Screen.tsx`, `*Dialog.tsx`, ... | Components |
 
-**Dependency direction:** `components → controller / queries → service → repository interface`
+**Dependency direction:** `screens → components → hooks → services → constants`. A folder may import from any folder to its right, never to its left. `routes.tsx` is exported through the public API.
 
-**Not every file is required.** A module without business rules has no service, and `settings` keeps its state in a Zustand store backed by Rust. `auth` holds its interface and implementation in one `repository.ts`.
+**Not every folder is required.** Create only what the module needs; a small module may have just `components/` and `hooks/`. Tests sit next to the file they test.
+
+> **Current state:** the existing modules are still flat, with all their files at the module root, and `queries.ts` holds both the query hooks and the cache updates. New modules and new files use the folders above. Move existing files only as a task of its own, without behaviour changes.
+
+React Hooks rules are in [../agents.md](../agents.md#typescript-and-react).
 
 ### Module rules
 
@@ -119,14 +149,16 @@ import { SupabaseProjectRepository } from "../project/supabaseRepository";
 
 ### Example: `collections`
 
+The paths show the target structure.
+
 ```ts
-// repository.ts
+// services/repository.ts
 export interface CollectionRepository {
   delete: (id: string) => Promise<Result<void>>;
   // ...
 }
 
-// supabaseRepository.ts: guard adds a timeout and turns errors into a Failure
+// services/supabaseRepository.ts: guard adds a timeout and turns errors into a Failure
 export class SupabaseCollectionRepository implements CollectionRepository {
   constructor(private readonly client: SupabaseClient) {}
 
@@ -137,7 +169,7 @@ export class SupabaseCollectionRepository implements CollectionRepository {
   }
 }
 
-// service.ts: rules, no Supabase
+// services/service.ts: rules, no Supabase
 rename(id: string, name: string, expectedVersion?: number): Promise<Result<Collection>> {
   const valid = validateName(name, label);
   if (valid.failure) return Promise.resolve(fail(valid.failure));
@@ -151,7 +183,7 @@ rename(id: string, name: string, expectedVersion?: number): Promise<Result<Colle
 
 | Kind | Where |
 | ---- | ----- |
-| Data from Supabase | TanStack Query (`queries.ts`), no automatic retries |
+| Data from Supabase | TanStack Query, no automatic retries |
 | Client state shared between components | Zustand, one store per responsibility |
 | State of one component | React state |
 | Runtime state of Rust commands | Tauri managed state (`app.manage`) |
@@ -225,8 +257,8 @@ Operations that can fail return `Result<T>`, either `{ ok: true, value }` or `{ 
 
 ## 9. Adding a module
 
-- [ ] Create `src/modules/<name>/<name>.ts` and export only what others need.
-- [ ] Create only the files from section 3 that the module needs.
+- [ ] Create `src/modules/<name>/<name>.ts` and export only what others need. Keep it the only file at the module root.
+- [ ] Create only the folders from section 3 that the module needs.
 - [ ] Define the repository interface before the implementation.
 - [ ] Return `Result` and `Failure`, never raw errors.
 - [ ] Add its routes to `src/app/router.tsx`.

@@ -24,7 +24,7 @@ Goal: make connecting, running, and validating API flows simple, fast, and relia
 Full details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ```
-React UI ─► controllers / queries ─► services ─► repositories ─► Supabase
+React UI ─► hooks / controllers ─► services ─► repositories ─► Supabase
          └► src/lib/ipc ─► Tauri commands ─► Rust core
 ```
 
@@ -36,7 +36,22 @@ React UI ─► controllers / queries ─► services ─► repositories ─►
 - Database queries live only in repository implementations. Services depend on the repository interface, not on the Supabase class.
 - `invoke` is called only in `src/lib/ipc/`, through typed wrappers.
 - Tauri commands stay thin: check input, call the core, convert the result. Logic goes in `src-tauri/crates/core/`, which must not depend on `tauri`.
-- Create only the files a module needs. An empty layer is noise.
+- Create only the folders and files a module needs. An empty layer is noise.
+
+### Module folders
+
+```
+src/modules/<name>/
+├── <name>.ts       # public API, the only file at the module root
+├── components/     # UI components of this module
+├── screens/        # screens and the module's routes
+├── hooks/          # custom React Hooks (use*)
+├── constants/      # constants of this module
+└── services/       # business logic and data access, if needed
+```
+
+- New modules use this structure. What goes in each folder: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#folders-in-a-module).
+- The existing modules are still flat. Put new files in the right folder, but move existing files only when the task asks for it.
 
 ## Core stack
 
@@ -72,7 +87,12 @@ Exact versions are in `package.json` and the `Cargo.toml` files. The package man
 ### TypeScript and React
 
 - Keep `strict` clean. `any` is a lint error; parse unknown data at the boundary.
-- Use function components and hooks. Keep business logic out of components.
+- Use function components with Hooks (`useState`, `useReducer`, `useEffect`, `useRef`, `useMemo`, `useCallback`), never class components.
+- Extract shared stateful logic into custom `use*` Hooks in the module's `hooks/` folder.
+- Call Hooks at the top level only: never in conditions, loops or nested functions.
+- Give every `useEffect` an explicit dependency array, and a cleanup function when it subscribes, starts a timer or opens a resource.
+- Avoid unnecessary memoization: use `useMemo` and `useCallback` only for a measured cost or a reference that must stay stable.
+- Keep business logic out of components; it belongs in `services/`.
 - Server data belongs in TanStack Query; do not copy it into a Zustand store.
 - Keep one Zustand store per responsibility.
 - `src/lib/ipc/bindings/` and `src/styles/tokens.css` are generated. Never edit them by hand.
