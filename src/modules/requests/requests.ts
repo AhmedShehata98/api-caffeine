@@ -9,6 +9,6 @@ export { requestRoute, requestPath } from "./routes";
 export { RequestTabBar, closeRequestTab, closeAllRequestTabs } from "./RequestTabBar";
 export { RequestDialogHost } from "./SaveRequestDialog";
 export { openSavedRequest } from "./openRequest";
-export { isDirty } from "./models";
+export { isDirty, toSavedRequest } from "./models";
 export { RequestTabsSync } from "./RequestTabsSync";
 export { useRecoveredDrafts, loadRecoveredDrafts, keepUnsavedTabs, restoreRecoveredDrafts } from "./recovery";

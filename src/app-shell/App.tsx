@@ -7,7 +7,7 @@ import { queryClient } from "../lib/query";
 import { readSupabaseConfig } from "../lib/supabase/client";
 import { ToastHost } from "../components/toast/ToastHost";
 import { TooltipProvider } from "../components/Tooltip";
-import { LegacyImportNotice } from "../modules/legacy_import/LegacyImportNotice";
+import { LegacyImportNotice } from "../modules/legacy_import/legacy_import";
 import { useSettingsStore, watchNetworkStatus } from "../modules/settings/settings";
 import { ReleaseNotesDialog, watchUpdates } from "../modules/updates/updates";
 import { router as appRouter } from "./router";

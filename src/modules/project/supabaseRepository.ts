@@ -2,8 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Result } from "../../lib/ipc/result";
 import { guard, must } from "../../lib/supabase/guard";
-import { firstRow, isRow, optString, reqString, rowsOf, type Row } from "../../lib/supabase/rows";
-import { userPart } from "../organization/supabaseRepository";
+import { firstRow, isRow, optString, reqString, rowsOf, userPart, type Row } from "../../lib/supabase/rows";
 import { parseProjectRole, type Project, type ProjectMember, type ProjectRole, type ProjectTeamAccess } from "./models";
 import type { ProjectRepository } from "./repository";
 

@@ -1,6 +1,6 @@
 import type { LegacyDraft } from "../../lib/ipc/legacy";
 import type { RecoveredDraft } from "../../lib/ipc/drafts";
-import { toSavedRequest } from "../requests/models";
+import { toSavedRequest } from "../requests/requests";
 
 /** The old app stored unsaved requests as database rows. One that cannot be read is dropped. */
 export function draftsFromLegacy(legacy: LegacyDraft[]): { drafts: RecoveredDraft[]; dropped: number } {

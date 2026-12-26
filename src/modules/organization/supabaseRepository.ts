@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { fail, type Result } from "../../lib/ipc/result";
 import { guard, must } from "../../lib/supabase/guard";
-import { firstRow, isRow, optString, reqString, rowsOf, type Row } from "../../lib/supabase/rows";
+import { firstRow, isRow, optString, reqString, rowsOf, userPart, type Row } from "../../lib/supabase/rows";
 import type {
   AcceptedInvitation,
   CreatedInvitation,
@@ -33,12 +33,6 @@ export function toOrganization(row: Row): Organization {
     deletedAt: optString(row, "deleted_at"),
     createdAt: optString(row, "created_at"),
   };
-}
-
-/** The joined `users(name:full_name, email, avatar_url)` part of a member row. */
-export function userPart(row: Row): { name: string | null; email: string | null; avatarUrl: string | null } {
-  const user = isRow(row.users) ? row.users : {};
-  return { name: optString(user, "name"), email: optString(user, "email"), avatarUrl: optString(user, "avatar_url") };
 }
 
 const oldestFirst = (a: OrganizationMembership, b: OrganizationMembership) => {
