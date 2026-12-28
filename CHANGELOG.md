@@ -1,6 +1,10 @@
 # Change log
 
-## Unreleased
+## [v3.2.1](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.2.1) · 2026-12-28
+
+### New
+
+- You can now create an account and log in with your email and a password. New accounts open at once, without a code by email.
 
 ### Fixes
 
