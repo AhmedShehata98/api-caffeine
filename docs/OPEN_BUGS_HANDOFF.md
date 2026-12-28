@@ -1,19 +1,9 @@
 # Open bugs hand-off
 
-2026-12-23. Covers the Tauri app (`src/`, `src-tauri/`). Bugs 1 to 12 of the first list are fixed; the ones that
+2026-12-23. Covers the Tauri app (`src/`, `src-tauri/`). All 13 bugs of the first list are fixed; the ones that
 copied the Flutter app are marked **Fixed** in [migration/BUGS.md](../migration/BUGS.md), which "B" numbers refer
-to. One bug is still open.
-
-| # | Bug | Severity | Certainty |
-| --- | --- | --- | --- |
-| 13 | A crash of the app leaves MCP servers running on macOS and Linux | Medium | Seen in a Linux container on 2026-12-22 |
-
-## MCP Lab
-
-### 13. A crash of the app leaves MCP servers running on macOS and Linux
-
-- **Happens:** only when the app is killed. A normal close ends them, and on Windows they always end.
-- **Fix:** needs a watchdog; none is built. See "CI findings" in [STATE.md](../migration/STATE.md).
+to. No bug is open. The fix for bug 13 (MCP servers outliving a killed app on macOS and Linux) has run on Linux only;
+its test still has to pass on macOS CI.
 
 ## Not bugs, but open
 

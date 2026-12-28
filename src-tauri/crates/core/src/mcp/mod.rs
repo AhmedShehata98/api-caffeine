@@ -24,6 +24,8 @@ pub mod tools;
 pub mod trust;
 pub mod uri_template;
 pub mod validator;
+#[cfg(unix)]
+mod watchdog;
 
 #[cfg(test)]
 mod tests;
