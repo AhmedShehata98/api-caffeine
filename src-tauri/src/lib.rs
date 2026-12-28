@@ -59,6 +59,15 @@ pub fn run() {
             #[cfg(all(debug_assertions, any(windows, target_os = "linux")))]
             app.deep_link().register_all()?;
 
+            // An AppImage has no installer either. Register on every start, because the
+            // file may have moved. The app still works without it, so do not stop here.
+            #[cfg(all(not(debug_assertions), target_os = "linux"))]
+            if app.env().appimage.is_some()
+                && let Err(error) = app.deep_link().register_all()
+            {
+                eprintln!("Could not register api-caffeine:// links: {error}");
+            }
+
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
                 let links = handle.state::<commands::auth::PendingLinks>();
