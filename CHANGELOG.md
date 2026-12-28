@@ -1,5 +1,11 @@
 # Change log
 
+## Unreleased
+
+### Fixes
+
+- On Linux, the AppImage version now opens when you finish signing in with GitHub or follow an invitation link. Before, only the other Linux packages did.
+
 ## [v3.2.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.2.0) · 2026-12-28
 
 ### New
