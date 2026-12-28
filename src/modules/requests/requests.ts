@@ -14,6 +14,6 @@ export { closeAllRequestTabs } from "./services/closeTabs";
 export { closeRequestTab } from "./services/closeTabs";
 export { RequestDialogHost } from "./components/SaveRequestDialog";
 export { openSavedRequest } from "./services/openRequest";
-export { isDirty, toSavedRequest } from "./services/models";
+export { isDirty, isGraphql, pillLabel, toSavedRequest } from "./services/models";
 export { RequestTabsSync } from "./components/RequestTabsSync";
 export { useRecoveredDrafts, loadRecoveredDrafts, keepUnsavedTabs, restoreRecoveredDrafts } from "./store/recoveredDrafts";

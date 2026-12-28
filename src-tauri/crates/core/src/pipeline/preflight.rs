@@ -184,6 +184,12 @@ pub(super) fn unresolved_by_source(
     if !overridden("body", None) {
         match draft.body.kind {
             BodyType::Json | BodyType::Raw => check(&draft.body.text, Source::Body),
+            BodyType::Graphql => {
+                check(&draft.body.text, Source::Body);
+                if let Some(graphql) = &draft.body.graphql {
+                    check(&graphql.variables, Source::Body);
+                }
+            }
             BodyType::FormData | BodyType::UrlEncoded => {
                 for field in draft.body.fields.iter().filter(|f| f.enabled) {
                     check(&field.key, Source::Body);
@@ -355,6 +361,12 @@ pub fn validate(steps: &[Step], context: &Context) -> Vec<Issue> {
                 continue;
             };
             let kind = draft.body.kind;
+            if kind == BodyType::Graphql {
+                add(
+                    "Body replacement is not supported for GraphQL requests.".into(),
+                    Some(Target::Body),
+                );
+            }
             if matches!(kind, BodyType::FormData | BodyType::UrlEncoded) {
                 add(
                     "Body replacement is not supported for form-encoded requests.".into(),

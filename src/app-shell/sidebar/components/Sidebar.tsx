@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Copy, Folder, FolderPlus, Pencil, Plus, Search, Trash2, Upload, Workflow, Zap } from "lucide-react";
+import { Braces, ChevronDown, ChevronRight, Copy, Folder, FolderPlus, Pencil, Plus, Search, Trash2, Upload, Workflow, Zap } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useState, type Ref } from "react";
 
@@ -15,6 +15,8 @@ import { openImportDialog } from "../../../modules/import/import";
 import { useCanEdit, useCurrentProject } from "../../../modules/project/project";
 import { MethodPill } from "../../../components/MethodPill";
 import {
+  isGraphql,
+  pillLabel,
   requestPath,
   useRequestTabs,
   useSavedRequests,
@@ -109,7 +111,10 @@ function Header({ count }: { count: number }) {
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="start" sideOffset={4} className={menuContentClass}>
             <DropdownMenu.Item className={menuItemClass} onSelect={() => requestActions.openNew()}>
-              <Zap size={18} aria-hidden /> New request
+              <Zap size={18} aria-hidden /> New HTTP request
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className={menuItemClass} onSelect={() => requestActions.openNew(undefined, "graphql")}>
+              <Braces size={18} aria-hidden /> New GraphQL request
             </DropdownMenu.Item>
             <DropdownMenu.Item
               disabled={!canEdit}
@@ -177,7 +182,8 @@ function CollectionNode({
   const { collection } = group;
   const current = useRouterState({ select: (s) => s.location.pathname === `/collections/${collection.id}` });
   const menu: MenuAction[] = [
-    { label: "New request", icon: Plus, onSelect: () => requestActions.openNew(collection.id) },
+    { label: "New HTTP request", icon: Plus, onSelect: () => requestActions.openNew(collection.id) },
+    { label: "New GraphQL request", icon: Braces, onSelect: () => requestActions.openNew(collection.id, "graphql") },
     {
       label: "Create pipeline",
       icon: Workflow,
@@ -239,12 +245,17 @@ function RequestNode({ request }: { request: SavedRequest }) {
   const active = useRequestTabs((s) => s.tabs.find((t) => t.id === s.activeId)?.savedRequestId === request.id) && onRequests;
   const projectId = useCurrentProject().data?.id;
   const menu: MenuAction[] = [
-    {
-      label: "Add to pipeline",
-      icon: Workflow,
-      disabled: projectId === undefined,
-      onSelect: () => actions.addToPipeline(request),
-    },
+    // Pipelines cannot run GraphQL requests yet.
+    ...(isGraphql(request.draft)
+      ? []
+      : [
+          {
+            label: "Add to pipeline",
+            icon: Workflow,
+            disabled: projectId === undefined,
+            onSelect: () => actions.addToPipeline(request),
+          },
+        ]),
     { label: "Rename", icon: Pencil, onSelect: () => void actions.rename(request) },
     { label: "Duplicate", icon: Copy, onSelect: () => void actions.duplicate(request) },
     { label: "Delete", icon: Trash2, destructive: true, onSelect: () => void actions.remove(request) },
@@ -262,7 +273,7 @@ function RequestNode({ request }: { request: SavedRequest }) {
           aria-current={active ? "page" : undefined}
           className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-1 text-left focus-visible:-outline-offset-2"
         >
-          <MethodPill method={request.draft.method} />
+          <MethodPill method={pillLabel(request.draft)} />
           <span className="truncate">{request.name}</span>
         </button>
       </MenuRow>

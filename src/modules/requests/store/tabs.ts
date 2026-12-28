@@ -4,6 +4,7 @@ import { cancelRequest } from "../../../lib/ipc/requests";
 import { paramsFromUrl } from "../services/urlParamsSync";
 import {
   emptyDraft,
+  emptyGraphqlDraft,
   isDirty,
   type HttpRequestDraft,
   type RequestTab,
@@ -47,7 +48,7 @@ const blankTab = (id: string, name: string, draft: HttpRequestDraft, collectionI
 });
 
 interface TabsActions {
-  openNew: (collectionId?: string) => string;
+  openNew: (collectionId?: string, kind?: "http" | "graphql") => string;
   openDraft: (draft: HttpRequestDraft, name?: string) => string;
   openSaved: (request: SavedRequest) => void;
   activate: (id: string) => void;
@@ -97,10 +98,11 @@ export const useRequestTabs = create<RequestTabsState & TabsActions>((set, get) 
     tabs: [],
     activeId: null,
 
-    openNew: (collectionId) => {
+    openNew: (collectionId, kind = "http") => {
       const id = nextTabId();
+      const draft = kind === "graphql" ? emptyGraphqlDraft() : emptyDraft();
       set((s) => ({
-        tabs: [...s.tabs, blankTab(id, untitledRequestName, emptyDraft(), collectionId ?? null)],
+        tabs: [...s.tabs, blankTab(id, untitledRequestName, draft, collectionId ?? null)],
         activeId: id,
       }));
       return id;

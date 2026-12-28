@@ -3,6 +3,7 @@ import { Save, Send, Square } from "lucide-react";
 import { Tooltip } from "../../../components/Tooltip";
 import { filledButtonClass, outlinedButtonClass } from "../../../components/dialog/Dialog";
 import { IconButton } from "../../../components/IconButton";
+import { MethodPill } from "../../../components/MethodPill";
 import { useActiveEnvironment, useVariableValues } from "../../environments/environments";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
 import { draftEdits } from "../services/draftEdits";
@@ -10,7 +11,7 @@ import { MethodMenu } from "./MethodMenu";
 import { saveActiveRequest } from "../services/saveFlow";
 import { cancelActiveRequest, sendActiveRequest } from "../services/send";
 import { UrlField } from "./UrlField";
-import type { HttpRequestDraft, SendState } from "../services/models";
+import { isGraphql, type HttpRequestDraft, type SendState } from "../services/models";
 import { useMemo } from "react";
 
 export function RequestBar({ draft, sendState }: { draft: HttpRequestDraft; sendState: SendState }) {
@@ -32,7 +33,11 @@ export function RequestBar({ draft, sendState }: { draft: HttpRequestDraft; send
 
   return (
     <div className="flex items-center gap-2 p-3">
-      <MethodMenu method={draft.method} onChange={draftEdits.setMethod} />
+      {isGraphql(draft) ? (
+        <MethodPill method="GQL" />
+      ) : (
+        <MethodMenu method={draft.method} onChange={draftEdits.setMethod} />
+      )}
       <UrlField value={draft.url} variableNames={names} onChange={draftEdits.setUrl} onSubmit={send} />
       {sending ? (
         <button type="button" onClick={cancelActiveRequest} className={outlinedButtonClass}>

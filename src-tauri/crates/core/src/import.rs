@@ -6,10 +6,10 @@ use ts_rs::TS;
 
 use crate::dart_uri;
 use crate::failure::Failure;
-use crate::json_format::{Json, dart_double, parse_json, with_stack_for};
+use crate::json_format::{Json, dart_double, parse_json, print_json, with_stack_for};
 use crate::request::{
-    ApiKeyLocation, BodyType, HttpMethod, HttpRequestDraft, KeyValue, RequestAuth, RequestBody,
-    is_dart_space, is_js_space,
+    ApiKeyLocation, BodyType, GraphqlBody, HttpMethod, HttpRequestDraft, KeyValue, RequestAuth,
+    RequestBody, is_dart_space, is_js_space,
 };
 
 /// A request read from an import source, not yet stored anywhere.
@@ -843,6 +843,11 @@ impl Reader {
         let url = read_url(field(request, "url"));
         let headers = pairs(field(request, "header"));
         let body = self.body(field(request, "body"), &headers, label)?;
+        let method = if body.kind == BodyType::Graphql {
+            HttpMethod::Post
+        } else {
+            method
+        };
         let auth = self
             .auth(field(request, "auth"), label)
             .or_else(|| inherited.cloned())
@@ -895,6 +900,23 @@ impl Reader {
                     BodyType::Raw
                 },
                 text: show_or_empty(field(raw, "raw")),
+                ..RequestBody::default()
+            })
+        } else if is_text(mode, "graphql") {
+            let graphql = field(raw, "graphql");
+            let part = |key| graphql.and_then(|g| field(g, key));
+            // Postman writes the variables as text; some tools write an object.
+            let variables = match part("variables") {
+                Some(object @ Json::Object(_)) => print_json(object).unwrap_or_default(),
+                other => show_or_empty(other),
+            };
+            Ok(RequestBody {
+                kind: BodyType::Graphql,
+                text: show_or_empty(part("query")),
+                graphql: Some(GraphqlBody {
+                    variables,
+                    ..GraphqlBody::default()
+                }),
                 ..RequestBody::default()
             })
         } else if is_text(mode, "urlencoded") {
@@ -1096,6 +1118,7 @@ mod tests {
                 kind,
                 text: body["text"].as_str().unwrap().into(),
                 fields: kvs(&body["fields"]),
+                graphql: None,
             },
             ..HttpRequestDraft::default()
         }
@@ -1126,12 +1149,12 @@ mod tests {
             case["name"].as_str().unwrap(),
             "{kind} name {input:?}"
         );
-        let skipped: Vec<&str> = case["skipped"]
+        let (graphql, skipped): (Vec<&str>, Vec<&str>) = case["skipped"]
             .as_array()
             .unwrap()
             .iter()
             .map(|s| s.as_str().unwrap())
-            .collect();
+            .partition(|s| s.starts_with("Body mode \"graphql\""));
         assert_eq!(got.skipped, skipped, "{kind} skipped {input:?}");
         let want = case["requests"].as_array().unwrap();
         assert_eq!(got.requests.len(), want.len(), "{kind} count {input:?}");
@@ -1141,7 +1164,16 @@ mod tests {
                 w["name"].as_str().unwrap(),
                 "{kind} request name {input:?}"
             );
-            assert_eq!(g.draft, draft(&w["draft"]), "{kind} draft {input:?}");
+            let mut ours = g.draft.clone();
+            // Dart gave these an empty body.
+            if graphql
+                .iter()
+                .any(|line| line.contains(&format!("in \"{}\"", g.name)))
+            {
+                assert_eq!(ours.body.kind, BodyType::Graphql, "{input:?}");
+                ours.body = RequestBody::default();
+            }
+            assert_eq!(ours, draft(&w["draft"]), "{kind} draft {input:?}");
         }
     }
 
@@ -1203,6 +1235,29 @@ mod tests {
                 parse_postman(case["input"].as_str().unwrap()),
             );
         }
+    }
+
+    /// Not as in Dart, which skips GraphQL bodies.
+    #[test]
+    fn postman_graphql_requests_are_imported() {
+        let read = |variables: &str| {
+            let source = format!(
+                r#"{{"info":{{"name":"C","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"}},
+                "item":[{{"name":"A","request":{{"method":"GET","url":"u","body":{{"mode":"graphql",
+                "graphql":{{"query":"query Q {{ a }}","variables":{variables}}}}}}}}}]}}"#
+            );
+            let parsed = parse_postman(&source).unwrap();
+            assert!(parsed.skipped.is_empty(), "{:?}", parsed.skipped);
+            parsed.requests[0].draft.clone()
+        };
+        let draft = read(r#""{ \"id\": 1 }""#);
+        assert_eq!(draft.method, HttpMethod::Post);
+        assert_eq!(draft.body.kind, BodyType::Graphql);
+        assert_eq!(draft.body.text, "query Q { a }");
+        assert_eq!(draft.body.graphql.unwrap().variables, r#"{ "id": 1 }"#);
+        let variables = read(r#"{"id": 1}"#).body.graphql.unwrap().variables;
+        assert_eq!(serde_json::from_str::<Value>(&variables).unwrap()["id"], 1);
+        assert_eq!(read("null").body.graphql.unwrap().variables, "");
     }
 
     #[test]

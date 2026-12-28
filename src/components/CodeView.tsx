@@ -17,6 +17,8 @@ interface Props {
   language?: CodeLanguage | null;
   placeholder?: string;
   label: string;
+  /** More editor behaviour, such as another language. Read once, when the editor is created. */
+  extensions?: Extension;
   /** Receives the editor once it exists (for search), and null when it goes away. */
   onView?: (view: EditorView | null) => void;
 }
@@ -51,7 +53,8 @@ const highlight = HighlightStyle.define([
   { tag: [tags.number], color: "var(--code-number)" },
   { tag: [tags.bool, tags.null, tags.keyword], color: "var(--code-keyword)" },
   { tag: [tags.comment, tags.docComment], color: "var(--code-comment)", fontStyle: "italic" },
-  { tag: [tags.tagName, tags.angleBracket], color: "var(--code-tag)" },
+  { tag: [tags.tagName, tags.angleBracket, tags.typeName], color: "var(--code-tag)" },
+  { tag: [tags.variableName], color: "var(--code-number)" },
 ]);
 
 const languageExtension = (language: CodeLanguage | null | undefined): Extension =>
@@ -62,13 +65,13 @@ const languageExtension = (language: CodeLanguage | null | undefined): Extension
  * large text because only the visible lines are drawn. The built-in search panel is off; callers
  * drive search with `@codemirror/search` commands and their own bar.
  */
-export function CodeView({ value, onChange, readOnly = false, language, placeholder, label, onView }: Props) {
+export function CodeView({ value, onChange, readOnly = false, language, placeholder, label, extensions, onView }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const languageSlot = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   const onViewRef = useRef(onView);
-  const initial = useRef({ value, readOnly, language, placeholder, label });
+  const initial = useRef({ value, readOnly, language, placeholder, label, extensions });
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -84,7 +87,9 @@ export function CodeView({ value, onChange, readOnly = false, language, placehol
         syntaxHighlighting(highlight),
         languageSlot.current.of(languageExtension(start.language)),
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        // Ctrl+Enter sends the request, so the editor must not also add a line.
+        keymap.of([...defaultKeymap.filter((binding) => binding.key !== "Mod-Enter"), ...historyKeymap]),
+        start.extensions ?? [],
         search({ createPanel: () => ({ dom: document.createElement("div") }) }),
         start.readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(true)] : [],
         start.placeholder ? placeholderExtension(start.placeholder) : [],

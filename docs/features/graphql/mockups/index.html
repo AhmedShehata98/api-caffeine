@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>GraphQL mockups · API Caffeine</title>
+<link rel="stylesheet" href="mockups.css">
+<style>
+body{display:flex;height:100vh}
+nav{width:250px;flex:none;overflow:auto;padding:16px 8px;background:var(--c-surface-container);border-right:1px solid var(--c-outline-variant)}
+nav h1{margin:0 8px 8px;font:500 16px/24px var(--font-sans,Inter)}
+nav h2{margin:14px 8px 2px;font-size:12px;color:var(--c-on-surface-variant)}
+nav button{display:block;width:100%;padding:6px 8px;border-radius:6px;text-align:left;font-size:14px}
+nav button:hover{background:var(--c-surface-container-highest)}
+nav button[aria-current]{background:var(--c-primary-container);color:var(--c-on-primary-container)}
+section{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:12px 16px;min-height:64px}
+header p{flex:1;min-width:0;font-size:14px;color:var(--c-on-surface-variant)}
+header button,header a{flex:none;height:32px;line-height:30px;padding:0 12px;border:1px solid var(--c-input-border);border-radius:16px;font-size:14px;white-space:nowrap}
+#stage{flex:1;overflow:auto;padding:0 16px 16px}
+#fit{position:relative}
+iframe{border:1px solid var(--c-input-border);transform-origin:0 0;position:absolute;left:0;top:0;box-sizing:content-box}
+</style>
+</head>
+<body>
+<nav aria-label="Screens"><h1>GraphQL mockups</h1><div id="list"></div></nav>
+<section>
+<header><p id="note"></p><button id="theme"></button><button id="size"></button><a id="open" target="_blank">Open alone</a></header>
+<div id="stage"><div id="fit"><iframe id="frame" title="Mockup"></iframe></div></div>
+</section>
+<script>
+const groups=[{"id":"G1","title":"Editor with schema docs","screens":[{"file":"g1-editor","label":"Side by side","note":"Query and variables on the left. The right pane switches between Response and Schema; Schema has Docs and Build. Type names are links."},{"file":"g1-editor-stacked","label":"Stacked (the app's default)","note":"The app starts in the stacked layout, so docs sit below the query here. Variables move beside the query to save height."}]},{"id":"G2","title":"Response and operations","screens":[{"file":"g2-success","label":"Successful response","note":"The status row also says that the body has no GraphQL errors, because HTTP 200 alone does not prove it."},{"file":"g2-operations","label":"Several operations","note":"The Run menu shows only when the document has more than one operation."},{"file":"g2-operation-missing","label":"No operation chosen","note":"Nothing is sent until one is chosen."}]},{"id":"G3","title":"Errors","screens":[{"file":"g3-request-error","label":"Request error","note":"Errors without data: the Errors tab opens. The location link jumps to the line in the query."},{"file":"g3-partial-body","label":"Partial data, Body","note":"Data with errors: Body stays open. The highlighted line is where the pet.owner link lands."},{"file":"g3-partial-errors","label":"Partial data, Errors","note":"Each error links to the query line and to its place in the response."},{"file":"g3-not-graphql","label":"Not GraphQL","note":"The raw body stays visible, with a hint to check the URL."},{"file":"g3-bad-variables","label":"Invalid variables","note":"Not sent. The message is under the field that needs the fix."},{"file":"g3-editor-problem","label":"Problem in the query","note":"A warning while typing. It never blocks sending, and the text is on screen rather than only in a tooltip."}]},{"id":"G4","title":"Schema states","screens":[{"file":"g4-not-loaded","label":"Not loaded","note":"The schema loads only on a click, so a token never goes to a half-typed address."},{"file":"g4-loading","label":"Loading","note":"Can be cancelled."},{"file":"g4-introspection-off","label":"Introspection off","note":"Common in production. Sending still works."},{"file":"g4-refused","label":"Access refused","note":"HTTP 401 or 403."},{"file":"g4-failed","label":"Could not load","note":"Timeout, DNS, too large or invalid: each has its own sentence here."},{"file":"g4-file","label":"From a file","note":"Also shows the start page of the docs: operations first, then types."}]},{"id":"G5","title":"Collections","screens":[{"file":"g5-collections","label":"New menu, tree and overview","note":"HTTP and GraphQL requests share a collection. The GQL pill sits where HTTP shows its method."}]},{"id":"G6","title":"Click-to-build","screens":[{"file":"g6-build","label":"Ticking fields","note":"Ticking photos added the highlighted lines and the $first variable. The comment on line 1 is kept."}]},{"id":"G7","title":"Subscriptions","screens":[{"file":"g7-connecting","label":"Connecting","note":"Send becomes Stop while the subscription runs."},{"file":"g7-live","label":"Live events","note":"Newest first; the newest 500 are kept. A row shows what is inside the subscribed field, and opens to the full event."},{"file":"g7-closed","label":"Closed with an error","note":"The close code in plain words. Earlier events stay, and nothing reconnects by itself."},{"file":"g7-connection","label":"Connection settings","note":"A Connection tab, shown only when the document has a subscription."}]},{"id":"G8","title":"Pipeline step","screens":[{"file":"g8-inputs","label":"Variables from earlier steps","note":"Lists every variable the operation declares, so names are never typed by hand."},{"file":"g8-override","label":"Edit a variable","note":"The same dialog as header and query overrides."},{"file":"g8-tests","label":"Checks","note":"“No GraphQL errors” is added to every new GraphQL step."}]},{"id":"G9","title":"Light theme","screens":[{"file":"g1-editor","label":"Editor, light","note":"Every other screen can be switched to light too, with the button above.","theme":"light"}]}];
+const sizes=[[1280,800],[1024,640],[1600,900]];
+const all=groups.flatMap(g=>g.screens.map(s=>({...s,key:g.id+"/"+s.file})));
+const $=id=>document.getElementById(id);
+let size=0,theme="dark",current;
+for(const g of groups){
+  const h=document.createElement("h2");h.textContent=g.id+" · "+g.title;$("list").append(h);
+  for(const s of g.screens){const b=document.createElement("button");b.textContent=s.label;b.dataset.key=g.id+"/"+s.file;b.onclick=()=>{location.hash=b.dataset.key};$("list").append(b)}
+}
+function fit(){const [w,h]=sizes[size],k=Math.min(1,($("stage").clientWidth-34)/w);Object.assign($("frame").style,{width:w+"px",height:h+"px",transform:"scale("+k+")"});Object.assign($("fit").style,{width:w*k+"px",height:h*k+"px"})}
+function show(){
+  const url="screens/"+current.file+".html?theme="+theme;
+  document.documentElement.dataset.theme=theme;const next=$("frame").cloneNode();next.src=url;$("frame").replaceWith(next);
+  $("open").href=url;$("note").textContent=current.note;
+  $("theme").textContent=theme==="dark"?"Show light":"Show dark";$("size").textContent=sizes[size].join(" × ");
+  document.querySelectorAll("nav button").forEach(b=>b.dataset.key===current.key?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"));fit();
+}
+function route(){const was=current;current=all.find(s=>s.key===decodeURIComponent(location.hash.slice(1)))||all[0];if(current.theme)theme=current.theme;else if(was&&was.theme)theme="dark";show()}
+$("theme").onclick=()=>{theme=theme==="dark"?"light":"dark";show()};
+$("size").onclick=()=>{size=(size+1)%sizes.length;show()};
+addEventListener("hashchange",route);addEventListener("resize",fit);route();
+</script>
+</body>
+</html>

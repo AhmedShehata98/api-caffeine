@@ -3,6 +3,7 @@ import { Tabs } from "radix-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 
+import { NoticeBanner } from "../../../components/NoticeBanner";
 import { CodeView, type CodeLanguage } from "../../../components/CodeView";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { StatusChip } from "../../../components/StatusChip";
@@ -12,8 +13,9 @@ import { IconButton } from "../../../components/IconButton";
 import { CircularProgress } from "../../../components/Progress";
 import { LoadingView } from "../../../components/StateView";
 import { tabClass } from "../../../components/tabs";
-import type { SchemaIssue } from "../../../lib/ipc/bindings/schema_test";
+import type { PathSegment, SchemaIssue } from "../../../lib/ipc/bindings/schema_test";
 import { responseJsonLocation } from "../../../lib/ipc/requests";
+import { GraphqlErrors, GraphqlOutcomeChip, jumpToQuery } from "../../graphql/graphql";
 import { ResponseSchemaInspector } from "./ResponseSchemaInspector";
 import { openSchemaEditor } from "../store/schemaEditor";
 import { clearSearch, searchStatus, startSearch, stepSearch, type SearchStatus } from "../services/bodySearch";
@@ -49,7 +51,9 @@ export function ResponseResultView({
   currentSchema: string;
 }) {
   const body = useResponseBody(response);
-  const [tab, setTab] = useState("body");
+  const graphql = response.graphql;
+  // A request that failed as a whole has nothing but its errors to show.
+  const [tab, setTab] = useState(graphql?.outcome === "failed" ? "errors" : "body");
   const [mode, setMode] = useState<Mode>(response.hasPretty ? "pretty" : "raw");
   const [finding, setFinding] = useState(false);
   const [query, setQuery] = useState("");
@@ -95,12 +99,16 @@ export function ResponseResultView({
   }, [text, finding, query, mapping]);
 
   // Opens the body at the place an issue points to, in the view that is shown.
-  const jumpToIssue = async (issue: SchemaIssue) => {
+  // A value that is null or missing has no place of its own, so its nearest parent is shown.
+  const jumpToPath = async (path: PathSegment[]) => {
     setTab("body");
     // The map has no text to point into: show the text view first.
     const shown = (mode === "pretty" || mapping) && response.hasPretty ? "pretty" : "raw";
     if (mapping) setMode(shown);
-    const offset = await responseJsonLocation(response.bodyId, shown, issue.anchor);
+    let offset: number | null = null;
+    for (let length = path.length; offset === null && length >= 0; length -= 1) {
+      offset = await responseJsonLocation(response.bodyId, shown, path.slice(0, length));
+    }
     const editor = view.current;
     if (offset === null || !editor) return;
     const from = Math.min(offset, editor.state.doc.length);
@@ -185,6 +193,7 @@ export function ResponseResultView({
         <div className="min-w-0 shrink">
           <StatusChip status={response.status} reason={response.reason} />
         </div>
+        {graphql ? <GraphqlOutcomeChip reply={graphql} /> : null}
         <span className="text-xs whitespace-nowrap text-on-surface-variant">{formatDuration(response.durationMs)}</span>
         <span className="text-xs whitespace-nowrap text-on-surface-variant">{formatSize(response.sizeBytes)}</span>
       </div>
@@ -197,6 +206,14 @@ export function ResponseResultView({
             <Tabs.Trigger value="headers" className={tabClass}>
               Headers
             </Tabs.Trigger>
+            {graphql && graphql.errorCount > 0 ? (
+              <Tabs.Trigger value="errors" className={tabClass}>
+                Errors
+                <span className="rounded-full bg-surface-highest px-1.5 font-mono text-xs text-on-surface-variant">
+                  {graphql.errorCount}
+                </span>
+              </Tabs.Trigger>
+            ) : null}
           </Tabs.List>
           {tab === "body" ? (
             <div className="flex items-center gap-1 pr-1">
@@ -208,6 +225,11 @@ export function ResponseResultView({
             </div>
           ) : null}
         </div>
+        {graphql?.outcome === "notGraphql" ? (
+          <div className="px-2 pt-2">
+            <NoticeBanner tone="warning" message="This is not a GraphQL response. Check that the URL is the GraphQL endpoint." />
+          </div>
+        ) : null}
         {tab === "body" && finding ? (
           <div className="flex items-center gap-1 px-2 pt-2">
             <input
@@ -281,6 +303,15 @@ export function ResponseResultView({
             />
           ) : null}
         </Tabs.Content>
+        {graphql ? (
+          <Tabs.Content value="errors" className="min-h-0 flex-1 overflow-y-auto p-3 focus-visible:-outline-offset-2">
+            <GraphqlErrors
+              reply={graphql}
+              onGoToQuery={jumpToQuery}
+              onGoToResponse={(path) => void jumpToPath(["data", ...path])}
+            />
+          </Tabs.Content>
+        ) : null}
         <Tabs.Content value="headers" className="min-h-0 flex-1 overflow-y-auto p-3 focus-visible:-outline-offset-2">
           <dl className="font-mono text-sm">
             {response.headers.map((h) => (
@@ -298,7 +329,7 @@ export function ResponseResultView({
           currentSource={currentSchema}
           validUtf8={response.validUtf8}
           onEdit={openSchemaEditor}
-          onIssue={(issue) => void jumpToIssue(issue)}
+          onIssue={(issue: SchemaIssue) => void jumpToPath(issue.anchor)}
         />
       ) : null}
     </div>

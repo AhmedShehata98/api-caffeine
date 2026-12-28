@@ -12,6 +12,7 @@ use ts_rs::TS;
 use url::Url;
 
 use crate::failure::Failure;
+use crate::graphql;
 use crate::variables::VariableResolver;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
@@ -106,6 +107,7 @@ pub enum BodyType {
     FormData,
     UrlEncoded,
     Raw,
+    Graphql,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
@@ -115,8 +117,24 @@ pub struct RequestBody {
     #[serde(rename = "type")]
     #[ts(rename = "type")]
     pub kind: BodyType,
+    /// The content of a JSON or raw body, or the GraphQL query.
     pub text: String,
     pub fields: Vec<KeyValue>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub graphql: Option<GraphqlBody>,
+}
+
+/// What a GraphQL request holds besides its query. `variables` and
+/// `connection_payload` are text, so unfinished JSON survives a save.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export, export_to = "request.ts")]
+pub struct GraphqlBody {
+    pub variables: String,
+    pub operation_name: String,
+    pub subscription_url: String,
+    pub connection_payload: String,
 }
 
 /// A request in the builder. `url` is the source of truth for enabled query
@@ -387,6 +405,16 @@ pub fn build(draft: &HttpRequestDraft) -> Result<PreparedRequest, Failure> {
     let mut multipart = None;
     match body.kind {
         BodyType::None => {}
+        BodyType::Graphql => {
+            let graphql = body.graphql.clone().unwrap_or_default();
+            body_text = Some(graphql::request_body(
+                &body.text,
+                &graphql.variables,
+                &graphql.operation_name,
+            )?);
+            set_default_header(&mut headers, "Content-Type", "application/json");
+            set_default_header(&mut headers, "Accept", graphql::ACCEPT);
+        }
         BodyType::Json => {
             body_text = text_or_none(&body.text);
             if body_text.is_some() {
@@ -426,8 +454,14 @@ pub fn build(draft: &HttpRequestDraft) -> Result<PreparedRequest, Failure> {
             multipart = Some(fields);
         }
     }
+    // Servers must accept POST for GraphQL; GET is optional.
+    let method = if body.kind == BodyType::Graphql {
+        HttpMethod::Post
+    } else {
+        draft.method
+    };
     Ok(PreparedRequest {
-        method: draft.method,
+        method,
         url,
         headers,
         body: body_text,
@@ -496,6 +530,12 @@ pub fn resolve_draft_with_url(
             kind: draft.body.kind,
             text: resolver.apply(&draft.body.text),
             fields: resolve_pairs(&resolver, &draft.body.fields),
+            graphql: draft.body.graphql.as_ref().map(|g| GraphqlBody {
+                variables: resolver.apply_json(&g.variables),
+                operation_name: resolver.apply(&g.operation_name),
+                subscription_url: resolver.apply(&g.subscription_url),
+                connection_payload: resolver.apply_json(&g.connection_payload),
+            }),
         },
         ..draft.clone()
     };
@@ -650,6 +690,9 @@ fn sent_texts(draft: &HttpRequestDraft) -> Vec<&str> {
         texts.push(&row.value);
     }
     texts.push(&draft.body.text);
+    if let Some(graphql) = &draft.body.graphql {
+        texts.extend([graphql.variables.as_str(), graphql.operation_name.as_str()]);
+    }
     match &draft.auth {
         RequestAuth::None => {}
         RequestAuth::Bearer { token } => texts.push(token),
@@ -679,6 +722,90 @@ pub fn missing_secret_failure(
         }
     }
     None
+}
+
+#[cfg(test)]
+mod graphql_tests {
+    use std::collections::HashSet;
+
+    use super::*;
+
+    fn draft(query: &str, variables: &str) -> HttpRequestDraft {
+        HttpRequestDraft {
+            method: HttpMethod::Get,
+            url: "{{host}}/graphql".into(),
+            body: RequestBody {
+                kind: BodyType::Graphql,
+                text: query.into(),
+                graphql: Some(GraphqlBody {
+                    variables: variables.into(),
+                    ..GraphqlBody::default()
+                }),
+                ..RequestBody::default()
+            },
+            ..HttpRequestDraft::default()
+        }
+    }
+
+    fn values() -> HashMap<String, String> {
+        [
+            ("host", "http://h"),
+            ("name", "a \"quoted\" \\ name"),
+            ("count", "3"),
+        ]
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .into()
+    }
+
+    fn header<'a>(request: &'a PreparedRequest, name: &str) -> Vec<&'a str> {
+        request
+            .headers
+            .iter()
+            .filter(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn a_graphql_request_is_a_json_post() {
+        let draft = draft(
+            "{ a(name: \"{{name}}\") }",
+            r#"{"name": "{{name}}", "count": {{count}}}"#,
+        );
+        let request = prepare(&draft, &values()).unwrap();
+        assert_eq!(request.method, HttpMethod::Post);
+        assert_eq!(header(&request, "content-type"), ["application/json"]);
+        assert_eq!(header(&request, "accept"), [graphql::ACCEPT]);
+        let body: serde_json::Value = serde_json::from_str(&request.body.unwrap()).unwrap();
+        assert_eq!(body["variables"]["name"], "a \"quoted\" \\ name");
+        assert_eq!(body["variables"]["count"], 3);
+        assert_eq!(body["query"], "{ a(name: \"a \"quoted\" \\ name\") }");
+    }
+
+    #[test]
+    fn the_users_own_headers_win() {
+        let mut draft = draft("{ a }", "");
+        draft.headers = vec![KeyValue {
+            key: "accept".into(),
+            value: "application/json".into(),
+            enabled: true,
+        }];
+        let request = prepare(&draft, &values()).unwrap();
+        assert_eq!(header(&request, "accept"), ["application/json"]);
+    }
+
+    #[test]
+    fn a_missing_secret_in_the_variables_stops_the_send() {
+        let draft = draft("{ a }", r#"{"t": "{{token}}"}"#);
+        let missing = HashSet::from(["token".to_owned()]);
+        assert!(missing_secret_failure(&draft, &missing).is_some());
+    }
+
+    #[test]
+    fn the_stored_form_has_no_graphql_part_for_other_bodies() {
+        let body = serde_json::to_value(RequestBody::default()).unwrap();
+        assert!(body.get("graphql").is_none());
+    }
 }
 
 #[cfg(test)]

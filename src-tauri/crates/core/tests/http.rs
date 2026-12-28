@@ -5,8 +5,12 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use api_caffeine_core::failure::Failure;
+use api_caffeine_core::graphql::GraphqlOutcome;
 use api_caffeine_core::http::{HttpResponse, NetworkSettings, send};
-use api_caffeine_core::request::{HttpMethod, PreparedRequest};
+use api_caffeine_core::request::{
+    BodyType, HttpMethod, HttpRequestDraft, PreparedRequest, RequestBody,
+};
+use api_caffeine_core::send::send_draft;
 use flate2::{Compression, write::GzEncoder};
 use std::io::Write;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -98,6 +102,13 @@ async fn serve() -> (String, Seen) {
                             "200 OK",
                             vec![("content-encoding".into(), "gzip".into())],
                             gzip(b"{\"zipped\":true}"),
+                        )
+                    } else if path == "/graphql" {
+                        (
+                            "200 OK",
+                            vec![("content-type".into(), "application/json".into())],
+                            br#"{"data":{"pet":null},"errors":[{"message":"gone","path":["pet"]}]}"#
+                                .to_vec(),
                         )
                     } else if path == "/big" {
                         ("200 OK", Vec::new(), vec![b'x'; 5000])
@@ -619,5 +630,44 @@ async fn a_stored_proxy_that_is_not_valid_stops_the_request() {
     assert!(
         seen.heads.lock().unwrap().is_empty(),
         "it went around the proxy"
+    );
+}
+
+#[tokio::test]
+async fn a_graphql_request_is_posted_and_its_reply_is_read() {
+    let (base, seen) = serve().await;
+    let draft = HttpRequestDraft {
+        url: format!("{base}/graphql"),
+        body: RequestBody {
+            kind: BodyType::Graphql,
+            text: "{ pet { name } }".into(),
+            ..RequestBody::default()
+        },
+        ..HttpRequestDraft::default()
+    };
+    let result = send_draft(
+        &draft,
+        &Default::default(),
+        &Default::default(),
+        &settings(),
+        &CancellationToken::new(),
+    )
+    .await
+    .unwrap();
+    let reply = result.graphql.expect("a GraphQL reply");
+    assert_eq!(reply.outcome, GraphqlOutcome::Partial);
+    assert_eq!(
+        (reply.error_count, reply.errors[0].message.as_str()),
+        (1, "gone")
+    );
+    let head = last_head(&seen);
+    assert!(head.starts_with("post /graphql "), "{head}");
+    assert!(
+        head.contains("accept: application/graphql-response+json"),
+        "{head}"
+    );
+    assert_eq!(
+        seen.bodies.lock().unwrap().last().unwrap().as_slice(),
+        br#"{"query":"{ pet { name } }"}"#
     );
 }
