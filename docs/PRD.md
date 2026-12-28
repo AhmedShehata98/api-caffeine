@@ -137,10 +137,10 @@ Added after the MVP. Full requirements and delivery slices: [features/graphql/fe
 ### 5.8 Account (`modules/auth`)
 
 - **Sign-in is required.** Without a session the app shows a full-screen **Log in** / **Create your account** page; there is no guest mode.
-- **Methods:** Continue with GitHub, or email and password. Email and password is shown disabled as "coming soon" until the hosted project has an SMTP server (build setting `VITE_EMAIL_SIGN_IN`).
+- **Methods:** Continue with GitHub, or email and password. The build setting `VITE_EMAIL_SIGN_IN=false` shows email and password disabled as "coming soon".
 - **Profile:** email, full name and an optional picture (PNG, JPEG or WebP, up to 2 MB). Email sign-up asks for them; GitHub provides them.
-- **Email sign-up** is confirmed with a 6-digit code typed in the app. The code can be sent again.
-- **Forgot password** emails a 6-digit code, then asks for a new password (at least 8 characters).
+- **Email sign-up** opens the app at once; the email is not verified. If the Supabase project has "Confirm email" on, the app asks for the emailed 6-digit code first.
+- **Forgot password** emails a 6-digit code, then asks for a new password (at least 8 characters). The hosted project needs an SMTP server for this.
 - The first sign-in creates a personal organization and a default project ("My Workspace").
 - **GitHub:** the browser opens GitHub, then returns to the app. While waiting, the page shows "Waiting for GitHub" with Cancel.
 - Clicking the **user avatar** opens an **Account dialog** with the picture, full name, email and **Sign out**. Signing out closes the open tabs and returns to the Log in page.

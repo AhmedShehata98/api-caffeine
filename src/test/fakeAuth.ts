@@ -41,7 +41,10 @@ export function fakeAuthRepository(initial: AuthUser | null = maya) {
       return () => errorListeners.delete(l);
     }),
     handleCallback: vi.fn(async () => {}),
-    signUp: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
+    signUp: vi.fn(async (): Promise<Result<AuthUser | null>> => {
+      emit(maya);
+      return ok(maya);
+    }),
     sendPasswordReset: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
     resendEmailCode: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
     verifyEmailCode: vi.fn(async (): Promise<Result<AuthUser>> => {
