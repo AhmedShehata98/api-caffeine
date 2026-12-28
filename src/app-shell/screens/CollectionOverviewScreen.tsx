@@ -1,13 +1,13 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { Braces, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { filledButtonClass } from "../../components/buttons";
+import { filledButtonClass, outlinedButtonClass } from "../../components/buttons";
 import { IconButton } from "../../components/IconButton";
 import { MethodPill } from "../../components/MethodPill";
 import { EmptyView, LoadingView } from "../../components/StateView";
 import { useCollections } from "../../modules/collections/collections";
-import { useSavedRequests } from "../../modules/requests/requests";
+import { pillLabel, useSavedRequests } from "../../modules/requests/requests";
 import { useCollectionActions } from "../sidebar/hooks/useCollectionActions";
 import { useRequestActions } from "../sidebar/hooks/useRequestActions";
 
@@ -53,7 +53,14 @@ export function CollectionOverviewScreen() {
       </div>
       <p className="text-sm text-on-surface-variant">{count}</p>
       <button type="button" className={`${filledButtonClass} mt-4`} onClick={() => requestActions.openNew(collection.id)}>
-        <Plus size={18} aria-hidden /> New request
+        <Plus size={18} aria-hidden /> New HTTP request
+      </button>
+      <button
+        type="button"
+        className={`${outlinedButtonClass} mt-4 ml-2`}
+        onClick={() => requestActions.openNew(collection.id, "graphql")}
+      >
+        <Braces size={18} aria-hidden /> New GraphQL request
       </button>
       {requests.length === 0 ? (
         <p className="mt-4 text-sm text-on-surface-variant">This collection has no requests yet.</p>
@@ -66,7 +73,7 @@ export function CollectionOverviewScreen() {
                 onClick={() => requestActions.open(request)}
                 className="state-layer flex w-full items-center gap-3 rounded-card px-3 py-2 text-left focus-visible:-outline-offset-2"
               >
-                <MethodPill method={request.draft.method} />
+                <MethodPill method={pillLabel(request.draft)} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">{request.name}</span>
                   <span className="block truncate font-mono text-xs text-on-surface-variant">{request.draft.url}</span>

@@ -1,5 +1,7 @@
 import { cancelRequest, releaseResponse, sendRequest } from "../../../lib/ipc/requests";
+import { validationFailure } from "../../../lib/failure";
 import { activeEnvironmentSnapshot } from "../../environments/environments";
+import { prepareOperation } from "../../graphql/graphql";
 import { activeTab, clearInFlight, isInFlight, markInFlight, useRequestTabs } from "../store/tabs";
 import type { RequestTab } from "./models";
 
@@ -20,8 +22,21 @@ export async function sendActiveRequest(projectId: string): Promise<void> {
 
   markInFlight(tabId);
   tabs().setSendState(tabId, { kind: "loading" });
+  let { draft } = tab;
+  if (draft.body.graphql) {
+    const operation = await prepareOperation(draft.body.text, draft.body.graphql.operationName);
+    if (!isInFlight(tabId)) return;
+    if ("problem" in operation) {
+      clearInFlight(tabId);
+      if (previous !== null) void releaseResponse(previous);
+      tabs().setSendState(tabId, { kind: "failed", failure: validationFailure(operation.problem) });
+      return;
+    }
+    const graphql = { ...draft.body.graphql, operationName: operation.operationName };
+    draft = { ...draft, body: { ...draft.body, graphql } };
+  }
   const { values, missingSecrets } = activeEnvironmentSnapshot(projectId);
-  const result = await sendRequest(tabId, tab.draft, values, missingSecrets);
+  const result = await sendRequest(tabId, draft, values, missingSecrets);
 
   // Cancelled, or the tab was closed meanwhile: the outcome is not wanted.
   if (!isInFlight(tabId)) {

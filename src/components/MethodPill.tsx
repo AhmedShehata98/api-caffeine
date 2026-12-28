@@ -4,6 +4,7 @@ const colors: Record<string, string> = {
   PUT: "text-method-put",
   PATCH: "text-method-patch",
   DELETE: "text-method-delete",
+  GQL: "text-method-graphql",
 };
 
 /** HTTP method in its colour, fixed width so rows line up. HEAD, OPTIONS and the rest share one colour. */

@@ -37,6 +37,7 @@
   --color-method-patch: var(--h-patch);
   --color-method-delete: var(--h-delete);
   --color-method-other: var(--h-other);
+  --color-method-graphql: var(--h-gql);
   --color-status-2xx: var(--h-status2xx);
   --color-status-3xx: var(--h-status3xx);
   --color-status-4xx: var(--h-status4xx);
@@ -92,6 +93,15 @@ textarea,
     animation-duration: 0.001ms !important;
     animation-delay: 0s !important;
   }
+}
+
+/* The GraphQL pill. */
+:root {
+  --h-gql: #f472b6;
+}
+
+:root[data-theme="light"] {
+  --h-gql: #a8177a;
 }
 
 /* Syntax colours of the code views (Atom One, darkened or lightened where needed to reach 4.5:1). */

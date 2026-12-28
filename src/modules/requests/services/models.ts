@@ -25,6 +25,19 @@ export const emptyDraft = (): HttpRequestDraft => ({
   responseSchemaSource: "",
 });
 
+export const emptyGraphqlBody = () => ({ variables: "", operationName: "", subscriptionUrl: "", connectionPayload: "" });
+
+export const emptyGraphqlDraft = (): HttpRequestDraft => ({
+  ...emptyDraft(),
+  method: "POST",
+  body: { type: "graphql", text: "", fields: [], graphql: emptyGraphqlBody() },
+});
+
+export const isGraphql = (draft: HttpRequestDraft): boolean => draft.body.type === "graphql";
+
+/** What the pill beside a request shows. */
+export const pillLabel = (draft: HttpRequestDraft): string => (isGraphql(draft) ? "GQL" : draft.method);
+
 export const newRow = (key = "", value = ""): KeyValue => ({ key, value, enabled: true });
 
 /** A saved request: a draft plus where it lives. Port of `SavedRequest`. */
@@ -80,17 +93,20 @@ function canonical(d: HttpRequestDraft): string {
     d.body.type,
     d.body.text,
     rows(d.body.fields),
+    d.body.graphql
+      ? [d.body.graphql.variables, d.body.graphql.operationName, d.body.graphql.subscriptionUrl, d.body.graphql.connectionPayload]
+      : [],
     d.responseSchemaEnabled,
     d.responseSchemaSource,
   ]);
 }
 
 export const isDirty = (tab: RequestTab): boolean =>
-  tab.savedDraft === null ? !draftsEqual(tab.draft, emptyDraft()) : !draftsEqual(tab.draft, tab.savedDraft);
+  !draftsEqual(tab.draft, tab.savedDraft ?? (isGraphql(tab.draft) ? emptyGraphqlDraft() : emptyDraft()));
 
 // ---- Database rows (port of `RequestRowMapper`) ---------------------------------------
 
-const bodyTypes: readonly BodyType[] = ["none", "json", "formData", "urlEncoded", "raw"];
+const bodyTypes: readonly BodyType[] = ["none", "json", "formData", "urlEncoded", "raw", "graphql"];
 
 const isRecord = (value: unknown): value is Row => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -133,6 +149,24 @@ function tryDecode(text: string): unknown {
   }
 }
 
+/** A GraphQL body is one JSON column: the query and the texts that go with it. */
+function graphqlFromJson(bodyText: string): RequestBody {
+  const decoded = tryDecode(bodyText);
+  const r = isRecord(decoded) ? decoded : {};
+  const text = (key: string) => (typeof r[key] === "string" ? r[key] : "");
+  return {
+    type: "graphql",
+    text: isRecord(decoded) ? text("query") : bodyText,
+    fields: [],
+    graphql: {
+      variables: text("variables"),
+      operationName: text("operationName"),
+      subscriptionUrl: text("subscriptionUrl"),
+      connectionPayload: text("connectionPayload"),
+    },
+  };
+}
+
 export function toSavedRequest(row: Row): SavedRequest {
   const rawType = optString(row, "body_type");
   const type = bodyTypes.find((t) => t === rawType) ?? "none";
@@ -151,11 +185,10 @@ export function toSavedRequest(row: Row): SavedRequest {
       params: keyValuesFromJson(row["params"]),
       headers: keyValuesFromJson(row["headers"]),
       auth: authFromJson(row["auth"]),
-      body: {
-        type,
-        text: isForm ? "" : bodyText,
-        fields: isForm ? keyValuesFromJson(tryDecode(bodyText)) : [],
-      },
+      body:
+        type === "graphql"
+          ? graphqlFromJson(bodyText)
+          : { type, text: isForm ? "" : bodyText, fields: isForm ? keyValuesFromJson(tryDecode(bodyText)) : [] },
       responseSchemaEnabled: optBool(row, "response_schema_enabled") ?? false,
       responseSchemaSource: optString(row, "response_schema_source") ?? "",
     },
@@ -186,6 +219,7 @@ export function toRow(draft: HttpRequestDraft): Row {
   let stored: string | null;
   if (body.type === "none") stored = null;
   else if (isForm) stored = JSON.stringify(rowsToJson(body.fields));
+  else if (body.type === "graphql") stored = JSON.stringify({ query: body.text, ...(body.graphql ?? emptyGraphqlBody()) });
   else stored = body.text;
   return {
     method: draft.method,

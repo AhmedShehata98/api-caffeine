@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowDownUp, Folder, Network, Send, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, Braces, Folder, Network, Send, type LucideIcon } from "lucide-react";
 
 import { openImportDialog } from "../../modules/import/import";
 import { useCollectionActions } from "../sidebar/hooks/useCollectionActions";
@@ -17,7 +17,8 @@ interface Card {
 }
 
 const cards: Card[] = [
-  { icon: Send, badge: "HTTP", title: "New request", description: "Choose a method, enter a URL, and send a request." },
+  { icon: Send, badge: "HTTP", title: "New HTTP request", description: "Choose a method, enter a URL, and send a request." },
+  { icon: Braces, badge: "GraphQL", title: "New GraphQL request", description: "Write a query and send it to a GraphQL endpoint." },
   { icon: Folder, badge: "Group", title: "New collection", description: "Group related requests in one place." },
   {
     icon: ArrowDownUp,
@@ -41,7 +42,8 @@ export function WelcomeScreen() {
   const requests = useRequestActions();
   const collections = useCollectionActions();
   const actions: Record<string, (() => void) | undefined> = {
-    "New request": () => requests.openNew(),
+    "New HTTP request": () => requests.openNew(),
+    "New GraphQL request": () => requests.openNew(undefined, "graphql"),
     "New collection": () => void collections.create(),
   };
   return (

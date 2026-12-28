@@ -223,13 +223,16 @@ pub fn contains_secrets(step: &Step, draft: &HttpRequestDraft, resolver: &ValueR
         .any(|item| target_kind(item) == Some("body"))
     {
         let body = &draft.body;
-        if body.kind == BodyType::Raw && !body.text.is_empty() {
+        if matches!(body.kind, BodyType::Raw | BodyType::Graphql) && !body.text.is_empty() {
             return true;
         }
         if body.kind == BodyType::Json && sensitive_json(&body.text, &variables) {
             return true;
         }
         inputs.push(&body.text);
+        if let Some(graphql) = &body.graphql {
+            inputs.push(&graphql.variables);
+        }
         for field in body.fields.iter().filter(|f| f.enabled) {
             let key = variables.resolve(&field.key);
             if !key.unresolved.is_empty() || is_sensitive_query(&key.text) {

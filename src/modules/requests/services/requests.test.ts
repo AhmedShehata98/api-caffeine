@@ -10,6 +10,7 @@ import { setSavedRequestRepositoryForTests } from "./instance";
 import {
   draftsEqual,
   emptyDraft,
+  emptyGraphqlDraft,
   isDirty,
   toRow,
   toSavedRequest,
@@ -19,6 +20,35 @@ import {
 import { applyRequestChange, cachedRequests, setCachedRequests } from "./cache";
 import { useRequestTabs } from "../store/tabs";
 import { paramsFromUrl, urlWithParams } from "./urlParamsSync";
+
+describe("GraphQL rows", () => {
+  const draft: HttpRequestDraft = {
+    ...emptyGraphqlDraft(),
+    url: "https://api.test/graphql",
+    body: {
+      type: "graphql",
+      text: "query Pet($id: ID!) { pet(id: $id) { name } }",
+      fields: [],
+      graphql: { variables: '{ "id": {{petId}} }', operationName: "Pet", subscriptionUrl: "", connectionPayload: "" },
+    },
+  };
+  const row = { id: "r1", collection_id: "c1", name: "Pet" };
+
+  it("keeps the query and its texts through the database", () => {
+    const stored = toRow(draft);
+    expect(stored["body_type"]).toBe("graphql");
+    expect(toSavedRequest({ ...row, ...stored }).draft).toEqual(draft);
+  });
+
+  it("shows a body that is not the expected JSON as the query", () => {
+    expect(toSavedRequest({ ...row, body_type: "graphql", body: "{ pet }" }).draft.body.text).toBe("{ pet }");
+  });
+
+  it("tells a change to the variables apart", () => {
+    const graphql = { variables: "{}", operationName: "Pet", subscriptionUrl: "", connectionPayload: "" };
+    expect(draftsEqual(draft, { ...draft, body: { ...draft.body, graphql } })).toBe(false);
+  });
+});
 
 interface SyncFixtures {
   paramsFromUrl: { url: string; existing: Partial<KeyValue>[]; params: KeyValue[] }[];

@@ -9,9 +9,10 @@ use tokio_util::sync::CancellationToken;
 use ts_rs::TS;
 
 use crate::failure::Failure;
+use crate::graphql::{self, GraphqlReply};
 use crate::http::{self, NetworkSettings};
 use crate::mind_map::could_be_json;
-use crate::request::{self, HttpRequestDraft};
+use crate::request::{self, BodyType, HttpRequestDraft};
 use crate::response_format::{ResponseSource, format_response_body, response_source};
 use crate::schema_test::{self, SchemaTestResult};
 
@@ -30,6 +31,8 @@ pub struct SendResult {
     pub source: Option<BodySource>,
     /// The Mind Map view is offered: the response is JSON, or starts like it.
     pub mind_map_candidate: bool,
+    /// What the GraphQL reply says, when the request is a GraphQL request.
+    pub graphql: Option<GraphqlReply>,
     pub duration: Duration,
 }
 
@@ -57,13 +60,14 @@ pub async fn send_draft(
     let prepared = request::prepare(draft, values)?;
     let response = http::send(&prepared, settings, cancel, None).await?;
     let (headers, body) = (response.headers, response.body);
-    let (pretty, valid_utf8, schema_test, source, mind_map_candidate) = {
+    let (pretty, valid_utf8, schema_test, source, mind_map_candidate, graphql) = {
         let headers = headers.clone();
         let body = body.clone();
         let schema = draft
             .response_schema_enabled
             .then(|| (draft.response_schema_source.clone(), draft.method.as_str()));
         let status = response.status;
+        let is_graphql = draft.body.kind == BodyType::Graphql;
         tokio::task::spawn_blocking(move || {
             let (text, valid) = http::decode_body(&body);
             let pretty = format_response_body(&headers, &text);
@@ -82,7 +86,8 @@ pub async fn send_draft(
                 };
                 schema_test::validate(&source, shown, body.len(), valid, method, status)
             });
-            (pretty, valid, schema_test, source, candidate)
+            let graphql = is_graphql.then(|| graphql::read_reply(&text));
+            (pretty, valid, schema_test, source, candidate, graphql)
         })
         .await
         .map_err(|_| Failure::Unexpected("Something went wrong.".into()))?
@@ -100,6 +105,7 @@ pub async fn send_draft(
         schema_test,
         source,
         mind_map_candidate,
+        graphql,
         duration: response.duration,
     })
 }
@@ -130,6 +136,9 @@ pub struct ResponseMeta {
     pub schema_test: Option<SchemaTestResult>,
     pub source: Option<BodySource>,
     pub mind_map_candidate: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub graphql: Option<GraphqlReply>,
 }
 
 impl SendResult {
@@ -153,6 +162,7 @@ impl SendResult {
             schema_test: self.schema_test.clone(),
             source: self.source,
             mind_map_candidate: self.mind_map_candidate,
+            graphql: self.graphql.clone(),
         }
     }
 }

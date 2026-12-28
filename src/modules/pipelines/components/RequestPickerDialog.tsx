@@ -2,7 +2,7 @@ import { useOpenEditor } from "../hooks/useOpenEditor";
 import { useState } from "react";
 
 import { useCollections } from "../../collections/collections";
-import { useSavedRequests, type SavedRequest } from "../../requests/requests";
+import { isGraphql, useSavedRequests, type SavedRequest } from "../../requests/requests";
 import type { Result } from "../../../lib/ipc/result";
 import { queryClient } from "../../../lib/query";
 import { Dialog, textButtonClass } from "../../../components/dialog/Dialog";
@@ -30,10 +30,12 @@ export function RequestPickerDialog({ pick, onClose }: Props) {
   const [error, setError] = useState<{ message: string; request: SavedRequest } | null>(null);
 
   const needle = query.toLowerCase().trim();
+  // Pipelines cannot run GraphQL requests yet.
+  const pickable = requests.data.filter((r) => !isGraphql(r.draft));
   const known = new Set(collections.map((c) => c.id));
   const groups = [
-    ...collections.map((c) => ({ id: c.id, name: c.name, items: requests.data.filter((r) => r.collectionId === c.id) })),
-    { id: "", name: "Unknown collection", items: requests.data.filter((r) => !known.has(r.collectionId)) },
+    ...collections.map((c) => ({ id: c.id, name: c.name, items: pickable.filter((r) => r.collectionId === c.id) })),
+    { id: "", name: "Unknown collection", items: pickable.filter((r) => !known.has(r.collectionId)) },
   ]
     .map((group) => ({
       ...group,

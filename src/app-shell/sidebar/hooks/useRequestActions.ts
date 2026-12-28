@@ -37,8 +37,8 @@ export function useRequestActions() {
       show();
     },
 
-    openNew(collectionId?: string) {
-      useRequestTabs.getState().openNew(collectionId);
+    openNew(collectionId?: string, kind: "http" | "graphql" = "http") {
+      useRequestTabs.getState().openNew(collectionId, kind);
       show();
     },
 

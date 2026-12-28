@@ -132,7 +132,7 @@ Only the auth triggers write this table; clients can read their own row and thos
 - `params`: JSONB, `[{ "key", "value", "enabled" }]`
 - `headers`: JSONB, `[{ "key", "value", "enabled" }]`
 - `auth`: JSONB, `{ "type": "none" | "bearer" | "basic" | "apiKey", ... }`
-- `body_type`: VARCHAR(30), default `none` (`none`, `json`, `formData`, `urlEncoded`, `raw`)
+- `body_type`: VARCHAR(30), default `none` (`none`, `json`, `formData`, `urlEncoded`, `raw`, `graphql`). For `graphql`, `body` holds JSON `{query, variables, operationName, subscriptionUrl, connectionPayload}` and a trigger refuses to change the type
 - `body`: TEXT. The text for `json` / `raw` bodies; for `form-data` / `urlencoded` a JSON-encoded list `[{ "key", "value", "enabled" }]`; null for no body
 - `response_schema_enabled`: BOOLEAN, defaults to false.
 - `response_schema_source`: TEXT, defaults to empty. Stores the editor source verbatim, including disabled or invalid drafts.

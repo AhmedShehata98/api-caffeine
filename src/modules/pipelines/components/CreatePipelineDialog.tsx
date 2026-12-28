@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
 
 import { useCollections } from "../../collections/collections";
-import { useSavedRequests } from "../../requests/requests";
+import { isGraphql, useSavedRequests } from "../../requests/requests";
 import type { Result } from "../../../lib/ipc/result";
 import { validateName } from "../../../lib/names";
 import { queryClient } from "../../../lib/query";
@@ -37,7 +37,8 @@ export function CreatePipelineDialog({ initialCollectionId, initialRequestId, cr
   const [error, setError] = useState<string | null>(null);
 
   const allCollections = collections.data ?? [];
-  const allRequests = requests.data;
+  // Pipelines cannot run GraphQL requests yet.
+  const allRequests = requests.data.filter((r) => !isGraphql(r.draft));
   const collectionId = allCollections.some((c) => c.id === chosenCollection) ? chosenCollection : "";
   const options = allRequests.filter((r) => r.collectionId === collectionId);
   const byId = new Map(options.map((r) => [r.id, r]));

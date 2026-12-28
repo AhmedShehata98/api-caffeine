@@ -6,6 +6,7 @@ pub(crate) mod dart_uri;
 pub mod drafts;
 pub mod environment_secrets;
 pub mod failure;
+pub mod graphql;
 pub mod http;
 pub mod import;
 pub mod json_format;

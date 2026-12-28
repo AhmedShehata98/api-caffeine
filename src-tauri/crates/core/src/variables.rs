@@ -44,6 +44,36 @@ impl<'a> VariableResolver<'a> {
         self.resolve(input).text
     }
 
+    /// Like [`Self::apply`] for JSON text: a value put inside a string is escaped, so a
+    /// quote or a backslash in it cannot break the JSON. Outside a string it goes in as
+    /// it is (`{"count": {{count}}}`).
+    pub fn apply_json(&self, input: &str) -> String {
+        let mut out = String::with_capacity(input.len());
+        let (mut last, mut in_string, mut escaped) = (0, false, false);
+        for found in VARIABLE.find_iter(input) {
+            let before = &input[last..found.start()];
+            for c in before.chars() {
+                match c {
+                    _ if escaped => escaped = false,
+                    '\\' if in_string => escaped = true,
+                    '"' => in_string = !in_string,
+                    _ => {}
+                }
+            }
+            out.push_str(before);
+            last = found.end();
+            let value = self.apply(found.as_str());
+            if in_string && value != found.as_str() {
+                let quoted = serde_json::Value::from(value).to_string();
+                out.push_str(&quoted[1..quoted.len() - 1]);
+            } else {
+                out.push_str(&value);
+            }
+        }
+        out.push_str(&input[last..]);
+        out
+    }
+
     fn expand(&self, input: &str, stack: &mut Vec<String>, unresolved: &mut Vec<String>) -> String {
         let mut out = String::with_capacity(input.len());
         let mut last = 0;
@@ -132,6 +162,21 @@ mod tests {
                 .collect();
             assert_eq!(names_in(input), names, "names for {input:?}");
         }
+    }
+
+    #[test]
+    fn json_strings_are_escaped_and_other_places_are_not() {
+        let map = values(&[("q", "a\"b\\c"), ("n", "7"), ("o", "{\"x\":1}")]);
+        let resolver = VariableResolver::new(&map);
+        assert_eq!(
+            resolver.apply_json(r#"{"s": "{{q}}", "n": {{n}}, "o": {{o}}}"#),
+            r#"{"s": "a\"b\\c", "n": 7, "o": {"x":1}}"#
+        );
+        // An escaped quote does not end the string; an unknown name stays.
+        assert_eq!(
+            resolver.apply_json(r#"{"s": "\"{{q}} {{gone}}"}"#),
+            r#"{"s": "\"a\"b\\c {{gone}}"}"#
+        );
     }
 
     #[test]

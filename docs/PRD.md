@@ -51,7 +51,7 @@ request/response loop tight, and shows only what matters.
 ### Non-Goals (future iterations)
 
 Request history, pre-request / test scripts, collection runner, mock servers,
-monitors, GraphQL / gRPC / WebSocket, OAuth2, code generation, offline sync,
+monitors, gRPC / WebSocket, OAuth2, code generation, offline sync,
 cookie editing, client certificates, console, response visualizer.
 
 ---
@@ -101,6 +101,15 @@ Each feature maps to a module under `src/modules/`.
 - Variable table: key, value, secret flag (masked), enabled.
 - Select the active environment from the top bar.
 - Variables resolve in URL, params, headers, auth and body.
+
+### 5.5.1 GraphQL requests (`modules/graphql`)
+
+Added after the MVP. Full requirements and delivery slices: [features/graphql/feature-specification.md](features/graphql/feature-specification.md).
+
+- "New GraphQL request" creates a request inside collections, marked with a `GQL` pill. It is always sent with POST.
+- Query editor with highlighting, a variables panel, and a picker when the document has several operations.
+- The response says whether the operation worked, partly worked, failed or was not GraphQL, and lists the errors.
+- Not yet available: schema docs and autocomplete, building queries by ticking fields, pipeline steps, subscriptions.
 
 ### 5.6 Import (`modules/import`)
 

@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { MethodPill } from "../../../components/MethodPill";
 import { IconButton } from "../../../components/IconButton";
 import { requestPath } from "../constants/paths";
-import { isDirty } from "../services/models";
+import { isDirty, pillLabel } from "../services/models";
 import { useRequestTabs } from "../store/tabs";
 import { closeRequestTab } from "../services/closeTabs";
 
@@ -78,7 +78,7 @@ export function RequestTabBar() {
                 onKeyDown={(event) => onKeyDown(event, index)}
                 className="flex min-w-0 items-center gap-2 self-stretch pr-1 pl-3 focus-visible:-outline-offset-2"
               >
-                <MethodPill method={tab.draft.method} />
+                <MethodPill method={pillLabel(tab.draft)} />
                 <span className="truncate">{tab.name}</span>
                 {isDirty(tab) ? <span role="img" aria-label="Unsaved changes" className="size-2 shrink-0 rounded-full bg-primary" /> : null}
               </button>

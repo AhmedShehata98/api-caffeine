@@ -449,11 +449,13 @@ fn body_view(step: &Step, body_type: Option<BodyType>) -> BodyView {
         _ => "overridden",
     };
     let editable = body_type.is_some_and(|kind| {
-        current.is_none_or(|item| {
-            item["operation"] == "remove"
-                || (item["bodyFormat"] == "json" && kind == BodyType::Json)
-                || (item["bodyFormat"] == "raw" && matches!(kind, BodyType::Raw | BodyType::None))
-        })
+        kind != BodyType::Graphql
+            && current.is_none_or(|item| {
+                item["operation"] == "remove"
+                    || (item["bodyFormat"] == "json" && kind == BodyType::Json)
+                    || (item["bodyFormat"] == "raw"
+                        && matches!(kind, BodyType::Raw | BodyType::None))
+            })
     });
     BodyView {
         state: state.to_owned(),
@@ -609,6 +611,7 @@ fn content_type_source(step: &Step, draft: &HttpRequestDraft) -> &'static str {
         .is_empty();
     match draft.body.kind {
         BodyType::None => "no body default",
+        BodyType::Graphql => "automatic JSON",
         BodyType::UrlEncoded => "automatic URL-encoded form",
         BodyType::Raw | BodyType::Json if blank => "no body default",
         BodyType::Json => "automatic JSON",

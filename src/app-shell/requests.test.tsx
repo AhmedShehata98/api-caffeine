@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +25,7 @@ import { setProjectRepositoryForTests } from "../modules/project/services/instan
 import { setRealtimeFactoryForTests } from "../modules/project/services/realtime";
 import { useProjectSelection } from "../modules/project/store/selection";
 import { emptyDraft } from "../modules/requests/services/models";
+import { draftEdits } from "../modules/requests/services/draftEdits";
 import { setSavedRequestRepositoryForTests } from "../modules/requests/services/instance";
 import { keepUnsavedTabs, useRequestTabs } from "../modules/requests/requests";
 import { useSettingsStore } from "../modules/settings/store/settings";
@@ -197,7 +198,7 @@ describe("request tabs", () => {
 
   it("opens a request from the welcome screen card", async () => {
     await open("/collections");
-    await userEvent.click(await screen.findByRole("button", { name: /New request.*Choose a method/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /New HTTP request.*Choose a method/ }));
     expect(await screen.findByRole("tab", { name: /Untitled request/ })).toBeInTheDocument();
   });
 
@@ -227,7 +228,7 @@ describe("collection overview", () => {
 
     await userEvent.click(within(sidebar()).getByRole("button", { name: "Users API" }));
     await screen.findByRole("heading", { name: "Users API" });
-    await userEvent.click(await within(screen.getByRole("main")).findByRole("button", { name: "New request" }));
+    await userEvent.click(await within(screen.getByRole("main")).findByRole("button", { name: "New HTTP request" }));
     expect(await findUrlField()).toHaveValue("");
   });
 
@@ -244,6 +245,62 @@ describe("collection overview", () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.join()).not.toContain("Collection not found.");
     expect(screen.queryByRole("textbox", { name: "Filter requests" })).toBeNull();
+  });
+});
+
+const openGraphql = async () => {
+  await open("/collections");
+  await userEvent.click(await within(sidebar()).findByRole("button", { name: "Users API" }));
+  await screen.findByRole("heading", { name: "Users API" });
+  await userEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "New GraphQL request" }));
+  await screen.findByRole("textbox", { name: "GraphQL query" });
+};
+const setGraphql = (change: Parameters<typeof draftEdits.setGraphql>[0]) =>
+  act(() => {
+    useRequestTabs.getState().editActive((d) => ({ ...d, url: "https://api.test/graphql" }));
+    draftEdits.setGraphql(change);
+  });
+
+describe("GraphQL request", () => {
+  it("has a query and variables in place of a method and body, and is not unsaved until edited", async () => {
+    await openGraphql();
+    expect(screen.getByRole("textbox", { name: "GraphQL variables" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Body" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Params" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /GQL.*Untitled request/ })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Unsaved changes" })).not.toBeInTheDocument();
+  });
+
+  it("does not send until one of several operations is chosen", async () => {
+    await openGraphql();
+    setGraphql({ query: "query A { a } query B { b }" });
+    await userEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    expect(await screen.findByText("Choose which operation to run.")).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Operation" }), "B");
+    await userEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.draft).toMatchObject({ method: "POST", body: { type: "graphql", graphql: { operationName: "B" } } });
+  });
+
+  it("shows the errors of a failed operation", async () => {
+    sendOutcome = () => ({
+      ...meta("b1"),
+      graphql: {
+        outcome: "failed",
+        executed: false,
+        errorCount: 1,
+        errors: [{ message: "Unknown field", code: null, locations: [{ line: 1, column: 3 }], path: [], details: null }],
+      },
+    });
+    await openGraphql();
+    setGraphql({ query: "{ nope }" });
+    await userEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    expect(await screen.findByText("GraphQL errors")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Errors/, selected: true })).toBeInTheDocument();
+    expect(screen.getByText("Unknown field")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Query line 1, column 3" }));
   });
 });
 

@@ -47,6 +47,7 @@ const bodyLabels: Record<string, string> = {
   formData: "form-data",
   urlEncoded: "x-www-form-urlencoded",
   raw: "Raw",
+  graphql: "GraphQL",
 };
 
 const inspectorTabClass = `${tabClass} min-w-0 flex-1 justify-center px-1! text-label-m!`;
