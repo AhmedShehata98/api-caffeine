@@ -1,17 +1,21 @@
 import { RouterProvider, createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fail, ok } from "../../../lib/ipc/result";
+import { fail, ok, type Result } from "../../../lib/ipc/result";
 import { useToasts } from "../../../components/toast/toast";
 import { TooltipProvider } from "../../../components/Tooltip";
 import { fakeAuthRepository, maya } from "../../../test/fakeAuth";
 import { AuthScreen } from "./AuthScreen";
 import { SessionGate } from "./SessionGate";
-import { setAuthRepositoryForTests } from "../services/instance";
+import { getSessionStore, setAuthRepositoryForTests } from "../services/instance";
+import type { AuthUser } from "../services/models";
 
 vi.mock("../../../lib/ipc/links", () => ({ subscribeLinks: () => () => {} }));
+
+const details = { fullName: "Maya Lin", email: "maya@acme.dev", password: "longenough1" };
+const picture = { bytes: Uint8Array.from([1, 2, 3]), extension: "png" };
 
 function setup(user = null as typeof maya | null) {
   const fake = fakeAuthRepository(user);
@@ -77,6 +81,19 @@ describe("session gate", () => {
   });
 });
 
+describe("email sign-in setting", () => {
+  afterEach(() => void vi.stubEnv("VITE_EMAIL_SIGN_IN", "false"));
+
+  it("is on when the build does not set it", async () => {
+    vi.stubEnv("VITE_EMAIL_SIGN_IN", undefined);
+    setup(null);
+    renderGate();
+    expect(await screen.findByLabelText("Email")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Log in" })).toBeEnabled();
+    expect(screen.queryByText("Email and password: coming soon")).not.toBeInTheDocument();
+  });
+});
+
 describe("sign-in screen with email disabled", () => {
   it("shows email as coming soon and keeps the fields and button off", async () => {
     setup(null);
@@ -130,6 +147,75 @@ describe("sign-in screen with email disabled", () => {
   });
 });
 
+async function fillSignUp() {
+  await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
+  await userEvent.type(await screen.findByLabelText("Full name"), "Maya Lin");
+  await userEvent.type(screen.getByLabelText("Email"), "maya@acme.dev");
+  await userEvent.type(screen.getByLabelText("Password"), "longenough1");
+}
+
+describe("sign-up without email confirmation", () => {
+  beforeEach(() => void vi.stubEnv("VITE_EMAIL_SIGN_IN", "true"));
+  afterEach(() => void vi.stubEnv("VITE_EMAIL_SIGN_IN", "false"));
+
+  it("opens the app at once, without asking for a code", async () => {
+    const fake = setup(null);
+    renderGate();
+    await fillSignUp();
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByText("Workspace")).toBeInTheDocument();
+    expect(fake.repo.verifyEmailCode).not.toHaveBeenCalled();
+    expect(fake.repo.uploadAvatar).not.toHaveBeenCalled();
+  });
+
+  it("stays on the form when the email is taken", async () => {
+    const fake = setup(null);
+    fake.repo.signUp.mockResolvedValueOnce(
+      fail({ kind: "auth", message: "That email already has an account. Log in instead." }),
+    );
+    renderGate();
+    await fillSignUp();
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("That email already has an account.");
+    // A failed sign-up must not leave later session changes ignored.
+    fake.emit(maya);
+    expect(await screen.findByText("Workspace")).toBeInTheDocument();
+  });
+
+  it("saves the picture before the app opens", async () => {
+    const fake = setup(null);
+    const store = getSessionStore();
+    store.getState().start();
+    await waitFor(() => expect(store.getState().session.status).toBe("ready"));
+    const finishers: ((result: Result<AuthUser>) => void)[] = [];
+    fake.repo.uploadAvatar.mockReturnValueOnce(new Promise((resolve) => void finishers.push(resolve)));
+
+    const signingUp = store.getState().signUp({ ...details, avatar: picture });
+    await waitFor(() => expect(fake.repo.uploadAvatar).toHaveBeenCalledWith(picture));
+    expect(store.getState().session.user).toBeNull();
+    finishers[0]?.(ok({ ...maya, avatarUrl: "http://x/a.png" }));
+    expect(await signingUp).toEqual(ok({ status: "ready", pictureFailure: null }));
+    expect(store.getState().session.user?.avatarUrl).toBe("http://x/a.png");
+  });
+
+  it("opens the app and says so when the picture cannot be saved", async () => {
+    const fake = setup(null);
+    // jsdom cannot make a preview of the picked file.
+    const preview = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
+    fake.repo.uploadAvatar.mockResolvedValueOnce(fail({ kind: "network", message: "Cannot reach the server." }));
+    renderGate();
+    await fillSignUp();
+    await userEvent.upload(
+      screen.getByTestId("avatar-input"),
+      new File([picture.bytes], "me.png", { type: "image/png" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByText("Workspace")).toBeInTheDocument();
+    expect(useToasts.getState().toasts[0]?.message).toBe("Your account is ready, but the picture could not be saved.");
+    preview.mockRestore();
+  });
+});
+
 async function open() {
   const fake = setup(null);
   const rootRoute = createRootRoute({ component: () => <AuthScreen emailEnabled /> });
@@ -176,8 +262,9 @@ describe("email flows (enabled)", () => {
     expect(fake.repo.resendEmailCode).toHaveBeenCalledWith({ email: "maya@acme.dev", purpose: "signUp" });
   });
 
-  it("signs up: details, then the 6-digit code, then the session opens", async () => {
+  it("signs up with a 6-digit code when the server asks for one", async () => {
     const fake = await open();
+    fake.repo.signUp.mockResolvedValueOnce(ok(null));
     await userEvent.click(screen.getByRole("button", { name: "Create an account" }));
     await userEvent.type(await screen.findByLabelText("Full name"), "  Maya Lin ");
     await userEvent.type(screen.getByLabelText("Email"), "maya@acme.dev");
@@ -201,10 +288,8 @@ describe("email flows (enabled)", () => {
 
   it("sends a new code on request and says so", async () => {
     const fake = await open();
-    await userEvent.click(screen.getByRole("button", { name: "Create an account" }));
-    await userEvent.type(await screen.findByLabelText("Full name"), "Maya");
-    await userEvent.type(screen.getByLabelText("Email"), "maya@acme.dev");
-    await userEvent.type(screen.getByLabelText("Password"), "longenough1");
+    fake.repo.signUp.mockResolvedValueOnce(ok(null));
+    await fillSignUp();
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await userEvent.click(await screen.findByRole("button", { name: "Send a new one" }));
     expect(await screen.findByText("We sent you a new code.")).toBeInTheDocument();

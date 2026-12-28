@@ -62,18 +62,13 @@ const fresh = () => `tauri-${Date.now()}-${Math.floor(Math.random() * 1e6)}@exam
 const password = "correct-horse-1";
 
 describe.skipIf(!url || !anonKey)("auth repository against local Supabase", () => {
-  it("signs up with an emailed code, signs out, logs in, and restores the session", async () => {
+  it("signs up without a code, signs out, logs in, and restores the session", async () => {
     const { repo, storage } = newRepo();
     const email = fresh();
 
-    expect((await repo.signUp({ fullName: "Maya Lin", email, password })).ok).toBe(true);
-    const code = await latestCode(email);
-
-    const wrong = await repo.verifyEmailCode({ email, code: "000000", purpose: "signUp" });
-    expect(wrong).toMatchObject({ ok: false, failure: { kind: "auth", message: "That code is wrong or has expired." } });
-
-    const verified = await repo.verifyEmailCode({ email, code, purpose: "signUp" });
-    expect(verified.ok && verified.value).toMatchObject({ email, fullName: "Maya Lin", isAnonymous: false });
+    // `enable_confirmations = false` in supabase/config.toml: the session opens at once.
+    const signedUp = await repo.signUp({ fullName: "Maya Lin", email, password });
+    expect(signedUp.ok && signedUp.value).toMatchObject({ email, fullName: "Maya Lin", isAnonymous: false });
     expect([...storage.data.keys()].some((k) => k.startsWith("sb-"))).toBe(true);
 
     expect((await repo.signOut()).ok).toBe(true);
@@ -95,34 +90,22 @@ describe.skipIf(!url || !anonKey)("auth repository against local Supabase", () =
     const { repo } = newRepo();
     const email = fresh();
     await repo.signUp({ fullName: "A", email, password });
-    await repo.verifyEmailCode({ email, code: await latestCode(email), purpose: "signUp" });
     await repo.signOut();
     const second = await newRepo().repo.signUp({ fullName: "B", email, password });
     expect(second).toMatchObject({ ok: false, failure: { message: "That email already has an account. Log in instead." } });
-  }, 60_000);
-
-  it("blocks login until the email is confirmed; the code then finishes sign-up", async () => {
-    const { repo } = newRepo();
-    const email = fresh();
-    await repo.signUp({ fullName: "A", email, password });
-    const code = await latestCode(email);
-    const blocked = await repo.signInWithPassword({ email, password });
-    expect(blocked).toMatchObject({ ok: false, failure: { kind: "emailNotConfirmed" } });
-    // Supabase allows one email a minute to the same address.
-    const again = await repo.resendEmailCode({ email, purpose: "signUp" });
-    expect(again).toMatchObject({ ok: false, failure: { message: "Too many attempts. Try again in a minute." } });
-    expect((await repo.verifyEmailCode({ email, code, purpose: "signUp" })).ok).toBe(true);
   }, 60_000);
 
   it("resets a forgotten password with an emailed code", async () => {
     const { repo } = newRepo();
     const email = fresh();
     await repo.signUp({ fullName: "A", email, password });
-    await repo.verifyEmailCode({ email, code: await latestCode(email), purpose: "signUp" });
     await repo.signOut();
 
     expect((await repo.sendPasswordReset(email)).ok).toBe(true);
-    const verified = await repo.verifyEmailCode({ email, code: await latestCode(email), purpose: "passwordReset" });
+    const code = await latestCode(email);
+    const wrong = await repo.verifyEmailCode({ email, code: code === "000000" ? "111111" : "000000", purpose: "passwordReset" });
+    expect(wrong).toMatchObject({ ok: false, failure: { kind: "auth", message: "That code is wrong or has expired." } });
+    const verified = await repo.verifyEmailCode({ email, code, purpose: "passwordReset" });
     expect(verified.ok).toBe(true);
     expect((await repo.updatePassword("a-brand-new-pass")).ok).toBe(true);
     await repo.signOut();
@@ -141,7 +124,6 @@ describe.skipIf(!url || !anonKey)("auth repository against local Supabase", () =
     const { repo } = newRepo();
     const email = fresh();
     await repo.signUp({ fullName: "A", email, password });
-    await repo.verifyEmailCode({ email, code: await latestCode(email), purpose: "signUp" });
     const png = Uint8Array.from(
       atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="),
       (c) => c.charCodeAt(0),

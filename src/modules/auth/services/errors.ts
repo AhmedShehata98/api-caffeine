@@ -33,6 +33,9 @@ export function mapEmailAuthError(error: unknown): Failure {
       case "over_email_send_rate_limit":
       case "over_request_rate_limit":
         return tooManyAttempts;
+      case "email_address_not_authorized":
+        // The project has no SMTP server of its own, so Supabase emails only its team members.
+        return { kind: "auth", message: "We cannot send emails right now. Try again later." };
       case "signup_disabled":
       case "email_provider_disabled":
         return { kind: "auth", message: "Email sign-up is not available right now." };

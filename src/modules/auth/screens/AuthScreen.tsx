@@ -31,11 +31,10 @@ import { emailCodeLength, minPasswordLength } from "../constants/limits";
 type Step = "logIn" | "signUp" | "confirmEmail" | "forgotPassword" | "newPassword" | "gitHub";
 
 /**
- * Email and password need an SMTP server on the hosted Supabase project. Until it
- * has one, the screen shows them disabled as "coming soon" (PRD §5.8). Local builds
- * turn them on with `VITE_EMAIL_SIGN_IN=true`.
+ * Email and password are on by default (PRD §5.8). A build with `VITE_EMAIL_SIGN_IN=false`
+ * shows them disabled as "coming soon", for a Supabase project without the email provider.
  */
-export const emailSignInEnabled = () => import.meta.env.VITE_EMAIL_SIGN_IN === "true";
+export const emailSignInEnabled = () => import.meta.env.VITE_EMAIL_SIGN_IN !== "false";
 
 interface Props {
   emailEnabled?: boolean;
@@ -43,6 +42,11 @@ interface Props {
 
 type FieldName = "fullName" | "email" | "password" | "code";
 type FieldErrors = Partial<Record<FieldName, string>>;
+
+/** The account opens without its picture, so a toast says what happened. */
+function reportPictureFailure() {
+  showFailure({ kind: "unexpected", message: "Your account is ready, but the picture could not be saved." });
+}
 
 /**
  * Full-screen log in and sign up. It has no "done" callback: a successful step
@@ -128,8 +132,14 @@ export function AuthScreen({ emailEnabled = emailSignInEnabled() }: Props) {
     ) {
       return;
     }
-    const result = await run(() => store.signUp({ fullName: fullName.trim(), email: emailText, password }));
-    if (!result?.ok) return;
+    const result = await run(async () => {
+      const signedUp = await store.signUp({ fullName: fullName.trim(), email: emailText, password, avatar });
+      // Reported here because the open session has already replaced this screen.
+      if (signedUp.ok && signedUp.value.status === "ready" && signedUp.value.pictureFailure) reportPictureFailure();
+      return signedUp;
+    });
+    if (!result?.ok || result.value.status === "ready") return;
+    // This server wants the email confirmed first.
     setOrigin("signUp");
     setCodePurpose("signUp");
     go("confirmEmail");
@@ -141,9 +151,7 @@ export function AuthScreen({ emailEnabled = emailSignInEnabled() }: Props) {
     setError(null);
     setNotice(null);
     const result = await store.completeSignUp({ email: emailText, code, purpose: codePurpose, avatar });
-    if (result.ok && result.value) {
-      showFailure({ kind: "unexpected", message: "Your account is ready, but the picture could not be saved." });
-    }
+    if (result.ok && result.value) reportPictureFailure();
     if (live.isMounted()) {
       setBusy(false);
       setError(result.ok ? null : result.failure.message);

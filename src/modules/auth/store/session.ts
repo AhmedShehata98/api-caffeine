@@ -10,6 +10,11 @@ export type SessionState =
   | { status: "error"; user: null; failure: Failure }
   | { status: "ready"; user: AuthUser | null };
 
+/** What sign-up led to: an open session, or a code to confirm the email first. */
+export type SignUpOutcome =
+  | { status: "ready"; pictureFailure: Failure | null }
+  | { status: "confirmEmail" };
+
 /** Port of `SessionNotifier`. The user is null when signed out. */
 export interface SessionStore {
   session: SessionState;
@@ -18,7 +23,12 @@ export interface SessionStore {
   signInWithGitHub: () => Promise<Result<AuthUser>>;
   cancelGitHub: () => void;
   signInWithPassword: (input: { email: string; password: string }) => Promise<Result<AuthUser>>;
-  signUp: (input: { fullName: string; email: string; password: string }) => Promise<Result<void>>;
+  signUp: (input: {
+    fullName: string;
+    email: string;
+    password: string;
+    avatar?: AvatarImage | null;
+  }) => Promise<Result<SignUpOutcome>>;
   /** The failure of a picture that could not be stored is the success value. */
   completeSignUp: (input: {
     email: string;
@@ -36,9 +46,9 @@ export interface SessionStore {
 export type UseSessionStore = UseBoundStore<StoreApi<SessionStore>>;
 
 export function createSessionStore(repository: AuthRepository): UseSessionStore {
-  // True while an emailed code started a session that is not ready yet (the new
-  // password is still to be saved). Session changes are ignored meanwhile, so the
-  // app does not open halfway.
+  // True while sign-up or an emailed code started a session that is not ready yet (the
+  // picture or the new password is still to be saved). Session changes are ignored
+  // meanwhile, so the app does not open halfway.
   let held = false;
   // Codes work once, so a retry after a later step failed must not send it again.
   let codeAccepted = false;
@@ -70,6 +80,13 @@ export function createSessionStore(repository: AuthRepository): UseSessionStore 
       setUser(user);
     };
 
+    /** Opens the app for a new account. A picture that cannot be stored never blocks it. */
+    const openNewAccount = async (user: AuthUser, avatar?: AvatarImage | null) => {
+      const uploaded = avatar ? await repository.uploadAvatar(avatar) : null;
+      open(uploaded?.ok ? uploaded.value : user);
+      return uploaded && !uploaded.ok ? uploaded.failure : null;
+    };
+
     const load = async () => {
       const mine = ++run;
       set({ session: { status: "loading", user: null } });
@@ -93,14 +110,20 @@ export function createSessionStore(repository: AuthRepository): UseSessionStore 
       cancelGitHub: () => repository.cancelPendingGitHub(),
       signInWithPassword: (input) => adopt(repository.signInWithPassword(input)),
 
-      signUp: (input) => repository.signUp(input),
+      async signUp({ avatar, ...details }) {
+        held = true;
+        const result = await repository.signUp(details);
+        if (result.ok && result.value) {
+          return ok({ status: "ready", pictureFailure: await openNewAccount(result.value, avatar) });
+        }
+        held = false;
+        return result.ok ? ok({ status: "confirmEmail" }) : result;
+      },
 
       async completeSignUp({ email, code, purpose, avatar }) {
         const ready = await acceptCode({ email, code, purpose });
         if (!ready.ok) return fail(ready.failure);
-        const uploaded = avatar ? await repository.uploadAvatar(avatar) : null;
-        open(uploaded?.ok ? uploaded.value : ready.value);
-        return ok(uploaded && !uploaded.ok ? uploaded.failure : null);
+        return ok(await openNewAccount(ready.value, avatar));
       },
 
       sendPasswordReset: (email) => repository.sendPasswordReset(email),

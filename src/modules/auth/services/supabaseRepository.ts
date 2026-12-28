@@ -144,7 +144,7 @@ export class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
-  signUp(input: { fullName: string; email: string; password: string }): Promise<Result<void>> {
+  signUp(input: { fullName: string; email: string; password: string }): Promise<Result<AuthUser | null>> {
     return this.guardEmail(async () => {
       const { data, error } = await withTimeout(
         this.client.auth.signUp({
@@ -155,10 +155,10 @@ export class SupabaseAuthRepository implements AuthRepository {
         requestTimeoutMs,
       );
       if (error) throw error;
-      // For a registered email Supabase reports success, sends no code and returns
-      // a user without identities. Waiting for a code would be a dead end.
+      // With email confirmation on, Supabase reports success for a registered email, sends
+      // no code and returns a user without identities. Waiting for a code would be a dead end.
       if (data.user?.identities?.length === 0) return fail(emailTaken);
-      return ok(undefined);
+      return ok(toAuthUser(data.session?.user));
     });
   }
 

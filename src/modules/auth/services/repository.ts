@@ -12,7 +12,8 @@ export interface AuthRepository {
   onCallbackError(listener: (failure: Failure) => void): () => void;
   /** Feeds a `api-caffeine-beta://auth-callback` link from the OS to the pending sign-in. */
   handleCallback(url: URL): Promise<void>;
-  signUp(input: { fullName: string; email: string; password: string }): Promise<Result<void>>;
+  /** The user when sign-up opened a session, or null when the server emailed a code to confirm first. */
+  signUp(input: { fullName: string; email: string; password: string }): Promise<Result<AuthUser | null>>;
   sendPasswordReset(email: string): Promise<Result<void>>;
   resendEmailCode(input: { email: string; purpose: EmailCodePurpose }): Promise<Result<void>>;
   verifyEmailCode(input: { email: string; code: string; purpose: EmailCodePurpose }): Promise<Result<AuthUser>>;

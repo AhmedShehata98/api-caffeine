@@ -3,7 +3,7 @@
 - Feature ID: not assigned
 - Stage: testing
 - State: in-progress
-- Updated: 2026-12-19
+- Updated: 2026-12-28
 - Next responsible role: suggested: reviewer / QA for the manual Windows check
 
 ## Objective and scope
@@ -25,6 +25,7 @@ Requirements: [docs/PRD.md](../../PRD.md) §5.8.
 | Only database triggers write `public.users` | confirmed | approved plan; a user could write any email into their own profile |
 | A failed picture upload never blocks sign-up | confirmed | approved plan |
 | Email and password ships disabled as "coming soon" in v2.0, until SMTP is set up | confirmed | user answer, 2026-12-19; `emailSignInEnabledProvider` |
+| Email and password is on by default, and sign-up skips the emailed code. Replaces the row above | confirmed | user request, 2026-12-28; `VITE_EMAIL_SIGN_IN`, `enable_confirmations` |
 | Log in / sign up design | confirmed | user answer, 2026-12-19 ("Build the screens") |
 | A stored guest starts on sign up; logging in to another account warns first, also when the app cannot tell whether there is work to lose | implementation choice | avoids silent data loss |
 
@@ -48,7 +49,8 @@ Requirements: [docs/PRD.md](../../PRD.md) §5.8.
 
 ## Risks and blockers
 
-- Hosted Supabase needs its own SMTP server, the same auth settings and the email templates.
+- Hosted Supabase needs the same auth settings, with "Confirm email" off. Password reset also needs its own SMTP server and the email templates.
+- Without confirmation anyone can register an address they do not own. Supabase links a later GitHub sign-in with that address to the same account, so whoever registered it first keeps access.
 - The migration and the new app version must be released together: older versions read `users.name`.
 
 ## Next steps

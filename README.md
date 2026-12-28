@@ -27,8 +27,8 @@ Built with [Tauri](https://v2.tauri.app/), React and Rust.
 - **Import:** paste a cURL command or choose a Postman v2.1 collection file.
 - **[Pipelines](docs/features/pipelines/README.md):** run saved requests in order
   and pass values from one response to the next request.
-- **Accounts:** sign up with GitHub and open your work on another computer. Email
-  and password sign-in is coming soon.
+- **Accounts:** sign up with GitHub or your email and open your work on another
+  computer.
 - **Team collaboration:** organizations, teams, roles, invitation links, an audit
   log and live updates. See the
   [checklist](docs/features/collaboration/e2e-checklist.md).
@@ -98,7 +98,7 @@ Set these values in `.env.local`, which Git ignores:
 | ------- | ----- |
 | `VITE_SUPABASE_URL` | The API URL, `http://127.0.0.1:54321` for local Supabase |
 | `VITE_SUPABASE_ANON_KEY` | The anon key. Never use the service-role key |
-| `VITE_EMAIL_SIGN_IN` | Optional. `true` turns on email and password sign-in |
+| `VITE_EMAIL_SIGN_IN` | Optional. `false` turns off email and password sign-in |
 
 Then start the app:
 
@@ -108,8 +108,9 @@ npx tauri dev
 
 ### Sign-in
 
-The app needs an account. With local Supabase, the quickest way is email: set
-`VITE_EMAIL_SIGN_IN=true` and read the 6-digit codes at <http://127.0.0.1:54324>.
+The app needs an account. With local Supabase, the quickest way is email: create an
+account with any address, no confirmation needed. Password reset codes arrive at
+<http://127.0.0.1:54324>.
 
 To use GitHub sign-in with local Supabase:
 
