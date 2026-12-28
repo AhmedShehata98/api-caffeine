@@ -1,232 +1,298 @@
 # Architecture
 
-> This describes the Flutter app (v2), which lives in `flutter/` on the
-> maintainer's machine (not in Git; elsewhere use the `v2.0` tag). Paths such as `lib/` and `test/` are
-> relative to that folder; `supabase/` is at the repo root. The Tauri app (v3) is at the repo root in
-> `src/` and `src-tauri/`; see `migration/PLAN.md` for its structure.
-
-API Caffeine is a **modular monolith**: one Flutter app, split into independent
-**modules** (business areas). Each module owns its layers in a flat folder
-structure and exposes a single public API file.
+API Caffeine is a desktop app built with **Tauri v2**, **React** and **Rust**, with **Supabase** (PostgreSQL) for shared data. It is a **modular monolith**: one app, split into independent modules that each expose a single public API file. There is no separate API server.
 
 ```
-App  ──►  Modules (projects, requests, ...)  ──►  Core (shared infra)
+┌──────────────────────── Desktop app ────────────────────────┐
+│  Webview: React + TypeScript (src/)                         │
+│    app-shell ─► modules ─► components, store ─► lib         │
+│              │         │ src/lib/ipc                        │
+│              │         ▼                                    │
+│              │   Tauri commands (src-tauri/src/commands/)   │
+│              │         ▼                                    │
+│              │   Rust core (src-tauri/crates/core/)         │
+└──────────────┼─────────┼────────────────────────────────────┘
+               ▼         ▼
+           Supabase    User APIs, MCP servers, device storage
 ```
+
+Coding rules and commands: [../agents.md](../agents.md). Tables: [DATA_MODEL.md](DATA_MODEL.md).
 
 ---
 
-## 1. Folder Structure
+## 1. What runs where
 
-```
-lib/
-├── main.dart                     # Entry point: ProviderScope + App
-├── app/
-│   ├── app.dart                  # MaterialApp, theme, router
-│   ├── router/                   # Route table — composes module routes
-│   └── di/                       # App-level provider overrides / wiring
-│
-├── core/                         # Shared, module-agnostic code
-│   ├── error/                    # Failure types, error mapping
-│   ├── network/                  # HTTP client, interceptors
-│   ├── database/                 # Supabase client provider + error mapping
-│   ├── utils/                    # Pure helpers
-│   └── ui/
-│       ├── theme/
-│       └── widgets/              # Generic reusable widgets
-│
-└── modules/
-    └── <module_name>/
-        ├── <module_name>.dart    # PUBLIC API (the only file others import)
-        ├── <module_name>_routes.dart
-        ├── models/
-        ├── repositories/
-        ├── services/
-        ├── providers/
-        ├── screens/
-        └── widgets/
+| Concern | Owner | Why |
+| ------- | ----- | --- |
+| UI, navigation, open tabs, cached server data | React | |
+| Organizations, projects, collections, requests, environments, pipelines, MCP server catalog | TypeScript repositories, through `@supabase/supabase-js` | There is no official Rust SDK for Supabase |
+| Sending user requests, running pipelines, MCP sessions, imports | Rust | Network, processes and heavy parsing stay out of the webview |
+| Settings, drafts, last selection | Rust, JSON files in the app data folder | |
+| Secret values and the Supabase session | Rust secret store | Sealed by the operating system |
+| Access control | PostgreSQL Row Level Security | The client is never trusted |
 
-test/                             # Mirrors lib/
-└── modules/<module_name>/...
-
-supabase/                         # Supabase CLI project (SQL, not Dart)
-├── config.toml
-├── schemas/                      # Declarative table definitions
-├── migrations/                   # Versioned migrations
-└── seed.sql                      # Initial / dev data
-```
-
-> **Not every folder is required.** Create only the folders a module actually
-> needs — e.g. a UI-only module may have just `screens/` and `widgets/`, while a
-> data-only module may have just `models/`, `repositories/` and `providers/`.
-> An empty layer is noise.
+A pipeline run uses both sides: TypeScript loads the pipeline and checks access in Supabase, and Rust runs the steps.
 
 ---
 
-## 2. Layers inside a Module
+## 2. Folder structure
 
-| Folder          | Responsibility                                           | May depend on                      |
-| --------------- | -------------------------------------------------------- | ---------------------------------- |
-| `models/`       | Immutable data classes (entities, DTOs)                  | nothing                            |
-| `repositories/` | Abstract contract + implementation (DB / network access) | `models`, `core`                   |
-| `services/`     | Business logic / use cases                               | `models`, repository **contracts** |
-| `providers/`    | Riverpod providers & notifiers (state + DI)              | `services`, `repositories`         |
-| `screens/`      | Route-level widgets                                      | `providers`, `widgets`, `core/ui`  |
-| `widgets/`      | Module-specific UI pieces                                | `providers`, `core/ui`             |
+```
+src/
+├── main.tsx                  # Entry point
+├── app-shell/                # Application layout
+│   ├── App.tsx               # Also AppShell, the gates and what several parts share
+│   ├── router.tsx            # Composes the module routes
+│   ├── wiring.ts             # Connects modules to each other
+│   ├── screens/              # Screens that combine several modules
+│   ├── sidebar/              # One folder per layout part
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   └── services/
+│   ├── top-bar/
+│   ├── nav-rail/
+│   └── status-bar/
+├── components/               # App-wide common components
+│   ├── Checkbox.tsx          # One or two files: directly here
+│   ├── Switch.tsx
+│   ├── dialog/               # More than two files: its own folder
+│   │   ├── Dialog.tsx
+│   │   ├── Dialog.test.tsx
+│   │   └── useDialogValue.ts
+│   └── toast/
+├── store/                    # Global state that no single module owns
+│   └── connection.ts         # Whether the internet and Supabase answer
+├── modules/<module_name>/    # Business areas (section 3)
+├── lib/                      # Shared, knows nothing about modules
+│   ├── failure.ts            # Failure type
+│   ├── query.ts              # TanStack Query client
+│   ├── ipc/                  # Typed wrappers around Tauri commands
+│   │   └── bindings/         # Generated from Rust by ts-rs
+│   ├── supabase/             # Client, guard, error mapping, row parsing
+│   └── realtime/             # Live project changes and presence
+├── styles/                   # Tokens and Tailwind theme
+├── assets/                   # Fonts and images
+└── test/                     # Test setup and shared fakes
 
-**Dependency direction:** `screens/widgets → providers → services → repositories → models`
+src-tauri/
+├── tauri.conf.json           # Window, CSP, updater, bundle
+├── build.rs                  # Commands that may be granted to the webview
+├── capabilities/default.json # Commands the main window may call
+├── permissions/autogenerated/ # Written by the build
+├── src/
+│   ├── lib.rs                # Plugins, managed state, command list
+│   └── commands/             # Thin commands, one file per area
+└── crates/core/              # Logic, no dependency on tauri
+    ├── src/                  # One file or folder per feature
+    └── tests/                # Tests against real servers and processes
 
-- UI never calls repositories directly.
-- Services depend on repository **abstractions**, never on implementations.
-- Only repository implementations use the Supabase client; no other layer
-  touches the database directly.
-- Infrastructure exceptions (e.g. `PostgrestException`) are caught in
-  repositories and converted to `Failure` types from `core/error`.
-- If a layer is skipped (e.g. no `services/` for simple CRUD), providers may
-  call repository contracts directly — but never the other way around.
+supabase/
+├── migrations/               # Versioned schema changes
+├── rollback/                 # Down scripts for the later migrations
+├── tests/                    # pgTAP tests for RLS and functions
+├── verification/             # Upgrade checks
+├── templates/                # Auth emails
+└── seed.sql                  # Local data
+```
+
+### Frontend top level
+
+- **`app-shell/`** holds the application layout. Each layout part has its own folder with `components/`, `hooks/` and `services/`, and only the folders it needs. Layout folders use `kebab-case`.
+- **`components/`** holds app-wide common components: checkbox, switch, buttons, inputs, dropdown, avatar and so on. They may use `lib`, but know nothing about modules or `src/store/`; they get what they need through props. A component with more than two files, tests included, gets its own `kebab-case` folder.
+- **`store/`** holds global state shared across the app. State that belongs to one module stays in that module's `store/`, even if others read it through the public API: settings, for example, belong to `settings`.
+- **Import direction:** `app-shell → modules → components and store → lib`, never the other way.
 
 ---
 
-## 3. Module Rules
+## 3. Modules
 
-1. **Independent** — a module can be removed without breaking others' internals.
-2. **Public API only** — other modules import `modules/<name>/<name>.dart` only.
-   Never import another module's `repositories/`, `services/`, `screens/`, etc.
-3. **Expose contracts, not implementations** — the public API exports abstract
-   interfaces, models needed by consumers, providers, and routes.
-4. **No cycles** — if two modules need each other, move the shared contract to
-   `core/` or invert the dependency.
-5. **Keep modules cohesive** — if a module grows too large, split it into two
-   modules rather than nesting sub-folders inside it.
+Current modules: `audit`, `auth`, `collections`, `environments`, `import`, `legacy_import`, `mcp_lab`, `organization`, `pipelines`, `project`, `requests`, `settings`, `team`, `updates`.
 
-### Public API template — `modules/<module_name>/<module_name>.dart`
-
-```dart
-/// Public interface of the <module_name> module.
-/// Other modules must import ONLY this file.
-library;
-
-export 'models/<model>.dart';
-export 'repositories/<name>_repository.dart'; // abstract contract only
-export 'providers/<name>_providers.dart';
-export '<module_name>_routes.dart';
-```
-
----
-
-## 4. Module Template
-
-Example: module `projects`.
+### Folders in a module
 
 ```
-modules/projects/
-├── projects.dart                         # public API
-├── projects_routes.dart
-├── models/
-│   ├── project.dart
-│   └── project_draft.dart
-├── repositories/
-│   ├── project_repository.dart           # abstract
-│   └── project_repository_impl.dart      # implementation
-├── services/create_project_service.dart
-├── providers/project_providers.dart
-├── screens/create_project_screen.dart
-└── widgets/project_form.dart
+src/modules/<module_name>/
+├── <module_name>.ts          # PUBLIC API, the only file at the module root
+├── components/               # UI components of this module
+│   └── SaveRequestDialog.tsx
+├── screens/                  # Route-level components and routes.tsx
+│   ├── RequestScreen.tsx
+│   └── routes.tsx
+├── hooks/                    # Custom React Hooks
+│   └── useResponseBody.ts
+├── constants/                # Constants of this module
+├── store/                    # Zustand stores of this module
+│   └── tabs.ts
+└── services/                 # Business logic and data access, if needed
+    ├── models.ts
+    ├── service.ts
+    ├── repository.ts
+    ├── supabaseRepository.ts
+    ├── instance.ts
+    ├── cache.ts
+    └── controller.ts
 ```
 
-**Repository (contract + impl)**
+| Folder | Contains | Rules |
+| ------ | -------- | ----- |
+| `components/` | Dialogs, panels, rows, fields | No business logic. Common components go in `src/components/` |
+| `screens/` | `*Screen.tsx`, `routes.tsx` and other route-level components, such as `SessionGate.tsx` | Compose components and hooks |
+| `hooks/` | `use*` Hooks, including TanStack Query hooks | One file per Hook, named after it |
+| `constants/` | Limits, default values, option lists | Plain values, no logic |
+| `store/` | Zustand stores | One store per responsibility. State shared by the whole app goes in `src/store/` |
+| `services/` | The files below, plus validators and cache updates | No JSX |
 
-```dart
-abstract interface class ProjectRepository {
-  Future<Result<Project>> create(ProjectDraft draft);
+Files in `services/`:
+
+| File | Responsibility |
+| ---- | -------------- |
+| `models.ts` | Types, and row-to-model conversion |
+| `repository.ts` | Repository interface |
+| `supabaseRepository.ts` | Supabase implementation |
+| `service.ts` | Validation and business rules |
+| `instance.ts` | Builds the service with its repository; lets tests replace it |
+| `cache.ts` | TanStack Query keys, cache reads and updates, realtime changes |
+| `controller.ts` | Actions for the UI: call the service, then update the cache |
+
+**Dependency direction:** `screens → components → hooks → store and services → constants`. A folder may import from any folder to its right, never to its left. `store/` and `services/` may import each other, but two files must not form a cycle. `routes.tsx` is exported through the public API.
+
+**Not every folder is required.** Create only what the module needs; a small module may have just `components/` and `hooks/`. Tests sit next to the file they test.
+
+React Hooks rules are in [../agents.md](../agents.md#typescript-and-react).
+
+### Module rules
+
+1. **Public API only.** Import `modules/<name>/<name>`, never another module's internal files.
+2. **No cycles.** Move a shared contract to `src/lib/`, or connect the modules in `src/app-shell/wiring.ts`.
+3. **One direction.** `app-shell → modules → components and store → lib` (section 2).
+4. **Cohesive.** If a module grows too large, split it into two modules.
+
+`src/test/architecture.test.ts` checks the first three rules, the folder order inside a module and where `invoke` is imported. It reads production files only: tests may import a module's internals.
+
+```ts
+// Good: the public API of another module
+import { useCurrentProject } from "../project/project";
+
+// Bad: reaching into its internals
+import { SupabaseProjectRepository } from "../project/supabaseRepository";
+```
+
+### Example: `collections`
+
+Paths are inside the module.
+
+```ts
+// services/repository.ts
+export interface CollectionRepository {
+  delete: (id: string) => Promise<Result<void>>;
+  // ...
 }
 
-class ProjectRepositoryImpl implements ProjectRepository {
-  ProjectRepositoryImpl(this._client);
-  final SupabaseClient _client;
+// services/supabaseRepository.ts: guard adds a timeout and turns errors into a Failure
+export class SupabaseCollectionRepository implements CollectionRepository {
+  constructor(private readonly client: SupabaseClient) {}
 
-  @override
-  Future<Result<Project>> create(ProjectDraft draft) async {
-    try {
-      final row = await _client
-          .from('projects')
-          .insert(draft.toJson())
-          .select()
-          .single();
-      return Result.success(Project.fromJson(row));
-    } on PostgrestException catch (e) {
-      return Result.failure(StorageFailure(e.message)); // never leak infra errors
-    }
+  delete(id: string): Promise<Result<void>> {
+    return guard(async () => {
+      must(await this.client.from("collections").delete().eq("id", id));
+    });
   }
 }
-```
 
-**Service**
-
-```dart
-class CreateProjectService {
-  CreateProjectService(this._repository);
-  final ProjectRepository _repository;
-
-  Future<Result<Project>> call(ProjectDraft draft) {
-    if (draft.name.trim().isEmpty) {
-      return Future.value(Result.failure(const ValidationFailure('Name is required')));
-    }
-    return _repository.create(draft);
-  }
+// services/service.ts: rules, no Supabase
+rename(id: string, name: string, expectedVersion?: number): Promise<Result<Collection>> {
+  const valid = validateName(name, label);
+  if (valid.failure) return Promise.resolve(fail(valid.failure));
+  return this.repository.rename(id, valid.name, expectedVersion);
 }
 ```
 
-**Providers**
+---
 
-```dart
-final projectRepositoryProvider = Provider<ProjectRepository>(
-  (ref) => ProjectRepositoryImpl(ref.watch(supabaseClientProvider)),
-);
+## 4. State
 
-final createProjectServiceProvider = Provider(
-  (ref) => CreateProjectService(ref.watch(projectRepositoryProvider)),
-);
-```
+| Kind | Where |
+| ---- | ----- |
+| Data from Supabase | TanStack Query, no automatic retries |
+| Client state of one module | Zustand, in the module's `store/` |
+| Client state no single module owns | Zustand, in `src/store/` |
+| State of one component | React state |
+| Runtime state of Rust commands | Tauri managed state (`app.manage`) |
+| Data that survives a restart on this device | Rust stores |
 
-**Screen** — reads providers, renders state, no business logic.
+Realtime events update or refetch the cached queries. Rows carry a `version`: a save that expects an older version returns a `conflict` failure, and an older realtime event is ignored.
 
 ---
 
-## 5. Cross-Module Communication
+## 5. Rust side
 
-```dart
-// ✅ requests module using projects module
-import 'package:api_caffeine/modules/projects/projects.dart';
+The workspace has two crates:
 
-final project = ref.watch(selectedProjectProvider);
+- **`api-caffeine`** (`src-tauri/src/`): the Tauri shell. It sets up plugins and managed state. Commands check input, call the core and convert the result.
+- **`api-caffeine-core`** (`src-tauri/crates/core/`): the logic. It does not depend on `tauri`, so it is tested without a window.
 
-// ❌ reaching into internals
-import 'package:api_caffeine/modules/projects/repositories/project_repository_impl.dart';
-```
+The core is organized by feature (`http.rs`, `import.rs`, `mcp/`, `pipeline/`, ...), not by layer. Traits exist only where an implementation really varies, such as `SecretStore` (per operating system) and `RunHost` (what a pipeline run asks of its caller).
+
+### Talking to the UI
+
+- **Commands** answer one call: `invoke` in `src/lib/ipc/`.
+- **Channels** stream progress of one call, as in pipeline runs and MCP sessions.
+- **Events** announce something the UI did not ask for, such as a deep link.
+- Large response bodies stay in Rust. The UI gets metadata and reads the body as raw bytes when it shows it.
+
+### Adding a Tauri command
+
+- [ ] Put the logic in `crates/core/`, with tests.
+- [ ] Add the `#[tauri::command]` function in `src-tauri/src/commands/<area>.rs`, returning `Result<_, Failure>` if it can fail.
+- [ ] Add it to `generate_handler!` in `src-tauri/src/lib.rs`.
+- [ ] Add its name to the list in `src-tauri/build.rs`.
+- [ ] Grant `allow-<command-name>` in `src-tauri/capabilities/default.json`.
+- [ ] Derive `TS` on new types that cross to the UI, then run `cargo test --workspace` to write the bindings.
+- [ ] Add a typed wrapper in `src/lib/ipc/`.
 
 ---
 
-## 6. Adding a New Module — Checklist
+## 6. Database
 
-- [ ] Create `modules/<module>/<module>.dart` public API file.
-- [ ] Create only the layer folders the module needs
-      (`models/`, `repositories/`, `services/`, `providers/`, `screens/`, `widgets/`).
-- [ ] Define repository contract before implementation.
-- [ ] Map infrastructure errors to `core/error` failures.
-- [ ] Expose providers / routes through the public API.
-- [ ] Register routes in `app/router/`.
-- [ ] Add unit tests (services, repositories) and widget tests (key screens) under `test/` mirroring `lib/`.
-- [ ] Run `flutter analyze` and `flutter test`.
+- The client reads and writes tables directly; Row Level Security decides what each user may see and change.
+- Operations that touch several tables or need extra checks are SQL functions, such as `accept_invitation` and `transfer_ownership`.
+- Triggers keep versions, audit logs and cross-table rules.
+- Schema changes are new files in `supabase/migrations/`. Do not edit a migration that has already been applied.
 
 ---
 
-## 7. Naming
+## 7. Errors
 
-| Item          | Convention             | Example                        |
-| ------------- | ---------------------- | ------------------------------ |
-| Files         | `snake_case.dart`      | `create_project_service.dart`  |
-| Classes       | `PascalCase`           | `CreateProjectService`         |
-| Providers     | `<name>Provider`       | `createProjectServiceProvider` |
-| Repo contract | `<Name>Repository`     | `ProjectRepository`            |
-| Repo impl     | `<Name>RepositoryImpl` | `ProjectRepositoryImpl`        |
-| Screens       | `<Name>Screen`         | `CreateProjectScreen`          |
+Infrastructure errors become a `Failure` with a `kind` and a message that can be shown to the user.
+
+| Source | Converted in |
+| ------ | ------------ |
+| Supabase | `guard` and `mapSupabaseError` in `src/lib/supabase/`; `auth` adds its own mapping |
+| Rust core | `Failure` in `crates/core/src/failure.rs` |
+| Failed `invoke` | `toFailure` in `src/lib/ipc/result.ts` |
+
+Operations that can fail return `Result<T>`, either `{ ok: true, value }` or `{ ok: false, failure }`. Query functions use `unwrap` from `src/lib/query.ts`, because TanStack Query expects a rejected promise.
+
+---
+
+## 8. Security
+
+- The webview may call only the commands in `capabilities/default.json`. It has no general file system, shell or HTTP permission.
+- The CSP limits connections to the app itself and Supabase.
+- Only the Supabase anon key ships in the app.
+- Secret values stay on this device: a file sealed with DPAPI on Windows, the system keyring on macOS and Linux. Supabase stores a placeholder.
+- Starting a local MCP server needs the user's approval on each device.
+- App updates must be signed with the project's key.
+
+---
+
+## 9. Adding a module
+
+- [ ] Create `src/modules/<name>/<name>.ts` and export only what others need. Keep it the only file at the module root.
+- [ ] Create only the folders from section 3 that the module needs.
+- [ ] Define the repository interface before the implementation.
+- [ ] Return `Result` and `Failure`, never raw errors.
+- [ ] Add its routes to `src/app-shell/router.tsx`.
+- [ ] For a new table: add a migration with RLS policies, and SQL tests.
+- [ ] Add tests next to the code.
+- [ ] Run the checks in [../agents.md](../agents.md#commands).

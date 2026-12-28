@@ -1,8 +1,0 @@
-import { showFailure } from "../../lib/ui/toast";
-import { installUpdate } from "./store";
-
-/** Installs the ready update and says when that fails. */
-export async function installOrReport(confirmLeaving: () => Promise<boolean>): Promise<void> {
-  const result = await installUpdate(confirmLeaving);
-  if (!result.ok) showFailure(result.failure);
-}

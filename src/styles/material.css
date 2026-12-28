@@ -115,7 +115,7 @@
 
 /*
  * Classes React's <ViewTransition> gives to what enters (new) and leaves (old).
- * `page*` are used in AppShell, `dialog` and `scrim` in lib/ui/Dialog.
+ * `page*` are used in AppShell, `dialog` and `scrim` in components/dialog/Dialog.
  */
 /* React hides the unchanged rest of the page here; its default 250ms fade would only delay the end. */
 ::view-transition-old(root) {

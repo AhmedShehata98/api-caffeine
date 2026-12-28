@@ -1,6 +1,6 @@
 import { fail, ok, type Result } from "../lib/ipc/result";
-import type { AuditEntry } from "../modules/audit/models";
-import type { AuditRepository } from "../modules/audit/repository";
+import type { AuditEntry } from "../modules/audit/services/models";
+import type { AuditRepository } from "../modules/audit/services/repository";
 import type {
   AcceptedInvitation,
   CreatedInvitation,
@@ -9,12 +9,12 @@ import type {
   OrganizationMember,
   OrganizationMembership,
   OrganizationRole,
-} from "../modules/organization/models";
-import type { OrganizationRepository } from "../modules/organization/repository";
-import type { Project, ProjectMember, ProjectRole, ProjectTeamAccess } from "../modules/project/models";
-import type { ProjectRepository } from "../modules/project/repository";
-import type { Team, TeamMember, TeamRole } from "../modules/team/models";
-import type { TeamRepository } from "../modules/team/repository";
+} from "../modules/organization/services/models";
+import type { OrganizationRepository } from "../modules/organization/services/repository";
+import type { Project, ProjectMember, ProjectRole, ProjectTeamAccess } from "../modules/project/services/models";
+import type { ProjectRepository } from "../modules/project/services/repository";
+import type { Team, TeamMember, TeamRole } from "../modules/team/services/models";
+import type { TeamRepository } from "../modules/team/services/repository";
 
 const person = (userId: string, role: OrganizationRole, name: string): OrganizationMember => ({
   userId,

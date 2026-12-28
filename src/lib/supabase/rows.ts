@@ -37,3 +37,9 @@ export function optBool(row: Row, key: string): boolean | null {
   const value = row[key];
   return typeof value === "boolean" ? value : null;
 }
+
+/** The joined `users(name:full_name, email, avatar_url)` part of a member row. */
+export function userPart(row: Row): { name: string | null; email: string | null; avatarUrl: string | null } {
+  const user = isRow(row.users) ? row.users : {};
+  return { name: optString(user, "name"), email: optString(user, "email"), avatarUrl: optString(user, "avatar_url") };
+}

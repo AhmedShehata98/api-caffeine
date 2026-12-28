@@ -1,7 +1,7 @@
 import { storageFailure } from "../lib/failure";
 import { fail, ok } from "../lib/ipc/result";
-import type { Pipeline } from "../modules/pipelines/models";
-import type { PipelineRepository } from "../modules/pipelines/repository";
+import type { Pipeline } from "../modules/pipelines/services/models";
+import type { PipelineRepository } from "../modules/pipelines/services/repository";
 
 /** Pipelines kept in memory, with the revision check of the real table. */
 export function memoryPipelines(initial: Pipeline[] = []): PipelineRepository & { rows: Pipeline[] } {
