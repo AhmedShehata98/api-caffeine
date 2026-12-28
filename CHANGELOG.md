@@ -1,5 +1,22 @@
 # Change log
 
+## [v3.2.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.2.0) · 2026-12-28
+
+### New
+
+- GraphQL requests. Choose "New GraphQL request" to write a query with variables inside your collections. The response says whether it worked, partly worked or failed, and lists the errors.
+- Postman collections now keep the query and variables of GraphQL requests.
+
+### Fixes
+
+- `Ctrl+Enter` in an editor now only sends the request, without adding a line.
+- On macOS and Linux, local MCP servers now stop when the app is killed.
+
+### Good to know
+
+- Versions before 3.2.0 show a GraphQL request with an empty body and cannot change its type. Update to edit it.
+- Schema docs, pipelines and subscriptions for GraphQL are not available yet.
+
 ## [v3.1.3](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.1.3) · 2026-12-26
 
 ### Fixes
