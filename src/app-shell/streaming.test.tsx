@@ -54,6 +54,8 @@ vi.mock("react-resizable-panels", () => ({
 let world: FakeStreamWorld;
 let workspace: ReturnType<typeof fakeWorkspace>;
 let calls: string[];
+let scopes: unknown[];
+let auth: ReturnType<typeof fakeAuthRepository>;
 /** The channel of the last Connect, to play what Rust would send. */
 let events: { onmessage: (message: unknown) => void };
 let connectArgs: Record<string, unknown>;
@@ -68,6 +70,7 @@ beforeEach(() => {
   queryClient.clear();
   world = new FakeStreamWorld();
   calls = [];
+  scopes = [];
   rows = [];
   const base = fakeBackend();
   core.invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
@@ -82,6 +85,8 @@ beforeEach(() => {
         world.device.set(id, args?.["values"] as Record<string, string>);
         return null;
       case "stream_set_scope":
+        scopes.push(args);
+        return null;
       case "stream_disconnect":
       case "stream_forget":
         return null;
@@ -118,7 +123,8 @@ beforeEach(() => {
     }
   });
   workspace = fakeWorkspace();
-  setAuthRepositoryForTests(fakeAuthRepository().repo);
+  auth = fakeAuthRepository();
+  setAuthRepositoryForTests(auth.repo);
   setOrganizationRepositoryForTests(workspace.organizations);
   setProjectRepositoryForTests(workspace.projects);
   setTeamRepositoryForTests(workspace.teams);
@@ -231,6 +237,13 @@ describe("Streaming", () => {
     expect(screen.getByRole("heading", { name: "The server answered 401 Unauthorized" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Open Auth" }));
     expect(screen.getByRole("button", { name: /^Auth/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("ends the connections in Rust when signing out", async () => {
+    await connectPasted();
+    await status({ state: "live", handshake });
+    await act(async () => void auth.repo.signOut());
+    await waitFor(() => expect(scopes.at(-1)).toEqual({ userId: null, projectId: null }));
   });
 
   it("asks before a live connection is closed by leaving", async () => {
