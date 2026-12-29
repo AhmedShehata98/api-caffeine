@@ -61,13 +61,20 @@ pub(crate) fn proxy_through(url: &Url) -> Option<Proxy> {
     ))
 }
 
-pub fn build_client(settings: &NetworkSettings) -> Result<Client, Failure> {
+/// `read_timeout` is the longest gap with no data while reading. `None` for a stream,
+/// which may be silent for as long as it likes.
+pub fn build_client(
+    settings: &NetworkSettings,
+    read_timeout: Option<Duration>,
+) -> Result<Client, Failure> {
     let mut builder = Client::builder()
         .connect_timeout(settings.timeout)
-        .read_timeout(settings.timeout)
         .redirect(Policy::none())
         .referer(false)
         .http1_only();
+    if let Some(gap) = read_timeout {
+        builder = builder.read_timeout(gap);
+    }
     let proxy = settings.proxy_url.as_deref().map(str::trim);
     if let Some(proxy) = proxy.filter(|p| !p.is_empty()) {
         // An older version may have stored an address that is refused today. Going direct
@@ -86,10 +93,35 @@ fn has(headers: &[(String, String)], name: &str) -> bool {
     headers.iter().any(|(k, _)| k.eq_ignore_ascii_case(name))
 }
 
-/// What `dio_failure_mapper.dart` does with each kind of error.
-fn map_error(error: &reqwest::Error) -> Failure {
+/// Why a request got no usable reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NetworkProblem {
+    TimedOut,
+    Certificate,
+    HostNotFound,
+    NoConnection,
+    Other,
+}
+
+impl NetworkProblem {
+    /// The sentences of `dio_failure_mapper.dart`.
+    pub fn failure(self) -> Failure {
+        let message = match self {
+            NetworkProblem::TimedOut => "The request timed out.",
+            NetworkProblem::Certificate => "The server certificate is not valid.",
+            NetworkProblem::HostNotFound => {
+                "Could not resolve the host. Check the URL and your connection."
+            }
+            NetworkProblem::NoConnection => "Could not connect to the server.",
+            NetworkProblem::Other => return unexpected(),
+        };
+        Failure::Network(message.into())
+    }
+}
+
+pub fn classify(error: &reqwest::Error) -> NetworkProblem {
     if error.is_timeout() {
-        return Failure::Network("The request timed out.".into());
+        return NetworkProblem::TimedOut;
     }
     let chain = {
         // Not the error's own text: it carries the URL, and a host named "localhost"
@@ -107,7 +139,7 @@ fn map_error(error: &reqwest::Error) -> Failure {
         || chain.contains("unknownissuer")
         || chain.contains("invalid peer")
     {
-        return Failure::Network("The server certificate is not valid.".into());
+        return NetworkProblem::Certificate;
     }
     if error.is_connect() {
         let dns = chain.contains("dns error")
@@ -116,19 +148,16 @@ fn map_error(error: &reqwest::Error) -> Failure {
             || chain.contains("nodename")
             || chain.contains("no such host")
             || chain.contains("no address associated");
-        return Failure::Network(
-            if dns {
-                "Could not resolve the host. Check the URL and your connection."
-            } else {
-                "Could not connect to the server."
-            }
-            .into(),
-        );
+        return if dns {
+            NetworkProblem::HostNotFound
+        } else {
+            NetworkProblem::NoConnection
+        };
     }
     if error.is_request() && chain.contains("connect") {
-        return Failure::Network("Could not connect to the server.".into());
+        return NetworkProblem::NoConnection;
     }
-    unexpected()
+    NetworkProblem::Other
 }
 
 fn gunzip(bytes: &[u8]) -> Vec<u8> {
@@ -195,11 +224,11 @@ async fn send_once(
     headers: &[(String, String)],
     body: Option<&str>,
     multipart: Option<&[(String, String)]>,
-) -> Result<Response, Failure> {
+) -> Result<Response, NetworkProblem> {
     let mut builder = client.request(method(verb), url.clone());
     for (k, v) in headers {
-        let name = HeaderName::from_bytes(k.as_bytes()).map_err(|_| unexpected())?;
-        let value = HeaderValue::from_str(v).map_err(|_| unexpected())?;
+        let name = HeaderName::from_bytes(k.as_bytes()).map_err(|_| NetworkProblem::Other)?;
+        let value = HeaderValue::from_str(v).map_err(|_| NetworkProblem::Other)?;
         builder = builder.header(name, value);
     }
     if let Some(fields) = multipart {
@@ -225,7 +254,7 @@ async fn send_once(
             None => {}
         }
     }
-    builder.send().await.map_err(|e| map_error(&e))
+    builder.send().await.map_err(|e| classify(&e))
 }
 
 /// Whether a redirect is followed, or shown as the response. A 307 or 308 repeats the
@@ -244,7 +273,7 @@ async fn send_following(
     client: &Client,
     request: &PreparedRequest,
     follow: bool,
-) -> Result<Response, Failure> {
+) -> Result<Response, NetworkProblem> {
     let mut headers = wire_headers(request);
     let mut verb = request.method;
     let mut body = request.body.clone();
@@ -274,9 +303,9 @@ async fn send_following(
             return Ok(response);
         };
         if hops >= MAX_REDIRECTS {
-            return Err(unexpected());
+            return Err(NetworkProblem::Other);
         }
-        let next = url.join(location).map_err(|_| unexpected())?;
+        let next = url.join(location).map_err(|_| NetworkProblem::Other)?;
         if next.host_str() != url.host_str() {
             headers.retain(|(k, _)| {
                 !k.eq_ignore_ascii_case("authorization") && !k.eq_ignore_ascii_case("cookie")
@@ -292,6 +321,16 @@ async fn send_following(
     }
 }
 
+/// Sends the request and returns the reply before its body, for a reply that is read as
+/// it arrives. The caller limits how long it waits and may drop the future to stop it.
+pub async fn open(
+    client: &Client,
+    request: &PreparedRequest,
+    follow_redirects: bool,
+) -> Result<Response, NetworkProblem> {
+    send_following(client, request, follow_redirects).await
+}
+
 async fn read_body(
     mut response: Response,
     limit: Option<usize>,
@@ -300,7 +339,7 @@ async fn read_body(
     let reason = response.status().canonical_reason().map(str::to_owned);
     let headers = collect_headers(&response);
     let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|e| map_error(&e))? {
+    while let Some(chunk) = response.chunk().await.map_err(|e| classify(&e).failure())? {
         if limit.is_some_and(|max| body.len() + chunk.len() > max) {
             return Err(Failure::ResourceLimit(
                 "Response exceeds the configured size limit.".into(),
@@ -334,10 +373,12 @@ pub async fn send(
     if cancel.is_cancelled() {
         return Err(cancelled());
     }
-    let client = build_client(settings)?;
+    let client = build_client(settings, Some(settings.timeout))?;
     let started = Instant::now();
     let work = async {
-        let response = send_following(&client, request, settings.follow_redirects).await?;
+        let response = send_following(&client, request, settings.follow_redirects)
+            .await
+            .map_err(NetworkProblem::failure)?;
         read_body(response, max_response_bytes).await
     };
     let (status, reason, headers, body) = tokio::select! {
