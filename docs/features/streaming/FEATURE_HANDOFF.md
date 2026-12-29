@@ -1,10 +1,10 @@
 # Feature Handoff: Streaming
 
 - Feature ID: not assigned
-- Stage: design
-- State: ready-for-handoff (owner review)
+- Stage: planning
+- State: waiting for GraphQL slices 2 to 5
 - Updated: 2026-12-29
-- Next responsible role: the owner, to look at the call screens (S14, S15) and answer the open questions
+- Next responsible role: the owner, to review the implementation plan
 
 ## Objective and scope
 
@@ -17,6 +17,7 @@
 - Vision, competitors, requirements, risks: [PRD.md](PRD.md)
 - Order, releases, stories: [BACKLOG.md](BACKLOG.md)
 - Screens, states, wording: [UI_UX_SPEC.md](UI_UX_SPEC.md)
+- How it is built: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
 - Clickable prototype: [prototype/index.html](prototype/index.html). One generated file; the script that made it is not kept, and the app does not use it.
 
 ## Decisions and constraints
@@ -35,10 +36,10 @@
 | No early test of the Linux call page and the macOS certificate; SP-3 tries them before release 5 | confirmed | user reply, 2026-12-29; risk accepted |
 | Camera and microphone turn off when the user leaves the call | proposed | PRD BR-8 |
 | Socket.IO is a kind of WebSocket connection, not a fourth sub-section | proposed | PRD D9 |
-| Connected button groups, secondary container for selection, separate rounded panes | proposed | they change the UI guidelines, see UI_UX_SPEC.md §2 |
+| Connected button groups, secondary container for selection, separate rounded panes: in Streaming only | confirmed | user reply, 2026-12-29; UI_UX_SPEC.md §2 |
 | Order SSE, WebSocket, WebRTC | proposed | PRD Q1 |
 | WebRTC engine for data channels | pending | PRD Q2, spike SP-2 |
-| Before or after GraphQL slices 2 to 5 | pending | PRD Q3 |
+| Streaming comes after GraphQL slices 2 to 5 | confirmed | user reply, 2026-12-29; PRD Q3 |
 | Socket.IO library or own codec | pending | PRD R7, spike SP-4 |
 | Socket.IO version 2 servers are not supported | proposed | PRD Q5 |
 | No automatic reconnect by default | proposed | matches GraphQL FR-24 |
@@ -47,14 +48,14 @@
 
 - An SSE reader exists in `src-tauri/crates/core/src/mcp/sse.rs`. It belongs to the MCP module and does not report comments, which FR-31 needs.
 - `build_client` in `http.rs` uses the request timeout as the longest silence while reading. FR-32 needs its own value.
-- GraphQL slice 5 plans `tokio-tungstenite` for subscriptions. One WebSocket engine should serve both, and Socket.IO on top of it.
+- GraphQL slice 5 builds the one WebSocket engine, with `tokio-tungstenite`, to the contract in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §9. Streaming and Socket.IO reuse it.
 - `mcp_servers` is the model for the new table: secret keys, roles, versions, live updates.
 - New unsaved work must be added to `src/app-shell/unsavedWork.ts`.
 - `docs/PRD.md` §4 lists WebSocket as a non-goal. Update it with the first code change, as was done for GraphQL.
 
 ## Progress and verification
 
-- Completed: research from public docs, PRD, backlog, UX specification, prototype (second design).
+- Completed: research from public docs, PRD, backlog, UX specification, prototype (second design), implementation plan (draft).
 - Checked: see [UI_UX_SPEC.md](UI_UX_SPEC.md) §8.
 - Not done: user interviews, test with developers, spikes, any app code.
 
@@ -68,6 +69,7 @@
 
 ## Next steps
 
-1. The owner looks at S14 and S15, and the guideline changes in UI_UX_SPEC.md §2, and answers PRD Q1 and Q3.
-2. Show the prototype to three to five developers (questions in the UX specification §9).
-3. Spike SP-1, then plan release 1.
+1. The owner reviews the implementation plan, looks at S14 and S15, and answers PRD Q1.
+2. GraphQL slices 2 to 5.
+3. Show the prototype to three to five developers (questions in the UX specification §9).
+4. Entry gate in the implementation plan §2, then spike SP-1.

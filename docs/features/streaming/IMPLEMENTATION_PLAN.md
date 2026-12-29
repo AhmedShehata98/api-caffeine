@@ -1,0 +1,495 @@
+# Streaming: implementation plan
+
+_Status: draft, waiting for the owner's review · Last updated: 2026-12-29_
+
+Related: [PRD](PRD.md) · [Backlog](BACKLOG.md) · [UX specification](UI_UX_SPEC.md) · [Handoff](FEATURE_HANDOFF.md) ·
+[Architecture](../../ARCHITECTURE.md) · [Coding rules](../../../agents.md)
+
+This file says **how** Streaming is built. The PRD says what, the backlog says when a story is done. If they disagree
+with this file, they win. Release 1 (SSE) is planned in detail, releases 2 to 5 as structure only: refine each one after
+the release before it.
+
+## 1. Architecture in one page
+
+```
+┌──────────────────────────── Webview ────────────────────────────┐
+│ app-shell: nav rail, route, StreamingHost, unsavedWork, wiring  │
+│ modules/streaming                                               │
+│   screens ─► components ─► hooks ─► store and services          │
+│   catalog (TanStack Query)      live sessions, rows (Zustand)   │
+└──────────┬──────────────────────────────┬───────────────────────┘
+           │ repository                   │ src/lib/ipc/stream.ts
+           ▼                              ▼
+       Supabase                 commands/streaming.rs (thin)
+   stream_connections                     ▼
+   settings, placeholders       crates/core/src/stream/
+                                  registry ─► session ─► http.rs, sse.rs ─► server
+                                                 │
+                                                 ▼
+                                  traffic log: every message, sanitized
+                                  tick ─► UI pulls rows ─► UI asks for one message
+```
+
+**One rule carries the design: Rust owns the traffic, the webview owns the view.** Rust connects, parses, stores and
+reads fields out of messages. The webview gets small rows and folds them into Flow, chat bubbles or an answer. This is what
+MCP Lab's monitor and the response bodies already do, and it is what ARCHITECTURE.md §5 asks for.
+
+## 2. Entry gate
+
+Streaming starts after GraphQL slices 2 to 5 (owner, 2026-12-29). Before the first slice:
+
+- [ ] GraphQL slice 5 is merged, and its WebSocket engine meets §9.
+- [ ] The owner has reviewed this plan and answered PRD Q1 (order SSE, WebSocket, WebRTC).
+- [ ] Three to five developers have seen the prototype (PRD §11). If they ignore the preview, slice 3 grows and slice 6 shrinks.
+- [ ] The code facts in §3 are checked again: they are from commit `d07d1f5` (version 3.2.1).
+- [ ] SP-1 is done and its numbers are written in §10.
+
+## 3. What exists, and what has to change
+
+| Need | Existing code | Change |
+| --- | --- | --- |
+| Variables, auth, headers, body into a request | `request.rs` `prepare` | None. But it reports undefined variables **only in the URL**; elsewhere `{{token}}` is sent as text. Streaming checks all sent texts itself (make `sent_texts` `pub(crate)`) |
+| Missing secrets | `request::missing_secret_failure` | None |
+| HTTP client, proxy, redirects | `http.rs` `build_client`, `send_following` | Add `open(request, settings, options)`, which returns the response before its body. `build_client` takes the read timeout as a value, because today it cuts a silent stream (PRD R2) |
+| Reason for a network failure | `http.rs` `map_error` returns only a sentence | Split into `classify(error) -> NetworkProblem` and the sentences. The sentences stay the same |
+| SSE reader | `mcp/sse.rs` | Move to `crates/core/src/sse.rs`. Add a recording mode: comments, raw text, invalid UTF-8 replaced instead of ending the stream. MCP keeps the strict mode, and its tests stay unchanged |
+| Masking secrets | `mcp/sanitizer.rs` | Used as it is |
+| Device secrets | `mcp/secrets.rs` | Move the read and write to `item_secrets.rs` with a key prefix; `mcp/secrets.rs` calls it with its own prefix, so stored keys do not change |
+| Sessions tied to account and project | `mcp/registry.rs`, `McpLabHost`, `store/connections.ts` | Same pattern, new code: MCP's registry also handles approvals and processes |
+| Tick, then pull | `mcp/monitor.rs`, `store/monitorTicks.ts` | Same pattern |
+| Rows in a long list | `Rows` in `MonitorView.tsx` | Same technique. Flow has one open row, so its height is added below it. No new package |
+| Project table with roles, versions, audit | `mcp_servers` migrations | Same statements for the new table |
+| Save conflicts and live updates | `requests` and `environments`, **not** `mcp_lab`, which has neither | Copy the pattern of `saveFlow.ts` and `cache.ts` |
+| cURL | `import.rs` `parse_curl`, `lib/ipc/import.ts` | None |
+| Setup editors | `UrlField`, `MethodMenu`, `KeyValueTable`, `AuthTab`, `BodyTab` in `requests` | Export them from `requests.ts`, as `graphql` does with its editor. `KeyValueTable` gets an optional secret column. The "This request…" texts become props |
+
+## 4. Decisions
+
+All proposed until the owner accepts this plan, except P13 and P14.
+
+| # | Decision | Why |
+| --- | --- | --- |
+| P1 | One module, `streaming`, for all protocols. Its `components/` has `kebab-case` subfolders by area | The layout, traffic and previews are shared (PRD D1, UX §1). About 30 components in one folder are hard to read |
+| P2 | Rust keeps the messages. The UI gets a **tick**, then pulls rows after the last one it has | A slow UI gets larger pages instead of a growing queue. With another section open it pulls nothing, but counters still update |
+| P3 | Field paths are read in Rust, once per message. Folding (answer, bubbles, lanes, rewind) is pure TypeScript | Large JSON stays out of the webview; the folds are quick to test and to rewind |
+| P4 | The id of a connection is a UUID made by the app **before** it is saved, and becomes the row id | Viewers and new connections can connect without saving. Saving while live changes nothing in Rust |
+| P5 | `stream_connect` fails only when nothing was tried (limits, unknown scope). Everything else is a status event with a typed `StreamProblem` | One path for first connect, reconnect and loss. The UI picks heading and action from the type, never from text |
+| P6 | Rust owns reconnecting | `retry` and `Last-Event-ID` belong to the reader. A sleeping webview must not change the timing |
+| P7 | A literal secret stays on the device; a value that is only a `{{variable}}`, with or without `Bearer`, is synced | Colleagues then see `{{token}}` and can connect with their own value. Auth values and credential headers are secret by default |
+| P8 | A practice connection has the address `practice:<example>`. Rust starts the server and fills in the port | The port changes each time, so it cannot be saved |
+| P9 | The practice server is written on `tokio::net`, without a web framework | It answers only our own client. Review at SP-4, when Socket.IO polling needs more |
+| P10 | `requests` never imports `streaming`. "Open in Streaming" goes through `src/lib/workspace.ts` and `wiring.ts` | `streaming` imports `requests` for its editors, so the other direction would be a cycle |
+| P11 | `settings` carries `v: 1`. A row with a newer version, or an unknown protocol, can be seen but not edited | Older apps must not overwrite what newer ones saved. GraphQL needed a trigger for this |
+| P12 | No streaming preference file in release 1. Last connection and pane width live in memory | No requirement asks for more |
+| P13 | **Confirmed:** `ConnectedButtonGroup`, the secondary container for selected chips and the rounded panes stay inside the module | Owner, 2026-12-29. `SegmentedControl` and the guidelines do not change |
+| P14 | **Confirmed:** GraphQL slice 5 builds the WebSocket engine | Follows from the order chosen on 2026-12-29 |
+| P15 | Until release 1 is complete, the nav entry and route exist only in development builds (`import.meta.env.DEV`) | Slices can go to `main` without showing half a section in a release |
+
+## 5. Structure
+
+Files marked with a release number come later. Create nothing before a slice needs it.
+
+### Rust
+
+```
+src-tauri/crates/core/src/
+├── sse.rs                 # moved from mcp/, strict and recording mode
+├── item_secrets.rs        # device secrets of one item, by key prefix
+├── http.rs                # + open(), classify(), read timeout as a value
+├── websocket.rs           # from GraphQL slice 5 (§9)
+└── stream/
+    ├── mod.rs             # limits and exports
+    ├── model.rs           # target, status, row, problem: the types that cross to the UI
+    ├── prepare.rs         # variables and secrets into a request; names what is missing
+    ├── registry.rs        # scope, live sessions, kept logs, shutdown
+    ├── session.rs         # state machine: connect, live, reconnect, end
+    ├── sse_client.rs      # one attempt: open, check the reply, read events
+    ├── problem.rs         # why it failed, from status, type and NetworkProblem
+    ├── log.rs             # ring of messages, rows, search
+    ├── path.rs            # $.a.b[0]: parse, read, suggest
+    ├── project.rs         # message and mapping into a preview item
+    ├── llm.rs             # OpenAI, Anthropic and Gemini formats
+    ├── practice/          # mod.rs (server life), http.rs, sse.rs; chat.rs (2)
+    ├── checks.rs          # (3)
+    ├── socketio/          # (2)
+    └── webrtc/            # (4)
+src-tauri/crates/core/tests/
+├── stream_sse.rs          # against a real local server
+├── stream_practice.rs
+└── fixtures/              # llm/*.txt: saved streams; sse_load.mjs: speed test server
+src-tauri/src/commands/streaming.rs
+```
+
+### Frontend
+
+```
+src/lib/ipc/stream.ts                  # typed wrappers; bindings/stream.ts is generated
+src/modules/streaming/
+├── streaming.ts                       # public API
+├── screens/
+│   ├── routes.tsx                     # /streaming, /streaming/$protocol, /streaming/$protocol/$connectionId
+│   ├── StreamingHomeScreen.tsx        # S1
+│   └── ConnectionScreen.tsx           # S2 to S9
+├── components/
+│   ├── StreamingHost.tsx              # scope and pulling; shows nothing
+│   ├── ConnectedButtonGroup.tsx
+│   ├── StatusMark.tsx                 # ring, filled, square
+│   ├── home/                          # AddressField, PracticeCards, ConnectionList
+│   ├── connection-bar/                # ConnectionBar, ConnectionSwitcher, Wave, DisconnectButton
+│   ├── traffic/                       # TrafficPane, FlowList, FlowRow, RawList, MessageDetail, SendBar (2)
+│   ├── previews/                      # AnswerPreview, NoticesPreview, ValuesPreview, ReadyView, ProblemView
+│   └── setup/                         # SetupSheet, FieldsSheet and one file for each section
+├── hooks/                             # useStreamConnections, useStreamSession, useVisibleRows, useWindowedRows
+├── constants/                         # protocols, limits, practice examples, availability
+├── store/
+│   ├── drafts.ts                      # opened connections and their unsaved edits
+│   ├── sessions.ts                    # status, handshake and counters for each connection
+│   ├── traffic.ts                     # rows for each connection
+│   └── view.ts                        # selection, rewind moment, filters, last opened
+└── services/
+    ├── models.ts                      # types, row conversion, placeholders
+    ├── repository.ts, supabaseRepository.ts, service.ts, instance.ts, cache.ts, controller.ts
+    ├── saveFlow.ts                    # save, conflict, viewer
+    ├── connect.ts                     # connect, disconnect, pull rows after a tick
+    ├── address.ts                     # what a pasted text is
+    ├── timeline.ts                    # rewind, silences, wave
+    ├── flow.ts, answer.ts, notices.ts, values.ts   # rows into what is drawn
+    └── problemText.ts                 # heading and action for each problem
+```
+
+Public API, and nothing else: `streamingRoutes`, `streamingPath`, `streamingEnabled`, `StreamingHost`,
+`applyStreamConnectionChange`, `liveStreamCount`, `unsavedStreamCount`, `discardStreamDrafts`, `openInStreaming`.
+
+`streaming` imports the public files of `auth`, `project`, `environments` and `requests`. Only `app-shell` imports `streaming`.
+`src/test/architecture.test.ts` checks this without changes.
+
+### App shell
+
+| File | Change |
+| --- | --- |
+| `nav-rail/services/destinations.ts` | "Streaming" between MCP Lab and Settings, with P15 |
+| `router.tsx` | The module's routes |
+| `AppShell.tsx` | `StreamingHost` beside `McpLabHost` |
+| `WorkspaceLiveData.tsx` | `applyStreamConnectionChange` |
+| `unsavedWork.ts` | Unsaved connections, and a sentence for live ones that will be closed. This covers project switch, sign-out, close and update |
+| `wiring.ts` | Discard drafts on project switch and account change; connect "Open in Streaming" (P10) |
+| `ProjectAccessGuard.tsx` | Discard drafts when access is removed, as for environments |
+| `navigationMotion.ts` | Depth inside Streaming: home, then connection |
+
+`src/lib/realtime/projectRealtime.ts` gets the new table, and `audit/constants/entityTypes.ts` gets `stream_connection`.
+
+## 6. Contracts
+
+### 6.1 Commands
+
+Each one follows the [checklist](../../ARCHITECTURE.md#adding-a-tauri-command): `build.rs`, capability, binding, wrapper.
+
+| Command | Does |
+| --- | --- |
+| `stream_set_scope(userId, projectId)` | Ends every session and drops every log, then opens the new scope |
+| `stream_connect(target, values, missingSecrets, events)` | Starts a session and returns its number. Clears the log of the attempt before |
+| `stream_disconnect(id)` | Ends the session. The log stays, so rewind still works |
+| `stream_forget(id)` | Ends the session and drops the log |
+| `stream_rows(id, session, after, limit)` | A page of rows after a sequence number, with the first one still kept |
+| `stream_message(id, session, sequence, view)` | One message as raw bytes: `raw` or `pretty` |
+| `stream_search(id, session, text)` | Sequence numbers that contain the text, also beyond the extract |
+| `stream_set_mapping(id, session, mapping)` | Uses other field paths and returns the preview items again |
+| `stream_suggest_fields(id, session, preview)` | Paths with a sample value |
+| `stream_read_secrets`, `stream_write_secrets` | Values of one saved connection, for the setup sheet |
+
+### 6.2 Types
+
+```rust
+/// What to connect to. Typed secret values are filled in; empty ones come from the device.
+pub struct StreamTarget {
+    pub id: String,               // UUID, made by the app
+    pub project_id: String,
+    pub secret_keys: Vec<String>, // header.authorization, auth.token
+    pub kind: TargetKind,         // Sse { request: HttpRequestDraft, reconnect: bool }
+    pub mapping: Mapping,
+}
+
+pub enum StreamEvent {
+    Status { session: u64, status: StreamStatus },
+    /// Something new. At most one each 50 ms.
+    Tick { session: u64, head: u64, sent: u64, received: u64 },
+}
+
+pub enum StreamStatus {
+    Connecting,
+    Live { handshake: Handshake },
+    Reconnecting { attempt: u32, delay_ms: u64, problem: StreamProblem },
+    Closed { by: ClosedBy },            // User, Server, or ServerAskedToStop (204)
+    Lost { problem: StreamProblem },    // was live
+    Failed { problem: StreamProblem },  // was never live
+}
+
+pub struct StreamProblem {
+    pub reason: ProblemReason,
+    pub message: String,
+    pub reply: Option<ServerReply>,     // status, headers, first 64 KB of the body
+}
+
+pub enum ProblemReason {
+    NotAStream, Unauthorized, HttpStatus, HostNotFound, NoAnswer, TimedOut, Certificate,
+    Proxy, MissingVariable, MissingSecret, InvalidAddress, MessageTooLarge, ConnectionLost,
+}
+
+pub struct StreamRow {
+    pub sequence: u64,
+    pub at_ms: u64,                     // since the session began
+    pub participant: u8,                // 0 in release 1
+    pub direction: Direction,
+    pub kind: RowKind,                  // Message, Comment, Drop, Wait, Resume
+    pub event: Option<String>,
+    pub event_id: Option<String>,
+    pub retry_ms: Option<u32>,
+    pub size: u64,
+    pub extract: String,                // one line, at most 200 characters
+    pub item: Option<PreviewItem>,      // None: does not fit the preview
+}
+
+pub enum PreviewItem {
+    Answer { text: String, reasoning: String, usage: Option<Usage>, end: bool },
+    Notice { title: String, text: String, level: Option<String> },
+    Values { points: Vec<(String, f64)> },
+}
+```
+
+They derive `serde` traits and `TS`, with names that start with `Stream` in `bindings/stream.ts`. Drops and waits are rows
+too, so Flow, Raw, the wave and rewind need only one list.
+
+### 6.3 Session
+
+```
+            connect
+  idle ───────────────► connecting ──► live ──► closed   user, or server (204, end of stream)
+                            │            │
+                            ▼            ▼
+                         failed        lost ──► reconnecting ──► live
+                                      (off)        │ (on)
+                                                   └──► failed   the server answered with an error
+```
+
+- **Reconnect** waits for the last `retry`, else 3 s, never under 500 ms. It sends `Last-Event-ID` if one was seen. 204 stops it. Another status or type stops it with its problem; a network error tries again.
+- **First answer:** limited by the timeout in Settings. After that there is no read limit; the UI shows the silence (FR-32).
+- **End of stream:** closed by the server. An AI answer without its end marker is "Ended early" (ST-6), which the preview decides.
+- **Compression:** ask for `identity` unless the user set `Accept-Encoding`. A compressed reply is a problem that names the encoding.
+- **Proxy:** the one from Settings, never bypassed, also for a `localhost` address the user typed. Only `practice:` goes direct. With a proxy set, a failed connection is reported as a proxy problem.
+- **Cancel:** a `CancellationToken` for each session, checked while connecting, reading and waiting. No lock is held across an `.await`.
+
+### 6.4 Limits
+
+| Limit | Value | Source |
+| --- | --- | --- |
+| Live connections | 10 | BR-6 |
+| Kept logs, live or closed | 10; the oldest closed one goes first | New, so that closed connections do not fill the memory |
+| Messages and bytes for each log | 5,000 and 50 MB | FR-13 |
+| One message | 16 MB; the setting to change it comes with release 2 | NFR-4 |
+| Tick interval | 50 ms, to be set by SP-1 | NFR-3 |
+| Text in one preview item | 64 KB, marked when cut | New |
+
+Ten full logs are 500 MB. NFR-2 (300 MB) is about one. SP-1 measures one and three, then the owner decides on a total.
+
+### 6.5 Table
+
+```sql
+create table public.stream_connections (
+    id uuid primary key default gen_random_uuid(),
+    project_id uuid not null references public.projects (id) on delete cascade,
+    protocol text not null check (protocol in ('sse', 'websocket', 'webrtc')),
+    name text not null check (length(btrim(name)) between 1 and 255),
+    url text not null default '',
+    settings jsonb not null default '{"v": 1}'::jsonb,
+    messages jsonb not null default '[]'::jsonb,
+    preview jsonb not null default '{}'::jsonb,
+    checks jsonb not null default '[]'::jsonb,
+    secret_keys jsonb not null default '[]'::jsonb,
+    version integer not null default 1,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    constraint stream_connections_url check (url !~* '^[a-z][a-z0-9+.-]*://[^/?#]*@'),
+    constraint stream_connections_json check (
+        jsonb_typeof(settings) = 'object' and jsonb_typeof(messages) = 'array'
+        and jsonb_typeof(preview) = 'object' and jsonb_typeof(checks) = 'array'
+        and jsonb_typeof(secret_keys) = 'array'
+        and not jsonb_path_exists(secret_keys, '$[*] ? (@.type() != "string")')
+    )
+);
+```
+
+The same migration adds: an index on `project_id`; Row Level Security with the four `has_project_access` policies; the
+triggers `set_updated_at`, `trg_20_lock_project`, `trg_30_bump_version` and `audit_change('stream_connection')`; and the table in the
+`supabase_realtime` publication. A rollback script goes to `supabase/rollback/`.
+
+- All three protocols are allowed from the start, so later releases need no new constraint.
+- `settings` for SSE: `v`, `method`, `params`, `headers`, `auth`, `body`, `reconnect`, `silenceSeconds`.
+- `placeholders()` empties secret values in the repository too, whatever the caller passes, as in `mcp_lab`.
+- Device secrets: `stream-secrets:<user id>:<connection id>`, a JSON object from secret key to value.
+- **A literal secret in a URL parameter is synced**, as with HTTP requests. The setup sheet warns about names like `token` or `api_key` and points to "API key, Query params", which stays on the device.
+
+## 7. Security
+
+| Risk | Control |
+| --- | --- |
+| Secrets in rows, search, copy | The sanitizer runs before a message enters the log, so no reader can see them. `StreamTarget` has no `Debug` |
+| Secrets in Supabase or the audit log | Placeholders; the audit trigger writes column names only |
+| Content of messages (FR-23) | Drawn as text. No HTML, no Markdown, no images. Links go through `open_external` after a click. The CSP does not change |
+| Another website calls the practice server | `127.0.0.1` only, random port, random token in the path, `Host` checked, no CORS headers. It stops with the last practice connection |
+| A session outlives its account or project | Rust owns the scope and ends the sessions itself. The app's exit calls `shutdown`, as for MCP |
+| The webview reads another user's secrets | Rust uses the user of the open scope, never one sent by the UI, and accepts only UUIDs |
+| A server sends endless data in one event | The size limit is checked while reading |
+
+## 8. Release 1, slice by slice
+
+One branch and one pull request for each slice, from an up-to-date `main`. Each ends with the checks in
+[agents.md](../../../agents.md#commands) green. Slices 4, 7 and 8 need only the ones named, so they can move.
+
+| # | Slice | Stories | Needs |
+| --- | --- | --- | --- |
+| 0 | Speed spike, not merged | SP-1 | – |
+| 1 | Table and catalog | ST-2 (data) | – |
+| 2 | SSE engine | ST-3, ST-8, ST-9 (core) | 0 |
+| 3 | Section, setup and Raw | ST-1 to ST-4, ST-8, ST-9 | 1, 2 |
+| 4 | Practice server | ST-5 | 3 |
+| 5 | Flow | ST-30 | 3 |
+| 6 | AI answer and Fields | ST-6, ST-7 | 3 |
+| 7 | Wave and rewind | ST-10 | 5, 6 |
+| 8 | Notifications, live values, Open in Streaming | ST-11, ST-12 | 6 |
+| 9 | Finish | NFR-1 to NFR-8 | all |
+
+### Slice 0: speed spike
+`spike/streaming-speed`. A release build, a task that makes 1,000 rows a second for 60 s, and a plain windowed list. Compare
+tick and pull with pushing batches through the channel, at 16, 50 and 100 ms. Record the longest UI block, memory and delay.
+**Done when** the numbers and the chosen interval are in §10. If P2 loses, change P2 before slice 2.
+
+### Slice 1: table and catalog
+`supabase migration new stream_connections`, the rollback script and `supabase/tests/stream_connections.test.sql`. Then `models.ts`,
+`repository.ts`, `supabaseRepository.ts`, `service.ts`, `instance.ts`, `cache.ts`, `controller.ts`, a fake in `src/test/`, the realtime table and the audit type.
+`item_secrets.rs` and the two secret commands. Update `docs/DATA_MODEL.md`.
+**Tests:** viewer, editor, other organization, project lock, version, audit without values (SQL); placeholders, references kept (P7), a
+newer `v` stays read-only, conflict, an older realtime event is ignored (TypeScript).
+
+### Slice 2: SSE engine
+First the two refactors, each in its own commit with the old tests untouched: `sse.rs`, and `open` with `classify` in `http.rs`. Then
+`stream/` without `path`, `project`, `llm` and `practice`, the other commands, and `src/lib/ipc/stream.ts`.
+**Tests against a real local server:** comments, several `data` lines, `\r\n`, an event split over reads, invalid UTF-8, a message over the
+limit, 45 s of silence with a paused clock, 401, HTML, 204, redirect, `retry` and `Last-Event-ID`, a proxy that does not answer,
+an undefined variable in a header (nothing is sent), cancel in each state, scope change, the 11th connection, secrets masked in every output.
+
+### Slice 3: section, setup and Raw
+The first slice one can use, in development builds. Routes, nav entry, `StreamingHost`, home without practice cards, connection bar without the wave, setup sheet, Raw with search and filters,
+problem view, save, conflict and viewer states, unsaved work. Exports from `requests`. Update `docs/PRD.md` §4 (WebSocket is listed as a non-goal) and add a
+Streaming section, and add the module to `docs/ARCHITECTURE.md` §3.
+**Watch:** the router drops params before the page has left the screen, so hold the last id as `CollectionOverviewScreen` does.
+**Tests:** stores and services; a component test for each status in UX §5; axe on both screens.
+
+### Slice 4: practice server
+`practice/` with AI answer, notifications and live values, and the cards on the home page. It starts with the first practice connection.
+**Tests:** port closed when idle, wrong token, wrong `Host`, a taken port, a second connection shares the server.
+
+### Slice 5: Flow
+`flow.ts` turns rows into exchanges, runs of chunks and silences. `FlowList` uses `useWindowedRows`; each row is a button whose name includes the times.
+**Tests:** 118 chunks become one row, a gap over 4 s, a drop and resume, following and "12 new", 5,000 rows.
+
+### Slice 6: AI answer and Fields
+`path.rs`, `project.rs`, `llm.rs`, `answer.ts`, `AnswerPreview`, `FieldsSheet`, `ConnectedButtonGroup`. Read each provider's own docs when saving the sample streams: the formats change (PRD R5).
+`path.rs` accepts `$`, `.name`, `["name"]` and `[0]` only. `pipeline/expression.rs` is not reused: its grammar starts with a step and forbids some names.
+**Tests:** a saved sample for each format, reasoning, ended early, no usage, unknown format with a custom path, a path that finds nothing, HTML in the text.
+
+### Slice 7: wave and rewind
+`timeline.ts` cuts the rows at a moment; every preview and list takes the cut rows, so none knows about rewind. The wave is a canvas, a slider for assistive technology, and is drawn only while visible.
+**Tests:** keys, `End` and `Esc`, messages that arrive while rewound, a moment older than the oldest kept row, reduced motion.
+
+### Slice 8: notifications, live values, Open in Streaming
+`notices.ts`, `values.ts` and their previews; charts are SVG, without a new package.
+For ST-12: `send` reads a reply to its end, so an endless stream never becomes a response. `send_request` therefore also reports
+"this is an event stream" as soon as the headers arrive. The waiting view and the finished response both offer "Open in Streaming"; a stream that ends still shows its full body, as today.
+**Tests:** offered while waiting, after the end and after a timeout; the request itself is unchanged; pipelines behave as before.
+
+### Slice 9: finish
+Run `sse_load.mjs` against a release build for NFR-1 to NFR-3. Both themes at 1024 × 640, a keyboard pass, new colour pairs in `contrast.test.ts`, the new screens in `a11y-e2e.mjs`.
+Remove the development gate (P15), write the `CHANGELOG.md` entry, and write down what was not checked.
+
+**Before the release:** the migration must be on the hosted database first, with the owner's explicit yes. The app subscribes to all project tables on one
+channel, so a missing table could stop live updates for collections and requests too. Try this on the local stack in slice 1.
+
+## 9. WebSocket engine: contract for GraphQL slice 5
+
+`crates/core/src/websocket.rs`, with no knowledge of GraphQL or Streaming. GraphQL needs little of this list, but a missing
+item means changing the engine later under a released feature.
+
+- [ ] Uses the client from `http.rs`, so proxy, certificates and headers behave as for requests
+- [ ] A refused handshake returns the status, headers and body, not only an error (FR-60)
+- [ ] The caller gives subprotocols and learns which one was chosen (FR-50)
+- [ ] Text and binary messages in both directions, with a size limit for each connection
+- [ ] Close with a code and reason; the received code and reason are reported, and a loss without a close is told apart (FR-59)
+- [ ] Ping and pong are visible to the caller, with times (FR-54)
+- [ ] Can be dropped without a close, for failure tests (FR-92)
+- [ ] No reconnecting inside the engine, no limit on silence, cancel through a `CancellationToken`
+
+**Suggested way, to be tried first:** send the handshake with `http::open`, then `Response::upgrade()` (present in the installed `reqwest` 0.13.5) and hand the socket to
+`tokio-tungstenite` with `WebSocketStream::from_raw_socket`. A refusal is then an ordinary response. **Not verified:** `ws://` through an HTTP
+proxy. Browsers open a tunnel there, `reqwest` may send a plain forwarded request. If that fails, open the tunnel by hand and keep the rest.
+
+## 10. Measurements
+
+Filled in by SP-1 and slice 9.
+
+| Run | Machine | Longest UI block | Memory | Delay | Decision |
+| --- | --- | --- | --- | --- | --- |
+| SP-1 | | | | | |
+
+## 11. Traceability, release 1
+
+| Requirement | Slice | | Requirement | Slice |
+| --- | --- | --- | --- | --- |
+| FR-1 to FR-7 | 1, 3 | | FR-23 | 3, 6 |
+| FR-8 | 8 | | FR-30 to FR-32 | 2, 3 |
+| FR-9 | 5 | | FR-33, FR-34 | 6 |
+| FR-10 to FR-13 | 2, 3 | | FR-35, FR-36 | 8 |
+| FR-14, FR-17 | 7 | | FR-37 | 2, 3 |
+| FR-15 | 3, 5, 6, 7 | | FR-39 | 2, 3 |
+| FR-20 to FR-22 | 6 | | FR-100, FR-101 (SSE) | 4 |
+
+| Story | Slice | | Story | Slice |
+| --- | --- | --- | --- | --- |
+| ST-1 | 3 | | ST-8 | 2, 3 |
+| ST-2 | 1, 3 | | ST-9 | 2, 3 |
+| ST-3 | 2, 3 | | ST-10 | 7 |
+| ST-4 | 3 | | ST-11 | 8 |
+| ST-5 | 4 | | ST-12 | 8 |
+| ST-6, ST-7 | 6 | | ST-30 | 5 |
+
+FR-16, FR-38 and FR-40 are release 3.
+
+## 12. Later releases
+
+Structure only. Each needs its own plan section before it starts.
+
+| Release | What is added | What stays the same | Decide first |
+| --- | --- | --- | --- |
+| **2** WebSocket, Socket.IO | `ws_client.rs`, `socketio/` on `websocket.rs`; `TargetKind::WebSocket`; `stream_send`; participants as several sockets in one session (`participant` is in the row already); delivery matching in Rust; `ChatPreview`, `SendBar`; `practice/chat.rs` | Registry, log, rows, Flow, wave, Fields, table | SP-4 |
+| **3** Checks, failure tests | `checks.rs`, evaluated in Rust as messages arrive; failure actions as session commands; export through a Rust save dialog, as in `mcp_save_resource` | Everything above | Which environments count as production: use `is_production` |
+| **4** WebRTC data | `webrtc/`; signaling as rows; `PathPane` | Log, rows, Flow | SP-2. Decide too whether WebRTC becomes its own module |
+| **5** Media | Call in the app on Windows and macOS, call page on Linux; macOS certificate | Signaling and steps from release 4 | PRD §10.1, SP-3 |
+
+## 13. Risks
+
+| Risk | Response |
+| --- | --- |
+| The gate is long and the code moves on | Check §3 again at the start; the contracts in §6 matter more than the file list |
+| Shared `http.rs` and `sse.rs` change under released features | Separate commits, old tests untouched, MCP and request tests run first |
+| 1,000 messages a second is too much for the webview | SP-1 before any UI; ticks let the UI skip ahead |
+| `streaming` becomes the largest module | Subfolders now, a look at splitting off WebRTC before release 4 |
+| Two looks for one control (P13) | Accepted by the owner. Decide after release 1 whether the app follows |
+| Exported `requests` editors grow options for Streaming | Two at most: the secret column and the texts. If more is needed, move the editor to `src/components/` |
+
+## 14. Open questions
+
+| # | Question | Needed before | Recommendation |
+| --- | --- | --- | --- |
+| 1 | Is the order SSE, WebSocket, WebRTC right? (PRD Q1) | Slice 0 | Yes |
+| 2 | Sync `{{variable}}` references in secret fields (P7)? | Slice 1 | Yes, or a team cannot share a working setup |
+| 3 | A memory limit for all logs together? | Slice 2 | Decide with the numbers of SP-1 |
+| 4 | Should a page of a stream that ended be kept when the project is switched? | Slice 2 | No, traffic belongs to its project |

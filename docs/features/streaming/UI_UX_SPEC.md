@@ -60,13 +60,14 @@ Read on m3.material.io on 2026-12-29.
 
 ### Where this departs from the app's own guidelines
 
-**These need the owner's yes**, because they affect more than this section.
+**Decided by the owner on 2026-12-29: these changes stay in Streaming.** The shared components and the
+guidelines do not change.
 
-| Now in the app | Here | Proposal |
+| Now in the app | Here | In Streaming |
 | --- | --- | --- |
-| `SegmentedControl` | Connected button group | Restyle the shared component, so the whole app changes together |
-| Selected item: primary container | Selected chip or switch: secondary container. The nav rail and the open connection keep primary container | Add it to the guidelines |
-| Panes meet at a line | Panes with 24 px corners and a gap | Try it in this section first |
+| `SegmentedControl` | Connected button group | A local `ConnectedButtonGroup`; `SegmentedControl` stays as it is |
+| Selected item: primary container | Selected chip or switch: secondary container. The nav rail and the open connection keep primary container | Used in this section only; not added to the guidelines |
+| Panes meet at a line | Panes with 24 px corners and a gap | Used in this section only |
 
 ## 3. Structure
 
@@ -303,7 +304,7 @@ messages and the shared pad. The peer then sees two connections, and signaling b
 | Need | Use |
 | --- | --- |
 | Buttons, tabs, rows, menus, snackbar, notices | `src/components/` as in the UI guidelines |
-| Preview switch | `SegmentedControl`, restyled as a connected group (§2) |
+| Preview switch | `ConnectedButtonGroup`, local to Streaming (§2) |
 | Message details | `CodeView` |
 | Divider | `react-resizable-panels`, as in MCP Lab |
 | **New in the module** | Wave (canvas), flow row, raw row (both lists draw only visible rows), participant window, person avatar with a shape, step row, setup section, call tile with sound level, split button for devices |

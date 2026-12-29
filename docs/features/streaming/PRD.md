@@ -3,7 +3,7 @@
 _Status: draft, waiting for the owner's review · Last updated: 2026-12-29_
 
 Related: [Backlog](BACKLOG.md) · [UX specification](UI_UX_SPEC.md) · [Prototype](prototype/index.html) ·
-[Handoff](FEATURE_HANDOFF.md)
+[Handoff](FEATURE_HANDOFF.md) · [Implementation plan](IMPLEMENTATION_PLAN.md)
 
 Everything here is a proposal unless it is marked **confirmed**. Confirmed means the owner said so on 2026-12-29.
 
@@ -114,7 +114,7 @@ calls, a TURN or media server, running in a browser.
 | D4 | Order: SSE, then WebSocket, then WebRTC | Proposed; see [Backlog](BACKLOG.md) §2 |
 | D5 | Nothing connects or reconnects by itself unless the user turns that on for a connection | Proposed; matches GraphQL FR-24 |
 | D6 | Traffic stays in memory on this device. Only settings and saved messages are stored in the project | Proposed |
-| D7 | The WebSocket client in the Rust core also serves GraphQL subscriptions (GraphQL slice 5) | Proposed; one engine, not two |
+| D7 | GraphQL slice 5 builds the WebSocket client in the Rust core, and Streaming release 2 reuses it | **Confirmed** by the order chosen on 2026-12-29; one engine, not two |
 | D8 | WebRTC starts with data channels and connection diagnosis (release 4). Real camera and microphone are a **must** in the call release (release 5) | Second part **confirmed**; order proposed, see §10, R1 |
 | D9 | Socket.IO is part of the first WebSocket release. It is a kind of WebSocket connection, not a fourth sub-section | First part **confirmed**; second part proposed, because D1 names three protocols |
 | D10 | Calls run **inside the app on Windows and macOS**. On **Linux** they open as a **call page in the user's own browser**, served by the app on `127.0.0.1`. Reasons and options: §10.1 | **Confirmed** 2026-12-29, **to be looked at again**: see the note in §10.1 |
@@ -382,7 +382,7 @@ the traffic view first and make previews smaller.
 | --- | --- | --- | --- |
 | Q1 | Is the order SSE, WebSocket, WebRTC right? | Release 1 | Yes. SSE carries the least risk and builds the shared parts |
 | Q2 | Data channels: Rust or webview? ~~Calls: is the plan in §10.1 accepted?~~ **Calls resolved 2026-12-29:** yes, see D10 | Release 4 | Spike SP-2 |
-| Q3 | Does this go before the open GraphQL slices 2 to 5? | Release 1 | The owner decides. Release 2 makes GraphQL slice 5 smaller |
+| Q3 | ~~Does this go before the open GraphQL slices 2 to 5?~~ **Resolved 2026-12-29:** no, GraphQL first | – | See D7 |
 | Q4 | ~~Is Socket.IO needed for the first WebSocket release?~~ **Resolved 2026-12-29:** yes | – | See D9 and §7.5.1 |
 | Q5 | Must Socket.IO version 2 servers work too? | Release 2 | No. Say clearly that the version is not supported |
 | Q6 | ~~macOS: which fixed signing identity?~~ **Resolved 2026-12-29:** our own certificate that never changes (free). To be looked at again, see §10.1 | – | See D11 |

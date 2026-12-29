@@ -2,7 +2,8 @@
 
 _Status: draft, waiting for the owner's review · Last updated: 2026-12-29_
 
-Requirements (`FR-…`): [PRD.md](PRD.md). Screens (`S…`): [UI_UX_SPEC.md](UI_UX_SPEC.md).
+Requirements (`FR-…`): [PRD.md](PRD.md). Screens (`S…`): [UI_UX_SPEC.md](UI_UX_SPEC.md). How it is built:
+[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## 1. How this is ordered
 
@@ -14,7 +15,7 @@ whoever builds it.
 | --- | --- | --- | --- | --- |
 | E1 Shared lab | Needed by all | L | Low | Nothing works without it |
 | E2 SSE | High: LLM APIs use it | M | Low | HTTP and an SSE reader already exist in the Rust core |
-| E3 WebSocket and chat | High: the clearest difference | L | Medium | New engine, also used by GraphQL subscriptions |
+| E3 WebSocket and chat | High: the clearest difference | L | Medium | Engine comes from GraphQL slice 5 |
 | E7 Socket.IO | High: the owner asked for it, three competitors have it | M | Medium | Needs the WebSocket engine and the chat preview. No current Rust library |
 | E4 Checks and failure tests | High for QA, medium for others | M | Medium | Needs two working protocols to be worth it |
 | E5 WebRTC data and diagnosis | Medium reach, high difference | L | High | Engine undecided |
@@ -31,6 +32,9 @@ whoever builds it.
 | **4** | See why a WebRTC connection works or fails | E5 | Yes |
 | **5** | Make a real call to your own service, with camera and microphone | E6 | Yes |
 
+Release 1 starts after GraphQL slice 5 (owner, 2026-12-29). The entry gate is in the
+[implementation plan](IMPLEMENTATION_PLAN.md) §2.
+
 The smallest version worth releasing is **release 1**. The one that sets the app apart is **release 2**.
 Socket.IO makes release 2 larger. If it has to be split, ship E3 first and E7 right after it, not the other way round.
 
@@ -38,8 +42,8 @@ Socket.IO makes release 2 larger. If it has to be split, ship E3 first and E7 ri
 E1 shared lab ─► E2 SSE ─► E3 WebSocket ─► E4 checks
                                │
                                ├─► E7 Socket.IO (same release)
-                               ├─► GraphQL subscriptions (other feature)
                                └─► E5 WebRTC data ─► E6 media
+GraphQL slices 2 to 5 (other feature, builds the WebSocket engine) ─► E1
 SP-1 speed ─► E1        SP-2 WebRTC engine ─► E5        SP-3 media ─► E6
 SP-4 Socket.IO library ─► E7
 ```
