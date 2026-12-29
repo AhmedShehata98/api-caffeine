@@ -1,5 +1,6 @@
 import { Radio } from "lucide-react";
 
+import { isPractice } from "../../constants/practice";
 import type { ConnectionDraft } from "../../services/models";
 
 /** What Connect will do. */
@@ -13,7 +14,9 @@ export function ReadyView({ draft }: { draft: ConnectionDraft }) {
     apiKey: "Sends an API key",
   }[request.auth.type];
   const lines = [
-    `Sends one ${request.method} request to ${request.url.trim()}`,
+    isPractice(request.url)
+      ? "Runs a practice stream on this computer"
+      : `Sends one ${request.method} request to ${request.url.trim()}`,
     ...(auth ? [auth] : []),
     ...(headers > 0 ? [`Adds ${headers} ${headers === 1 ? "header" : "headers"}`] : []),
     draft.reconnect ? "Reconnects when the connection is lost" : "Does not reconnect by itself",

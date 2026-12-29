@@ -1,9 +1,13 @@
 //! Streaming connections (SSE, later WebSocket and WebRTC). See docs/features/streaming/.
 
+mod llm;
 mod log;
 pub mod model;
+mod path;
+pub mod practice;
 mod prepare;
 mod problem;
+mod project;
 pub mod registry;
 mod session;
 mod sse_client;

@@ -1,5 +1,6 @@
 import { isCredentialHeader } from "../../../lib/headers";
 import type { HttpRequestDraft, RequestAuth } from "../../../lib/ipc/bindings/request";
+import type { StreamMapping, StreamPreview } from "../../../lib/ipc/stream";
 import { isRow, optNumber, optString, reqString, type Row } from "../../../lib/supabase/rows";
 import {
   authFromJson,
@@ -25,7 +26,38 @@ export interface ConnectionDraft {
   silenceSeconds: number;
   /** Fields whose literal values stay on this device: `auth.token`, `header.x-api-key`. */
   secretKeys: string[];
+  /** How the preview reads the messages. */
+  mapping: StreamMapping;
 }
+
+export const emptyMapping = (preview: StreamPreview | null = null): StreamMapping => ({
+  preview,
+  text: "",
+  title: "",
+  level: "",
+  values: [],
+});
+
+export const previews: StreamPreview[] = ["answer", "notices", "values"];
+
+function mappingFromJson(value: unknown): StreamMapping {
+  const row = isRow(value) ? value : {};
+  const values = Array.isArray(row["values"]) ? row["values"] : [];
+  return {
+    preview: previews.find((p) => p === row["preview"]) ?? null,
+    text: optString(row, "text") ?? "",
+    title: optString(row, "title") ?? "",
+    level: optString(row, "level") ?? "",
+    values: values.filter((v): v is string => typeof v === "string"),
+  };
+}
+
+export const mappingsEqual = (a: StreamMapping, b: StreamMapping): boolean =>
+  a.preview === b.preview &&
+  a.text === b.text &&
+  a.title === b.title &&
+  a.level === b.level &&
+  a.values.join("\n") === b.values.join("\n");
 
 /** A connection saved in a project. Literal secret values are empty placeholders. */
 export interface StreamConnection {
@@ -44,6 +76,7 @@ export const emptyConnectionDraft = (name = ""): ConnectionDraft => ({
   reconnect: false,
   silenceSeconds: defaultSilenceSeconds,
   secretKeys: [],
+  mapping: emptyMapping(),
 });
 
 export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): boolean =>
@@ -51,6 +84,7 @@ export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): b
   a.reconnect === b.reconnect &&
   a.silenceSeconds === b.silenceSeconds &&
   a.secretKeys.toSorted().join() === b.secretKeys.toSorted().join() &&
+  mappingsEqual(a.mapping, b.mapping) &&
   draftsEqual(a.request, b.request);
 
 /** A value that only names a variable, with or without `Bearer`, is safe to share. */
@@ -142,13 +176,14 @@ export function toConnection(row: Row): StreamConnection {
       reconnect: settings["reconnect"] === true,
       silenceSeconds: optNumber(settings, "silenceSeconds") ?? defaultSilenceSeconds,
       secretKeys: secretKeys.filter((k): k is string => typeof k === "string"),
+      mapping: mappingFromJson(row["preview"]),
     },
   };
 }
 
 /** The columns a draft is stored in. Literal secrets are emptied here, whatever the caller passes. */
 export function toRow(draft: ConnectionDraft): Row {
-  const { request, name, reconnect, silenceSeconds, secretKeys } = placeholders(draft);
+  const { request, name, reconnect, silenceSeconds, secretKeys, mapping } = placeholders(draft);
   return {
     name,
     url: request.url,
@@ -163,6 +198,7 @@ export function toRow(draft: ConnectionDraft): Row {
       silenceSeconds,
     },
     secret_keys: secretKeys,
+    preview: mapping,
   };
 }
 

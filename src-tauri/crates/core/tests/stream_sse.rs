@@ -283,6 +283,7 @@ impl Harness {
             id: id.into(),
             project_id: "p1".into(),
             secret_keys: setup.secret_keys.iter().map(|k| (*k).to_owned()).collect(),
+            mapping: Default::default(),
             kind: StreamKind::Sse {
                 reconnect: setup.reconnect,
                 request: HttpRequestDraft {

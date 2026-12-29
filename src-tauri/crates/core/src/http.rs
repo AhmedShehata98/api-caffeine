@@ -358,12 +358,33 @@ async fn read_body(
     Ok((status, reason, headers, body))
 }
 
+/// The reply is a stream of server-sent events, which may never end.
+fn is_event_stream(response: &Response) -> bool {
+    response.status().is_success()
+        && response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.to_ascii_lowercase().starts_with("text/event-stream"))
+}
+
 /// Sends the request. Dropping the future or cancelling the token stops it.
 pub async fn send(
     request: &PreparedRequest,
     settings: &NetworkSettings,
     cancel: &CancellationToken,
     max_response_bytes: Option<usize>,
+) -> Result<HttpResponse, Failure> {
+    send_watching(request, settings, cancel, max_response_bytes, &|| {}).await
+}
+
+/// Like [`send`], and says as soon as the headers arrive that the reply is an event stream.
+pub async fn send_watching(
+    request: &PreparedRequest,
+    settings: &NetworkSettings,
+    cancel: &CancellationToken,
+    max_response_bytes: Option<usize>,
+    on_event_stream: &(dyn Fn() + Sync),
 ) -> Result<HttpResponse, Failure> {
     if max_response_bytes == Some(0) {
         return Err(Failure::Validation(
@@ -379,6 +400,9 @@ pub async fn send(
         let response = send_following(&client, request, settings.follow_redirects)
             .await
             .map_err(NetworkProblem::failure)?;
+        if is_event_stream(&response) {
+            on_event_stream();
+        }
         read_body(response, max_response_bytes).await
     };
     let (status, reason, headers, body) = tokio::select! {

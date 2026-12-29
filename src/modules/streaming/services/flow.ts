@@ -1,0 +1,44 @@
+import type { StreamRow } from "../../../lib/ipc/stream";
+
+/** Messages of one type closer together than this are one run of chunks. */
+const runGapMs = 1_000;
+/** A silence longer than this is labelled. */
+export const quietMs = 4_000;
+
+export type FlowItem =
+  /** Messages or comments of one type that followed each other; often just one. */
+  | { kind: "run"; key: string; type: string; rows: StreamRow[] }
+  /** A drop, a wait or a resume. */
+  | { kind: "note"; key: string; row: StreamRow }
+  | { kind: "quiet"; key: string; ms: number };
+
+export const typeOf = (row: StreamRow): string | null =>
+  row.kind === "message" ? (row.event ?? "message") : row.kind === "comment" ? "comment" : null;
+
+export function toFlow(rows: StreamRow[]): FlowItem[] {
+  const items: FlowItem[] = [];
+  let previous: StreamRow | undefined;
+  for (const row of rows) {
+    const gap = previous ? row.atMs - previous.atMs : 0;
+    const type = typeOf(row);
+    // A wait is planned silence, so it is not labelled twice.
+    if (gap > quietMs && previous?.kind !== "wait") items.push({ kind: "quiet", key: `quiet-${row.sequence}`, ms: gap });
+    const last = items.at(-1);
+    if (type === null) items.push({ kind: "note", key: `row-${row.sequence}`, row });
+    else if (last?.kind === "run" && last.type === type && gap < runGapMs) last.rows.push(row);
+    else items.push({ kind: "run", key: `row-${row.sequence}`, type, rows: [row] });
+    previous = row;
+  }
+  return items;
+}
+
+export const seconds = (ms: number): string => `${(ms / 1000).toFixed(3)} s`;
+
+/** What a run of several says in one line: "118 chunks · 18/s". */
+export function runSummary(type: string, rows: StreamRow[]): string {
+  const count = `${rows.length} ${type === "comment" ? "comments" : "chunks"}`;
+  const span = (rows.at(-1)?.atMs ?? 0) - (rows[0]?.atMs ?? 0);
+  if (rows.length < 3 || span <= 0) return count;
+  const rate = ((rows.length - 1) * 1000) / span;
+  return `${count} · ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}/s`;
+}

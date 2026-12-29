@@ -20,6 +20,76 @@ pub struct StreamTarget {
     /// Fields whose value is a secret, such as `auth.token` or `header.x-api-key`.
     pub secret_keys: Vec<String>,
     pub kind: StreamKind,
+    #[serde(default)]
+    pub mapping: StreamMapping,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamPreview {
+    Answer,
+    Notices,
+    Values,
+}
+
+/// Where a preview finds its fields. An empty path means: the usual ones.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamMapping {
+    /// `None`: decided by the first message.
+    pub preview: Option<StreamPreview>,
+    pub text: String,
+    pub title: String,
+    pub level: String,
+    pub values: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamUsage {
+    pub input: Option<u32>,
+    pub output: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamPoint {
+    pub name: String,
+    pub value: f64,
+}
+
+/// What one message adds to a preview.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(tag = "type", rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamPreviewItem {
+    Answer {
+        text: String,
+        reasoning: String,
+        usage: Option<StreamUsage>,
+        end: bool,
+    },
+    Notice {
+        title: String,
+        text: String,
+        level: Option<String>,
+    },
+    Values {
+        points: Vec<StreamPoint>,
+    },
+}
+
+/// A path found in the messages, with what was there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamField {
+    pub path: String,
+    pub sample: String,
 }
 
 #[derive(Clone, Deserialize, TS)]
@@ -174,7 +244,7 @@ pub enum StreamRowKind {
 }
 
 /// One line of the traffic, without the whole message.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, export_to = "stream.ts")]
 pub struct StreamRow {
@@ -192,9 +262,11 @@ pub struct StreamRow {
     pub size: u64,
     /// One line of the content.
     pub extract: String,
+    /// `None`: not a message, or it does not fit the preview.
+    pub item: Option<StreamPreviewItem>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, export_to = "stream.ts")]
 pub struct StreamRows {

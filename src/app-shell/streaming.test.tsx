@@ -7,7 +7,7 @@ import { clearDialogs } from "../components/dialog/dialogs";
 import { useToasts } from "../components/toast/toast";
 import { ok } from "../lib/ipc/result";
 import { queryClient } from "../lib/query";
-import { setConfirmProjectSwitch } from "../lib/workspace";
+import { openInStreaming, setConfirmProjectSwitch } from "../lib/workspace";
 import { fakeAuthRepository } from "../test/fakeAuth";
 import { fakeBackend } from "../test/fakeBackend";
 import { memoryCollections } from "../test/fakeCollections";
@@ -30,8 +30,9 @@ import { useSettingsStore } from "../modules/settings/store/settings";
 import { defaultSettings } from "../modules/settings/constants/defaults";
 import { setStreamConnectionRepositoryForTests } from "../modules/streaming/services/instance";
 import { discardStreamWork } from "../modules/streaming/services/discard";
-import { unsavedStreamCount } from "../modules/streaming/store/drafts";
+import { unsavedStreamCount, useStreamDrafts } from "../modules/streaming/store/drafts";
 import { useStreamView } from "../modules/streaming/store/view";
+import { emptyDraft } from "../modules/requests/requests";
 import { setTeamRepositoryForTests } from "../modules/team/services/instance";
 import { App } from "./App";
 import { createAppRouter } from "./router";
@@ -87,7 +88,10 @@ beforeEach(() => {
       case "stream_set_scope":
         scopes.push(args);
         return null;
+      case "stream_suggest_fields":
+        return [{ path: "$.n", sample: "1" }];
       case "stream_disconnect":
+      case "stream_set_mapping":
       case "stream_forget":
         return null;
       case "stream_connect":
@@ -185,6 +189,7 @@ const row = (sequence: number, event: string | null, extract: string) => ({
   retryMs: null,
   size: extract.length,
   extract,
+  item: null as unknown,
 });
 
 async function connectPasted() {
@@ -206,6 +211,9 @@ describe("Streaming", () => {
     await status({ state: "live", handshake });
     await send({ type: "tick", session: 1, head: 2, sent: 0, received: 2 });
     expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
+    // Flow comes first, with what was sent above it.
+    expect(await screen.findByRole("button", { name: /From server, delta first words/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Raw" }));
     expect(await screen.findByText("first words")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "delta 1" })).toBeInTheDocument();
     expect(screen.getByText("2 received · 0 sent")).toBeInTheDocument();
@@ -222,6 +230,52 @@ describe("Streaming", () => {
     await status({ state: "closed", by: "server" });
     expect(screen.getByRole("button", { name: "Connect again" })).toBeInTheDocument();
     expect(screen.getByText("plain message", { selector: "span" })).toBeInTheDocument();
+  });
+
+  it("shows the answer, switches the preview and reads other fields of the kept messages", async () => {
+    await connectPasted();
+    const piece = (sequence: number, text: string, end: boolean) => ({
+      ...row(sequence, null, text),
+      item: { type: "answer", text, reasoning: "", usage: null, end },
+    });
+    rows = [piece(1, "Coffee ", false), piece(2, "helps.", false), row(3, "ping", "{}")];
+    await status({ state: "live", handshake });
+    await send({ type: "tick", session: 1, head: 3, sent: 0, received: 3 });
+    const preview = within(screen.getByRole("region", { name: "Preview" }));
+    expect(await preview.findByText("Coffee")).toBeInTheDocument();
+    expect(preview.getByText("1 other message not shown")).toBeInTheDocument();
+    expect(await violations()).toEqual([]);
+
+    await status({ state: "closed", by: "server" });
+    expect(preview.getByText(/Ended early/)).toBeInTheDocument();
+
+    // Back to the start: nothing had arrived yet. Esc returns.
+    screen.getByRole("slider", { name: "Moment shown" }).focus();
+    await userEvent.keyboard("{Home}");
+    expect(screen.getByRole("button", { name: "Back to live" })).toBeInTheDocument();
+    expect(preview.getByText("Waiting for messages.")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(preview.getByText("Coffee")).toBeInTheDocument();
+
+    await userEvent.click(preview.getByRole("radio", { name: "Live values" }));
+    await waitFor(() => expect(calls).toContain("stream_set_mapping"));
+    await userEvent.click(preview.getByRole("button", { name: "Fields" }));
+    const panel = within(screen.getByRole("region", { name: "Fields" }));
+    expect(panel.getByRole("combobox", { name: /Number paths/ })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Fields" })).not.toBeInTheDocument();
+  });
+
+  it("opens a request as a new connection and leaves the request alone", async () => {
+    await openHome();
+    const request = { ...emptyDraft(), method: "POST" as const, url: "https://api.test/chat" };
+    const path = openInStreaming("p1", request);
+    expect(path).toMatch(/^\/streaming\/sse\//);
+    const id = path!.split("/").at(-1)!;
+    const opened = useStreamDrafts.getState().open[id]!;
+    expect(opened.draft.request).toEqual(request);
+    expect(opened.draft.request).not.toBe(request);
+    expect(unsavedStreamCount()).toBe(1);
   });
 
   it("says why it could not connect and what to do", async () => {
@@ -254,6 +308,15 @@ describe("Streaming", () => {
     expect(box.getByText(/1 live connection will be closed/)).toBeInTheDocument();
     await userEvent.click(box.getByRole("button", { name: "Cancel" }));
     expect(await answer).toBe(false);
+  });
+
+  it("opens and connects a practice stream in one click, with nothing to lose on leaving", async () => {
+    await openHome();
+    await userEvent.click(screen.getByRole("button", { name: /^AI answer/ }));
+    expect(await screen.findByRole("heading", { name: "Practice: AI answer" })).toBeInTheDocument();
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    expect((connectArgs["target"] as { kind: { request: { url: string } } }).kind.request.url).toBe("practice:ai");
+    expect(unsavedStreamCount()).toBe(0);
   });
 
   it("opens a pasted address without connecting, and saves it", async () => {

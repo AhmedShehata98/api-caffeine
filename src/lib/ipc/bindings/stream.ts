@@ -11,9 +11,32 @@ export type StreamEvent = { "type": "status", session: number, status: StreamSta
  */
 head: number, sent: number, received: number, };
 
+/**
+ * A path found in the messages, with what was there.
+ */
+export type StreamField = { path: string, sample: string, };
+
 export type StreamHandshake = { status: number, headers: Array<HeaderEntry>, url: string, durationMs: number, };
 
 export type StreamKind = { "type": "sse", request: HttpRequestDraft, reconnect: boolean, };
+
+/**
+ * Where a preview finds its fields. An empty path means: the usual ones.
+ */
+export type StreamMapping = { 
+/**
+ * `None`: decided by the first message.
+ */
+preview: StreamPreview | null, text: string, title: string, level: string, values: Array<string>, };
+
+export type StreamPoint = { name: string, value: number, };
+
+export type StreamPreview = "answer" | "notices" | "values";
+
+/**
+ * What one message adds to a preview.
+ */
+export type StreamPreviewItem = { "type": "answer", text: string, reasoning: string, usage: StreamUsage | null, end: boolean, } | { "type": "notice", title: string, text: string, level: string | null, } | { "type": "values", points: Array<StreamPoint>, };
 
 export type StreamProblem = { reason: StreamProblemReason, message: string, reply: StreamReply | null, };
 
@@ -39,7 +62,11 @@ atMs: number, direction: StreamDirection, kind: StreamRowKind, event: string | n
 /**
  * One line of the content.
  */
-extract: string, };
+extract: string, 
+/**
+ * `None`: not a message, or it does not fit the preview.
+ */
+item: StreamPreviewItem | null, };
 
 export type StreamRowKind = "message" | "comment" | "drop" | "wait" | "resume";
 
@@ -63,4 +90,6 @@ id: string, projectId: string,
 /**
  * Fields whose value is a secret, such as `auth.token` or `header.x-api-key`.
  */
-secretKeys: Array<string>, kind: StreamKind, };
+secretKeys: Array<string>, kind: StreamKind, mapping: StreamMapping, };
+
+export type StreamUsage = { input: number | null, output: number | null, };

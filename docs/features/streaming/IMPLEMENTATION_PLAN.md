@@ -1,6 +1,6 @@
 # Streaming: implementation plan
 
-_Status: accepted for release 1, slices 0 to 3 in progress · Last updated: 2026-12-29_
+_Status: accepted for release 1, slices 0 to 9 built and checked on Windows, not released · Last updated: 2026-12-29_
 
 Related: [PRD](PRD.md) · [Backlog](BACKLOG.md) · [UX specification](UI_UX_SPEC.md) · [Handoff](FEATURE_HANDOFF.md) ·
 [Architecture](../../ARCHITECTURE.md) · [Coding rules](../../../agents.md)

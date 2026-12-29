@@ -51,6 +51,7 @@ export async function connect(id: string): Promise<void> {
     sent: 0,
     received: 0,
     lastAt: Date.now(),
+    startedAt: Date.now(),
     applied: draft,
     saved: saved !== null,
   };
@@ -64,6 +65,7 @@ export async function connect(id: string): Promise<void> {
     id,
     projectId,
     secretKeys: secretKeysOf(draft),
+    mapping: draft.mapping,
     kind: { type: "sse" as const, request: draft.request, reconnect: draft.reconnect },
   };
   const result = await connectStream(target, activeEnvironmentSnapshot(projectId), (e) => onEvent(id, attempt, e));

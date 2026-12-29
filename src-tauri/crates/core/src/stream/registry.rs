@@ -2,13 +2,18 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use tokio_util::sync::CancellationToken;
 
 use super::log::Log;
-use super::model::{StreamKind, StreamRows, StreamTarget, StreamVariables};
+use super::model::{
+    StreamField, StreamKind, StreamMapping, StreamProblemReason, StreamRows, StreamTarget,
+    StreamVariables,
+};
+use super::practice::{self, Practice};
 use super::prepare::prepare;
+use super::problem::problem;
 pub use super::session::{Events, Timing};
 use super::session::{Session, Start, lock};
 use super::{MAX_LIVE, MAX_LOGS};
@@ -57,6 +62,8 @@ struct State {
     /// By connection id.
     sessions: HashMap<String, Entry>,
     last_number: u64,
+    /// Held by the practice sessions; the server stops with the last one.
+    practice: Weak<Practice>,
 }
 
 #[derive(Default)]
@@ -101,7 +108,7 @@ impl Registry {
         store: &dyn SecretStore,
         target: StreamTarget,
         variables: &StreamVariables,
-        settings: NetworkSettings,
+        mut settings: NetworkSettings,
         events: Events,
     ) -> Result<u64, Failure> {
         let user_id = self.user_of(&target.project_id)?;
@@ -111,7 +118,27 @@ impl Registry {
             CONNECTION.read(store, &user_id, &target.id)?
         };
         let StreamKind::Sse { request, reconnect } = &target.kind;
-        let prepared = prepare(request, &target.secret_keys, &device, variables);
+        let mut request = request.clone();
+        let mut server = None;
+        let mut unknown = false;
+        if let Some(example) = request.url.trim().strip_prefix(practice::SCHEME) {
+            let running = self.practice()?;
+            match running.url(example) {
+                Some(url) => request.url = url,
+                None => unknown = true,
+            }
+            server = Some(running);
+            // The one address that never goes through a proxy: it is on this computer.
+            settings.proxy_url = None;
+        }
+        let prepared = if unknown {
+            Err(problem(
+                StreamProblemReason::InvalidAddress,
+                "There is no such practice example.",
+            ))
+        } else {
+            prepare(&request, &target.secret_keys, &device, variables)
+        };
 
         let mut state = self.state();
         let others = |id: &String| *id != target.id;
@@ -142,7 +169,7 @@ impl Registry {
         let number = state.last_number;
         let entry = Entry {
             number,
-            log: Arc::new(Mutex::new(Log::new())),
+            log: Arc::new(Mutex::new(Log::new(target.mapping))),
             cancel: CancellationToken::new(),
             done: Arc::new(AtomicBool::new(false)),
         };
@@ -154,9 +181,24 @@ impl Registry {
             events,
             timing: self.timing,
         });
-        tokio::spawn(session.run(prepared, settings, *reconnect));
+        let reconnect = *reconnect;
+        tokio::spawn(async move {
+            session.run(prepared, settings, reconnect).await;
+            drop(server);
+        });
         state.sessions.insert(target.id, entry);
         Ok(number)
+    }
+
+    /// The running practice server, or a new one.
+    fn practice(&self) -> Result<Arc<Practice>, Failure> {
+        let mut state = self.state();
+        if let Some(server) = state.practice.upgrade() {
+            return Ok(server);
+        }
+        let server = Practice::start()?;
+        state.practice = Arc::downgrade(&server);
+        Ok(server)
     }
 
     /// Ends the session. Its messages stay.
@@ -218,6 +260,28 @@ impl Registry {
         let log = self.log_of(connection_id, session)?;
         let found = lock(&log).search(text);
         Ok(found)
+    }
+
+    /// Uses other field paths for the messages already kept and those to come.
+    pub fn set_mapping(
+        &self,
+        connection_id: &str,
+        session: u64,
+        mapping: StreamMapping,
+    ) -> Result<(), Failure> {
+        let log = self.log_of(connection_id, session)?;
+        lock(&log).set_mapping(mapping);
+        Ok(())
+    }
+
+    pub fn suggest_fields(
+        &self,
+        connection_id: &str,
+        session: u64,
+    ) -> Result<Vec<StreamField>, Failure> {
+        let log = self.log_of(connection_id, session)?;
+        let fields = lock(&log).fields();
+        Ok(fields)
     }
 
     /// The signed-in user, only while `project_id` is the open project.

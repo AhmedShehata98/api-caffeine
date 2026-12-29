@@ -34,7 +34,12 @@ import { setTeamRepositoryForTests } from "../modules/team/services/instance";
 import { App } from "./App";
 import { createAppRouter } from "./router";
 
-const core = vi.hoisted(() => ({ invoke: vi.fn() }));
+const core = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  Channel: class {
+    onmessage: (message: unknown) => void = () => {};
+  },
+}));
 vi.mock("@tauri-apps/api/core", () => core);
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 

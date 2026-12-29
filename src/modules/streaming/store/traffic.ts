@@ -15,10 +15,15 @@ const page = 1_000;
 export const useStreamTraffic = create<{ traffic: Record<string, Traffic> }>(() => ({ traffic: {} }));
 
 const pulling = new Set<string>();
+/** Asked for while a pull was running, which may already have read its last page. */
+const again = new Map<string, number>();
 
 /** Pulls what is new, a page at a time and one pull for each connection at once. */
 export async function pullRows(id: string, session: number): Promise<void> {
-  if (pulling.has(id)) return;
+  if (pulling.has(id)) {
+    again.set(id, session);
+    return;
+  }
   pulling.add(id);
   try {
     for (;;) {
@@ -28,6 +33,8 @@ export async function pullRows(id: string, session: number): Promise<void> {
       const result = await readStreamRows(id, session, after, page);
       // A failure means the session is gone; a later one pulls its own rows.
       if (!result.ok) return;
+      // Dropped while waiting, to be read again from the start.
+      if (useStreamTraffic.getState().traffic[id] !== current) continue;
       const { rows, first, head } = result.value;
       const all = [...kept, ...rows];
       const start = all.findIndex((r) => r.sequence >= first);
@@ -37,6 +44,9 @@ export async function pullRows(id: string, session: number): Promise<void> {
     }
   } finally {
     pulling.delete(id);
+    const next = again.get(id);
+    again.delete(id);
+    if (next !== undefined) void pullRows(id, next);
   }
 }
 

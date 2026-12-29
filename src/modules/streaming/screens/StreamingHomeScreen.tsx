@@ -10,12 +10,13 @@ import type { Result } from "../../../lib/ipc/result";
 import { useCanEdit, useCurrentProject } from "../../project/project";
 import { AddressField } from "../components/home/AddressField";
 import { ConnectionList } from "../components/home/ConnectionList";
+import { PracticeCards } from "../components/home/PracticeCards";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { streamController } from "../services/controller";
 import type { StreamConnection } from "../services/models";
-import { openNew } from "../services/openConnection";
-import { closeSession } from "../services/connect";
+import { openNew, openPractice } from "../services/openConnection";
+import { closeSession, connect } from "../services/connect";
 import { useStreamDrafts } from "../store/drafts";
 import { isOpen, markOfSession, useStreamSessions } from "../store/sessions";
 
@@ -78,6 +79,14 @@ export function StreamingHomeScreen() {
           </button>
         </header>
         <AddressField onOpen={({ draft }) => projectId !== undefined && show(openNew(projectId, draft))} />
+        <PracticeCards
+          onStart={(example) => {
+            if (projectId === undefined) return;
+            const id = openPractice(projectId, example);
+            void connect(id);
+            show(id);
+          }}
+        />
         {query.isPending ? <LoadingView label="Loading connections…" /> : null}
         {query.isError ? <ErrorView message={failureMessage(query.error)} onRetry={() => void query.refetch()} /> : null}
         {query.isSuccess ? (

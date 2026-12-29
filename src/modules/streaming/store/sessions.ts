@@ -17,6 +17,8 @@ export interface Session {
   received: number;
   /** When something last arrived. */
   lastAt: number;
+  /** When Connect was pressed, which is close to where the rows' clock starts. */
+  startedAt: number;
   /** What was connected, to tell whether it has changed since. */
   applied: ConnectionDraft;
   saved: boolean;

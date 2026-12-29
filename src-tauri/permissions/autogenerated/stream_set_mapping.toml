@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-set-mapping"
+description = "Enables the stream_set_mapping command without any pre-configured scope."
+commands.allow = ["stream_set_mapping"]
+
+[[permission]]
+identifier = "deny-stream-set-mapping"
+description = "Denies the stream_set_mapping command without any pre-configured scope."
+commands.deny = ["stream_set_mapping"]

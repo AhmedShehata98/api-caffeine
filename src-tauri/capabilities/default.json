@@ -61,6 +61,8 @@
     "allow-stream-rows",
     "allow-stream-message",
     "allow-stream-search",
+    "allow-stream-set-mapping",
+    "allow-stream-suggest-fields",
     "allow-mcp-set-scope",
     "allow-mcp-validate-server",
     "allow-mcp-read-secrets",

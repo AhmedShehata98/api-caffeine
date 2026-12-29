@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 import type { HttpRequestDraft, ResponseMeta } from "./bindings/request";
 import type { MindMap } from "./bindings/mind_map";
@@ -10,16 +10,20 @@ export type { ResponseMeta } from "./bindings/request";
 /**
  * Sends a request in Rust. `values` are the active environment's variables, and
  * `missingSecrets` the secret names that have no value on this device (the request does
- * not go out if it uses one). One running request per `requestId`.
+ * not go out if it uses one). One running request per `requestId`. `onEventStream` is
+ * called while the body is still arriving, if the reply is a stream of events.
  */
 export async function sendRequest(
   requestId: string,
   draft: HttpRequestDraft,
   values: Record<string, string>,
   missingSecrets: string[],
+  onEventStream: () => void,
 ): Promise<Result<ResponseMeta>> {
   try {
-    return ok(await invoke<ResponseMeta>("send_request", { requestId, draft, values, missingSecrets }));
+    const eventStream = new Channel<null>();
+    eventStream.onmessage = onEventStream;
+    return ok(await invoke<ResponseMeta>("send_request", { requestId, draft, values, missingSecrets, eventStream }));
   } catch (error) {
     return fail(toFailure(error));
   }

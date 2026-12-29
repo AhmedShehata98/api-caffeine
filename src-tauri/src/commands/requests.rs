@@ -10,7 +10,7 @@ use api_caffeine_core::request::HttpRequestDraft;
 use api_caffeine_core::schema_test::{PathSegment, json_location};
 use api_caffeine_core::send::{ResponseMeta, send_draft};
 use tauri::State;
-use tauri::ipc::Response;
+use tauri::ipc::{Channel, Response};
 use tokio_util::sync::CancellationToken;
 
 use super::settings::SettingsState;
@@ -74,6 +74,7 @@ pub async fn send_request(
     draft: HttpRequestDraft,
     values: HashMap<String, String>,
     missing_secrets: Vec<String>,
+    event_stream: Channel<()>,
 ) -> Result<ResponseMeta, Failure> {
     let token = CancellationToken::new();
     {
@@ -91,7 +92,18 @@ pub async fn send_request(
     };
 
     let missing: HashSet<String> = missing_secrets.into_iter().collect();
-    let result = send_draft(&draft, &values, &missing, &settings.network(), &token).await?;
+    let result = send_draft(
+        &draft,
+        &values,
+        &missing,
+        &settings.network(),
+        &token,
+        &|| {
+            // The webview may be gone; there is nobody left to tell.
+            let _ = event_stream.send(());
+        },
+    )
+    .await?;
     let body_id = requests.new_body_id();
     let meta = result.meta(body_id.clone());
     requests.store(

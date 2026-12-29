@@ -2,9 +2,9 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 3 built on local branches, not pushed, not released
+- State: release 1, slices 0 to 3 in draft PR 17; slices 4 to 8 built and slice 9 checked on `feat/streaming-practice` (stacked on `feat/streaming-raw`); not released
 - Updated: 2026-12-29
-- Next responsible role: the owner, to try it and decide on pushing; then the engineer for slices 4 to 9
+- Next responsible role: the owner, to try it
 
 ## Objective and scope
 
@@ -61,6 +61,10 @@
 - Completed: research from public docs, PRD, backlog, UX specification, prototype (second design), implementation plan (draft).
 - Checked: see [UI_UX_SPEC.md](UI_UX_SPEC.md) §8.
 - Built (2026-12-29): speed spike, table and catalog, SSE engine, section with setup and Raw, on `feat/streaming-catalog`, `-engine`, `-section`, `-raw`.
+- Built (2026-12-29, `feat/streaming-practice`): practice server, Flow, previews (AI answer, notifications, live values) and Fields, wave and rewind, "Open in Streaming".
+- Checked for slices 4 to 8: Rust format, clippy and workspace tests; typecheck, lint and UI tests. The GraphQL editor test in `requests.test.tsx` times out in some full runs and passes alone.
+- Slice 9 (2026-12-29, Windows, local database): slices 4 to 8 tried in the real app; both themes, 1024 × 640 and 900 px; keyboard order and focus rings; `a11y-e2e.mjs`, now with the Streaming screens, no violations. Fixed what turned up: rows lost at the end of a stream, "Ended early" shown while rewound, slow notification cards, a Flow row name. `sse_load.mjs` on a release build: 60,000 messages of 10 KB at 1,000 a second, no long task, timer at most 62 ms late, memory up 210 MB (NFR-1, NFR-2). A development build does not meet them (freezes up to 444 ms). No `CHANGELOG.md` entry while the development gate (P15) hides the section. Not done: colour pairs in `contrast.test.ts` (axe covered text only), NFR-3 timestamps.
+- Differs from the spec or plan: the wave is SVG, not canvas; no new-question field under the AI answer; Flow rows have no "Save" or "Send again"; OpenAI Responses event names were not checked against the docs.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -73,7 +77,7 @@
 
 ## Next steps
 
-1. Review and merge `feat/streaming-raw` (it holds all the slices). The hosted migration comes before any release.
-2. Plan slices 4 to 9.
+1. The owner tries Streaming in a development build; a `CHANGELOG.md` entry is written when the gate is removed.
+2. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
 3. GraphQL slices 2 to 5, before Streaming release 2.
 4. The owner looks at S14 and S15.

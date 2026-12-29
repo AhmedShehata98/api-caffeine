@@ -11,20 +11,27 @@ import { failureMessage } from "../../../lib/query";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
 import { ConnectionBar } from "../components/connection-bar/ConnectionBar";
 import { ConnectionSwitcher } from "../components/connection-bar/ConnectionSwitcher";
+import { Rewind } from "../components/connection-bar/Rewind";
 import { SessionStatus, statusLabel } from "../components/connection-bar/SessionStatus";
+import { PreviewPane, shownPreview } from "../components/previews/PreviewPane";
 import { ProblemView } from "../components/previews/ProblemView";
 import { ReadyView } from "../components/previews/ReadyView";
+import { ConnectedButtonGroup } from "../components/ConnectedButtonGroup";
+import { FieldsPanel } from "../components/setup/FieldsPanel";
 import { SetupPanel } from "../components/setup/SetupPanel";
-import { TrafficView } from "../components/traffic/TrafficView";
+import { TrafficView, type TrafficTab } from "../components/traffic/TrafficView";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
-import { connectionDraftsEqual } from "../services/models";
+import { applyMapping } from "../services/mapping";
+import { connectionDraftsEqual, emptyMapping, mappingsEqual } from "../services/models";
 import { openSaved } from "../services/openConnection";
 import { problemText, type ProblemAction } from "../services/problemText";
 import { saveConnection } from "../services/saveFlow";
+import { rowsAt } from "../services/timeline";
 import { isUnsaved, useStreamDrafts } from "../store/drafts";
 import { isOpen, useStreamSessions } from "../store/sessions";
+import { pullRows, useStreamTraffic } from "../store/traffic";
 import { useStreamView } from "../store/view";
 
 /** Below this width the screen shows one pane. */
@@ -64,6 +71,17 @@ export function ConnectionScreen() {
   /** Setup beside the messages, or in place of the other pane when there is room for one. */
   const [setupShown, setSetupShown] = useState(false);
   const [revealAuth, setRevealAuth] = useState(0);
+  const [fieldsShown, setFieldsShown] = useState(false);
+  /** Which side a narrow window shows, once there are messages. */
+  const [pane, setPane] = useState<"preview" | "traffic">("preview");
+  const [tab, setTab] = useState<TrafficTab>("flow");
+  /** The chosen message, the same in the preview and the traffic. */
+  const [selection, setSelection] = useState<{ session: number; sequence: number } | null>(null);
+  /** The moment of the stream being looked at, when not the newest. */
+  const [rewind, setRewind] = useState<{ session: number; moment: number } | null>(null);
+  const rows = useStreamTraffic((s) => s.traffic[id]);
+  const number = session?.number ?? null;
+  const head = session?.head ?? 0;
   const loaded = query.isSuccess;
 
   const home = () => {
@@ -77,10 +95,10 @@ export function ConnectionScreen() {
 
   const unsaved = open ? isUnsaved(open) : false;
   // Opens a saved connection, and takes a teammate's newer version while nothing was edited.
-  const stale = listed && (!open || (!unsaved && open.saved !== null && listed.version > open.saved.version));
+  const outdated = listed && (!open || (!unsaved && open.saved !== null && listed.version > open.saved.version));
   useEffect(() => {
-    if (stale && listed) void openSaved(listed);
-  }, [stale, listed]);
+    if (outdated && listed) void openSaved(listed);
+  }, [outdated, listed]);
 
   const gone = loaded && !listed && (!open || open.saved !== null);
   useEffect(() => {
@@ -110,6 +128,18 @@ export function ConnectionScreen() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [id, saveBlocked]);
+
+  // Rows are pulled here, so the preview has them when the traffic is hidden.
+  useEffect(() => {
+    if (number !== null) void pullRows(id, number);
+  }, [id, number, head]);
+
+  // The messages already kept are read again when the fields change.
+  const mapping = open?.draft.mapping;
+  const stale = session && mapping && number !== null && !mappingsEqual(mapping, session.applied.mapping);
+  useEffect(() => {
+    if (stale) void applyMapping(id);
+  }, [stale, id, mapping]);
 
   const running = session !== undefined && isOpen(session.status);
   const canConnect = open !== undefined && open.draft.request.url.trim() !== "";
@@ -147,8 +177,9 @@ export function ConnectionScreen() {
   const changed =
     running &&
     !connectionDraftsEqual(
-      { ...open.draft, name: "", silenceSeconds: 0 },
-      { ...session.applied, name: "", silenceSeconds: 0 },
+      // Changes of the fields apply at once, so they never ask for a reconnect.
+      { ...open.draft, name: "", silenceSeconds: 0, mapping: emptyMapping() },
+      { ...session.applied, name: "", silenceSeconds: 0, mapping: emptyMapping() },
     );
 
   const act = (action: ProblemAction) => {
@@ -162,31 +193,98 @@ export function ConnectionScreen() {
   };
 
   const setup = <SetupPanel key={id} draft={open.draft} missing={open.missing} revealAuth={revealAuth} onChange={edit} />;
+  const sessionNumber = traffic?.number ?? 0;
+  const allRows = rows?.session === sessionNumber ? rows.rows : [];
+  const moment = rewind?.session === sessionNumber ? rewind.moment : null;
+  // The preview and the lists take the cut rows, so none of them knows about rewind.
+  const shownRows = rowsAt(allRows, moment);
+  const selected = selection?.session === sessionNumber ? selection.sequence : null;
+  const select = (sequence: number | null) => setSelection(sequence === null ? null : { session: sessionNumber, sequence });
+  const over = moment === null && session !== undefined && (session.status.state === "closed" || session.status.state === "lost");
+
+  const preview = traffic ? (
+    <PreviewPane
+      rows={shownRows}
+      mapping={open.draft.mapping}
+      selected={selected}
+      over={over}
+      onKind={(kind) => edit((d) => ({ ...d, mapping: { ...d.mapping, preview: kind } }))}
+      onSelect={select}
+      onFields={() => {
+        setFieldsShown(true);
+        setSetupShown(false);
+        setPane("traffic");
+      }}
+      onShowRaw={() => {
+        setTab("raw");
+        setFieldsShown(false);
+        setSetupShown(false);
+        setPane("traffic");
+      }}
+    />
+  ) : null;
   const main = traffic ? (
     <div className="flex h-full min-h-0 flex-col">
       {problem ? (
         <div className="p-2">
-          <NoticeBanner
-            tone="warning"
-            message={`${problemText(problem).title}. ${problem.message}`}
-          />
+          <NoticeBanner tone="warning" message={`${problemText(problem).title}. ${problem.message}`} />
         </div>
       ) : null}
-      <div className="min-h-0 flex-1">
-        <TrafficView key={`${id}/${traffic.number}`} connectionId={id} session={traffic.number ?? 0} head={traffic.head} />
-      </div>
+      <div className="min-h-0 flex-1">{preview}</div>
     </div>
   ) : problem ? (
     <ProblemView problem={problem} onAction={act} />
   ) : (
     <ReadyView draft={open.draft} />
   );
-  // Before anything arrives the setup is always beside the preview.
-  const showSetup = traffic === null && !narrow ? true : setupShown;
+  const side = !traffic ? (
+    setup
+  ) : fieldsShown ? (
+    <FieldsPanel
+      key={id}
+      kind={shownPreview(open.draft.mapping, shownRows)}
+      mapping={open.draft.mapping}
+      connectionId={id}
+      session={sessionNumber}
+      head={traffic.head}
+      onChange={(next) => edit((d) => ({ ...d, mapping: next }))}
+      onClose={() => setFieldsShown(false)}
+    />
+  ) : setupShown ? (
+    setup
+  ) : (
+    <TrafficView
+      key={`${id}/${sessionNumber}`}
+      connectionId={id}
+      session={sessionNumber}
+      head={traffic.head}
+      moment={moment}
+      request={`${traffic.applied.request.method} ${traffic.applied.request.url}`}
+      tab={tab}
+      onTab={setTab}
+      selected={selected}
+      onSelect={select}
+    />
+  );
+  // Before anything arrives the setup is beside the preview; a narrow window shows one.
+  const showMain = !narrow || (traffic ? pane === "preview" : !setupShown);
+  const showSide = !narrow || (traffic ? pane === "traffic" : setupShown);
 
   return (
     <div ref={ref} className="flex h-full min-h-0 flex-col">
       <ConnectionBar
+        wave={
+          traffic ? (
+            <Rewind
+              rows={allRows}
+              startedAt={traffic.startedAt}
+              lastAt={traffic.lastAt}
+              running={running}
+              moment={moment}
+              onMoment={(next) => setRewind(next === null ? null : { session: sessionNumber, moment: next })}
+            />
+          ) : null
+        }
         draft={open.draft}
         unsaved={unsaved}
         saveBlocked={saveBlocked}
@@ -213,12 +311,27 @@ export function ConnectionScreen() {
                   Reconnect to apply
                 </button>
               ) : null}
+              {traffic !== null && narrow ? (
+                <ConnectedButtonGroup
+                  label="Pane"
+                  value={pane}
+                  options={[
+                    { value: "preview", label: "Preview" },
+                    { value: "traffic", label: "Traffic" },
+                  ]}
+                  onChange={setPane}
+                />
+              ) : null}
               {traffic !== null || narrow ? (
                 <button
                   type="button"
                   aria-pressed={setupShown}
                   className={smallTextButtonClass}
-                  onClick={() => setSetupShown(!setupShown)}
+                  onClick={() => {
+                    setSetupShown(!setupShown);
+                    setFieldsShown(false);
+                    setPane(setupShown ? "preview" : "traffic");
+                  }}
                 >
                   Set up
                 </button>
@@ -248,15 +361,15 @@ export function ConnectionScreen() {
         {session ? statusLabel(session) : ""}
       </p>
       <Group orientation="horizontal" className="min-h-0 flex-1">
-        {narrow && showSetup ? null : (
+        {showMain ? (
           <Panel id="preview" minSize={320}>
             {main}
           </Panel>
-        )}
-        {showSetup && !narrow ? <Separator aria-label="Resize panes" className={`${separatorClass} w-1`} /> : null}
-        {showSetup ? (
+        ) : null}
+        {showMain && showSide ? <Separator aria-label="Resize panes" className={`${separatorClass} w-1`} /> : null}
+        {showSide ? (
           <Panel id="side" defaultSize={narrow ? "100%" : "45%"} minSize={320}>
-            {setup}
+            {side}
           </Panel>
         ) : null}
       </Group>

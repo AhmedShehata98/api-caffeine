@@ -53,6 +53,8 @@ fn main() {
             "stream_rows",
             "stream_message",
             "stream_search",
+            "stream_set_mapping",
+            "stream_suggest_fields",
             "mcp_set_scope",
             "mcp_validate_server",
             "mcp_read_secrets",

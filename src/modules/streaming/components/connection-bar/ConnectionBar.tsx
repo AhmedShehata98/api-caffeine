@@ -21,12 +21,14 @@ interface Props {
   onSubmit: () => void;
   /** Connect or disconnect. */
   children?: React.ReactNode;
+  /** The rhythm of the session, once it has messages. */
+  wave?: React.ReactNode;
   /** State and counts, under the address. */
   status?: React.ReactNode;
 }
 
 export function ConnectionBar(props: Props) {
-  const { draft, unsaved, saveBlocked, switcher, onChange, onSave, onBack, onSubmit, children, status } = props;
+  const { draft, unsaved, saveBlocked, switcher, onChange, onSave, onBack, onSubmit, children, status, wave } = props;
   const values = useVariableValues();
   const environment = useActiveEnvironment();
   // A secret with no value on this device counts as known: connecting explains what is missing.
@@ -75,6 +77,7 @@ export function ConnectionBar(props: Props) {
         />
       </div>
       {status}
+      {wave}
     </header>
   );
 }

@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 
 import { NoticeBanner } from "../../../components/NoticeBanner";
 import { textButtonClass } from "../../../components/buttons";
+import { streamingEnabled } from "../../../lib/features";
 import { CircularProgress } from "../../../components/Progress";
 import { environmentsPath } from "../../environments/environments";
 import { useCurrentProject } from "../../project/project";
+import { OpenInStreaming } from "./OpenInStreaming";
 import { ResponseResultView } from "./ResponseResultView";
 import { isMissingSecret } from "../services/responseFormat";
 import { cancelActiveRequest, sendActiveRequest } from "../services/send";
@@ -57,7 +59,8 @@ export function ResponseViewer({ state, currentSchema }: { state: SendState; cur
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3">
         <DelayedProgress />
-        <p className="text-sm">Sending…</p>
+        <p className="text-sm">{state.eventStream ? "Receiving an event stream. It may never end." : "Sending…"}</p>
+        {state.eventStream ? <OpenInStreaming /> : null}
         <button type="button" onClick={cancelActiveRequest} className={textButtonClass}>
           Cancel
         </button>
@@ -81,6 +84,7 @@ export function ResponseViewer({ state, currentSchema }: { state: SendState; cur
       <Message icon="error">
         <p className="text-title-m">Request failed</p>
         <p role="alert">{state.failure.message}</p>
+        {state.eventStream ? <OpenInStreaming /> : null}
         <button
           type="button"
           onClick={() => projectId && void sendActiveRequest(projectId)}
@@ -91,12 +95,25 @@ export function ResponseViewer({ state, currentSchema }: { state: SendState; cur
       </Message>
     );
   }
-  return (
+  const result = (
     <ResponseResultView
       key={state.response.bodyId}
       response={state.response}
       schemaSource={state.schemaSource}
       currentSchema={currentSchema}
     />
+  );
+  const isStream = state.response.headers.some(
+    (header) => header.name.toLowerCase() === "content-type" && header.values.some((v) => v.toLowerCase().startsWith("text/event-stream")),
+  );
+  if (!isStream || !streamingEnabled) return result;
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center justify-end gap-2 border-b border-outline-variant px-3 py-1 text-sm">
+        <span className="min-w-0 truncate">This is an event stream.</span>
+        <OpenInStreaming />
+      </div>
+      <div className="min-h-0 flex-1">{result}</div>
+    </div>
   );
 }

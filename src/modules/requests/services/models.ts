@@ -53,10 +53,11 @@ export interface SavedRequest {
 
 export type SendState =
   | { kind: "idle" }
-  | { kind: "loading" }
+  /** `eventStream`: the reply is a stream of events, which may never end. */
+  | { kind: "loading"; eventStream?: boolean }
   /** `schemaSource` is the schema the test ran with, to tell when the draft has changed since. */
   | { kind: "success"; response: ResponseMeta; schemaSource: string }
-  | { kind: "failed"; failure: Failure };
+  | { kind: "failed"; failure: Failure; eventStream?: boolean };
 
 /** An open request. Port of `RequestTab`. */
 export interface RequestTab {

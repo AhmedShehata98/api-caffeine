@@ -1,37 +1,47 @@
 import { Search } from "lucide-react";
+import { Tabs } from "radix-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
 import { fieldClass } from "../../../../components/forms";
 import { separatorClass } from "../../../../components/separator";
+import { tabClass, tabListClass } from "../../../../components/tabs";
 import { searchStream } from "../../../../lib/ipc/stream";
-import { useStreamTraffic, pullRows } from "../../store/traffic";
+import { useStreamTraffic } from "../../store/traffic";
+import { typeOf } from "../../services/flow";
+import { rowsAt } from "../../services/timeline";
+import { FlowList } from "./FlowList";
 import { MessageDetail } from "./MessageDetail";
-import { TrafficList, typeOf } from "./TrafficList";
+import { TrafficList } from "./TrafficList";
 
 interface Props {
   connectionId: string;
   session: number;
   /** The last row Rust holds; a change means there is something to pull. */
   head: number;
+  /** What was sent to open the stream. */
+  request: string;
+  tab: TrafficTab;
+  onTab: (tab: TrafficTab) => void;
+  selected: number | null;
+  onSelect: (sequence: number | null) => void;
+  /** Rows after this moment are left out; `null` is now. */
+  moment: number | null;
 }
+
+export type TrafficTab = "flow" | "raw";
 
 const chipClass =
   "state-layer h-7 max-w-40 shrink-0 truncate rounded-tag border border-input-border px-2 text-xs aria-pressed:border-transparent aria-pressed:bg-primary-container aria-pressed:text-on-primary-container";
 
-/** Every message as it came, with filters by type and a search. */
-export function TrafficView({ connectionId, session, head }: Props) {
+/** The traffic as a flow between the two sides, or every message as it came. */
+export function TrafficView({ connectionId, session, head, request, tab, onTab, selected, onSelect, moment }: Props) {
   const entry = useStreamTraffic((s) => s.traffic[connectionId]);
   const traffic = entry?.session === session ? entry : undefined;
   const [type, setType] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [found, setFound] = useState<{ text: string; sequences: Set<number> } | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    void pullRows(connectionId, session);
-  }, [connectionId, session, head]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -57,7 +67,8 @@ export function TrafficView({ connectionId, session, head }: Props) {
     };
   }, [connectionId, session, head, text]);
 
-  const rows = traffic?.rows;
+  const all = traffic?.rows;
+  const rows = useMemo(() => all && rowsAt(all, moment), [all, moment]);
   const counts = useMemo(() => {
     const map = new Map<string, number>();
     for (const row of rows ?? []) {
@@ -79,7 +90,15 @@ export function TrafficView({ connectionId, session, head }: Props) {
   const dropped = traffic && traffic.first > 1 ? traffic.first - 1 : 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <Tabs.Root value={tab} onValueChange={(value) => onTab(value === "raw" ? "raw" : "flow")} className="flex h-full min-h-0 flex-col">
+      <Tabs.List aria-label="Traffic view" className={`${tabListClass} px-2`}>
+        <Tabs.Trigger value="flow" className={tabClass}>
+          Flow
+        </Tabs.Trigger>
+        <Tabs.Trigger value="raw" className={tabClass}>
+          Raw
+        </Tabs.Trigger>
+      </Tabs.List>
       <div className="flex items-center gap-2 border-b border-outline-variant p-2">
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto" role="group" aria-label="Filter by type">
           <button type="button" className={chipClass} aria-pressed={type === null} onClick={() => setType(null)}>
@@ -98,7 +117,7 @@ export function TrafficView({ connectionId, session, head }: Props) {
             </button>
           ))}
         </div>
-        <label className="relative block w-56 shrink-0">
+        <label className="relative block w-44 shrink-0">
           <span className="sr-only">Search messages</span>
           <Search size={16} aria-hidden className="absolute top-3 left-3 text-on-surface-variant" />
           <input
@@ -117,23 +136,27 @@ export function TrafficView({ connectionId, session, head }: Props) {
       ) : null}
       <Group orientation="vertical" className="min-h-0 flex-1">
         <Panel id="messages" minSize={80}>
-          {shown.length === 0 ? (
-            <p className="p-6 text-center text-sm text-on-surface-variant">
-              {(rows?.length ?? 0) === 0 ? "No messages yet." : "No matching messages."}
-            </p>
-          ) : (
-            <TrafficList key={`${type}/${text}`} rows={shown} selected={selected} onSelect={setSelected} />
-          )}
+          <Tabs.Content value={tab} className="h-full min-h-0 focus-visible:-outline-offset-2">
+            {shown.length === 0 ? (
+              <p className="p-6 text-center text-sm text-on-surface-variant">
+                {(rows?.length ?? 0) === 0 ? "No messages yet." : "No matching messages."}
+              </p>
+            ) : tab === "flow" ? (
+              <FlowList key={`${type}/${text}`} rows={shown} request={request} selected={selected} onSelect={onSelect} />
+            ) : (
+              <TrafficList key={`${type}/${text}`} rows={shown} selected={selected} onSelect={onSelect} />
+            )}
+          </Tabs.Content>
         </Panel>
         {current ? (
           <>
             <Separator aria-label="Resize details" className={`${separatorClass} h-1`} />
             <Panel id="detail" defaultSize="45%" minSize={120}>
-              <MessageDetail connectionId={connectionId} session={session} row={current} onClose={() => setSelected(null)} />
+              <MessageDetail connectionId={connectionId} session={session} row={current} onClose={() => onSelect(null)} />
             </Panel>
           </>
         ) : null}
       </Group>
-    </div>
+    </Tabs.Root>
   );
 }

@@ -4,7 +4,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use api_caffeine_core::failure::Failure;
-use api_caffeine_core::stream::model::{StreamEvent, StreamRows, StreamTarget, StreamVariables};
+use api_caffeine_core::stream::model::{
+    StreamEvent, StreamField, StreamMapping, StreamRows, StreamTarget, StreamVariables,
+};
 use api_caffeine_core::stream::registry::Registry;
 use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager, State};
@@ -128,4 +130,23 @@ pub fn stream_search(
     text: String,
 ) -> Result<Vec<u64>, Failure> {
     state.0.search(&connection_id, session, &text)
+}
+
+#[tauri::command]
+pub fn stream_set_mapping(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    mapping: StreamMapping,
+) -> Result<(), Failure> {
+    state.0.set_mapping(&connection_id, session, mapping)
+}
+
+#[tauri::command]
+pub fn stream_suggest_fields(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+) -> Result<Vec<StreamField>, Failure> {
+    state.0.suggest_fields(&connection_id, session)
 }

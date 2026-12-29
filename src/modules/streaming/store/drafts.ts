@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { isPractice } from "../constants/practice";
 import {
   connectionDraftsEqual,
   emptyConnectionDraft,
@@ -23,8 +24,9 @@ export interface OpenConnection {
   missing: string[];
 }
 
+/** An untouched practice connection holds nothing of the user's, so there is nothing to lose. */
 export const isUnsaved = ({ saved, baseline, draft }: OpenConnection): boolean =>
-  !connectionDraftsEqual(draft, saved ? baseline : emptyConnectionDraft(draft.name));
+  !connectionDraftsEqual(draft, saved || isPractice(baseline.request.url) ? baseline : emptyConnectionDraft(draft.name));
 
 interface DraftsState {
   open: Record<string, OpenConnection>;

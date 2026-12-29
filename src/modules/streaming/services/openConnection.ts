@@ -1,8 +1,11 @@
 import { showFailure } from "../../../components/toast/toast";
 import { readStreamSecrets } from "../../../lib/ipc/stream";
 import { getSessionStore } from "../../auth/auth";
+import { practicePreviews, practiceScheme, type PracticeExample } from "../constants/practice";
+import { streamingPath } from "../constants/paths";
 import { useStreamDrafts, type OpenConnection } from "../store/drafts";
-import { emptyConnectionDraft, mapSecrets, type ConnectionDraft, type StreamConnection } from "./models";
+import { nameFromAddress } from "./address";
+import { emptyConnectionDraft, emptyMapping, mapSecrets, type ConnectionDraft, type StreamConnection } from "./models";
 import { ensureStreamScope } from "./scope";
 
 /** Opens a saved connection for editing, with the secret values this device holds. */
@@ -38,4 +41,17 @@ export function openNew(projectId: string, draft: ConnectionDraft = emptyConnect
   };
   useStreamDrafts.getState().start(open);
   return open.id;
+}
+
+/** A new connection to one of the practice streams. Returns its id. */
+export function openPractice(projectId: string, { id, name }: PracticeExample): string {
+  const empty = emptyConnectionDraft(`Practice: ${name}`);
+  const request = { ...empty.request, url: `${practiceScheme}${id}` };
+  return openNew(projectId, { ...empty, request, mapping: emptyMapping(practicePreviews[id]) });
+}
+
+/** A request as a new, unsaved connection; the request itself is not touched. Returns its path. */
+export function openRequestAsStream(projectId: string, request: ConnectionDraft["request"]): string {
+  const draft = { ...emptyConnectionDraft(nameFromAddress(request.url)), request: structuredClone(request) };
+  return `${streamingPath}/sse/${openNew(projectId, draft)}`;
 }

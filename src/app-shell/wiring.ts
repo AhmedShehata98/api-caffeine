@@ -1,12 +1,13 @@
 import { queryClient } from "../lib/query";
-import { setConfirmAccountChange, setConfirmProjectSwitch, setProjectSelector } from "../lib/workspace";
+import { streamingEnabled } from "../lib/features";
+import { setConfirmAccountChange, setConfirmProjectSwitch, setProjectSelector, setStreamOpener } from "../lib/workspace";
 import { getSessionStore } from "../modules/auth/auth";
 import { clearEnvironmentSelection, discardEnvironmentEdits } from "../modules/environments/environments";
 import { useOrganizationSelection } from "../modules/organization/organization";
 import { clearDrafts, clearRun, useRun } from "../modules/pipelines/pipelines";
 import { useProjectSelection } from "../modules/project/project";
 import { useRequestTabs } from "../modules/requests/requests";
-import { discardStreamWork } from "../modules/streaming/streaming";
+import { discardStreamWork, openRequestAsStream } from "../modules/streaming/streaming";
 import { confirmLeavingProject, confirmLeavingSession } from "./unsavedWork";
 
 /**
@@ -24,6 +25,7 @@ export function wireWorkspace(): () => void {
     discardStreamWork();
     return true;
   });
+  if (streamingEnabled) setStreamOpener(openRequestAsStream);
   void useOrganizationSelection.getState().load();
   void useProjectSelection.getState().load();
 

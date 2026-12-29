@@ -47,18 +47,20 @@ pub enum BodySource {
 }
 
 /// Runs a request. `missing_secrets` are the names of secret variables with no value on this device.
+/// `on_event_stream` is called while the body is still arriving, if the reply is an event stream.
 pub async fn send_draft(
     draft: &HttpRequestDraft,
     values: &HashMap<String, String>,
     missing_secrets: &HashSet<String>,
     settings: &NetworkSettings,
     cancel: &CancellationToken,
+    on_event_stream: &(dyn Fn() + Sync),
 ) -> Result<SendResult, Failure> {
     if let Some(failure) = request::missing_secret_failure(draft, missing_secrets) {
         return Err(failure);
     }
     let prepared = request::prepare(draft, values)?;
-    let response = http::send(&prepared, settings, cancel, None).await?;
+    let response = http::send_watching(&prepared, settings, cancel, None, on_event_stream).await?;
     let (headers, body) = (response.headers, response.body);
     let (pretty, valid_utf8, schema_test, source, mind_map_candidate, graphql) = {
         let headers = headers.clone();

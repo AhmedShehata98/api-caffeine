@@ -1,14 +1,19 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
-import type { StreamEvent, StreamRows, StreamTarget } from "./bindings/stream";
+import type { StreamEvent, StreamField, StreamMapping, StreamRows, StreamTarget } from "./bindings/stream";
 import { fail, ok, toFailure, type Result } from "./result";
 
 export type {
   StreamClosedBy,
   StreamDirection,
   StreamEvent,
+  StreamField,
   StreamHandshake,
   StreamKind,
+  StreamMapping,
+  StreamPoint,
+  StreamPreview,
+  StreamPreviewItem,
   StreamProblem,
   StreamProblemReason,
   StreamReply,
@@ -17,6 +22,7 @@ export type {
   StreamRows,
   StreamStatus,
   StreamTarget,
+  StreamUsage,
 } from "./bindings/stream";
 
 async function call<T>(command: string, args: Record<string, unknown>): Promise<Result<T>> {
@@ -84,3 +90,11 @@ export async function readStreamMessage(
 /** Sequence numbers of the messages that contain `text`. */
 export const searchStream = (connectionId: string, session: number, text: string): Promise<Result<number[]>> =>
   call("stream_search", { connectionId, session, text });
+
+/** Reads the kept messages again with other field paths. */
+export const setStreamMapping = (connectionId: string, session: number, mapping: StreamMapping): Promise<Result<void>> =>
+  call("stream_set_mapping", { connectionId, session, mapping });
+
+/** Paths found in the newest messages, with a sample of each. */
+export const suggestStreamFields = (connectionId: string, session: number): Promise<Result<StreamField[]>> =>
+  call("stream_suggest_fields", { connectionId, session });

@@ -3,10 +3,17 @@
 use std::collections::VecDeque;
 use std::time::Instant;
 
-use super::model::{StreamDirection, StreamRow, StreamRowKind, StreamRows};
+use super::model::{
+    StreamDirection, StreamField, StreamMapping, StreamRow, StreamRowKind, StreamRows,
+};
+use super::path;
+use super::project::Projector;
 use super::{MAX_LOG_BYTES, MAX_ROWS};
 
 const EXTRACT_CHARS: usize = 200;
+/// Messages looked at when suggesting paths, newest first.
+const SUGGEST_FROM: usize = 50;
+const SUGGESTIONS: usize = 40;
 
 /// A row to be added.
 pub struct NewRow {
@@ -31,6 +38,7 @@ pub struct Log {
     bytes: usize,
     head: u64,
     received: u64,
+    projector: Projector,
 }
 
 /// One line, cut to what a list row can show.
@@ -56,9 +64,22 @@ fn data_of(raw: &str) -> Option<String> {
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
+/// The message's data as a client would get it.
+fn content(raw: &str) -> String {
+    data_of(raw).unwrap_or_else(|| raw.to_owned())
+}
+
+fn project(projector: &mut Projector, row: &mut StreamRow, raw: &str) {
+    row.item = (row.kind == StreamRowKind::Message)
+        .then(|| data_of(raw))
+        .flatten()
+        .and_then(|data| projector.item(row.event.as_deref().unwrap_or("message"), &data));
+}
+
 impl Log {
-    pub fn new() -> Log {
+    pub fn new(mapping: StreamMapping) -> Log {
         Log {
+            projector: Projector::new(mapping),
             began: Instant::now(),
             entries: VecDeque::new(),
             bytes: 0,
@@ -72,7 +93,7 @@ impl Log {
         if new.kind == StreamRowKind::Message {
             self.received += 1;
         }
-        let row = StreamRow {
+        let mut row = StreamRow {
             sequence: self.head,
             at_ms: u64::try_from(self.began.elapsed().as_millis()).unwrap_or(u64::MAX),
             direction: StreamDirection::Received,
@@ -82,7 +103,9 @@ impl Log {
             retry_ms: new.retry_ms,
             size: new.raw.len() as u64,
             extract: one_line(&new.extract),
+            item: None,
         };
+        project(&mut self.projector, &mut row, &new.raw);
         self.bytes += new.raw.len();
         self.entries.push_back(Entry { row, raw: new.raw });
         // The newest row always stays, however large.
@@ -93,6 +116,36 @@ impl Log {
                 self.bytes -= old.raw.len();
             }
         }
+    }
+
+    /// Reads every kept message again with other paths.
+    pub fn set_mapping(&mut self, mapping: StreamMapping) {
+        self.projector = Projector::new(mapping);
+        for entry in &mut self.entries {
+            project(&mut self.projector, &mut entry.row, &entry.raw);
+        }
+    }
+
+    /// The paths found in the newest messages that are JSON.
+    pub fn fields(&self) -> Vec<StreamField> {
+        let mut fields: Vec<StreamField> = Vec::new();
+        let messages = self
+            .entries
+            .iter()
+            .rev()
+            .filter(|e| e.row.kind == StreamRowKind::Message)
+            .take(SUGGEST_FROM);
+        for entry in messages {
+            let Ok(value) = serde_json::from_str(&content(&entry.raw)) else {
+                continue;
+            };
+            for (path, sample) in path::leaves(&value) {
+                if fields.len() < SUGGESTIONS && !fields.iter().any(|f| f.path == path) {
+                    fields.push(StreamField { path, sample });
+                }
+            }
+        }
+        fields
     }
 
     pub fn head(&self) -> u64 {
@@ -143,7 +196,7 @@ impl Log {
     /// Its data, laid out when it is JSON.
     pub fn pretty(&self, sequence: u64) -> Option<String> {
         let entry = self.entry(sequence)?;
-        let data = data_of(&entry.raw).unwrap_or_else(|| entry.raw.clone());
+        let data = content(&entry.raw);
         let json = serde_json::from_str::<serde_json::Value>(&data)
             .ok()
             .and_then(|value| serde_json::to_string_pretty(&value).ok());
@@ -181,7 +234,7 @@ mod tests {
 
     #[test]
     fn the_oldest_rows_are_dropped_and_paging_starts_at_the_first_kept() {
-        let mut log = Log::new();
+        let mut log = Log::new(StreamMapping::default());
         for i in 0..MAX_ROWS + 3 {
             log.push(message(&format!("data: {i}")));
         }
@@ -196,7 +249,7 @@ mod tests {
 
     #[test]
     fn large_messages_are_dropped_by_size_but_the_newest_stays() {
-        let mut log = Log::new();
+        let mut log = Log::new(StreamMapping::default());
         log.push(message(&"a".repeat(MAX_LOG_BYTES)));
         log.push(message(&"b".repeat(MAX_LOG_BYTES + 1)));
         let page = log.rows(0, 10);
@@ -207,7 +260,7 @@ mod tests {
 
     #[test]
     fn pretty_lays_out_json_data_and_search_reads_past_the_extract() {
-        let mut log = Log::new();
+        let mut log = Log::new(StreamMapping::default());
         log.push(message("event: a\ndata: {\"a\":\ndata: 1}"));
         log.push(message(&format!("data: {}Needle", "x".repeat(500))));
         assert_eq!(log.pretty(1).as_deref(), Some("{\n  \"a\": 1\n}"));

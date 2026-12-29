@@ -89,8 +89,29 @@ for (let pass = 0; pass < 2; pass++) {
     await scan(name, label);
     await escape();
   }
+  // Streaming shows only in development builds.
+  if (await evalJs(`[...document.querySelectorAll('nav[aria-label="Sections"] a')].some(a=>a.textContent.trim()==='Streaming')`)) {
+    await go("Streaming");
+    await scan(name, "Streaming");
+    await press("button", "AI answer");
+    await until(`[...document.querySelectorAll('button')].some(x=>x.textContent.trim()==='Connect again')`, "practice answer", 20000);
+    await scan(name, "stream answer");
+    for (const [button, label] of [["Set up", "stream setup"], ["Fields", "stream fields"]]) {
+      await press("button", button);
+      await sleep(400);
+      await scan(name, label);
+    }
+    for (const preview of ["Notifications", "Live values"]) {
+      await press("button", preview);
+      await sleep(400);
+      await scan(name, `stream ${preview}`);
+    }
+    await press("button", "All connections");
+  }
   await go("Collections");
   await press("main button", "New request");
+  // An empty workspace names its button for the kind of request.
+  await press("main button", "New HTTP request");
   await until(`!!document.querySelector('[aria-label="Request URL"]')`, "request screen", 5000);
   for (const tab of ["Params", "Headers", "Auth", "Body", "Test"]) {
     await evalJs(`[...document.querySelectorAll('[aria-label="Request sections"] [role=tab]')].find(x=>x.textContent.startsWith(${JSON.stringify(tab)}))?.focus()`);
