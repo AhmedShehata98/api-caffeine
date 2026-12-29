@@ -35,6 +35,9 @@ Requirements, states and protocol rules: [feature-specification.md](feature-spec
 | `GQL` pill colour: `#F472B6` dark, `#A8177A` light | confirmed | mockups |
 | Slice 5 builds the WebSocket engine in `crates/core/src/websocket.rs`, to the contract in [the Streaming plan](../streaming/IMPLEMENTATION_PLAN.md) §9 | confirmed order, proposed contract | user reply, 2026-12-29 |
 
+Streaming release 1 (SSE) now goes before GraphQL slices 2 to 5 (owner, 2026-12-29). Slice 5 still builds the
+WebSocket engine.
+
 ## Technical context
 
 - Request model and body building: `src-tauri/crates/core/src/request.rs`, sending: `send.rs` and `http.rs`.

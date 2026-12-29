@@ -1,6 +1,6 @@
 # Streaming: implementation plan
 
-_Status: draft, waiting for the owner's review · Last updated: 2026-12-29_
+_Status: accepted for release 1, slices 0 to 3 in progress · Last updated: 2026-12-29_
 
 Related: [PRD](PRD.md) · [Backlog](BACKLOG.md) · [UX specification](UI_UX_SPEC.md) · [Handoff](FEATURE_HANDOFF.md) ·
 [Architecture](../../ARCHITECTURE.md) · [Coding rules](../../../agents.md)
@@ -36,13 +36,27 @@ MCP Lab's monitor and the response bodies already do, and it is what ARCHITECTUR
 
 ## 2. Entry gate
 
-Streaming starts after GraphQL slices 2 to 5 (owner, 2026-12-29). Before the first slice:
+Release 1 (SSE) starts now (owner, 2026-12-29). It needs no WebSocket. Release 2 still waits for GraphQL slice 5, whose
+engine must meet §9. The prototype test with developers is skipped, with the risk accepted. The code facts in §3 were checked
+against commit `d07d1f5` (version 3.2.1). SP-1 is done before slice 2 and its numbers go to §10.
 
-- [ ] GraphQL slice 5 is merged, and its WebSocket engine meets §9.
-- [ ] The owner has reviewed this plan and answered PRD Q1 (order SSE, WebSocket, WebRTC).
-- [ ] Three to five developers have seen the prototype (PRD §11). If they ignore the preview, slice 3 grows and slice 6 shrinks.
-- [ ] The code facts in §3 are checked again: they are from commit `d07d1f5` (version 3.2.1).
-- [ ] SP-1 is done and its numbers are written in §10.
+## 2.1 Corrections found against the code
+
+These win over the sections below.
+
+| # | Gap | Correction |
+| --- | --- | --- |
+| C1 | `stream_connect` gets values and missing names, but not which values are secret | Add `secretNames`; `activeEnvironmentSnapshot` returns them |
+| C2 | `Sanitizer::frame` rewrites JSON and masks the server's own text | Add `Sanitizer::known`, which replaces known secret values only. `headers()` for headers, `text()` for the shown URL |
+| C3 | Secret commands in slice 1 need the scope | Slice 1 adds a small `stream/registry.rs` and `stream_set_scope` |
+| C4 | The new table in `realtimeTables` would reach released builds | `streamingEnabled` in `src/lib/features.ts` gates the realtime table, audit filter, nav entry and host. Routes are always registered |
+| C5 | Mapping and preview items have no use before slice 6 | Left out until then |
+| C6 | ts-rs turns `u64` into `bigint` | `#[ts(type = "number")]` |
+| C7 | An empty password looks like "not set on this device" | An auth key enters `secret_keys` only if a value was typed |
+| C8 | Two headers with one name share a key | Lower-case keys; a secret header that appears twice is refused on save |
+| C9 | A clean end was always "closed" | With reconnect on, it reconnects; only 204, an error status or a wrong type stops it |
+| C10 | The URL constraint misses `user:pw@host` without a scheme | `url !~* '^([a-z][a-z0-9+.-]*://)?[^/?#]*@'`, checked in `service.ts` too |
+| C11 | Real sockets and a paused clock do not mix | Short timeouts in tests; retry floor and default in a `Timing` struct |
 
 ## 3. What exists, and what has to change
 
@@ -65,7 +79,7 @@ Streaming starts after GraphQL slices 2 to 5 (owner, 2026-12-29). Before the fir
 
 ## 4. Decisions
 
-All proposed until the owner accepts this plan, except P13 and P14.
+Accepted by the owner on 2026-12-29.
 
 | # | Decision | Why |
 | --- | --- | --- |
@@ -308,7 +322,7 @@ create table public.stream_connections (
     version integer not null default 1,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
-    constraint stream_connections_url check (url !~* '^[a-z][a-z0-9+.-]*://[^/?#]*@'),
+    constraint stream_connections_url check (url !~* '^([a-z][a-z0-9+.-]*://)?[^/?#]*@'),
     constraint stream_connections_json check (
         jsonb_typeof(settings) = 'object' and jsonb_typeof(messages) = 'array'
         and jsonb_typeof(preview) = 'object' and jsonb_typeof(checks) = 'array'
@@ -487,9 +501,9 @@ Structure only. Each needs its own plan section before it starts.
 
 ## 14. Open questions
 
-| # | Question | Needed before | Recommendation |
+| # | Question | Needed before | Answer |
 | --- | --- | --- | --- |
-| 1 | Is the order SSE, WebSocket, WebRTC right? (PRD Q1) | Slice 0 | Yes |
-| 2 | Sync `{{variable}}` references in secret fields (P7)? | Slice 1 | Yes, or a team cannot share a working setup |
+| 1 | Is the order SSE, WebSocket, WebRTC right? (PRD Q1) | Slice 0 | Yes (owner, 2026-12-29) |
+| 2 | Sync `{{variable}}` references in secret fields (P7)? | Slice 1 | Yes (owner, 2026-12-29) |
 | 3 | A memory limit for all logs together? | Slice 2 | Decide with the numbers of SP-1 |
 | 4 | Should a page of a stream that ended be kept when the project is switched? | Slice 2 | No, traffic belongs to its project |

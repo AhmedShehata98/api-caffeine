@@ -32,7 +32,7 @@ whoever builds it.
 | **4** | See why a WebRTC connection works or fails | E5 | Yes |
 | **5** | Make a real call to your own service, with camera and microphone | E6 | Yes |
 
-Release 1 starts after GraphQL slice 5 (owner, 2026-12-29). The entry gate is in the
+Release 1 started on 2026-12-29 (owner); release 2 waits for GraphQL slice 5. The entry gate is in the
 [implementation plan](IMPLEMENTATION_PLAN.md) §2.
 
 The smallest version worth releasing is **release 1**. The one that sets the app apart is **release 2**.

@@ -1,10 +1,10 @@
 # Feature Handoff: Streaming
 
 - Feature ID: not assigned
-- Stage: planning
-- State: waiting for GraphQL slices 2 to 5
+- Stage: implementation
+- State: release 1, slices 0 to 3 in progress
 - Updated: 2026-12-29
-- Next responsible role: the owner, to review the implementation plan
+- Next responsible role: the engineer, to build slices 0 to 3
 
 ## Objective and scope
 
@@ -39,7 +39,10 @@
 | Connected button groups, secondary container for selection, separate rounded panes: in Streaming only | confirmed | user reply, 2026-12-29; UI_UX_SPEC.md §2 |
 | Order SSE, WebSocket, WebRTC | proposed | PRD Q1 |
 | WebRTC engine for data channels | pending | PRD Q2, spike SP-2 |
-| Streaming comes after GraphQL slices 2 to 5 | confirmed | user reply, 2026-12-29; PRD Q3 |
+| Streaming SSE (release 1) goes now; release 2 (WebSocket) still waits for the engine from GraphQL slice 5 | confirmed | user answer, 2026-12-29; replaces "after GraphQL slices 2 to 5"; PRD Q3 |
+| This round builds slices 0 to 3: speed spike, table and catalog, SSE engine, section with setup and Raw | confirmed | user answer, 2026-12-29 |
+| The prototype test with three to five developers is skipped; the risk is accepted | confirmed | user answer, 2026-12-29 |
+| A `{{variable}}` reference in a secret field is synced; a typed value stays on the device (plan P7) | confirmed | user answer, 2026-12-29 |
 | Socket.IO library or own codec | pending | PRD R7, spike SP-4 |
 | Socket.IO version 2 servers are not supported | proposed | PRD Q5 |
 | No automatic reconnect by default | proposed | matches GraphQL FR-24 |
@@ -69,7 +72,7 @@
 
 ## Next steps
 
-1. The owner reviews the implementation plan, looks at S14 and S15, and answers PRD Q1.
-2. GraphQL slices 2 to 5.
-3. Show the prototype to three to five developers (questions in the UX specification §9).
-4. Entry gate in the implementation plan §2, then spike SP-1.
+1. Slices 0 to 3, one branch each: `feat/streaming-catalog`, `-engine`, `-section`, `-raw`.
+2. Plan slices 4 to 9.
+3. GraphQL slices 2 to 5, before Streaming release 2.
+4. The owner looks at S14 and S15.
