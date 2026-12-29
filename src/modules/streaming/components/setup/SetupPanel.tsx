@@ -1,0 +1,137 @@
+import { TriangleAlert } from "lucide-react";
+
+import { Switch } from "../../../../components/Switch";
+import { TextField } from "../../../../components/TextField";
+import { isCredentialHeader } from "../../../../lib/headers";
+import {
+  AuthTab,
+  BodyTab,
+  KeyValueTable,
+  urlWithParams,
+  type HttpRequestDraft,
+  type SecretColumn,
+} from "../../../requests/requests";
+import { headerKey, isVariableReference, type ConnectionDraft } from "../../services/models";
+import { SetupSection } from "./SetupSection";
+
+interface Props {
+  draft: ConnectionDraft;
+  /** Listed secret fields with no value on this device. */
+  missing: string[];
+  onChange: (change: (draft: ConnectionDraft) => ConnectionDraft) => void;
+}
+
+const authLabels = { none: "None", bearer: "Bearer token", basic: "Basic auth", apiKey: "API key" };
+const bodyLabels = {
+  none: "None",
+  json: "JSON",
+  formData: "form-data",
+  urlEncoded: "x-www-form-urlencoded",
+  raw: "raw",
+  graphql: "GraphQL",
+};
+
+const secretName = /token|api[_-]?key|secret|password/i;
+
+function names(rows: HttpRequestDraft["headers"]): string {
+  const list = rows.filter((r) => r.enabled && r.key.trim() !== "").map((r) => r.key.trim());
+  return list.length === 0 ? "None" : list.join(", ");
+}
+
+export function SetupPanel({ draft, missing, onChange }: Props) {
+  const { request } = draft;
+  const patch = (change: Partial<HttpRequestDraft>) =>
+    onChange((d) => ({ ...d, request: { ...d.request, ...change } }));
+
+  const secrets: SecretColumn = {
+    isSecret: (row) => isCredentialHeader(row.key.trim()) || draft.secretKeys.includes(headerKey(row.key)),
+    isLocked: (row) => isCredentialHeader(row.key.trim()),
+    isMissing: (row) => row.value === "" && missing.includes(headerKey(row.key)),
+    onToggle: (row, secret) =>
+      onChange((d) => {
+        const key = headerKey(row.key);
+        const rest = d.secretKeys.filter((k) => k !== key);
+        return { ...d, secretKeys: secret ? [...rest, key] : rest };
+      }),
+  };
+
+  /** A renamed secret header stays secret. */
+  const setHeaders = (headers: HttpRequestDraft["headers"]) =>
+    onChange((d) => {
+      const before = d.request.headers;
+      const renamed = headers.length === before.length ? headers : [];
+      const carried = renamed.flatMap((row, i) => {
+        const old = before[i];
+        return old && old.key !== row.key && d.secretKeys.includes(headerKey(old.key)) ? [headerKey(row.key)] : [];
+      });
+      return { ...d, secretKeys: [...new Set([...d.secretKeys, ...carried])], request: { ...d.request, headers } };
+    });
+
+  const exposed = request.params.find(
+    (p) => p.enabled && secretName.test(p.key) && p.value !== "" && !isVariableReference(p.value),
+  );
+  const missingAuth = missing.some((key) => key.startsWith("auth."));
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <h2 className="border-b border-outline-variant p-3 text-title-s">Set up</h2>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <SetupSection title="Params" value={names(request.params)}>
+          {exposed ? (
+            <p className="flex gap-2 px-3 py-2 text-xs text-status-4xx">
+              <TriangleAlert size={14} aria-hidden className="mt-px shrink-0" />“{exposed.key}” is saved in the address
+              and shared with the project. To keep it on this device, use Auth, API key, Query params.
+            </p>
+          ) : null}
+          <KeyValueTable
+            label="Params"
+            items={request.params}
+            onChange={(params) => patch({ params, url: urlWithParams(request.url, params) })}
+          />
+        </SetupSection>
+        <SetupSection title="Headers" value={names(request.headers)}>
+          <KeyValueTable label="Headers" items={request.headers} onChange={setHeaders} secrets={secrets} />
+        </SetupSection>
+        <SetupSection title="Auth" value={authLabels[request.auth.type]}>
+          <AuthTab
+            auth={request.auth}
+            onChange={(auth) => patch({ auth })}
+            noneText="This connection does not use authorization."
+            secretPlaceholder={missingAuth ? "Not set on this device" : undefined}
+          />
+        </SetupSection>
+        <SetupSection title="Body" value={bodyLabels[request.body.type]}>
+          <div className="h-64">
+            <BodyTab body={request.body} onChange={(body) => patch({ body })} noneText="This connection sends no body." />
+          </div>
+        </SetupSection>
+        <SetupSection
+          title="Options"
+          value={`Reconnect ${draft.reconnect ? "on" : "off"} · notice after ${draft.silenceSeconds} s of silence`}
+        >
+          <div className="flex flex-col gap-2 p-3">
+            <Switch
+              label="Reconnect when the connection is lost"
+              description="Waits as the server asks and sends the last event ID."
+              checked={draft.reconnect}
+              onCheckedChange={(reconnect) => onChange((d) => ({ ...d, reconnect }))}
+            />
+            <div className="w-56">
+              <TextField
+                label="Notice after silence (seconds)"
+                type="number"
+                min={1}
+                max={3600}
+                value={draft.silenceSeconds}
+                onChange={(e) => {
+                  const seconds = Math.min(3600, Math.max(1, Math.trunc(Number(e.target.value)) || 1));
+                  onChange((d) => ({ ...d, silenceSeconds: seconds }));
+                }}
+              />
+            </div>
+          </div>
+        </SetupSection>
+      </div>
+    </div>
+  );
+}

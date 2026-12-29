@@ -5,6 +5,7 @@ import { mcpLabRoute } from "../modules/mcp_lab/mcp_lab";
 import { pipelinesRoute } from "../modules/pipelines/pipelines";
 import { requestRoute } from "../modules/requests/requests";
 import { settingsRoute } from "../modules/settings/settings";
+import { streamingRoutes } from "../modules/streaming/streaming";
 import { UpdatesSection } from "../modules/updates/updates";
 import { SessionGate } from "../modules/auth/auth";
 import { InviteLinkListener } from "../modules/organization/organization";
@@ -68,6 +69,7 @@ const routeTree = rootRoute.addChildren([
   environmentsRoute(rootRoute),
   pipelinesRoute(rootRoute),
   mcpLabRoute(rootRoute),
+  ...streamingRoutes(rootRoute),
   settingsRoute(rootRoute, Updates),
 ]);
 

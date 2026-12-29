@@ -13,7 +13,13 @@ const types: { value: BodyType; label: string }[] = [
 ];
 
 /** JSON and raw share one text, so it survives switching between them. */
-export function BodyTab({ body, onChange }: { body: RequestBody; onChange: (body: RequestBody) => void }) {
+interface Props {
+  body: RequestBody;
+  onChange: (body: RequestBody) => void;
+  noneText?: string;
+}
+
+export function BodyTab({ body, onChange, noneText = "This request has no body." }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ToggleGroup.Root
@@ -38,7 +44,7 @@ export function BodyTab({ body, onChange }: { body: RequestBody; onChange: (body
       </ToggleGroup.Root>
       <div className="min-h-0 flex-1">
         {body.type === "none" ? (
-          <div className="flex h-full items-center justify-center text-sm text-on-surface-variant">This request has no body.</div>
+          <div className="flex h-full items-center justify-center text-sm text-on-surface-variant">{noneText}</div>
         ) : null}
         {body.type === "json" || body.type === "raw" ? (
           <div className="h-full px-2 pb-2">

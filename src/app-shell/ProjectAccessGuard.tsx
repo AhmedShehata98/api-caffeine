@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { showFailure, useToasts } from "../components/toast/toast";
 import { discardEnvironmentEdits } from "../modules/environments/environments";
 import { keepUnsavedTabs, useRequestTabs } from "../modules/requests/requests";
+import { discardStreamDrafts } from "../modules/streaming/streaming";
 import {
   projectController,
   refreshCurrentProjectRole,
@@ -40,6 +41,7 @@ export function ProjectAccessGuard() {
       useRequestTabs.getState().closeAll();
       // They cannot be saved any more, and would hold up the navigation below.
       discardEnvironmentEdits();
+      discardStreamDrafts();
       await projectController.open(null);
       await navigate({ to: "/collections" });
       useToasts

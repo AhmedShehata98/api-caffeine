@@ -6,6 +6,7 @@ import { useOrganizationSelection } from "../modules/organization/organization";
 import { clearDrafts, clearRun, useRun } from "../modules/pipelines/pipelines";
 import { useProjectSelection } from "../modules/project/project";
 import { useRequestTabs } from "../modules/requests/requests";
+import { discardStreamDrafts } from "../modules/streaming/streaming";
 import { confirmLeavingProject, confirmLeavingSession } from "./unsavedWork";
 
 /**
@@ -20,6 +21,7 @@ export function wireWorkspace(): () => void {
     if (!(await confirmLeavingProject())) return false;
     useRequestTabs.getState().closeAll();
     discardEnvironmentEdits();
+    discardStreamDrafts();
     return true;
   });
   void useOrganizationSelection.getState().load();
@@ -33,6 +35,7 @@ export function wireWorkspace(): () => void {
     userId = next;
     useRequestTabs.getState().closeAll();
     discardEnvironmentEdits();
+    discardStreamDrafts();
     clearEnvironmentSelection();
     clearDrafts();
     clearRun();
