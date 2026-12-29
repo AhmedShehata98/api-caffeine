@@ -39,6 +39,7 @@ pub fn run() {
             app.manage(secrets);
             app.manage(commands::auth::PendingLinks::default());
             app.manage(commands::requests::RequestsState::default());
+            app.manage(commands::streaming::StreamState::default());
             app.manage(commands::pipelines::PipelinesState::default());
             app.manage(commands::mcp::McpState::default());
             app.manage(commands::mcp::McpPreferenceState::new(
@@ -87,6 +88,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::settings::get_settings,
             commands::settings::update_settings,
+            commands::streaming::stream_set_scope,
+            commands::streaming::stream_read_secrets,
+            commands::streaming::stream_write_secrets,
             commands::connectivity::check_internet,
             commands::auth::auth_storage_get,
             commands::auth::auth_storage_set,

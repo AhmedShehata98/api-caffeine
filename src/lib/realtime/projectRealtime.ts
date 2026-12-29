@@ -5,8 +5,18 @@ import {
   type SupabaseClient,
 } from "@supabase/supabase-js";
 
+import { streamingEnabled } from "../features";
+
 /** Tables whose changes reach every client in the project (see the realtime migration). */
-export const realtimeTables = ["collections", "requests", "pipelines", "mcp_servers", "environments", "env_vars"] as const;
+export const realtimeTables: readonly string[] = [
+  "collections",
+  "requests",
+  "pipelines",
+  "mcp_servers",
+  "environments",
+  "env_vars",
+  ...(streamingEnabled ? ["stream_connections"] : []),
+];
 
 export type ChangeType = "insert" | "update" | "delete";
 

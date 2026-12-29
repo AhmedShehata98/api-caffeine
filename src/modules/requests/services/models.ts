@@ -110,7 +110,7 @@ const bodyTypes: readonly BodyType[] = ["none", "json", "formData", "urlEncoded"
 
 const isRecord = (value: unknown): value is Row => typeof value === "object" && value !== null && !Array.isArray(value);
 
-function keyValuesFromJson(json: unknown): KeyValue[] {
+export function keyValuesFromJson(json: unknown): KeyValue[] {
   if (!Array.isArray(json)) return [];
   const out: KeyValue[] = [];
   for (const item of json) {
@@ -125,7 +125,7 @@ function keyValuesFromJson(json: unknown): KeyValue[] {
   return out;
 }
 
-function authFromJson(json: unknown): RequestAuth {
+export function authFromJson(json: unknown): RequestAuth {
   if (!isRecord(json)) return { type: "none" };
   const r = json;
   const text = (key: string) => (typeof r[key] === "string" ? r[key] : "");
@@ -139,6 +139,16 @@ function authFromJson(json: unknown): RequestAuth {
     default:
       return { type: "none" };
   }
+}
+
+/** A body stored as one JSON object, for settings that keep it whole. Not for GraphQL. */
+export function bodyFromJson(json: unknown): RequestBody {
+  const r = isRecord(json) ? json : {};
+  return {
+    type: bodyTypes.find((t) => t === r["type"] && t !== "graphql") ?? "none",
+    text: typeof r["text"] === "string" ? r["text"] : "",
+    fields: keyValuesFromJson(r["fields"]),
+  };
 }
 
 function tryDecode(text: string): unknown {

@@ -77,6 +77,21 @@ Workspace-scoped MCP Lab catalog, introduced by
 - Secret values are never synced: qualified keys such as `env.TOKEN` and `header.authorization` identify empty-string placeholders. Actual values stay in device secure storage. Header canonicalization and placeholder consistency are validated by the catalog service.
 - RLS permits authenticated workspace members through `is_workspace_member(workspace_id)` for both existing and proposed rows.
 
+### stream_connections
+
+Saved streaming connections of a project (`project_id`, cascading), from `20261229000000_stream_connections.sql`.
+Traffic is never stored.
+
+- `id`: UUID, made by the app so a connection can be used before it is saved.
+- `protocol`: `sse`, `websocket` or `webrtc`. `name`: nonblank, up to 255 characters.
+- `url`: the address. A login in it (`user:password@host`) is rejected.
+- `settings`: JSON object with its format version `v`. For SSE also `method`, `params`, `headers`, `auth`, `body`,
+  `reconnect` and `silenceSeconds`. An app that does not know `v` shows the connection and does not change it.
+- `messages`, `checks`: JSON arrays; `preview`: JSON object. Reserved for later releases.
+- `secret_keys`: JSON string array (`auth.token`, `header.x-api-key`). Their literal values stay on the device, the
+  row holds empty strings; a value that is only a `{{variable}}` is kept.
+- `version` for optimistic concurrency. RLS: viewers read, editors write (`has_project_access`).
+
 ### users
 
 Profile row for every `auth.users` entry, created by the `on_auth_user_created` trigger.
@@ -187,11 +202,11 @@ data migration. Rollback scripts live in `supabase/rollback/`.
 - **Invitations:** the raw token (32 random bytes, base64url) is returned once by
   `create_invitation`; only its SHA-256 is stored in `invitations.token_hash`.
 - **Optimistic concurrency:** `version` on collections, requests, pipelines,
-  mcp_servers, environments and env_vars is bumped by a trigger on every update.
+  mcp_servers, stream_connections, environments and env_vars is bumped by a trigger on every update.
   Clients update `where id = $1 and version = $expected`; zero rows means conflict.
 - **Audit log:** `audit_logs` is append-only (no policies and a trigger that
   rejects update/delete). Entries are written by triggers on organizations,
-  projects, teams, collections, requests, pipelines, mcp_servers, project_teams,
+  projects, teams, collections, requests, pipelines, mcp_servers, stream_connections, project_teams,
   project_members, organization_members, team_members and invitations, and by
   `accept_invitation`. `metadata` holds changed column NAMES (plus the role of
   membership rows), never values. Personal organizations write no entries.
@@ -233,7 +248,7 @@ environment.
 
 ## Realtime
 
-`collections`, `requests`, `pipelines`, `mcp_servers`, `environments` and `env_vars` are in the `supabase_realtime` publication (migration `20261218030000_collaboration_realtime.sql`; rollback in `supabase/rollback/`).
+`collections`, `requests`, `pipelines`, `mcp_servers`, `environments` and `env_vars` are in the `supabase_realtime` publication (migration `20261218030000_collaboration_realtime.sql`; rollback in `supabase/rollback/`), as is `stream_connections`, which only development builds listen to for now.
 
 - INSERT and UPDATE events are filtered by `project_id` and by Row Level Security, so a user only receives rows they can read.
 - DELETE events carry only the primary key, are not filtered by RLS and cannot be filtered by column. The default replica identity is kept on purpose (`FULL` would send deleted request headers). The client drops ids it does not hold.

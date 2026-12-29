@@ -1,3 +1,5 @@
+import { streamingEnabled } from "../../../lib/features";
+
 export const auditEntityTypes = [
   "organization",
   "project",
@@ -6,6 +8,7 @@ export const auditEntityTypes = [
   "request",
   "pipeline",
   "mcp_server",
+  ...(streamingEnabled ? ["stream_connection"] : []),
   "project_team",
   "project_member",
   "organization_member",
