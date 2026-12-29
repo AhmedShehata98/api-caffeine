@@ -24,5 +24,6 @@ pub mod secrets;
 pub mod selection;
 pub mod send;
 pub mod settings;
+pub mod sse;
 pub mod stream;
 pub mod variables;

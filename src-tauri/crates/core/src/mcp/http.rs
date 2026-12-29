@@ -833,7 +833,7 @@ impl Inner {
         body: &mut DiagnosticBody,
         cursor: &mut Cursor,
     ) -> Result<Option<Reply>, ()> {
-        let mut parser = SseParser::default();
+        let mut parser = SseParser::new(MAX_FRAME_BYTES);
         loop {
             let chunk = match response.chunk().await {
                 Ok(Some(chunk)) => chunk,
@@ -1282,7 +1282,7 @@ impl Inner {
             method: "notifications/listen".into(),
             list_continuation: false,
         };
-        let mut parser = SseParser::default();
+        let mut parser = SseParser::new(MAX_FRAME_BYTES);
         loop {
             let chunk = match response.chunk().await {
                 Ok(Some(chunk)) => chunk,
