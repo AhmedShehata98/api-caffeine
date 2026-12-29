@@ -2,7 +2,8 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 3 in draft PR 17; slices 4 to 8 built and slice 9 checked on `feat/streaming-practice` (stacked on `feat/streaming-raw`); not released
+- State: release 1, slices 0 to 9 on the `streaming` branch (slices 0 to 3 also in draft PR 17); not released
+- Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-29
 - Next responsible role: the owner, to try it
 
