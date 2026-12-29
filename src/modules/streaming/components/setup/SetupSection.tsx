@@ -2,8 +2,15 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 /** A closed section says its present value, so most questions need no opening. */
-export function SetupSection({ title, value, children }: { title: string; value: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+interface Props {
+  title: string;
+  value: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}
+
+export function SetupSection({ title, value, defaultOpen = false, children }: Props) {
+  const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   const Chevron = open ? ChevronDown : ChevronRight;
   return (

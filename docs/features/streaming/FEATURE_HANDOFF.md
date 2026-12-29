@@ -2,9 +2,9 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 3 in progress
+- State: release 1, slices 0 to 3 built on local branches, not pushed, not released
 - Updated: 2026-12-29
-- Next responsible role: the engineer, to build slices 0 to 3
+- Next responsible role: the owner, to try it and decide on pushing; then the engineer for slices 4 to 9
 
 ## Objective and scope
 
@@ -60,7 +60,8 @@
 
 - Completed: research from public docs, PRD, backlog, UX specification, prototype (second design), implementation plan (draft).
 - Checked: see [UI_UX_SPEC.md](UI_UX_SPEC.md) §8.
-- Not done: user interviews, test with developers, spikes, any app code.
+- Built (2026-12-29): speed spike, table and catalog, SSE engine, section with setup and Raw, on `feat/streaming-catalog`, `-engine`, `-section`, `-raw`.
+- Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
 
@@ -72,7 +73,7 @@
 
 ## Next steps
 
-1. Slices 0 to 3, one branch each: `feat/streaming-catalog`, `-engine`, `-section`, `-raw`.
+1. Review and merge `feat/streaming-raw` (it holds all the slices). The hosted migration comes before any release.
 2. Plan slices 4 to 9.
 3. GraphQL slices 2 to 5, before Streaming release 2.
 4. The owner looks at S14 and S15.

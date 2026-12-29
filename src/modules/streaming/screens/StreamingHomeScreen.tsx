@@ -15,7 +15,9 @@ import { useStreamConnections } from "../hooks/useStreamConnections";
 import { streamController } from "../services/controller";
 import type { StreamConnection } from "../services/models";
 import { openNew } from "../services/openConnection";
+import { closeSession } from "../services/connect";
 import { useStreamDrafts } from "../store/drafts";
+import { isOpen, markOfSession, useStreamSessions } from "../store/sessions";
 
 const report = (result: Result<unknown>) => {
   if (!result.ok) showFailure(result.failure);
@@ -31,16 +33,20 @@ async function rename(connection: StreamConnection) {
 }
 
 async function remove(connection: StreamConnection) {
+  const session = useStreamSessions.getState().sessions[connection.id];
+  const closing = session && isOpen(session.status) ? " The open connection will be closed." : "";
   const confirmed = await askConfirm({
     title: "Delete connection",
-    message: `Delete "${connection.draft.name}" from this project?`,
+    message: `Delete "${connection.draft.name}" from this project?${closing}`,
     confirmLabel: "Delete",
     destructive: true,
   });
   if (!confirmed) return;
   const result = await streamController.delete(connection);
   report(result);
-  if (result.ok) useStreamDrafts.getState().discard(connection.id);
+  if (!result.ok) return;
+  closeSession(connection.id);
+  useStreamDrafts.getState().discard(connection.id);
 }
 
 /** The home of SSE: open an address, or one of the saved connections. */
@@ -49,6 +55,7 @@ export function StreamingHomeScreen() {
   const projectId = useCurrentProject().data?.id;
   const canEdit = useCanEdit();
   const query = useStreamConnections();
+  const sessions = useStreamSessions((s) => s.sessions);
   const connections = query.data ?? [];
 
   const show = (connectionId: string) => void navigate({ to: connectionPath, params: { protocol: "sse", connectionId } });
@@ -77,7 +84,7 @@ export function StreamingHomeScreen() {
           <ConnectionList
             connections={connections}
             canEdit={canEdit}
-            markOf={() => "idle"}
+            markOf={(id) => markOfSession(sessions[id])}
             onOpen={(c) => show(c.id)}
             onRename={(c) => void rename(c)}
             onDuplicate={(c) =>

@@ -14,13 +14,19 @@ interface Props {
   /** Why it cannot be saved, or `null`. */
   saveBlocked: string | null;
   onChange: (change: (draft: ConnectionDraft) => ConnectionDraft) => void;
+  /** The connection switcher. */
+  switcher: React.ReactNode;
   onSave: () => void;
   onBack: () => void;
   onSubmit: () => void;
+  /** Connect or disconnect. */
   children?: React.ReactNode;
+  /** State and counts, under the address. */
+  status?: React.ReactNode;
 }
 
-export function ConnectionBar({ draft, unsaved, saveBlocked, onChange, onSave, onBack, onSubmit, children }: Props) {
+export function ConnectionBar(props: Props) {
+  const { draft, unsaved, saveBlocked, switcher, onChange, onSave, onBack, onSubmit, children, status } = props;
   const values = useVariableValues();
   const environment = useActiveEnvironment();
   // A secret with no value on this device counts as known: connecting explains what is missing.
@@ -39,7 +45,7 @@ export function ConnectionBar({ draft, unsaved, saveBlocked, onChange, onSave, o
     <header className="flex flex-col gap-1 border-b border-outline-variant bg-surface-container px-3 py-2">
       <div className="flex items-center gap-2">
         <IconButton icon={ArrowLeft} label="All connections" size="dense" onClick={onBack} />
-        <h1 className="min-w-0 truncate text-title-s">{draft.name}</h1>
+        {switcher}
         {unsaved ? <span role="img" aria-label="Unsaved changes" className="size-2 shrink-0 rounded-full bg-primary" /> : null}
         <IconButton icon={Pencil} label="Rename" size="dense" disabled={saveBlocked !== null} onClick={() => void rename()} />
         {saveBlocked ? <p className="min-w-0 truncate text-xs text-on-surface-variant">{saveBlocked}</p> : null}
@@ -68,6 +74,7 @@ export function ConnectionBar({ draft, unsaved, saveBlocked, onChange, onSave, o
           onClick={onSave}
         />
       </div>
+      {status}
     </header>
   );
 }

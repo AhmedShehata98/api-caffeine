@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,11 +29,13 @@ import { setSavedRequestRepositoryForTests } from "../modules/requests/services/
 import { useSettingsStore } from "../modules/settings/store/settings";
 import { defaultSettings } from "../modules/settings/constants/defaults";
 import { setStreamConnectionRepositoryForTests } from "../modules/streaming/services/instance";
-import { discardStreamDrafts, unsavedStreamCount } from "../modules/streaming/store/drafts";
+import { discardStreamWork } from "../modules/streaming/services/discard";
+import { unsavedStreamCount } from "../modules/streaming/store/drafts";
 import { useStreamView } from "../modules/streaming/store/view";
 import { setTeamRepositoryForTests } from "../modules/team/services/instance";
 import { App } from "./App";
 import { createAppRouter } from "./router";
+import { confirmLeavingProject } from "./unsavedWork";
 
 const core = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -52,16 +54,21 @@ vi.mock("react-resizable-panels", () => ({
 let world: FakeStreamWorld;
 let workspace: ReturnType<typeof fakeWorkspace>;
 let calls: string[];
+/** The channel of the last Connect, to play what Rust would send. */
+let events: { onmessage: (message: unknown) => void };
+let connectArgs: Record<string, unknown>;
+let rows: Record<string, unknown>[];
 
 beforeEach(() => {
   clearDialogs();
-  discardStreamDrafts();
+  discardStreamWork();
   useStreamView.setState({ lastId: null });
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   queryClient.clear();
   world = new FakeStreamWorld();
   calls = [];
+  rows = [];
   const base = fakeBackend();
   core.invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
     if (cmd.startsWith("stream_")) calls.push(cmd);
@@ -75,7 +82,19 @@ beforeEach(() => {
         world.device.set(id, args?.["values"] as Record<string, string>);
         return null;
       case "stream_set_scope":
+      case "stream_disconnect":
+      case "stream_forget":
         return null;
+      case "stream_connect":
+        events = args?.["events"] as typeof events;
+        connectArgs = args!;
+        return 1;
+      case "stream_rows":
+        return { rows: rows.filter((r) => (r["sequence"] as number) > (args?.["after"] as number)), first: 1, head: rows.length };
+      case "stream_message":
+        return new TextEncoder().encode("event: delta\ndata: {}").buffer;
+      case "stream_search":
+        return [2];
       case "parse_curl_command":
         return {
           name: "",
@@ -148,7 +167,82 @@ async function violations() {
   return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`);
 }
 
+const send = (message: unknown) => act(async () => events.onmessage(message));
+const status = (value: unknown) => send({ type: "status", session: 1, status: value });
+const row = (sequence: number, event: string | null, extract: string) => ({
+  sequence,
+  atMs: sequence * 100,
+  direction: "received",
+  kind: "message",
+  event,
+  eventId: null,
+  retryMs: null,
+  size: extract.length,
+  extract,
+});
+
+async function connectPasted() {
+  await openHome();
+  await openPasted("https://api.test/events");
+  await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+  await waitFor(() => expect(calls).toContain("stream_connect"));
+}
+
+const handshake = { status: 200, headers: [], url: "https://api.test/events", durationMs: 5 };
+
 describe("Streaming", () => {
+  it("shows every message once live, with types, search and details", async () => {
+    await connectPasted();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(connectArgs["secretNames"]).toEqual([]);
+
+    rows = [row(1, "delta", "first words"), row(2, null, "plain message")];
+    await status({ state: "live", handshake });
+    await send({ type: "tick", session: 1, head: 2, sent: 0, received: 2 });
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
+    expect(await screen.findByText("first words")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "delta 1" })).toBeInTheDocument();
+    expect(screen.getByText("2 received · 0 sent")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "delta 1" }));
+    expect(screen.queryByText("plain message")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "All 2" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Search messages" }), "plain");
+    await waitFor(() => expect(screen.queryByText("first words")).not.toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole("option", { name: /plain message/ }));
+    expect(await screen.findByRole("region", { name: "Message details" })).toBeInTheDocument();
+
+    await status({ state: "closed", by: "server" });
+    expect(screen.getByRole("button", { name: "Connect again" })).toBeInTheDocument();
+    expect(screen.getByText("plain message", { selector: "span" })).toBeInTheDocument();
+  });
+
+  it("says why it could not connect and what to do", async () => {
+    await connectPasted();
+    await status({
+      state: "failed",
+      problem: {
+        reason: "unauthorized",
+        message: "The server refused the request (401). Check Auth and the headers.",
+        reply: { status: 401, headers: [], body: "no token" },
+      },
+    });
+    expect(screen.getByRole("heading", { name: "The server answered 401 Unauthorized" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open Auth" }));
+    expect(screen.getByRole("button", { name: /^Auth/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("asks before a live connection is closed by leaving", async () => {
+    await connectPasted();
+    await status({ state: "live", handshake });
+    const answer = confirmLeavingProject();
+    const box = await dialog();
+    expect(box.getByText(/1 live connection will be closed/)).toBeInTheDocument();
+    await userEvent.click(box.getByRole("button", { name: "Cancel" }));
+    expect(await answer).toBe(false);
+  });
+
   it("opens a pasted address without connecting, and saves it", async () => {
     await openHome();
     await openPasted("https://api.test/v1/events?room=1");

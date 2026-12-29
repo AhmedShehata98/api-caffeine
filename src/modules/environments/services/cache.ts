@@ -31,14 +31,20 @@ export function setCachedEnvironments(projectId: string, list: Environment[]): v
 }
 
 /** What a send needs from the active environment, read now (outside React). */
-export function activeEnvironmentSnapshot(projectId: string): { values: Record<string, string>; missingSecrets: string[] } {
+export function activeEnvironmentSnapshot(projectId: string): {
+  values: Record<string, string>;
+  secretNames: string[];
+  missingSecrets: string[];
+} {
   const id = activeEnvironmentId(projectId);
   const environment = cachedEnvironments(projectId).find((e) => e.id === id);
-  if (!environment) return { values: {}, missingSecrets: [] };
-  const missing = environment.variables
-    .filter((v) => v.enabled && v.secret && v.missingOnDevice && v.key.trim() !== "")
-    .map((v) => v.key.trim());
-  return { values: Object.fromEntries(environmentValues(environment)), missingSecrets: missing };
+  if (!environment) return { values: {}, secretNames: [], missingSecrets: [] };
+  const secrets = environment.variables.filter((v) => v.enabled && v.secret && v.key.trim() !== "");
+  return {
+    values: Object.fromEntries(environmentValues(environment)),
+    secretNames: secrets.filter((v) => !v.missingOnDevice).map((v) => v.key.trim()),
+    missingSecrets: secrets.filter((v) => v.missingOnDevice).map((v) => v.key.trim()),
+  };
 }
 
 const refresh = createDebouncer(300);

@@ -165,3 +165,6 @@ export function toRow(draft: ConnectionDraft): Row {
     secret_keys: secretKeys,
   };
 }
+
+/** The state of a connection, drawn as a shape as well as a colour. */
+export type StreamMark = "idle" | "connecting" | "live" | "reconnecting" | "failed";

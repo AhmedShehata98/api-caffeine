@@ -1,0 +1,70 @@
+import { Copy, X } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { CodeView } from "../../../../components/CodeView";
+import { copyText } from "../../../../components/copy";
+import { IconButton } from "../../../../components/IconButton";
+import { SegmentedControl } from "../../../../components/SegmentedControl";
+import { readStreamMessage, type StreamRow } from "../../../../lib/ipc/stream";
+
+interface Props {
+  connectionId: string;
+  session: number;
+  row: StreamRow;
+  onClose: () => void;
+}
+
+/** The selected message: its fields, then its text as it came or laid out. */
+export function MessageDetail({ connectionId, session, row, onClose }: Props) {
+  const [view, setView] = useState<"raw" | "pretty">("raw");
+  const [loaded, setLoaded] = useState<{ key: string; text: string } | null>(null);
+  const key = `${session}/${row.sequence}/${view}`;
+
+  useEffect(() => {
+    let stale = false;
+    void readStreamMessage(connectionId, session, row.sequence, view).then((result) => {
+      if (!stale) setLoaded({ key, text: result.ok ? result.value : result.failure.message });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [connectionId, session, row.sequence, view, key]);
+
+  const text = loaded?.key === key ? loaded.text : "";
+  const fields = [
+    ["Event", row.event],
+    ["ID", row.eventId],
+    ["Retry", row.retryMs === null ? null : `${row.retryMs} ms`],
+    ["Size", `${row.size} B`],
+  ].filter((field): field is [string, string] => field[1] !== null);
+
+  return (
+    <section aria-label="Message details" className="flex h-full min-h-0 flex-col gap-2 border-t border-outline-variant p-2">
+      <div className="flex items-center gap-3">
+        <dl className="flex min-w-0 flex-1 gap-3 overflow-hidden text-xs">
+          {fields.map(([name, value]) => (
+            <div key={name} className="flex min-w-0 gap-1">
+              <dt className="shrink-0 text-on-surface-variant">{name}</dt>
+              <dd className="truncate font-mono">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <SegmentedControl
+          dense
+          label="Message view"
+          value={view}
+          options={[
+            { value: "raw", label: "Raw" },
+            { value: "pretty", label: "Pretty" },
+          ]}
+          onChange={setView}
+        />
+        <IconButton icon={Copy} label="Copy message" size="dense" onClick={() => void copyText(text, "Message copied")} />
+        <IconButton icon={X} label="Close details" size="dense" onClick={onClose} />
+      </div>
+      <div className="min-h-0 flex-1">
+        <CodeView readOnly label="Message text" value={text} language={view === "pretty" && /^[[{]/.test(text) ? "json" : null} />
+      </div>
+    </section>
+  );
+}

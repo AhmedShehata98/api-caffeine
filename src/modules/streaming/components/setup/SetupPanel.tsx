@@ -18,6 +18,8 @@ interface Props {
   draft: ConnectionDraft;
   /** Listed secret fields with no value on this device. */
   missing: string[];
+  /** Counts the requests to show Auth; above zero it starts open. */
+  revealAuth: number;
   onChange: (change: (draft: ConnectionDraft) => ConnectionDraft) => void;
 }
 
@@ -38,7 +40,7 @@ function names(rows: HttpRequestDraft["headers"]): string {
   return list.length === 0 ? "None" : list.join(", ");
 }
 
-export function SetupPanel({ draft, missing, onChange }: Props) {
+export function SetupPanel({ draft, missing, revealAuth, onChange }: Props) {
   const { request } = draft;
   const patch = (change: Partial<HttpRequestDraft>) =>
     onChange((d) => ({ ...d, request: { ...d.request, ...change } }));
@@ -92,7 +94,12 @@ export function SetupPanel({ draft, missing, onChange }: Props) {
         <SetupSection title="Headers" value={names(request.headers)}>
           <KeyValueTable label="Headers" items={request.headers} onChange={setHeaders} secrets={secrets} />
         </SetupSection>
-        <SetupSection title="Auth" value={authLabels[request.auth.type]}>
+        <SetupSection
+          key={revealAuth}
+          defaultOpen={revealAuth > 0}
+          title="Auth"
+          value={authLabels[request.auth.type]}
+        >
           <AuthTab
             auth={request.auth}
             onChange={(auth) => patch({ auth })}

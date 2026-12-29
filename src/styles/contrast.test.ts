@@ -89,6 +89,15 @@ describe.each(["dark", "light"] as const)("%s theme contrast", (theme) => {
     expect(contrast(c("on-surface"), c("surface-container-highest"))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(surfaces)("connection state marks and notices on %s", (_, background) => {
+    const status = (name: string) => hex(vars.get(`--h-${name}`) ?? "");
+    for (const mark of ["status2xx", "status3xx", "status4xx", "status5xx"]) {
+      expect(contrast(status(mark), background), mark).toBeGreaterThanOrEqual(3);
+    }
+    // Small warning text, such as a long silence.
+    expect(contrast(status("status4xx"), background)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(surfaces)("field borders and the focus line on %s", (_, background) => {
     for (const line of ["input-border", "primary", "error"]) {
       expect(contrast(c(line), background), line).toBeGreaterThanOrEqual(3);

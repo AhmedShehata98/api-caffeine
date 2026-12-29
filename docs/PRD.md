@@ -51,7 +51,7 @@ request/response loop tight, and shows only what matters.
 ### Non-Goals (future iterations)
 
 Request history, pre-request / test scripts, collection runner, mock servers,
-monitors, gRPC / WebSocket, OAuth2, code generation, offline sync,
+monitors, gRPC, OAuth2, code generation, offline sync,
 cookie editing, client certificates, console, response visualizer.
 
 ---
@@ -175,6 +175,18 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 - **Switching** organization or project closes all request tabs; it asks first if any has unsaved edits.
 - **Conflicts and access changes:** saving over someone else's change asks Load theirs or Overwrite; a lowered role shows a banner; removal returns to a project the user can open and keeps unsaved edits on the device.
 - Secret values never reach the server or the audit log; a request that needs a secret missing on this device does not send.
+
+---
+
+### 5.11 Streaming (`modules/streaming`) — not released
+
+Full requirements: [features/streaming/PRD.md](features/streaming/PRD.md). Only development builds show it.
+
+- A nav rail section for server-sent events: paste an address or a cURL command, set up headers, auth and body, and connect.
+- Every event, comment and drop is listed as it came, with filters by type, search and the message's own text.
+- Connections are saved in the project; typed secrets stay on the device.
+- Reconnect with `Last-Event-ID` is optional. Leaving the project, signing out or closing the app asks first and ends live connections.
+- Not yet: previews, Flow, the practice server, WebSocket, Socket.IO and WebRTC.
 
 ---
 

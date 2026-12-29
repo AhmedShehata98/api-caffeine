@@ -7,8 +7,8 @@ import { IconButton } from "../../../../components/IconButton";
 import { listRowClass } from "../../../../components/list";
 import { menuContentClass, menuDangerClass, menuItemClass } from "../../../../components/menu";
 import { viewerTooltip } from "../../../project/project";
-import type { StreamConnection } from "../../services/models";
-import { StatusMark, type StreamMark } from "../StatusMark";
+import type { StreamConnection, StreamMark } from "../../services/models";
+import { StatusMark } from "../StatusMark";
 
 interface Props {
   connections: StreamConnection[];
