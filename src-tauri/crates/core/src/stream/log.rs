@@ -1,0 +1,217 @@
+//! The messages of one session, newest kept. Text arrives here already masked.
+
+use std::collections::VecDeque;
+use std::time::Instant;
+
+use super::model::{StreamDirection, StreamRow, StreamRowKind, StreamRows};
+use super::{MAX_LOG_BYTES, MAX_ROWS};
+
+const EXTRACT_CHARS: usize = 200;
+
+/// A row to be added.
+pub struct NewRow {
+    pub kind: StreamRowKind,
+    pub event: Option<String>,
+    pub event_id: Option<String>,
+    pub retry_ms: Option<u32>,
+    /// The text as it came, for the detail view and the search.
+    pub raw: String,
+    /// What the list shows.
+    pub extract: String,
+}
+
+struct Entry {
+    row: StreamRow,
+    raw: String,
+}
+
+pub struct Log {
+    began: Instant,
+    entries: VecDeque<Entry>,
+    bytes: usize,
+    head: u64,
+    received: u64,
+}
+
+/// One line, cut to what a list row can show.
+fn one_line(text: &str) -> String {
+    text.chars()
+        .take(EXTRACT_CHARS)
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect()
+}
+
+/// The `data` lines of an event block, joined as a client would.
+fn data_of(raw: &str) -> Option<String> {
+    let lines: Vec<&str> = raw
+        .lines()
+        .filter_map(|line| match line.strip_prefix("data") {
+            Some("") => Some(""),
+            Some(rest) => rest
+                .strip_prefix(':')
+                .map(|v| v.strip_prefix(' ').unwrap_or(v)),
+            None => None,
+        })
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
+impl Log {
+    pub fn new() -> Log {
+        Log {
+            began: Instant::now(),
+            entries: VecDeque::new(),
+            bytes: 0,
+            head: 0,
+            received: 0,
+        }
+    }
+
+    pub fn push(&mut self, new: NewRow) {
+        self.head += 1;
+        if new.kind == StreamRowKind::Message {
+            self.received += 1;
+        }
+        let row = StreamRow {
+            sequence: self.head,
+            at_ms: u64::try_from(self.began.elapsed().as_millis()).unwrap_or(u64::MAX),
+            direction: StreamDirection::Received,
+            kind: new.kind,
+            event: new.event,
+            event_id: new.event_id,
+            retry_ms: new.retry_ms,
+            size: new.raw.len() as u64,
+            extract: one_line(&new.extract),
+        };
+        self.bytes += new.raw.len();
+        self.entries.push_back(Entry { row, raw: new.raw });
+        // The newest row always stays, however large.
+        while self.entries.len() > 1
+            && (self.entries.len() > MAX_ROWS || self.bytes > MAX_LOG_BYTES)
+        {
+            if let Some(old) = self.entries.pop_front() {
+                self.bytes -= old.raw.len();
+            }
+        }
+    }
+
+    pub fn head(&self) -> u64 {
+        self.head
+    }
+
+    pub fn received(&self) -> u64 {
+        self.received
+    }
+
+    fn first(&self) -> u64 {
+        self.entries
+            .front()
+            .map_or(self.head + 1, |e| e.row.sequence)
+    }
+
+    /// Where the row with `sequence` is, or would be.
+    fn index_of(&self, sequence: u64) -> usize {
+        usize::try_from(sequence.saturating_sub(self.first())).unwrap_or(usize::MAX)
+    }
+
+    pub fn rows(&self, after: u64, limit: usize) -> StreamRows {
+        let rows = self
+            .entries
+            .iter()
+            .skip(self.index_of(after.saturating_add(1)))
+            .take(limit)
+            .map(|e| e.row.clone())
+            .collect();
+        StreamRows {
+            rows,
+            first: self.first(),
+            head: self.head,
+        }
+    }
+
+    fn entry(&self, sequence: u64) -> Option<&Entry> {
+        self.entries
+            .get(self.index_of(sequence))
+            .filter(|e| e.row.sequence == sequence)
+    }
+
+    /// The message as it came.
+    pub fn raw(&self, sequence: u64) -> Option<String> {
+        self.entry(sequence).map(|e| e.raw.clone())
+    }
+
+    /// Its data, laid out when it is JSON.
+    pub fn pretty(&self, sequence: u64) -> Option<String> {
+        let entry = self.entry(sequence)?;
+        let data = data_of(&entry.raw).unwrap_or_else(|| entry.raw.clone());
+        let json = serde_json::from_str::<serde_json::Value>(&data)
+            .ok()
+            .and_then(|value| serde_json::to_string_pretty(&value).ok());
+        Some(json.unwrap_or(data))
+    }
+
+    /// Sequence numbers of the rows that contain `text`, ignoring case.
+    pub fn search(&self, text: &str) -> Vec<u64> {
+        let needle = text.to_lowercase();
+        if needle.is_empty() {
+            return Vec::new();
+        }
+        self.entries
+            .iter()
+            .filter(|e| e.raw.to_lowercase().contains(&needle))
+            .map(|e| e.row.sequence)
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(raw: &str) -> NewRow {
+        NewRow {
+            kind: StreamRowKind::Message,
+            event: None,
+            event_id: None,
+            retry_ms: None,
+            raw: raw.to_owned(),
+            extract: raw.to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_oldest_rows_are_dropped_and_paging_starts_at_the_first_kept() {
+        let mut log = Log::new();
+        for i in 0..MAX_ROWS + 3 {
+            log.push(message(&format!("data: {i}")));
+        }
+        let page = log.rows(0, 2);
+        assert_eq!((page.first, page.head), (4, MAX_ROWS as u64 + 3));
+        assert_eq!(page.rows[0].sequence, 4);
+        assert_eq!(log.rows(page.head - 1, 10).rows.len(), 1);
+        assert_eq!(log.raw(3), None);
+        assert_eq!(log.raw(4).as_deref(), Some("data: 3"));
+        assert_eq!(log.received(), MAX_ROWS as u64 + 3);
+    }
+
+    #[test]
+    fn large_messages_are_dropped_by_size_but_the_newest_stays() {
+        let mut log = Log::new();
+        log.push(message(&"a".repeat(MAX_LOG_BYTES)));
+        log.push(message(&"b".repeat(MAX_LOG_BYTES + 1)));
+        let page = log.rows(0, 10);
+        assert_eq!(page.rows.len(), 1);
+        assert_eq!(page.first, 2);
+        assert_eq!(page.rows[0].extract.len(), EXTRACT_CHARS);
+    }
+
+    #[test]
+    fn pretty_lays_out_json_data_and_search_reads_past_the_extract() {
+        let mut log = Log::new();
+        log.push(message("event: a\ndata: {\"a\":\ndata: 1}"));
+        log.push(message(&format!("data: {}Needle", "x".repeat(500))));
+        assert_eq!(log.pretty(1).as_deref(), Some("{\n  \"a\": 1\n}"));
+        assert_eq!(log.search("needle"), [2]);
+        assert_eq!(log.search(""), Vec::<u64>::new());
+    }
+}

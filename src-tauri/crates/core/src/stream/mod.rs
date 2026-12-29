@@ -1,3 +1,17 @@
 //! Streaming connections (SSE, later WebSocket and WebRTC). See docs/features/streaming/.
 
+mod log;
+pub mod model;
+mod prepare;
+mod problem;
 pub mod registry;
+mod session;
+mod sse_client;
+
+/// Connections that may be open at once.
+pub const MAX_LIVE: usize = 10;
+/// Message logs kept, of live and closed connections.
+pub const MAX_LOGS: usize = 10;
+pub const MAX_ROWS: usize = 5_000;
+pub const MAX_LOG_BYTES: usize = 50 * 1024 * 1024;
+pub const MAX_MESSAGE_BYTES: usize = 16 * 1024 * 1024;

@@ -1,12 +1,16 @@
 //! Streaming connections. Sessions and secrets live in Rust; the webview names a connection.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 use api_caffeine_core::failure::Failure;
+use api_caffeine_core::stream::model::{StreamEvent, StreamRows, StreamTarget, StreamVariables};
 use api_caffeine_core::stream::registry::Registry;
-use tauri::State;
+use tauri::ipc::{Channel, Response};
+use tauri::{AppHandle, Manager, State};
 
 use super::auth::SecretState;
+use super::settings::SettingsState;
 
 #[derive(Default)]
 pub struct StreamState(Registry);
@@ -44,4 +48,84 @@ pub fn stream_write_secrets(
     state
         .0
         .write_secrets(secrets.0.as_ref(), &project_id, &connection_id, &values)
+}
+
+/// Ends every session. Called when the app exits.
+pub fn shutdown(app: &AppHandle) {
+    app.state::<StreamState>().0.set_scope(None);
+}
+
+/// Returns the session's number; `events` tells what became of it. Async, so the
+/// session's task has a runtime to run on.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn stream_connect(
+    state: State<'_, StreamState>,
+    settings: State<'_, SettingsState>,
+    secrets: State<'_, SecretState>,
+    target: StreamTarget,
+    values: HashMap<String, String>,
+    secret_names: Vec<String>,
+    missing_secrets: Vec<String>,
+    events: Channel<StreamEvent>,
+) -> Result<u64, Failure> {
+    let variables = StreamVariables {
+        values,
+        secret_names,
+        missing_secrets: missing_secrets.into_iter().collect(),
+    };
+    state.0.connect(
+        secrets.0.as_ref(),
+        target,
+        &variables,
+        settings.network(),
+        Arc::new(move |event| {
+            // The webview may be gone; there is nobody left to tell.
+            let _ = events.send(event);
+        }),
+    )
+}
+
+#[tauri::command]
+pub fn stream_disconnect(state: State<'_, StreamState>, connection_id: String) {
+    state.0.disconnect(&connection_id);
+}
+
+#[tauri::command]
+pub fn stream_forget(state: State<'_, StreamState>, connection_id: String) {
+    state.0.forget(&connection_id);
+}
+
+#[tauri::command]
+pub fn stream_rows(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    after: u64,
+    limit: usize,
+) -> Result<StreamRows, Failure> {
+    state.0.rows(&connection_id, session, after, limit)
+}
+
+/// One message as bytes: `raw` as it came, or `pretty`.
+#[tauri::command]
+pub fn stream_message(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    sequence: u64,
+    view: String,
+) -> Result<Response, Failure> {
+    let text = state.0.message(&connection_id, session, sequence, &view)?;
+    Ok(Response::new(text.into_bytes()))
+}
+
+#[tauri::command]
+pub fn stream_search(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    text: String,
+) -> Result<Vec<u64>, Failure> {
+    state.0.search(&connection_id, session, &text)
 }

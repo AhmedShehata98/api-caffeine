@@ -1,11 +1,24 @@
 //! What is open for the signed-in account and project.
 
-use std::collections::BTreeMap;
-use std::sync::{Mutex, MutexGuard};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 
+use tokio_util::sync::CancellationToken;
+
+use super::log::Log;
+use super::model::{StreamKind, StreamRows, StreamTarget, StreamVariables};
+use super::prepare::prepare;
+pub use super::session::{Events, Timing};
+use super::session::{Session, Start, lock};
+use super::{MAX_LIVE, MAX_LOGS};
 use crate::failure::Failure;
+use crate::http::NetworkSettings;
 use crate::item_secrets::Kind;
 use crate::secrets::SecretStore;
+
+/// Rows one call may return.
+const PAGE_LIMIT: usize = 1_000;
 
 const CONNECTION: Kind = Kind {
     prefix: "stream-secrets",
@@ -18,14 +31,42 @@ struct Scope {
     project_id: String,
 }
 
+/// A connection's session, live or ended. Its log stays until it is dropped here.
+struct Entry {
+    number: u64,
+    log: Arc<Mutex<Log>>,
+    cancel: CancellationToken,
+    done: Arc<AtomicBool>,
+}
+
+impl Entry {
+    fn live(&self) -> bool {
+        !self.done.load(Ordering::SeqCst)
+    }
+}
+
+impl Drop for Entry {
+    fn drop(&mut self) {
+        self.cancel.cancel();
+    }
+}
+
 #[derive(Default)]
 struct State {
     scope: Option<Scope>,
+    /// By connection id.
+    sessions: HashMap<String, Entry>,
+    last_number: u64,
 }
 
 #[derive(Default)]
 pub struct Registry {
     state: Mutex<State>,
+    timing: Timing,
+}
+
+fn gone() -> Failure {
+    Failure::Validation("These messages are no longer available. Connect again.".to_owned())
 }
 
 impl Registry {
@@ -34,12 +75,149 @@ impl Registry {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Opens the new account and project (`None`: signed out or no project).
+    /// Shorter waits, for tests.
+    pub fn with_timing(timing: Timing) -> Registry {
+        Registry {
+            timing,
+            ..Registry::default()
+        }
+    }
+
+    /// Ends every session and drops every log, then opens the new account and project
+    /// (`None`: signed out or no project).
     pub fn set_scope(&self, scope: Option<(String, String)>) {
-        self.state().scope = scope.map(|(user_id, project_id)| Scope {
+        let mut state = self.state();
+        state.sessions.clear();
+        state.scope = scope.map(|(user_id, project_id)| Scope {
             user_id,
             project_id,
         });
+    }
+
+    /// Starts a session and returns its number; the events tell what became of it.
+    /// Fails only when nothing was tried. Must run inside a Tokio runtime.
+    pub fn connect(
+        &self,
+        store: &dyn SecretStore,
+        target: StreamTarget,
+        variables: &StreamVariables,
+        settings: NetworkSettings,
+        events: Events,
+    ) -> Result<u64, Failure> {
+        let user_id = self.user_of(&target.project_id)?;
+        let device = if target.secret_keys.is_empty() {
+            BTreeMap::new()
+        } else {
+            CONNECTION.read(store, &user_id, &target.id)?
+        };
+        let StreamKind::Sse { request, reconnect } = &target.kind;
+        let prepared = prepare(request, &target.secret_keys, &device, variables);
+
+        let mut state = self.state();
+        let others = |id: &String| *id != target.id;
+        if state
+            .sessions
+            .iter()
+            .filter(|(id, entry)| others(id) && entry.live())
+            .count()
+            >= MAX_LIVE
+        {
+            return Err(Failure::Validation(format!(
+                "{MAX_LIVE} connections are already open. Disconnect one first."
+            )));
+        }
+        state.sessions.remove(&target.id);
+        if state.sessions.len() >= MAX_LOGS {
+            let oldest = state
+                .sessions
+                .iter()
+                .filter(|(_, entry)| !entry.live())
+                .min_by_key(|(_, entry)| entry.number)
+                .map(|(id, _)| id.clone());
+            if let Some(id) = oldest {
+                state.sessions.remove(&id);
+            }
+        }
+        state.last_number += 1;
+        let number = state.last_number;
+        let entry = Entry {
+            number,
+            log: Arc::new(Mutex::new(Log::new())),
+            cancel: CancellationToken::new(),
+            done: Arc::new(AtomicBool::new(false)),
+        };
+        let session = Session::new(Start {
+            number,
+            log: Arc::clone(&entry.log),
+            cancel: entry.cancel.clone(),
+            done: Arc::clone(&entry.done),
+            events,
+            timing: self.timing,
+        });
+        tokio::spawn(session.run(prepared, settings, *reconnect));
+        state.sessions.insert(target.id, entry);
+        Ok(number)
+    }
+
+    /// Ends the session. Its messages stay.
+    pub fn disconnect(&self, connection_id: &str) {
+        if let Some(entry) = self.state().sessions.get(connection_id) {
+            entry.cancel.cancel();
+        }
+    }
+
+    /// Ends the session and drops its messages.
+    pub fn forget(&self, connection_id: &str) {
+        self.state().sessions.remove(connection_id);
+    }
+
+    fn log_of(&self, connection_id: &str, session: u64) -> Result<Arc<Mutex<Log>>, Failure> {
+        self.state()
+            .sessions
+            .get(connection_id)
+            .filter(|entry| entry.number == session)
+            .map(|entry| Arc::clone(&entry.log))
+            .ok_or_else(gone)
+    }
+
+    pub fn rows(
+        &self,
+        connection_id: &str,
+        session: u64,
+        after: u64,
+        limit: usize,
+    ) -> Result<StreamRows, Failure> {
+        let log = self.log_of(connection_id, session)?;
+        let rows = lock(&log).rows(after, limit.min(PAGE_LIMIT));
+        Ok(rows)
+    }
+
+    /// One message, `raw` as it came or `pretty`.
+    pub fn message(
+        &self,
+        connection_id: &str,
+        session: u64,
+        sequence: u64,
+        view: &str,
+    ) -> Result<String, Failure> {
+        let log = self.log_of(connection_id, session)?;
+        let text = match view {
+            "raw" => lock(&log).raw(sequence),
+            "pretty" => lock(&log).pretty(sequence),
+            _ => return Err(Failure::Validation("Unknown message view.".to_owned())),
+        };
+        text.ok_or_else(|| Failure::Validation("This message was dropped.".to_owned()))
+    }
+
+    pub fn search(
+        &self,
+        connection_id: &str,
+        session: u64,
+        text: &str,
+    ) -> Result<Vec<u64>, Failure> {
+        let log = self.log_of(connection_id, session)?;
+        let found = lock(&log).search(text);
+        Ok(found)
     }
 
     /// The signed-in user, only while `project_id` is the open project.

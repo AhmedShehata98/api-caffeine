@@ -91,6 +91,12 @@ pub fn run() {
             commands::streaming::stream_set_scope,
             commands::streaming::stream_read_secrets,
             commands::streaming::stream_write_secrets,
+            commands::streaming::stream_connect,
+            commands::streaming::stream_disconnect,
+            commands::streaming::stream_forget,
+            commands::streaming::stream_rows,
+            commands::streaming::stream_message,
+            commands::streaming::stream_search,
             commands::connectivity::check_internet,
             commands::auth::auth_storage_get,
             commands::auth::auth_storage_set,
@@ -169,9 +175,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running API Caffeine")
         .run(|app, event| {
-            // Local MCP servers must not outlive the app.
+            // Local MCP servers and open streams must not outlive the app.
             if let tauri::RunEvent::Exit = event {
                 commands::mcp::shutdown(app);
+                commands::streaming::shutdown(app);
             }
         });
 }

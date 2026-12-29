@@ -181,6 +181,18 @@ impl Sanitizer {
         self.add_secrets(&values);
     }
 
+    /// Replaces the known secret values and nothing else, for content that is shown as
+    /// it came.
+    pub fn known(&self, text: &str) -> String {
+        if self.broken {
+            return MARKER.to_owned();
+        }
+        match &self.secrets {
+            None => text.to_owned(),
+            Some(secrets) => secrets.replace_all(text, NoExpand(MARKER)).into_owned(),
+        }
+    }
+
     pub fn text(&self, value: &str) -> String {
         if self.broken {
             return MARKER.to_owned();

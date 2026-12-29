@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-disconnect"
+description = "Enables the stream_disconnect command without any pre-configured scope."
+commands.allow = ["stream_disconnect"]
+
+[[permission]]
+identifier = "deny-stream-disconnect"
+description = "Denies the stream_disconnect command without any pre-configured scope."
+commands.deny = ["stream_disconnect"]

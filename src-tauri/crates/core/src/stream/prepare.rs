@@ -1,0 +1,163 @@
+//! A saved or edited connection into the request to send, with the values to mask.
+
+use std::collections::BTreeMap;
+
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+
+use super::model::{StreamProblem, StreamProblemReason as Reason, StreamVariables};
+use super::problem::problem;
+use crate::mcp::model::is_credential_header;
+use crate::request::{self, HttpRequestDraft, PreparedRequest, RequestAuth};
+use crate::variables::VariableResolver;
+
+/// No `Debug`: both fields hold secrets.
+pub struct Prepared {
+    pub request: PreparedRequest,
+    /// Values that must not be shown.
+    pub secrets: Vec<String>,
+}
+
+fn auth_value(auth: &mut RequestAuth) -> Option<(&'static str, &mut String)> {
+    match auth {
+        RequestAuth::None => None,
+        RequestAuth::Bearer { token } => Some(("auth.token", token)),
+        RequestAuth::Basic { password, .. } => Some(("auth.password", password)),
+        RequestAuth::ApiKey { value, .. } => Some(("auth.value", value)),
+    }
+}
+
+fn header_key(name: &str) -> String {
+    format!("header.{}", name.trim().to_lowercase())
+}
+
+/// Puts the device's values into the listed fields that came empty.
+fn fill(
+    draft: &mut HttpRequestDraft,
+    secret_keys: &[String],
+    device: &BTreeMap<String, String>,
+) -> Result<(), StreamProblem> {
+    let value_for = |key: &str| {
+        device
+            .get(key)
+            .filter(|v| !v.is_empty())
+            .cloned()
+            .ok_or_else(|| {
+                let field = key.strip_prefix("header.").unwrap_or("Auth");
+                problem(
+                    Reason::MissingSecret,
+                    format!("The value of {field} is not set on this device. Set it in Setup."),
+                )
+            })
+    };
+    if let Some((key, value)) = auth_value(&mut draft.auth)
+        && value.is_empty()
+        && secret_keys.iter().any(|k| k == key)
+    {
+        *value = value_for(key)?;
+    }
+    for row in draft.headers.iter_mut().filter(|r| r.enabled) {
+        let key = header_key(&row.key);
+        if row.value.is_empty() && secret_keys.contains(&key) {
+            row.value = value_for(&key)?;
+        }
+    }
+    Ok(())
+}
+
+/// The value, and the token after `Bearer` or `Basic`, which a server may echo alone.
+fn remember(secrets: &mut Vec<String>, value: String) {
+    if let Some((scheme, token)) = value.split_once(' ')
+        && (scheme.eq_ignore_ascii_case("bearer") || scheme.eq_ignore_ascii_case("basic"))
+    {
+        secrets.push(token.trim().to_owned());
+    }
+    secrets.push(value);
+}
+
+fn secret_values(
+    draft: &HttpRequestDraft,
+    secret_keys: &[String],
+    variables: &StreamVariables,
+) -> Vec<String> {
+    let resolver = VariableResolver::new(&variables.values);
+    let mut secrets = Vec::new();
+    for name in &variables.secret_names {
+        if let Some(value) = variables.values.get(name) {
+            remember(&mut secrets, resolver.apply(value));
+        }
+    }
+    match &draft.auth {
+        RequestAuth::None => {}
+        RequestAuth::Bearer { token } => remember(&mut secrets, resolver.apply(token)),
+        RequestAuth::Basic { username, password } => {
+            let password = resolver.apply(password);
+            let login = format!("{}:{password}", resolver.apply(username));
+            secrets.push(STANDARD.encode(login));
+            secrets.push(password);
+        }
+        RequestAuth::ApiKey { value, .. } => remember(&mut secrets, resolver.apply(value)),
+    }
+    for row in draft.headers.iter().filter(|r| r.enabled) {
+        if is_credential_header(&row.key) || secret_keys.contains(&header_key(&row.key)) {
+            remember(&mut secrets, resolver.apply(&row.value));
+        }
+    }
+    secrets
+}
+
+/// Every name that has no value. Unlike a request, a stream checks all it sends.
+fn undefined(draft: &HttpRequestDraft, variables: &StreamVariables) -> Vec<String> {
+    let resolver = VariableResolver::new(&variables.values);
+    let mut names: Vec<String> = Vec::new();
+    for text in request::sent_texts(draft) {
+        for name in resolver.resolve(text).unresolved {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+    }
+    names
+}
+
+fn default_header(headers: &mut Vec<(String, String)>, name: &str, value: &str) {
+    if !headers.iter().any(|(k, _)| k.eq_ignore_ascii_case(name)) {
+        headers.push((name.to_owned(), value.to_owned()));
+    }
+}
+
+pub fn prepare(
+    draft: &HttpRequestDraft,
+    secret_keys: &[String],
+    device: &BTreeMap<String, String>,
+    variables: &StreamVariables,
+) -> Result<Prepared, StreamProblem> {
+    let mut draft = draft.clone();
+    fill(&mut draft, secret_keys, device)?;
+    if let Some(failure) = request::missing_secret_failure(&draft, &variables.missing_secrets) {
+        return Err(problem(Reason::MissingSecret, failure.message()));
+    }
+    let names = undefined(&draft, variables);
+    if !names.is_empty() {
+        let names: Vec<String> = names.iter().map(|n| format!("{{{{{n}}}}}")).collect();
+        return Err(problem(
+            Reason::MissingVariable,
+            format!("Undefined variable: {}.", names.join(", ")),
+        ));
+    }
+    let mut request = request::prepare(&draft, &variables.values)
+        .map_err(|failure| problem(Reason::InvalidAddress, failure.message()))?;
+    if !matches!(request.url.scheme(), "http" | "https") {
+        return Err(problem(
+            Reason::InvalidAddress,
+            "Enter an http or https address.",
+        ));
+    }
+    default_header(&mut request.headers, "Accept", "text/event-stream");
+    // A compressed stream arrives in blocks, not message by message.
+    default_header(&mut request.headers, "Accept-Encoding", "identity");
+    Ok(Prepared {
+        request,
+        secrets: secret_values(&draft, secret_keys, variables),
+    })
+}

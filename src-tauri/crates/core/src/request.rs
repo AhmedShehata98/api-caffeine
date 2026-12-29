@@ -677,7 +677,7 @@ mod tests {
 }
 
 /// Every text that is sent: the URL, the enabled rows, the body and the auth values.
-fn sent_texts(draft: &HttpRequestDraft) -> Vec<&str> {
+pub(crate) fn sent_texts(draft: &HttpRequestDraft) -> Vec<&str> {
     let mut texts = vec![draft.url.as_str()];
     for row in draft
         .params
