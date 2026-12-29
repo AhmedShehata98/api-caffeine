@@ -448,11 +448,28 @@ proxy. Browsers open a tunnel there, `reqwest` may send a plain forwarded reques
 
 ## 10. Measurements
 
-Filled in by SP-1 and slice 9.
+SP-1 ran on 2026-12-29: Windows 11, release build, 1,000 rows a second per connection, 10 KB per message, 5,000 kept.
+Code on the branch `spike/streaming-speed`.
 
-| Run | Machine | Longest UI block | Memory | Delay | Decision |
-| --- | --- | --- | --- | --- | --- |
-| SP-1 | | | | | |
+| Run | Data reaches the page (p95 / max) | Longest JavaScript pause | Memory rise |
+| --- | --- | --- | --- |
+| Pull, 16 ms | 35 / 42 ms | 20 ms | 50 to 110 MB |
+| Push, 16 ms | 23 / 29 ms | 16 ms | 62 MB |
+| Pull, 50 ms | 67 / 72 ms | 15 ms | 50 MB |
+| Push, 50 ms | 57 / 67 ms | 17 ms | 44 MB |
+| Pull, 100 ms | 116 / 118 ms | 17 ms | 53 MB |
+| Pull, 16 ms, 60 s | – | no long task | 64 MB |
+| Pull, three connections | 68 / 69 ms at 50 ms | 16 ms | 141 MB at 16 ms |
+
+**Decision: tick and pull stays (P2), one tick each 50 ms.** Pushing is at most 12 ms faster, which does not pay for a
+queue that grows when the UI is slow. 100 ms misses NFR-3. One full log is about 50 to 60 MB, far under NFR-2.
+
+**Not measured: smoothness of painting.** Every run with traffic showed frame gaps up to about 500 ms, with no long
+task and no late timer, and they changed when GPU painting was switched off. The PC had been idle for over 20 minutes,
+probably with the screen off. Repeat the frame and paint-delay check by eye in slice 9, with the screen on (NFR-1).
+
+**Memory limit for all logs (§14, question 3), recommendation:** 200 MB for all logs together, dropping the oldest
+closed log first. Ten full logs would be about 550 MB. Not yet decided by the owner.
 
 ## 11. Traceability, release 1
 
