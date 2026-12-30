@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: releases 1 (SSE) and 2 (WebSocket and Socket.IO) are built; release 3 (checks and failure tests) has slices 1 to 6 of 8; releases 4 and 5 are not started; all on the `streaming` branch; not released (development builds only)
+- State: releases 1 (SSE) and 2 (WebSocket and Socket.IO) are built; release 3 (checks and failure tests) has slices 1 to 7 of 8; releases 4 and 5 are not started; all on the `streaming` branch; not released (development builds only)
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-30
-- Next responsible role: developer, to build release 3 slice 7 (newline-delimited JSON and binary Socket.IO arguments)
+- Next responsible role: developer, to build release 3 slice 8 (finish the release)
 
 ## Objective and scope
 
@@ -105,6 +105,8 @@
   lint, UI tests (638 passed, 14 skipped) and build pass. What was tried in the app: plan §16.
 - Release 3 slice 6 (2026-12-30, Windows): run a session again, and keep it as a script. Typecheck, lint, UI tests
   (642 passed, 14 skipped) and build pass; Rust was not changed. What was tried in the app: plan §16.
+- Release 3 slice 7 (2026-12-30, Windows): newline-delimited JSON streams and binary Socket.IO arguments. Rust
+  format, clippy and tests, typecheck, lint, UI tests (642 passed, 14 skipped) and build pass. Tried in the app: plan §16.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -117,7 +119,7 @@
 
 ## Next steps
 
-1. Release 3, slice 7: newline-delimited JSON streams and binary Socket.IO arguments (plan §16.2), then slice 8.
+1. Release 3, slice 8: finish the release (plan §16.2): both themes, 1024 × 640, keyboard, `a11y-e2e.mjs`, hand-off.
 2. The owner reads plan §16.1 and tries Checks in a development build.
 3. Close what release 2 left open: NFR-1 with a production UI, a proxy, TLS (`wss://`), a screen reader, macOS and
    Linux (plan §15). A pull request runs CI on Linux and macOS; a push to `streaming` does not.

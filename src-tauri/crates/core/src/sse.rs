@@ -192,9 +192,74 @@ impl SseParser {
     }
 }
 
+/// Newline-delimited JSON: every line that holds something is one message.
+pub struct LineParser {
+    limit: usize,
+    line: Vec<u8>,
+}
+
+impl LineParser {
+    pub fn new(limit: usize) -> LineParser {
+        LineParser {
+            limit,
+            line: Vec::new(),
+        }
+    }
+
+    /// Consumes `input` up to the next completed line, reported as a `message` event.
+    pub fn next_item(&mut self, input: &mut &[u8]) -> Result<Option<SseItem>, Malformed> {
+        while let Some((&byte, rest)) = input.split_first() {
+            *input = rest;
+            if byte == b'\n' {
+                if let Some(item) = self.finish() {
+                    return Ok(Some(item));
+                }
+                continue;
+            }
+            if self.line.len() == self.limit {
+                return Err(Malformed);
+            }
+            self.line.push(byte);
+        }
+        Ok(None)
+    }
+
+    /// The line the stream ended on without closing it.
+    pub fn finish(&mut self) -> Option<SseItem> {
+        let bytes = std::mem::take(&mut self.line);
+        let text = String::from_utf8_lossy(&bytes);
+        let text = text.trim_end_matches('\r');
+        (!text.trim().is_empty()).then(|| SseItem::Event {
+            event: SseEvent {
+                data: Some(text.to_owned()),
+                id: None,
+                retry_ms: None,
+                kind: "message".into(),
+            },
+            raw: text.to_owned(),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_line_of_json_is_a_message() {
+        let mut parser = LineParser::new(16);
+        let mut lines = Vec::new();
+        for chunk in [&b"{\"a\":1}\r\n\n{\"b\""[..], b":2}\n{}"] {
+            let mut input = chunk;
+            while let Some(SseItem::Event { raw, .. }) = parser.next_item(&mut input).unwrap() {
+                lines.push(raw);
+            }
+        }
+        assert_eq!(lines, [r#"{"a":1}"#, r#"{"b":2}"#]);
+        assert!(matches!(parser.finish(), Some(SseItem::Event { raw, .. }) if raw == "{}"));
+        let mut long = &[b'x'; 17][..];
+        assert_eq!(parser.next_item(&mut long), Err(Malformed));
+    }
 
     fn items(mut parser: SseParser, text: &[u8]) -> Vec<SseItem> {
         let mut input = text;

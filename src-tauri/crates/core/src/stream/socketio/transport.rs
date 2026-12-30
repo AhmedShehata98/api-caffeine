@@ -235,6 +235,15 @@ impl Link {
         }
     }
 
+    /// The bytes that follow a binary event.
+    pub async fn send_binary(&mut self, data: Vec<u8>) -> Result<(), Failure> {
+        use base64::{Engine as _, engine::general_purpose::STANDARD};
+        match self {
+            Link::Socket(socket) => socket.send_binary(data).await,
+            Link::Polling(_) => self.send(format!("b{}", STANDARD.encode(data))).await,
+        }
+    }
+
     /// Says goodbye. A server that is gone needs none.
     pub async fn close(mut self) {
         if matches!(self, Link::Polling(_)) {

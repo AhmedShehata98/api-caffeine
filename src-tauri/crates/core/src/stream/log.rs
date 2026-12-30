@@ -104,6 +104,10 @@ fn one_line(text: &str) -> String {
 
 /// The `data` lines of an event block, joined as a client would.
 fn data_of(raw: &str) -> Option<String> {
+    // A line of newline-delimited JSON is the data itself.
+    if raw.starts_with(['{', '[']) {
+        return Some(raw.to_owned());
+    }
     let lines: Vec<&str> = raw
         .lines()
         .filter_map(|line| match line.strip_prefix("data") {

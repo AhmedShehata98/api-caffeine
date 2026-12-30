@@ -13,8 +13,17 @@ use crate::send::HeaderEntry;
 
 const MAX_REPLY_BYTES: usize = 64 * 1024;
 
+/// Content types of newline-delimited JSON, as servers such as Ollama send it.
+const LINE_TYPES: [&str; 5] = [
+    "application/x-ndjson",
+    "application/ndjson",
+    "application/jsonl",
+    "application/x-jsonlines",
+    "application/stream+json",
+];
+
 pub enum Opened {
-    Stream(Response, StreamHandshake),
+    Stream(Response, StreamHandshake, bool),
     /// 204: the server wants no more attempts.
     Stop,
 }
@@ -88,11 +97,11 @@ pub async fn open(
     if encoding.eq_ignore_ascii_case("identity") {
         encoding.clear();
     }
+    let kind = content_type.to_ascii_lowercase();
+    let lines = LINE_TYPES.iter().any(|one| kind.starts_with(one));
     let is_stream = response.status().is_success()
         && encoding.is_empty()
-        && content_type
-            .to_ascii_lowercase()
-            .starts_with("text/event-stream");
+        && (lines || kind.starts_with("text/event-stream"));
     let url = sanitizer.text(response.url().as_str());
     let headers = shown_headers(&response, sanitizer);
     if is_stream {
@@ -103,7 +112,7 @@ pub async fn open(
             duration_ms: u32::try_from(began.elapsed().as_millis()).unwrap_or(u32::MAX),
             subprotocol: None,
         };
-        return Ok(Opened::Stream(response, handshake));
+        return Ok(Opened::Stream(response, handshake, lines));
     }
     let body = sanitizer.known(&start_of_body(response, attempt.timeout).await);
     let content_type = sanitizer.known(&content_type);

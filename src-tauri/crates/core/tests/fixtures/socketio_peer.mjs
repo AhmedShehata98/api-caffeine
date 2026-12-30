@@ -29,6 +29,7 @@ for (const namespace of [io.of("/"), support, forgetful]) {
     socket.on("transport", () => socket.emit("transport", socket.conn.transport.name));
     socket.on("ask", () => socket.emit("question", { q: 1 }, () => {}));
     socket.on("bytes", () => socket.emit("file", Buffer.from([0, 255, 7])));
+    socket.on("upload", (body) => socket.emit("uploaded", { size: body.length, body }));
     socket.on("kick", () => socket.disconnect());
     socket.on("cut", () => socket.conn.close(true));
     // Sent to the room once the client is gone, so that it is missed.

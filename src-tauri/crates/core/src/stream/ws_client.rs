@@ -147,13 +147,19 @@ pub(super) fn close_text(code: Option<u16>, reason: &str) -> String {
 
 /// Bytes as hex, with the secrets that are written in them masked.
 pub(super) fn hex(data: &[u8], sanitizer: &Sanitizer) -> String {
+    let clean = masked(data, sanitizer);
+    let pairs: Vec<String> = clean.iter().map(|byte| format!("{byte:02x}")).collect();
+    pairs.join(" ")
+}
+
+/// The bytes, with the secrets that are written in them masked.
+pub(super) fn masked(data: &[u8], sanitizer: &Sanitizer) -> Vec<u8> {
     let mut clean = Vec::with_capacity(data.len());
     for chunk in data.utf8_chunks() {
         clean.extend_from_slice(sanitizer.known(chunk.valid()).as_bytes());
         clean.extend_from_slice(chunk.invalid());
     }
-    let pairs: Vec<String> = clean.iter().map(|byte| format!("{byte:02x}")).collect();
-    pairs.join(" ")
+    clean
 }
 
 fn shown_headers(

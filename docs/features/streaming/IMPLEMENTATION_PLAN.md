@@ -861,3 +861,15 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
 - Messages sent by the failure tests are part of the session too. A run does not ask on a production environment.
 - Tried in the running app (2026-12-30, Windows) on the chat practice: two messages ran again with their gaps, and
   "Keep as script" added "Run script (2)". Saving, running the kept script and Socket.IO were not tried in the app.
+
+**Slice 7 as built** (2026-12-30, `feat/streaming-checks-formats`):
+
+- A reply with the content type `application/x-ndjson`, `application/ndjson`, `application/jsonl`,
+  `application/x-jsonlines` or `application/stream+json` is read one line a message, as `message` events. Blank lines
+  are skipped; a last line without a newline still counts. Such a stream has no IDs, so reconnecting starts over.
+- A Socket.IO argument written `{"$binary":"<Base64>"}` is sent as a binary attachment. A received binary event is
+  put back together and shows its bytes in the same form; secrets written in the bytes are masked first. An event with
+  more than 32 attachments is listed as it arrived, each frame by itself.
+- Fixtures: a line-stream case in `stream_sse.rs`, an `upload` event in the Socket.IO peer (WebSocket and polling).
+- Tried in the running app (2026-12-30, Windows): a local NDJSON server (5 lines) and the Socket.IO peer (one binary
+  argument there and back).

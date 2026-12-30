@@ -1,7 +1,8 @@
 //! Engine.IO 4 and Socket.IO 5 packets, as text.
 //! https://socket.io/docs/v4/socket-io-protocol/
 
-use serde_json::Value;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use serde_json::{Value, json};
 
 /// Between the packets of one long-polling body.
 pub const SEPARATOR: char = '\u{1e}';
@@ -117,10 +118,13 @@ impl Packet {
         })
     }
 
-    /// As an Engine.IO message, ready to send. Binary attachments are not written.
+    /// As an Engine.IO message, ready to send. The attachments go after it, as binary.
     pub fn encode(&self) -> String {
         let number = KINDS.iter().position(|k| *k == self.kind).unwrap_or(0);
         let mut text = format!("4{number}");
+        if matches!(self.kind, Kind::BinaryEvent | Kind::BinaryAck) {
+            text.push_str(&format!("{}-", self.attachments));
+        }
         if self.namespace != "/" {
             text.push_str(&self.namespace);
             text.push(',');
@@ -138,6 +142,52 @@ impl Packet {
     pub fn event(&self) -> Option<(&str, &[Value])> {
         let (name, args) = self.data.as_ref()?.as_array()?.split_first()?;
         Some((name.as_str()?, args))
+    }
+}
+
+/// The one key of an argument that stands for bytes, in Base64.
+const BINARY: &str = "$binary";
+
+/// Takes every `{"$binary": …}` out of `value`, leaving the protocol's placeholder. `None`
+/// when one is not Base64.
+pub fn detach(value: &mut Value, attachments: &mut Vec<Vec<u8>>) -> Option<()> {
+    if let Some(data) = value
+        .as_object()
+        .filter(|object| object.len() == 1)
+        .and_then(|object| object.get(BINARY))
+    {
+        let bytes = STANDARD.decode(data.as_str()?).ok()?;
+        *value = json!({ "_placeholder": true, "num": attachments.len() });
+        attachments.push(bytes);
+        return Some(());
+    }
+    match value {
+        Value::Array(items) => items
+            .iter_mut()
+            .try_for_each(|item| detach(item, attachments)),
+        Value::Object(object) => object
+            .values_mut()
+            .try_for_each(|item| detach(item, attachments)),
+        _ => Some(()),
+    }
+}
+
+/// Puts the bytes that followed a packet back where its placeholders are.
+pub fn attach(value: &mut Value, attachments: &[Vec<u8>]) {
+    if value["_placeholder"] == true
+        && let Some(bytes) = value["num"]
+            .as_u64()
+            .and_then(|num| attachments.get(usize::try_from(num).ok()?))
+    {
+        *value = json!({ BINARY: STANDARD.encode(bytes) });
+        return;
+    }
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(|item| attach(item, attachments)),
+        Value::Object(object) => object
+            .values_mut()
+            .for_each(|item| attach(item, attachments)),
+        _ => {}
     }
 }
 
@@ -252,6 +302,22 @@ mod tests {
         let packet = Packet::parse(r#"51-/a,["file",{"_placeholder":true,"num":0}]"#).unwrap();
         assert_eq!((packet.kind, packet.attachments), (Kind::BinaryEvent, 1));
         assert_eq!(packet.event().unwrap().0, "file");
+    }
+
+    #[test]
+    fn bytes_leave_an_argument_and_come_back() {
+        let sent = json!(["file", { "name": "a", "body": { "$binary": "AAH/" } }]);
+        let mut data = sent.clone();
+        let mut attachments = Vec::new();
+        detach(&mut data, &mut attachments).unwrap();
+        assert_eq!(attachments, [vec![0, 1, 255]]);
+        assert_eq!(data[1]["body"], json!({ "_placeholder": true, "num": 0 }));
+        attach(&mut data, &attachments);
+        assert_eq!(data, sent);
+        assert_eq!(
+            detach(&mut json!({ "$binary": "!" }), &mut Vec::new()),
+            None
+        );
     }
 
     #[test]

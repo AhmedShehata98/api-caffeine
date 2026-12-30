@@ -71,6 +71,16 @@ async fn answer(mut socket: TcpStream, seen: Seen) {
             send(socket, "it\n\n").await;
             send(socket, b"data: a\xffb\n\n").await;
         }
+        "/lines" => {
+            send(
+                socket,
+                "HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n",
+            )
+            .await;
+            send(socket, "{\"response\":\"Hel\"}\n{\"resp").await;
+            pause(20).await;
+            send(socket, "onse\":\"lo\"}\n\n{\"done\":true}").await;
+        }
         "/huge" => {
             send(socket, STREAM_HEAD).await;
             send(socket, "data: ").await;
@@ -707,4 +717,28 @@ async fn secrets_are_masked_in_everything_shown() {
     }
     assert!(!shown.contains("cookie-value"), "{shown}");
     assert!(shown.contains("[REDACTED]"));
+}
+
+#[tokio::test]
+async fn newline_delimited_json_is_read_one_message_a_line() {
+    let (base, _) = serve().await;
+    let harness = Harness::new();
+    let mut running = harness.connect(to(format!("{base}/lines")));
+    running.live().await;
+    let status = running.status().await;
+    assert!(matches!(status, StreamStatus::Closed { .. }), "{status:?}");
+    let lines: Vec<String> = harness
+        .rows(&running)
+        .into_iter()
+        .filter(|row| row.kind == StreamRowKind::Message)
+        .map(|row| row.extract)
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            r#"{"response":"Hel"}"#,
+            r#"{"response":"lo"}"#,
+            r#"{"done":true}"#
+        ]
+    );
 }
