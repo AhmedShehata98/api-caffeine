@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use api_caffeine_core::failure::Failure;
 use api_caffeine_core::stream::model::{
-    StreamEvent, StreamField, StreamMapping, StreamPayload, StreamRows, StreamTarget,
-    StreamVariables,
+    StreamCheck, StreamCheckResult, StreamEvent, StreamField, StreamMapping, StreamPayload,
+    StreamRows, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::Registry;
 use tauri::ipc::{Channel, Response};
@@ -150,6 +150,17 @@ pub fn stream_suggest_fields(
     session: u64,
 ) -> Result<Vec<StreamField>, Failure> {
     state.0.suggest_fields(&connection_id, session)
+}
+
+/// Pass or fail for each check, on what the session received so far.
+#[tauri::command]
+pub fn stream_check(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    checks: Vec<StreamCheck>,
+) -> Result<Vec<StreamCheckResult>, Failure> {
+    state.0.check(&connection_id, session, checks)
 }
 
 /// Sends over an open WebSocket.

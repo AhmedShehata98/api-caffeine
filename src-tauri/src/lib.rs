@@ -97,6 +97,7 @@ pub fn run() {
             commands::streaming::stream_rows,
             commands::streaming::stream_message,
             commands::streaming::stream_search,
+            commands::streaming::stream_check,
             commands::streaming::stream_set_mapping,
             commands::streaming::stream_suggest_fields,
             commands::streaming::stream_send,

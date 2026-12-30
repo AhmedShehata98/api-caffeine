@@ -8,10 +8,12 @@ use std::time::Duration;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
+use super::checks::MAX_CHECKS;
 use super::log::{Framing, Log};
 use super::model::{
-    StreamField, StreamKind, StreamMapping, StreamParticipant, StreamPayload, StreamPing,
-    StreamProblem, StreamProblemReason, StreamRows, StreamSocketIo, StreamTarget, StreamVariables,
+    StreamCheck, StreamCheckResult, StreamField, StreamKind, StreamMapping, StreamParticipant,
+    StreamPayload, StreamPing, StreamProblem, StreamProblemReason, StreamRows, StreamSocketIo,
+    StreamTarget, StreamVariables,
 };
 use super::practice::{self, Practice};
 use super::prepare::{
@@ -739,6 +741,29 @@ impl Registry {
         let log = self.log_of(connection_id, session)?;
         let found = lock(&log).search(text);
         Ok(found)
+    }
+
+    /// Pass or fail for each check, on what the session received so far.
+    pub fn check(
+        &self,
+        connection_id: &str,
+        session: u64,
+        checks: Vec<StreamCheck>,
+    ) -> Result<Vec<StreamCheckResult>, Failure> {
+        if checks.len() > MAX_CHECKS {
+            return Err(Failure::Validation(format!(
+                "A connection can have {MAX_CHECKS} checks."
+            )));
+        }
+        let (log, live) = self
+            .state()
+            .sessions
+            .get(connection_id)
+            .filter(|entry| entry.number == session)
+            .map(|entry| (Arc::clone(&entry.log), entry.live()))
+            .ok_or_else(gone)?;
+        let results = lock(&log).check(checks, live);
+        Ok(results)
     }
 
     /// Uses other field paths for the messages already kept and those to come.

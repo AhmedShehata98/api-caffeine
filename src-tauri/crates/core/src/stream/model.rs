@@ -393,6 +393,57 @@ pub enum StreamFormat {
     Binary,
 }
 
+/// A check the core works out from the received messages.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamCheck {
+    pub id: String,
+    pub rule: StreamCheckRule,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamCheckRule {
+    /// A message is received this soon after connecting.
+    FirstMessage { within_ms: u32 },
+    /// No longer than this passes without a received message.
+    Silence { max_ms: u32 },
+    /// A message whose `path` holds `equals` is received in time.
+    /// An empty path means the whole message.
+    Match {
+        path: String,
+        equals: String,
+        within_ms: u32,
+    },
+    /// Every received message is JSON.
+    Json,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamCheckState {
+    Passed,
+    Failed,
+    Waiting,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamCheckResult {
+    pub id: String,
+    pub state: StreamCheckState,
+    /// What was measured, in one sentence.
+    pub note: String,
+}
+
 /// One line of the traffic, without the whole message.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

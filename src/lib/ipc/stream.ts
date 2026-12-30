@@ -1,6 +1,8 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 import type {
+  StreamCheck,
+  StreamCheckResult,
   StreamEvent,
   StreamField,
   StreamMapping,
@@ -11,6 +13,8 @@ import type {
 import { fail, ok, toFailure, type Result } from "./result";
 
 export type {
+  StreamCheck,
+  StreamCheckResult,
   StreamClosedBy,
   StreamDirection,
   StreamEvent,
@@ -101,6 +105,10 @@ export async function readStreamMessage(
 /** Sequence numbers of the messages that contain `text`. */
 export const searchStream = (connectionId: string, session: number, text: string): Promise<Result<number[]>> =>
   call("stream_search", { connectionId, session, text });
+
+/** Pass or fail for each check, on what the session received so far. */
+export const checkStream = (connectionId: string, session: number, checks: StreamCheck[]): Promise<Result<StreamCheckResult[]>> =>
+  call("stream_check", { connectionId, session, checks });
 
 /** Reads the kept messages again with other field paths. */
 export const setStreamMapping = (connectionId: string, session: number, mapping: StreamMapping): Promise<Result<void>> =>
