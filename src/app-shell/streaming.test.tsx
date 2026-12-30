@@ -163,7 +163,7 @@ const address = () => screen.getByRole("textbox", { name: "Address or cURL comma
 
 async function openHome() {
   render(<App router={createAppRouter("/streaming")} />);
-  await screen.findByRole("heading", { name: "Server-sent events" });
+  await screen.findByRole("heading", { name: "Read a stream" });
   await screen.findByRole("heading", { name: "Your connections" });
 }
 
@@ -174,7 +174,7 @@ async function openPasted(text: string) {
   const button = screen.getByRole("button", { name: "Open" });
   await waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
-  await screen.findByRole("heading", { name: "Ready to connect" });
+  await screen.findByRole("heading", { name: "Ready when you are" });
 }
 
 async function save() {
@@ -337,7 +337,7 @@ describe("Streaming", () => {
     await openHome();
     await openPasted("https://api.test/v1/events?room=1");
     expect(screen.getByRole("heading", { name: "api.test/v1/events" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Ready to connect" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ready when you are" })).toBeInTheDocument();
     expect(screen.getByText("Sends one GET request to https://api.test/v1/events?room=1")).toBeInTheDocument();
     expect(calls).not.toContain("stream_connect");
     expect(unsavedStreamCount()).toBe(1);
@@ -353,7 +353,7 @@ describe("Streaming", () => {
     await userEvent.paste("curl https://api.test/v1/chat -H 'Authorization: Bearer typed-canary' --compressed");
     expect(await screen.findByText("Left out: --compressed")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    await screen.findByRole("heading", { name: "Ready to connect" });
+    await screen.findByRole("heading", { name: "Ready when you are" });
 
     await save();
     expect(JSON.stringify(world.rows)).not.toContain("typed-canary");
@@ -396,7 +396,7 @@ describe("Streaming", () => {
   async function openSocketHome() {
     await openHome();
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
-    await screen.findByRole("heading", { name: "WebSocket" });
+    await screen.findByRole("heading", { name: "Talk both ways" });
   }
 
   const socketStatus = { state: "live", handshake: { ...handshake, status: 101, subprotocol: "chat.v2" } };
@@ -408,6 +408,9 @@ describe("Streaming", () => {
     ...more,
   });
   const message = () => screen.getByRole("textbox", { name: "Message" });
+
+  /** The composer of a WebSocket starts folded. */
+  const unfold = async () => userEvent.click(await screen.findByRole("button", { name: "Send a raw message" }));
 
   async function connectSocket() {
     await openSocketHome();
@@ -422,7 +425,8 @@ describe("Streaming", () => {
     await openPasted("wss://api.test/chat");
     expect(screen.getByText("Opens a WebSocket to wss://api.test/chat")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Body/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    // There is no composer before connecting.
+    expect(screen.queryByRole("button", { name: "Send a raw message" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /^Auth/ }));
     await userEvent.click(screen.getByRole("radio", { name: "Bearer token" }));
@@ -450,6 +454,7 @@ describe("Streaming", () => {
     expect(screen.getByRole("button", { name: /From server, binary 00 ff/ })).toBeInTheDocument();
     expect(await violations()).toEqual([]);
 
+    await unfold();
     await userEvent.type(message(), "hi");
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await waitFor(() => expect(sent).toEqual([{ type: "text", text: "hi" }]));
@@ -479,6 +484,7 @@ describe("Streaming", () => {
   it("closes with a chosen code, or drops, and says how it ended", async () => {
     await connectSocket();
     await status(socketStatus);
+    await unfold();
     const choose = async (name: RegExp) => {
       await userEvent.click(screen.getByRole("button", { name: "Ways to close" }));
       await userEvent.click(await screen.findByRole("menuitem", { name }));
@@ -498,7 +504,8 @@ describe("Streaming", () => {
 
     await status({ state: "closed", by: "server", code: 4000, reason: "done" });
     expect(screen.getAllByText("Closed by the server: 4000, private to the application · done")).not.toHaveLength(0);
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    // With no message to look at, the traffic pane and its composer are gone.
+    expect(screen.queryByRole("button", { name: "Send" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ways to close" })).not.toBeInTheDocument();
   });
 
@@ -520,11 +527,11 @@ describe("Streaming", () => {
     await openSocketHome();
     await openPasted("wss://api.test/chat");
     await userEvent.click(screen.getByRole("button", { name: "SSE" }));
-    await screen.findByRole("heading", { name: "Server-sent events" });
+    await screen.findByRole("heading", { name: "Read a stream" });
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
-    await screen.findByRole("heading", { name: "Ready to connect" });
+    await screen.findByRole("heading", { name: "Ready when you are" });
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
-    await screen.findByRole("heading", { name: "WebSocket" });
+    await screen.findByRole("heading", { name: "Talk both ways" });
   });
 
   it("keeps messages with the connection, sends them on connect and with one click", async () => {
@@ -558,6 +565,7 @@ describe("Streaming", () => {
     });
 
     await status(socketStatus);
+    await unfold();
     await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Send Message 1" }));
     await waitFor(() => expect(sent).toEqual([{ type: "text", text: "join {{room}}" }]));
@@ -584,6 +592,7 @@ describe("Streaming", () => {
     await userEvent.type(box.getByRole("textbox", { name: "Name" }), "Greeting");
     await userEvent.click(box.getByRole("button", { name: "Save" }));
 
+    await unfold();
     await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
     expect(await screen.findByRole("menuitem", { name: "Send Greeting" })).toBeInTheDocument();
     // A message that is only sent by hand asks for no reconnect.
@@ -604,6 +613,7 @@ describe("Streaming", () => {
       },
     });
     await status(socketStatus);
+    await unfold();
     await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
     expect(await screen.findByRole("menuitem", { name: "Send Unsubscribe" })).toBeInTheDocument();
   });
@@ -657,6 +667,7 @@ describe("Streaming", () => {
     expect(chatOf("Sara").getByText("Offline")).toBeInTheDocument();
     await userEvent.click(chatOf("Sara").getByRole("button", { name: "Connect Sara again" }));
     await waitFor(() => expect(calls).toContain("stream_join"));
+    await unfold();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Sara");
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Ali");

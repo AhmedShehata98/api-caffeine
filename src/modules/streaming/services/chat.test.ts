@@ -31,6 +31,12 @@ const said = (text: string, id: string | null, sender: string | null = null): St
 });
 
 describe("chatOf", () => {
+  it("says when the participant got and lost the connection, once for each change", () => {
+    const note = (sequence: number, kind: StreamRow["kind"]): StreamRow => ({ ...row(sequence, "received", said("", null)), kind, item: null });
+    const rows = [note(1, "open"), note(2, "open"), note(3, "drop"), note(4, "resume")];
+    expect(chatOf(rows, 0).lines.map((line) => line.connected)).toEqual([true, false, true]);
+  });
+
   it("shows an own message once when the server sends it back with its ID", () => {
     const rows = [
       row(1, "sent", said("Hello", "a")),

@@ -1,9 +1,11 @@
+import { Link as LinkIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { filledButtonClass } from "../../../../components/buttons";
-import { errorTextClass, textAreaClass } from "../../../../components/forms";
+import { errorTextClass } from "../../../../components/forms";
 import { isCurl, readAddress, type ReadAddress } from "../../services/address";
 import { protocolLabels, type StreamProtocol } from "../../services/models";
+import { pillClass } from "../styles";
 
 /** One field for an address or a cURL command. Says what it read; opening does not connect. */
 export function AddressField({ protocol, onOpen }: { protocol: StreamProtocol; onOpen: (read: ReadAddress) => void }) {
@@ -37,7 +39,9 @@ export function AddressField({ protocol, onOpen }: { protocol: StreamProtocol; o
       }}
       className="flex w-full flex-col gap-2"
     >
-      <div className="flex items-start gap-2">
+      {/* A cURL command has several lines: the pill becomes a rounded box. */}
+      <div className={`${pillClass} mt-1 min-h-16 gap-3 py-2 pr-2 pl-5 ${isCurl(text) ? "rounded-3xl!" : ""}`}>
+        <LinkIcon size={20} aria-hidden className="shrink-0 text-on-surface-variant" />
         <textarea
           aria-label="Address or cURL command"
           placeholder="Paste an address or a cURL command"
@@ -51,13 +55,14 @@ export function AddressField({ protocol, onOpen }: { protocol: StreamProtocol; o
               submit();
             }
           }}
-          className={`min-w-0 flex-1 resize-none font-mono text-sm ${textAreaClass}`}
+          className="min-w-0 flex-1 resize-none bg-transparent font-mono text-sm outline-none! placeholder:font-sans placeholder:text-on-surface-variant"
         />
-        <button type="submit" className={filledButtonClass} disabled={!value}>
+        <button type="submit" className={`${filledButtonClass} h-12! shrink-0 self-end px-6!`} disabled={!value}>
           Open
         </button>
       </div>
-      <div aria-live="polite" className="min-h-5 text-xs text-on-surface-variant">
+      <div aria-live="polite" className="min-h-5 px-6 text-sm text-on-surface-variant">
+        {text.trim() === "" ? <p>Works with https, wss and Socket.IO addresses. Nothing is sent yet.</p> : null}
         {current?.error ? <p className={errorTextClass}>{current.error}</p> : null}
         {value ? (
           <p>

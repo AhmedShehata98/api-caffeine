@@ -1,6 +1,6 @@
-import { Bookmark } from "lucide-react";
+import { Bookmark, Pencil, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { filledButtonClass } from "../../../../components/buttons";
 import { Checkbox } from "../../../../components/Checkbox";
@@ -12,6 +12,7 @@ import { sendMessage } from "../../services/connect";
 import { defaultEvent, messageFormats, type MessageFormat, type SavedMessage } from "../../services/models";
 import { toEventPayload, toMessagePayload, toPayload } from "../../services/payload";
 import { useStreamView, type Composer } from "../../store/view";
+import { smallTonalButtonClass } from "../styles";
 
 const placeholders: Record<MessageFormat, string> = {
   text: "Example: hello",
@@ -33,7 +34,17 @@ const empty: Composer = { text: "", format: "text" };
 
 /** Writes a message and sends it, or sends a saved one. What is written stays, to send again. */
 export function SendBar({ connectionId, people, messages, socketIo }: Props) {
-  const { text, format, participant = 0, event = defaultEvent, ack = false } = useStreamView((s) => s.composers[connectionId] ?? empty);
+  const { text, format, participant = 0, event = defaultEvent, ack = false, open = socketIo } = useStreamView(
+    (s) => s.composers[connectionId] ?? empty,
+  );
+  const messageField = useRef<HTMLTextAreaElement>(null);
+  /** Unfolding by hand moves the focus to the message. */
+  const focusMessage = useRef(false);
+  useEffect(() => {
+    if (!open || !focusMessage.current) return;
+    focusMessage.current = false;
+    messageField.current?.focus();
+  }, [open]);
   // The list may have shrunk since the choice was made.
   const sender = participant < people.length ? participant : 0;
   const live = people[sender]?.live ?? false;
@@ -42,7 +53,7 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
   const change = (next: Partial<Composer>) => {
     setError(null);
     useStreamView.setState((s) => ({
-      composers: { ...s.composers, [connectionId]: { text, format, participant, event, ack, ...next } },
+      composers: { ...s.composers, [connectionId]: { ...(s.composers[connectionId] ?? empty), ...next } },
     }));
   };
 
@@ -61,10 +72,27 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
     setError(result.ok ? null : result.failure.message);
   };
 
+  if (!open) {
+    return (
+      <div className="shrink-0 px-3 pt-1.5 pb-2.5">
+        <button
+          type="button"
+          className={smallTonalButtonClass}
+          onClick={() => {
+            focusMessage.current = true;
+            change({ open: true });
+          }}
+        >
+          <Pencil size={16} aria-hidden /> {socketIo ? "Send an event" : "Send a raw message"}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <form
       aria-label="Send a message"
-      className="flex flex-col gap-2 border-t border-outline-variant p-2"
+      className="mx-2.5 mb-2.5 flex shrink-0 flex-col gap-2 rounded-[1.25rem] bg-stream-raise p-2.5"
       onSubmit={(e) => {
         e.preventDefault();
         void send();
@@ -75,27 +103,27 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
           {error}
         </p>
       ) : null}
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {people.length > 1 ? (
-          <div className="w-32 shrink-0">
-          <select
-            aria-label="Send as"
-            value={sender}
-            onChange={(e) => change({ participant: Number(e.target.value) })}
-            className={fieldClass}
-          >
-            {people.map((person, i) => (
-              // Told apart by place, as their sockets are.
-              // oxlint-disable-next-line react/no-array-index-key
-              <option key={i} value={i}>
-                {person.name}
-              </option>
-            ))}
-          </select>
+          <div className="w-28 shrink-0">
+            <select
+              aria-label="Send as"
+              value={sender}
+              onChange={(e) => change({ participant: Number(e.target.value) })}
+              className={fieldClass}
+            >
+              {people.map((person, i) => (
+                // Told apart by place, as their sockets are.
+                // oxlint-disable-next-line react/no-array-index-key
+                <option key={i} value={i}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
           </div>
         ) : null}
         {socketIo ? (
-          <div className="w-32 shrink-0">
+          <div className="min-w-24 flex-1">
             <input
               aria-label="Event"
               value={event}
@@ -106,8 +134,19 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
             />
           </div>
         ) : (
-          <SegmentedControl label="Message format" value={format} options={messageFormats} onChange={(next) => change({ format: next })} />
+          <SegmentedControl dense label="Message format" value={format} options={messageFormats} onChange={(next) => change({ format: next })} />
         )}
+        {socketIo ? (
+          <label className="flex h-10 shrink-0 items-center gap-2 text-sm whitespace-nowrap" title="Ask for an acknowledgement">
+            <Checkbox aria-label="Ask for an acknowledgement" checked={ack} onChange={(e) => change({ ack: e.target.checked })} />
+            Ask for ack
+          </label>
+        ) : null}
+        <span className="ml-auto">
+          <IconButton icon={X} label="Hide composer" size="dense" onClick={() => change({ open: false })} />
+        </span>
+      </div>
+      <div className="flex items-end gap-1.5">
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <IconButton icon={Bookmark} label="Saved messages" />
@@ -120,12 +159,7 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
                 </DropdownMenu.Label>
               ) : null}
               {messages.map((m) => (
-                <DropdownMenu.Item
-                  key={m.id}
-                  disabled={!live}
-                  className={menuItemClass}
-                  onSelect={() => void send(m)}
-                >
+                <DropdownMenu.Item key={m.id} disabled={!live} className={menuItemClass} onSelect={() => void send(m)}>
                   <span className="max-w-80 truncate">Send {m.name}</span>
                 </DropdownMenu.Item>
               ))}
@@ -134,6 +168,7 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
         </DropdownMenu.Root>
         {/* One line until more is written, so the messages above keep their room. */}
         <textarea
+          ref={messageField}
           aria-label={socketIo ? "Arguments" : "Message"}
           aria-invalid={error ? true : undefined}
           rows={1}
@@ -151,13 +186,7 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
           }}
           className={`field-sizing-content max-h-32 min-w-0 flex-1 resize-none font-mono text-sm ${textAreaClass}`}
         />
-        {socketIo ? (
-          <label className="flex h-10 shrink-0 items-center gap-2 text-sm whitespace-nowrap" title="Ask for an acknowledgement">
-            <Checkbox aria-label="Ask for an acknowledgement" checked={ack} onChange={(e) => change({ ack: e.target.checked })} />
-            Ask for ack
-          </label>
-        ) : null}
-        <button type="submit" title="Send (Ctrl+Enter)" className={filledButtonClass} disabled={!live}>
+        <button type="submit" title="Send (Ctrl+Enter)" className={`${filledButtonClass} shrink-0 px-4!`} disabled={!live}>
           Send
         </button>
       </div>

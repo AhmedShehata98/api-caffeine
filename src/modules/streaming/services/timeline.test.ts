@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { StreamRow, StreamRowKind } from "../../../lib/ipc/stream";
-import { moveMoment, rowsAt, toWave } from "./timeline";
+import { moveMoment, ripplePath, rowsAt, toWave } from "./timeline";
 
 const row = (sequence: number, atMs: number, kind: StreamRowKind = "message"): StreamRow => ({
   sequence,
@@ -30,5 +30,22 @@ describe("timeline", () => {
     expect(wave.before).toBeCloseTo(2 / 3);
     expect(wave.marks.map((m) => m.kind)).toEqual(["received", "received", "drop"]);
     expect(wave.silences.map((s) => s.ms)).toEqual([7_990]);
+  });
+
+  it("draws one ripple for each direction, inside the box, and nothing where it is quiet", () => {
+    const marks = [
+      { at: 0.5, size: 1, kind: "received" as const },
+      { at: 0.5, size: 1, kind: "received" as const },
+      { at: 1, size: 1, kind: "sent" as const },
+    ];
+    const points = [...ripplePath(marks, "received", 600, 48).matchAll(/[ML](\d+) ([\d.]+)/g)];
+    expect(points.length).toBeGreaterThan(3);
+    for (const [, x, y] of points) {
+      expect(Math.abs(Number(x) - 300)).toBeLessThanOrEqual(16);
+      expect(Number(y)).toBeGreaterThanOrEqual(5);
+      expect(Number(y)).toBeLessThanOrEqual(43);
+    }
+    expect(ripplePath(marks, "sent", 600, 48)).toMatch(/^M5[89]\d /);
+    expect(ripplePath([], "sent", 600, 48)).toBe("");
   });
 });

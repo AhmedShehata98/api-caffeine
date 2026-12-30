@@ -2,64 +2,82 @@ import { Copy, EllipsisVertical, Pencil, Search, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 
-import { fieldClass } from "../../../../components/forms";
 import { IconButton } from "../../../../components/IconButton";
-import { listRowClass } from "../../../../components/list";
 import { menuContentClass, menuDangerClass, menuItemClass } from "../../../../components/menu";
 import { viewerTooltip } from "../../../project/project";
 import { protocolLabels, type StreamConnection, type StreamMark } from "../../services/models";
 import { StatusMark } from "../StatusMark";
+import { stateTone } from "../stateTone";
+import { pillClass, segmentedListClass } from "../styles";
 
 interface Props {
   connections: StreamConnection[];
   canEdit: boolean;
   markOf: (id: string) => StreamMark;
+  /** Where the connection stands, in words. */
+  stateOf: (id: string) => string;
   onOpen: (connection: StreamConnection) => void;
   onRename: (connection: StreamConnection) => void;
   onDuplicate: (connection: StreamConnection) => void;
   onDelete: (connection: StreamConnection) => void;
 }
 
-export function ConnectionList({ connections, canEdit, markOf, onOpen, onRename, onDuplicate, onDelete }: Props) {
+/** What kind of connection it is: the method for SSE, else the protocol it speaks. */
+const kindOf = (connection: StreamConnection): string => {
+  if (connection.protocol === "sse") return connection.draft.request.method;
+  return connection.draft.socketio ? "Socket.IO" : protocolLabels[connection.protocol];
+};
+
+export function ConnectionList({ connections, canEdit, markOf, stateOf, onOpen, onRename, onDuplicate, onDelete }: Props) {
   const [filter, setFilter] = useState("");
   const needle = filter.trim().toLowerCase();
   const shown = connections.filter((c) => `${c.draft.name} ${c.draft.request.url}`.toLowerCase().includes(needle));
 
   return (
-    <section aria-labelledby="connections-heading" className="flex w-full flex-col gap-2">
-      <h2 id="connections-heading" className="text-title-s">
+    <section aria-labelledby="connections-heading" className="mt-3 flex w-full flex-col gap-3">
+      <h2 id="connections-heading" className="text-title-m font-semibold">
         Your connections
       </h2>
       {connections.length === 0 ? (
         <p className="text-sm text-on-surface-variant">Nothing saved in this project yet.</p>
       ) : (
         <>
-          <label className="relative block">
+          <label className={`${pillClass} h-10 gap-2 px-4`}>
             <span className="sr-only">Filter connections</span>
-            <Search size={16} aria-hidden className="absolute top-3 left-3 text-on-surface-variant" />
+            <Search size={16} aria-hidden className="shrink-0 text-on-surface-variant" />
             <input
               value={filter}
               placeholder="Filter connections"
               onChange={(e) => setFilter(e.target.value)}
-              className={`${fieldClass} pl-9`}
+              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none! placeholder:text-on-surface-variant"
             />
           </label>
-          <ul className="flex flex-col gap-1">
-            {shown.map((connection) => (
-              <li key={connection.id} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  title={connection.draft.name}
-                  onClick={() => onOpen(connection)}
-                  className={`${listRowClass} min-w-0 flex-1 gap-3 px-3! text-left text-sm focus-visible:-outline-offset-2`}
-                >
-                  <StatusMark state={markOf(connection.id)} />
-                  <span className="w-48 shrink-0 truncate">{connection.draft.name}</span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-on-surface-variant">
-                    {connection.draft.request.url}
-                  </span>
-                  <span className="shrink-0 font-mono text-xs">{protocolLabels[connection.protocol]}</span>
-                </button>
+          <ul className={segmentedListClass}>
+            {shown.map((connection) => {
+              const mark = markOf(connection.id);
+              return (
+                <li key={connection.id}>
+                  <div className="flex items-center gap-1 pr-2">
+                    <button
+                      type="button"
+                      title={connection.draft.name}
+                      onClick={() => onOpen(connection)}
+                      className="state-layer flex min-h-14 min-w-0 flex-1 items-center gap-3.5 rounded-[inherit] py-2 pr-2 pl-4 text-left -outline-offset-2"
+                    >
+                      <StatusMark state={mark} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-sm font-semibold">{connection.draft.name}</span>
+                        <span className="truncate font-mono text-xs text-on-surface-variant">
+                          {connection.draft.request.url}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded-tag bg-stream-top px-2 py-1 text-xs font-semibold">
+                        {kindOf(connection)}
+                      </span>
+                      <span className={`w-26 shrink-0 truncate text-right text-xs @max-[700px]:hidden ${stateTone[mark]}`}>
+                        {stateOf(connection.id)}
+                      </span>
+                    </button>
                 <DropdownMenu.Root>
                   <DropdownMenu.Trigger asChild>
                     <IconButton
@@ -95,9 +113,15 @@ export function ConnectionList({ connections, canEdit, markOf, onOpen, onRename,
                     </DropdownMenu.Content>
                   </DropdownMenu.Portal>
                 </DropdownMenu.Root>
+                  </div>
+                </li>
+              );
+            })}
+            {shown.length === 0 ? (
+              <li>
+                <p className="px-4 py-4 text-sm text-on-surface-variant">No matching connections</p>
               </li>
-            ))}
-            {shown.length === 0 ? <li className="py-4 text-sm text-on-surface-variant">No matching connections</li> : null}
+            ) : null}
           </ul>
         </>
       )}

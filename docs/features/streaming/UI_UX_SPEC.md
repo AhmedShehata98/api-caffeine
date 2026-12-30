@@ -354,3 +354,26 @@ and **any real user**. The owner approved this design before S14 and S15 were ad
 4. "This call does not connect at the office. Why?" Do they understand the four steps?
 5. Can they read a Flow row without an explanation?
 6. Would they use this instead of what they use now, and for what?
+
+## 10. How the built screens differ
+
+Releases 1 and 2 were matched to the prototype on 2026-12-30. These differences are on purpose.
+
+| Topic | In the app |
+| --- | --- |
+| "New connection" | Shown on every screen and opens a blank connection |
+| Composer | At the bottom of the traffic pane, so it is not there before there are messages or while Set up or Fields is open. Folded at first for WebSocket, open for Socket.IO |
+| Search | In Raw only; `Ctrl+F` opens Raw |
+| Changes not applied | "Reconnect to apply" is in the Set up footer. While Set up is closed, its button has a dot and says so |
+| Long states | Silence, unanswered pings and a close by the server are banners above the preview. A connection that cannot be saved has a "View only" tag in the bar and the reason in Set up |
+| Message details | Stay below the list, not inside the row, so rows keep known heights |
+| AI answer | Plain text, not Markdown; no question bubble and no field for a new question |
+| Practice | Two WebSocket cards; there is no Socket.IO practice server. The Chat card opens one user |
+| Not built | WebRTC, Checks, Handshake, "Test a failure", "Send again" on a Flow row |
+
+### Surfaces
+
+The panes need two steps between page and pane in both themes, so the section names its own
+(`src/styles/streaming.css`). Dark uses the surface containers as they are. In light, the page is 55% of the
+highest container in surface, panes are the lowest container and wells the low container, so panes stand out
+without a border.

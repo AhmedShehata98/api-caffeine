@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
-
 import type { StreamStatus } from "../../../../lib/ipc/stream";
 import { closeMeaning } from "../../constants/closeCodes";
-
-import { markOfSession, type Session } from "../../store/sessions";
+import { useSessionClock } from "../../hooks/useSessionClock";
+import { isOpen, markOfSession, type Session } from "../../store/sessions";
 import { StatusMark } from "../StatusMark";
+import { stateTone } from "../stateTone";
 
-function closedLabel({ by, code, reason }: Extract<StreamStatus, { state: "closed" }>): string {
+export function closedLabel({ by, code, reason }: Extract<StreamStatus, { state: "closed" }>): string {
   const who = by === "user" ? "Closed" : "Closed by the server";
   if (code === null) return who;
   return `${who}: ${code}, ${closeMeaning(code)}${reason === "" ? "" : ` · ${reason}`}`;
@@ -34,33 +33,31 @@ export function statusLabel(session: Session | undefined): string {
   }
 }
 
-/** Seconds since something last arrived, once that is longer than the notice asks for. */
-function useSilence(session: Session | undefined): number | null {
-  const [now, setNow] = useState(() => Date.now());
-  const live = session?.status.state === "live";
-  useEffect(() => {
-    if (!live) return undefined;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [live]);
-  if (!session || !live) return null;
-  const seconds = Math.floor((now - session.lastAt) / 1000);
-  return seconds >= session.applied.silenceSeconds ? seconds : null;
+/** How long the session has run, as `1:05`. */
+function Clock({ session }: { session: Session }) {
+  const elapsed = useSessionClock(session.startedAt, session.lastAt, isOpen(session.status));
+  const seconds = Math.floor(elapsed / 1000);
+  return (
+    <span className="shrink-0 font-medium text-on-surface-variant tabular-nums">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+    </span>
+  );
 }
 
-/** State, what was received and sent, and a long silence. */
-export function SessionStatus({ session }: { session: Session | undefined }) {
-  const silence = useSilence(session);
+/** State and clock, then where the connection goes. */
+export function SessionStatus({ session, target }: { session: Session | undefined; target: string | null }) {
+  const mark = markOfSession(session);
+  const label = statusLabel(session);
   return (
-    <p className="flex min-w-0 shrink items-center gap-2 text-xs whitespace-nowrap">
-      <StatusMark state={markOfSession(session)} />
-      <span className="truncate">{statusLabel(session)}</span>
-      {session && session.head > 0 ? (
-        <span className="truncate text-on-surface-variant">
-          {session.received} received · {session.sent} sent
-        </span>
-      ) : null}
-      {silence === null ? null : <span className="truncate text-status-4xx">Nothing received for {silence} s</span>}
+    <p className="flex min-w-0 items-center gap-1.5 px-2 text-xs font-semibold whitespace-nowrap">
+      <StatusMark state={mark} />
+      <span className={`truncate ${stateTone[mark]}`} title={label}>
+        {label}
+      </span>
+      {session && session.number !== null ? <Clock session={session} /> : null}
+      {target === null ? null : (
+        <span className="min-w-0 truncate font-mono font-normal text-on-surface-variant @max-[1080px]:hidden">{target}</span>
+      )}
     </p>
   );
 }

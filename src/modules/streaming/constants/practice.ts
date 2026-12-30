@@ -21,27 +21,27 @@ export interface PracticeExample {
 
 export const practiceExamples: Record<"sse" | "websocket" | "webrtc", readonly PracticeExample[]> = {
   sse: [
-    { id: "ai", name: "AI answer", description: "Reasoning, then an answer in small chunks.", preview: "answer" },
+    { id: "ai", name: "AI answer", description: "Reasoning and text, joined as they arrive", preview: "answer" },
     {
       id: "notifications",
       name: "Notifications",
-      description: "An order or payment event every 1.5 s.",
+      description: "Events with IDs, so you can drop and resume",
       preview: "notices",
     },
-    { id: "values", name: "Live values", description: "Two numbers that change twice a second.", preview: "values" },
+    { id: "values", name: "Live values", description: "Numbers as lines, twice a second", preview: "values" },
   ],
   websocket: [
     {
       id: "chat",
       name: "Chat",
-      description: "A room that answers what you say.",
+      description: "WebSocket. A room that answers you",
       preview: "chat",
       messages: [{ name: "Say hello", text: '{"type":"message","text":"Hello!","id":"hello"}', onConnect: false }],
     },
     {
       id: "prices",
       name: "Live prices",
-      description: "Two prices, after a subscribe message.",
+      description: "Prices after a subscribe message",
       preview: "values",
       messages: [
         { name: "Subscribe", text: '{"type":"subscribe"}', onConnect: true },

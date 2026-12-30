@@ -8,13 +8,50 @@ export type Delivery = { participant: number } & (
   | { state: "waiting" | "missed" | "offline" | "unknown" }
 );
 
-interface Sent {
-  sequence: number;
-  atMs: number;
-  from: number;
+export const duration = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
+
+/** A message a participant sent, and the rows in which it came back. */
+export interface Exchange {
+  row: StreamRow;
   /** Who was connected when it went out. */
   online: boolean[];
-  received: Map<number, number>;
+  /** The first copy each participant received, the sender's own included. */
+  copies: Map<number, StreamRow>;
+}
+
+/** Finds each sent message's copies by the ID it carries. `online` is who was connected at the first row. */
+export function exchangesOf(rows: StreamRow[], online: boolean[] = []) {
+  const now = [...online];
+  const sent: Exchange[] = [];
+  const byId = new Map<string, Exchange>();
+  /** Copies logged before the message itself was. */
+  const early = new Map<string, Map<number, StreamRow>>();
+  let returnsIds = false;
+  let lastReceived = -1;
+  for (const row of rows) {
+    if (row.kind === "open") now[row.participant] = true;
+    else if (row.kind === "close" || row.kind === "drop") now[row.participant] = false;
+    if (row.item?.type !== "chat") continue;
+    const { id } = row.item;
+    if (row.direction === "received") lastReceived = row.sequence;
+    if (id === null) continue;
+    if (row.direction === "sent") {
+      const one: Exchange = { row, online: [...now], copies: early.get(id) ?? new Map<number, StreamRow>() };
+      returnsIds ||= one.copies.size > 0;
+      early.delete(id);
+      sent.push(one);
+      byId.set(id, one);
+      continue;
+    }
+    const one = byId.get(id);
+    if (one) {
+      returnsIds = true;
+      if (!one.copies.has(row.participant)) one.copies.set(row.participant, row);
+    } else {
+      early.set(id, (early.get(id) ?? new Map<number, StreamRow>()).set(row.participant, row));
+    }
+  }
+  return { sent, returnsIds, lastReceived };
 }
 
 interface Options {
@@ -39,62 +76,27 @@ function connectedAtFirst(rows: StreamRow[], { count, live }: Options): boolean[
 
 /** For each message a participant sent, when the others got it. Told apart by the ID it carries. */
 export function deliveriesOf(rows: StreamRow[], options: Options): Map<number, Delivery[]> {
-  const online = connectedAtFirst(rows, options);
-  const sent: Sent[] = [];
-  const byId = new Map<string, Sent>();
-  /** Copies logged before the message itself was. */
-  const early = new Map<string, Map<number, number>>();
-  let returnsIds = false;
-  let lastReceived = -1;
-  for (const row of rows) {
-    if (row.kind === "open") online[row.participant] = true;
-    else if (row.kind === "close" || row.kind === "drop") online[row.participant] = false;
-    if (row.item?.type !== "chat") continue;
-    const { id } = row.item;
-    if (row.direction === "received") lastReceived = row.sequence;
-    if (id === null) continue;
-    if (row.direction === "sent") {
-      const one: Sent = {
-        sequence: row.sequence,
-        atMs: row.atMs,
-        from: row.participant,
-        online: [...online],
-        received: early.get(id) ?? new Map<number, number>(),
-      };
-      returnsIds ||= one.received.size > 0;
-      early.delete(id);
-      sent.push(one);
-      byId.set(id, one);
-      continue;
-    }
-    const one = byId.get(id);
-    if (one) {
-      returnsIds = true;
-      if (!one.received.has(row.participant)) one.received.set(row.participant, row.atMs);
-    } else {
-      early.set(id, (early.get(id) ?? new Map<number, number>()).set(row.participant, row.atMs));
-    }
-  }
+  const { sent, returnsIds, lastReceived } = exchangesOf(rows, connectedAtFirst(rows, options));
 
   return new Map(
-    sent.map((one) => {
+    sent.map(({ row, online, copies }) => {
       const deliveries: Delivery[] = [];
       for (let participant = 0; participant < options.count; participant++) {
-        if (participant === one.from) continue;
-        const at = one.received.get(participant);
-        if (at !== undefined) {
-          deliveries.push({ participant, state: "delivered", ms: Math.max(0, at - one.atMs) });
-        } else if (!one.online[participant]) {
+        if (participant === row.participant) continue;
+        const copy = copies.get(participant);
+        if (copy) {
+          deliveries.push({ participant, state: "delivered", ms: Math.max(0, copy.atMs - row.atMs) });
+        } else if (!online[participant]) {
           deliveries.push({ participant, state: "offline" });
-        } else if (!options.over && options.elapsed - one.atMs < deliveryLimitMs) {
+        } else if (!options.over && options.elapsed - row.atMs < deliveryLimitMs) {
           deliveries.push({ participant, state: "waiting" });
         } else {
           // A server that gives messages IDs of its own leaves nothing to match them by.
-          const unmatched = !returnsIds && lastReceived > one.sequence;
+          const unmatched = !returnsIds && lastReceived > row.sequence;
           deliveries.push({ participant, state: unmatched ? "unknown" : "missed" });
         }
       }
-      return [one.sequence, deliveries];
+      return [row.sequence, deliveries];
     }),
   );
 }
