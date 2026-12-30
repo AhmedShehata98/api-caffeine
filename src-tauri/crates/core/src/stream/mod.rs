@@ -11,6 +11,7 @@ mod project;
 pub mod registry;
 mod session;
 mod sse_client;
+mod ws_client;
 
 /// Connections that may be open at once.
 pub const MAX_LIVE: usize = 10;

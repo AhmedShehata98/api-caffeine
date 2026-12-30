@@ -67,6 +67,43 @@ pub fn reply(reply: StreamReply, content_type: &str, encoding: &str) -> StreamPr
     }
 }
 
+/// An answer to a WebSocket handshake other than the switch.
+pub fn refused(reply: StreamReply) -> StreamProblem {
+    let status = reply.status;
+    let (reason, message) = match status {
+        401 | 403 => (
+            Reason::Unauthorized,
+            format!("The server refused the request ({status}). Check Auth and the headers."),
+        ),
+        407 => (
+            Reason::Proxy,
+            "The proxy set in Settings asks for a login (407).".to_owned(),
+        ),
+        _ => (
+            Reason::Refused,
+            format!("The server answered with status {status}, not with a WebSocket."),
+        ),
+    };
+    StreamProblem {
+        reason,
+        message,
+        reply: Some(reply),
+    }
+}
+
+/// The proxy would not open a way to the server.
+pub fn proxy_refused(reply: StreamReply) -> StreamProblem {
+    let message = format!(
+        "The proxy set in Settings refused the connection ({}).",
+        reply.status
+    );
+    StreamProblem {
+        reason: Reason::Proxy,
+        message,
+        reply: Some(reply),
+    }
+}
+
 pub fn lost() -> StreamProblem {
     problem(Reason::ConnectionLost, "The connection was lost.")
 }

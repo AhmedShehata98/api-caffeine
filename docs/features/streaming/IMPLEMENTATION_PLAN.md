@@ -533,7 +533,7 @@ Structure only. Each needs its own plan section before it starts.
 
 ## 15. Release 2: WebSocket and Socket.IO
 
-_Status: proposed, waiting for the owner's review. Written 2026-12-29._
+_Status: accepted (owner, 2026-12-30). Slice 1 built; slices 2 to 10 not started._
 
 Stories ST-13 to ST-18, ST-31 to ST-33 and SP-4; requirements FR-50 to FR-67; screens S7 to S9.
 
@@ -585,6 +585,15 @@ checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful
 | 8 | SP-4: library or own codec | SP-4 | spike branch, not merged | Against a Socket.IO 4 server: each item in BACKLOG §6 |
 | 9 | Socket.IO engine | ST-31, ST-32 (core) | `stream/socketio/` | Fixtures of packets; a server in `tests/fixtures/` run with Node |
 | 10 | Socket.IO setup, events, acks, recovery; finish | ST-31 to ST-33 | setup, `SendBar`, `flow.ts`, `problemText.ts` | ST-31 to ST-33 criteria, both themes, 1024 × 640, keyboard, speed run with four participants |
+
+**Slice 1 as built** (2026-12-30, `feat/streaming-ws-session`):
+
+- The session is `stream/ws_client.rs`. `StreamKind::WebSocket` carries the request, `reconnect` and `subprotocols`.
+- `stream_send`, `stream_close` and `stream_drop` have no `participant` yet, and `stream_join` does not exist: all
+  come with slice 5.
+- `stream_disconnect` closes an open socket with 1000. Asking again while the server has not answered ends it at once.
+- Ping and pong are answered but not recorded (slice 3). WebSocket rows have no preview item (slice 6).
+- Binary rows are kept as hex; `size` is the number of bytes.
 
 ### 15.4 Watch
 

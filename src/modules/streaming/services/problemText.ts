@@ -39,5 +39,9 @@ export function problemText({ reason, reply }: StreamProblem): { title: string; 
       return { title: "A message was too large", action: "connect" };
     case "connectionLost":
       return { title: "The connection was lost", action: "connect" };
+    case "refused":
+      return { title: "The server refused to open a WebSocket", action: "openAuth" };
+    case "protocol":
+      return { title: "The server did not follow the WebSocket protocol", action: "connect" };
   }
 }

@@ -100,6 +100,22 @@ pub enum StreamKind {
         request: HttpRequestDraft,
         reconnect: bool,
     },
+    /// The body and the method of `request` are not used.
+    WebSocket {
+        request: HttpRequestDraft,
+        reconnect: bool,
+        /// Offered to the server, in order of preference.
+        subprotocols: Vec<String>,
+    },
+}
+
+/// What to send over an open WebSocket.
+#[derive(Clone, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamPayload {
+    Text { text: String },
+    Base64 { data: String },
 }
 
 /// The variables of the active environment, as for sending a request.
@@ -154,6 +170,9 @@ pub enum StreamStatus {
     },
     Closed {
         by: StreamClosedBy,
+        /// The close code of a WebSocket, if there was one.
+        code: Option<u16>,
+        reason: String,
     },
     /// It was live.
     Lost {
@@ -183,6 +202,8 @@ pub struct StreamHandshake {
     pub headers: Vec<HeaderEntry>,
     pub url: String,
     pub duration_ms: u32,
+    /// The WebSocket subprotocol the server chose.
+    pub subprotocol: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -222,6 +243,10 @@ pub enum StreamProblemReason {
     InvalidAddress,
     MessageTooLarge,
     ConnectionLost,
+    /// The server would not open a WebSocket.
+    Refused,
+    /// The server broke the WebSocket protocol.
+    Protocol,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -241,6 +266,19 @@ pub enum StreamRowKind {
     Drop,
     Wait,
     Resume,
+    /// A WebSocket opened.
+    Open,
+    /// A WebSocket closed with a close frame, or was dropped by the user.
+    Close,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamFormat {
+    Text,
+    /// Shown as hex.
+    Binary,
 }
 
 /// One line of the traffic, without the whole message.
@@ -255,6 +293,7 @@ pub struct StreamRow {
     pub at_ms: u64,
     pub direction: StreamDirection,
     pub kind: StreamRowKind,
+    pub format: StreamFormat,
     pub event: Option<String>,
     pub event_id: Option<String>,
     pub retry_ms: Option<u32>,

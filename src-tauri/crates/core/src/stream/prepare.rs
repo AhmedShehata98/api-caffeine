@@ -8,7 +8,7 @@ use base64::engine::general_purpose::STANDARD;
 use super::model::{StreamProblem, StreamProblemReason as Reason, StreamVariables};
 use super::problem::problem;
 use crate::mcp::model::is_credential_header;
-use crate::request::{self, HttpRequestDraft, PreparedRequest, RequestAuth};
+use crate::request::{self, HttpRequestDraft, PreparedRequest, RequestAuth, RequestBody};
 use crate::variables::VariableResolver;
 
 /// No `Debug`: both fields hold secrets.
@@ -126,12 +126,13 @@ fn default_header(headers: &mut Vec<(String, String)>, name: &str, value: &str) 
     }
 }
 
-pub fn prepare(
+/// The draft with the device's secrets in it, once every value it needs is there.
+fn checked(
     draft: &HttpRequestDraft,
     secret_keys: &[String],
     device: &BTreeMap<String, String>,
     variables: &StreamVariables,
-) -> Result<Prepared, StreamProblem> {
+) -> Result<HttpRequestDraft, StreamProblem> {
     let mut draft = draft.clone();
     fill(&mut draft, secret_keys, device)?;
     if let Some(failure) = request::missing_secret_failure(&draft, &variables.missing_secrets) {
@@ -145,7 +146,14 @@ pub fn prepare(
             format!("Undefined variable: {}.", names.join(", ")),
         ));
     }
-    let mut request = request::prepare(&draft, &variables.values)
+    Ok(draft)
+}
+
+fn build(
+    draft: &HttpRequestDraft,
+    variables: &StreamVariables,
+) -> Result<PreparedRequest, StreamProblem> {
+    let request = request::prepare(draft, &variables.values)
         .map_err(|failure| problem(Reason::InvalidAddress, failure.message()))?;
     if !matches!(request.url.scheme(), "http" | "https") {
         return Err(problem(
@@ -153,11 +161,56 @@ pub fn prepare(
             "Enter an http or https address.",
         ));
     }
+    Ok(request)
+}
+
+/// An event stream.
+pub fn prepare(
+    draft: &HttpRequestDraft,
+    secret_keys: &[String],
+    device: &BTreeMap<String, String>,
+    variables: &StreamVariables,
+) -> Result<Prepared, StreamProblem> {
+    let draft = checked(draft, secret_keys, device, variables)?;
+    let mut request = build(&draft, variables)?;
     default_header(&mut request.headers, "Accept", "text/event-stream");
     // A compressed stream arrives in blocks, not message by message.
     default_header(&mut request.headers, "Accept-Encoding", "identity");
     Ok(Prepared {
         request,
+        secrets: secret_values(&draft, secret_keys, variables),
+    })
+}
+
+/// `ws://` as `http://` and `wss://` as `https://`, which is how a request is built.
+fn over_http(url: &str) -> String {
+    let url = url.trim();
+    for (from, to) in [("ws://", "http://"), ("wss://", "https://")] {
+        if url
+            .get(..from.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(from))
+        {
+            return format!("{to}{}", &url[from.len()..]);
+        }
+    }
+    url.to_owned()
+}
+
+/// The handshake of a WebSocket. Its address comes back as `http` or `https`.
+pub fn prepare_websocket(
+    draft: &HttpRequestDraft,
+    secret_keys: &[String],
+    device: &BTreeMap<String, String>,
+    variables: &StreamVariables,
+) -> Result<Prepared, StreamProblem> {
+    let mut draft = draft.clone();
+    // Neither is sent, so neither may stop the connection.
+    draft.body = RequestBody::default();
+    let mut draft = checked(&draft, secret_keys, device, variables)?;
+    // Only now, so that an address held in a variable is rewritten too.
+    draft.url = over_http(&VariableResolver::new(&variables.values).apply(&draft.url));
+    Ok(Prepared {
+        request: build(&draft, variables)?,
         secrets: secret_values(&draft, secret_keys, variables),
     })
 }

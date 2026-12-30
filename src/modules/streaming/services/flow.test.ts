@@ -7,6 +7,7 @@ const row = (sequence: number, atMs: number, event: string | null = null, kind: 
   sequence,
   atMs,
   direction: "received",
+  format: "text",
   kind,
   event,
   eventId: null,

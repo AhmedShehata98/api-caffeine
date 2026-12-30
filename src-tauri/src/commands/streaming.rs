@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use api_caffeine_core::failure::Failure;
 use api_caffeine_core::stream::model::{
-    StreamEvent, StreamField, StreamMapping, StreamRows, StreamTarget, StreamVariables,
+    StreamEvent, StreamField, StreamMapping, StreamPayload, StreamRows, StreamTarget,
+    StreamVariables,
 };
 use api_caffeine_core::stream::registry::Registry;
 use tauri::ipc::{Channel, Response};
@@ -149,4 +150,37 @@ pub fn stream_suggest_fields(
     session: u64,
 ) -> Result<Vec<StreamField>, Failure> {
     state.0.suggest_fields(&connection_id, session)
+}
+
+/// Sends over an open WebSocket.
+#[tauri::command]
+pub async fn stream_send(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    payload: StreamPayload,
+) -> Result<(), Failure> {
+    state.0.send(&connection_id, session, payload).await
+}
+
+/// Closes an open WebSocket with a code and reason.
+#[tauri::command]
+pub async fn stream_close(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    code: Option<u16>,
+    reason: String,
+) -> Result<(), Failure> {
+    state.0.close(&connection_id, session, code, reason).await
+}
+
+/// Cuts an open WebSocket without a close frame.
+#[tauri::command]
+pub fn stream_drop(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+) -> Result<(), Failure> {
+    state.0.drop_socket(&connection_id, session)
 }

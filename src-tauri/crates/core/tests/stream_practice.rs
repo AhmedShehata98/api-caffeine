@@ -115,7 +115,9 @@ async fn the_answer_streams_to_its_end_marker() {
     assert_eq!(
         next(&mut events).await,
         StreamStatus::Closed {
-            by: StreamClosedBy::Server
+            by: StreamClosedBy::Server,
+            code: None,
+            reason: String::new()
         }
     );
     let rows = registry.rows("c1", 1, 0, 1_000).unwrap().rows;

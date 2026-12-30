@@ -1,6 +1,13 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
-import type { StreamEvent, StreamField, StreamMapping, StreamRows, StreamTarget } from "./bindings/stream";
+import type {
+  StreamEvent,
+  StreamField,
+  StreamMapping,
+  StreamPayload,
+  StreamRows,
+  StreamTarget,
+} from "./bindings/stream";
 import { fail, ok, toFailure, type Result } from "./result";
 
 export type {
@@ -8,9 +15,11 @@ export type {
   StreamDirection,
   StreamEvent,
   StreamField,
+  StreamFormat,
   StreamHandshake,
   StreamKind,
   StreamMapping,
+  StreamPayload,
   StreamPoint,
   StreamPreview,
   StreamPreviewItem,
@@ -98,3 +107,19 @@ export const setStreamMapping = (connectionId: string, session: number, mapping:
 /** Paths found in the newest messages, with a sample of each. */
 export const suggestStreamFields = (connectionId: string, session: number): Promise<Result<StreamField[]>> =>
   call("stream_suggest_fields", { connectionId, session });
+
+/** Sends over an open WebSocket. */
+export const sendStreamMessage = (connectionId: string, session: number, payload: StreamPayload): Promise<Result<void>> =>
+  call("stream_send", { connectionId, session, payload });
+
+/** Closes an open WebSocket; the status tells how the server answered. */
+export const closeStream = (
+  connectionId: string,
+  session: number,
+  code: number | null,
+  reason: string,
+): Promise<Result<void>> => call("stream_close", { connectionId, session, code, reason });
+
+/** Cuts an open WebSocket without a close frame. */
+export const dropStream = (connectionId: string, session: number): Promise<Result<void>> =>
+  call("stream_drop", { connectionId, session });
