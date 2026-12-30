@@ -12,9 +12,9 @@ use api_caffeine_core::request::{
 };
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
-    StreamClosedBy, StreamDirection, StreamEvent, StreamFormat, StreamKind, StreamPayload,
-    StreamPing, StreamProblemReason as Reason, StreamRow, StreamRowKind, StreamStatus,
-    StreamTarget, StreamVariables,
+    StreamClosedBy, StreamDirection, StreamEvent, StreamFormat, StreamKind, StreamParticipant,
+    StreamPayload, StreamPing, StreamProblemReason as Reason, StreamRow, StreamRowKind,
+    StreamStatus, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, Timing};
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -109,6 +109,8 @@ struct Setup {
     /// Interval in milliseconds, and the message sent instead of a ping frame.
     ping: Option<(u32, Option<&'static str>)>,
     max_message_bytes: Option<u32>,
+    /// Each with its own `{{token}}`; an empty one has none on this device.
+    participants: Vec<(&'static str, &'static str)>,
 }
 
 fn to(url: impl Into<String>) -> Setup {
@@ -122,6 +124,7 @@ fn to(url: impl Into<String>) -> Setup {
         on_connect: Vec::new(),
         ping: None,
         max_message_bytes: None,
+        participants: Vec::new(),
     }
 }
 
@@ -167,6 +170,15 @@ impl Harness {
                     message: message.map(Into::into),
                 }),
                 max_message_bytes: setup.max_message_bytes,
+                participants: setup
+                    .participants
+                    .iter()
+                    .map(|(name, token)| StreamParticipant {
+                        name: (*name).into(),
+                        variables: HashMap::from([("token".into(), (*token).into())]),
+                        secret_names: vec!["token".into()],
+                    })
+                    .collect(),
                 subprotocols: setup.subprotocols.iter().map(|s| (*s).to_owned()).collect(),
                 request: HttpRequestDraft {
                     method: HttpMethod::Get,
@@ -258,13 +270,13 @@ impl Harness {
             ..StreamVariables::default()
         };
         self.registry
-            .send("c1", self.session, payload, &variables)
+            .send("c1", self.session, 0, payload, &variables)
             .await
     }
 
     async fn close(&self, code: u16, reason: &str) -> Result<(), Failure> {
         self.registry
-            .close("c1", self.session, Some(code), reason.into())
+            .close("c1", self.session, 0, Some(code), reason.into())
             .await
     }
 }
@@ -309,7 +321,7 @@ async fn rows_go_both_ways() {
         data: "AP8H".into(),
     };
     h.registry
-        .send("c1", h.session, data, &StreamVariables::default())
+        .send("c1", h.session, 0, data, &StreamVariables::default())
         .await
         .unwrap();
     let rows = h.received(2).await;
@@ -322,7 +334,7 @@ async fn rows_go_both_ways() {
     let wrong = StreamPayload::Base64 { data: "?".into() };
     assert!(
         h.registry
-            .send("c1", h.session, wrong, &StreamVariables::default())
+            .send("c1", h.session, 0, wrong, &StreamVariables::default())
             .await
             .is_err()
     );
@@ -394,7 +406,7 @@ async fn disconnect_closes_normally_and_drop_says_so() {
 
     let mut h = Harness::connect(to(url));
     h.live().await;
-    h.registry.drop_socket("c1", h.session).unwrap();
+    h.registry.drop_socket("c1", h.session, 0).unwrap();
     assert_eq!(h.status().await, by_user(None, ""));
     assert_eq!(last(&h.rows()).extract, "Dropped without a close frame");
 }
@@ -643,4 +655,204 @@ async fn a_smaller_limit_applies_to_both_directions() {
         h.status().await,
         StreamStatus::Lost { problem } if problem.reason == Reason::MessageTooLarge
     ));
+}
+
+impl Harness {
+    /// The next state of any participant, with whose it is.
+    async fn status_of(&mut self) -> (u8, StreamStatus) {
+        loop {
+            if let StreamEvent::Status {
+                participant,
+                status,
+                ..
+            } = self.event().await
+            {
+                return (participant, status);
+            }
+        }
+    }
+
+    /// Waits until the first `count` participants are live.
+    async fn all_live(&mut self, count: usize) {
+        let mut live = HashSet::new();
+        while live.len() < count {
+            let (participant, status) = self.status_of().await;
+            if matches!(status, StreamStatus::Live { .. }) {
+                live.insert(participant);
+            }
+        }
+    }
+
+    async fn send_as(&self, participant: u8, text: &str) -> Result<(), Failure> {
+        let payload = StreamPayload::Text { text: text.into() };
+        self.registry
+            .send(
+                "c1",
+                self.session,
+                participant,
+                payload,
+                &StreamVariables::default(),
+            )
+            .await
+    }
+
+    /// Waits for a row that fits, among all kept.
+    async fn row(&self, fits: impl Fn(&StreamRow) -> bool) -> StreamRow {
+        for _ in 0..200 {
+            if let Some(row) = self.rows().into_iter().find(&fits) {
+                return row;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("no such row: {:?}", self.rows());
+    }
+
+    fn raw(&self, row: &StreamRow) -> String {
+        self.registry
+            .message("c1", self.session, row.sequence, "raw")
+            .unwrap()
+    }
+}
+
+#[tokio::test]
+async fn each_participant_has_a_socket_and_values_of_its_own() {
+    let mut setup = to(serve().await);
+    setup.token = "{{token}}";
+    setup.participants = vec![("Ali", "ali-secret"), ("Sara", "sara-secret")];
+    let mut h = Harness::connect(setup);
+    h.all_live(2).await;
+
+    let answer_to = |participant: u8| {
+        move |r: &StreamRow| {
+            r.participant == participant
+                && r.direction == StreamDirection::Received
+                && r.kind == StreamRowKind::Message
+        }
+    };
+    for participant in [0, 1] {
+        h.send_as(participant, "who").await.unwrap();
+        let echo = h.row(answer_to(participant)).await;
+        let given = h.raw(&echo);
+        assert!(given.contains("authorization"), "{given}");
+        assert!(!given.contains("secret"), "{given}");
+    }
+
+    // A value of one is masked even in what another says.
+    h.send_as(1, "Ali has ali-secret").await.unwrap();
+    let said = h
+        .row(|r| r.participant == 1 && r.extract.starts_with("Ali has"))
+        .await;
+    assert!(!said.extract.contains("ali-secret"), "{}", said.extract);
+}
+
+#[tokio::test]
+async fn one_participant_leaves_and_connects_again() {
+    let mut setup = to(serve().await);
+    setup.participants = vec![("Ali", "a"), ("Sara", "s")];
+    let mut h = Harness::connect(setup);
+    h.all_live(2).await;
+
+    h.registry.drop_socket("c1", h.session, 1).unwrap();
+    assert_eq!(h.status_of().await, (1, by_user(None, "")));
+    assert!(h.send_as(1, "gone").await.is_err());
+    h.send_as(0, "still here").await.unwrap();
+
+    h.registry.join("c1", h.session, 1).unwrap();
+    assert!(h.registry.join("c1", h.session, 0).is_err(), "already in");
+    h.all_live(1).await;
+    h.send_as(1, "back").await.unwrap();
+
+    h.registry.disconnect("c1");
+    let mut closed = HashSet::new();
+    while closed.len() < 2 {
+        let (participant, status) = h.status_of().await;
+        if matches!(status, StreamStatus::Closed { .. }) {
+            closed.insert(participant);
+        }
+    }
+    assert!(h.registry.join("c1", h.session, 1).is_err(), "nobody is in");
+}
+
+#[tokio::test]
+async fn a_participant_without_its_secret_fails_alone() {
+    let mut setup = to(serve().await);
+    setup.token = "{{token}}";
+    setup.participants = vec![("Ali", "a"), ("Sara", "")];
+    let mut h = Harness::connect(setup);
+    let (mut live, mut failed) = (false, false);
+    while !(live && failed) {
+        match h.status_of().await {
+            (0, StreamStatus::Live { .. }) => live = true,
+            (1, StreamStatus::Failed { problem }) => {
+                assert_eq!(problem.reason, Reason::MissingSecret);
+                failed = true;
+            }
+            _ => {}
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_fifth_participant_is_refused() {
+    let registry = Registry::default();
+    registry.set_scope(Some(("u1".into(), "p1".into())));
+    let target = StreamTarget {
+        id: "c1".into(),
+        project_id: "p1".into(),
+        secret_keys: Vec::new(),
+        mapping: Default::default(),
+        kind: StreamKind::WebSocket {
+            request: HttpRequestDraft {
+                method: HttpMethod::Get,
+                url: serve().await,
+                params: Vec::new(),
+                headers: Vec::new(),
+                auth: RequestAuth::None,
+                body: RequestBody::default(),
+                response_schema_enabled: false,
+                response_schema_source: String::new(),
+            },
+            reconnect: false,
+            subprotocols: Vec::new(),
+            on_connect: Vec::new(),
+            ping: None,
+            max_message_bytes: None,
+            participants: vec![StreamParticipant::default(); 5],
+        },
+    };
+    let settings = NetworkSettings {
+        timeout: Duration::from_secs(5),
+        follow_redirects: true,
+        proxy_url: None,
+    };
+    let refused = registry.connect(
+        &Store,
+        target,
+        &StreamVariables::default(),
+        settings,
+        Arc::new(|_| {}),
+    );
+    assert!(refused.unwrap_err().message().contains("Four"));
+}
+
+#[tokio::test]
+async fn a_participants_value_may_name_an_environment_variable() {
+    let mut setup = to(serve().await);
+    setup.token = "{{token}}";
+    setup.participants = vec![("Sara", "{{saraToken}}")];
+    setup.variables = StreamVariables {
+        values: HashMap::from([("saraToken".into(), "from-environment".into())]),
+        secret_names: vec!["saraToken".into()],
+        ..StreamVariables::default()
+    };
+    let mut h = Harness::connect(setup);
+    h.live().await;
+    h.send_as(0, "who").await.unwrap();
+    let echo = h
+        .row(|r| r.direction == StreamDirection::Received && r.kind == StreamRowKind::Message)
+        .await;
+    let given = h.raw(&echo);
+    assert!(given.contains("authorization"), "{given}");
+    assert!(!given.contains("from-environment"), "{given}");
+    assert!(!given.contains("saraToken"), "{given}");
 }

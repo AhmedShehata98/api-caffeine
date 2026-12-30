@@ -8,6 +8,7 @@ import { useWindowedRows } from "../../hooks/useWindowedRows";
 import { seconds, typeOf } from "../../services/flow";
 import { NewButton } from "./NewButton";
 import { NoteIcon } from "./NoteIcon";
+import { PersonMark } from "./PersonMark";
 
 const rowHeight = 32;
 
@@ -20,12 +21,14 @@ function Icon({ row }: { row: StreamRow }) {
 
 interface Props {
   rows: StreamRow[];
+  /** Names of the participants, when there are several. */
+  people: string[];
   selected: number | null;
   onSelect: (sequence: number) => void;
 }
 
 /** One line for each message. Follows the newest until the reader scrolls up. */
-export function TrafficList({ rows, selected, onSelect }: Props) {
+export function TrafficList({ rows, people, selected, onSelect }: Props) {
   const { first, shown, height, setTop } = useWindowedRows(rows, rowHeight);
   const { scroller, unseen, follow, hold, onScrolled } = useFollowing(rows, height, (removed) => removed * rowHeight);
 
@@ -95,6 +98,12 @@ export function TrafficList({ rows, selected, onSelect }: Props) {
             >
               <span className="w-18 shrink-0 text-right font-mono tabular-nums">{seconds(row.atMs)}</span>
               <Icon row={row} />
+              {people[row.participant] === undefined ? null : (
+                <span className="flex w-20 shrink-0 items-center gap-1">
+                  <PersonMark index={row.participant} />
+                  <span className="truncate">{people[row.participant]}</span>
+                </span>
+              )}
               <span className="w-24 shrink-0 truncate">{typeOf(row) ?? "connection"}</span>
               <span className="min-w-0 flex-1 truncate font-mono">{row.extract}</span>
             </div>

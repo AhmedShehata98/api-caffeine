@@ -42,8 +42,10 @@ export function prepareSave(
   const keys: string[] = [];
   for (const { key, value } of fields) {
     if (fields.filter((field) => field.key === key).length > 1) {
-      const header = key.slice("header.".length);
-      return fail(validationFailure(`The secret header "${header}" appears twice. Keep one of them.`));
+      const header = key.startsWith("header.");
+      const field = header ? key.slice("header.".length) : key.slice(key.lastIndexOf(".") + 1);
+      const what = header ? "secret header" : "secret variable";
+      return fail(validationFailure(`The ${what} "${field}" appears twice. Keep one of them.`));
     }
     const kept = old[key];
     if (value !== "") {

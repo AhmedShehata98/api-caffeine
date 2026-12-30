@@ -116,7 +116,21 @@ pub enum StreamKind {
         ping: Option<StreamPing>,
         /// The largest message either side may send; never more than the app's own limit.
         max_message_bytes: Option<u32>,
+        /// Users tested side by side, each with a socket of its own. Empty: one socket.
+        participants: Vec<StreamParticipant>,
     },
+}
+
+/// A user of a WebSocket test. No `Debug`: the values may be secrets.
+#[derive(Clone, Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamParticipant {
+    pub name: String,
+    /// Used instead of the environment's variables of the same names.
+    pub variables: HashMap<String, String>,
+    /// Which of them are secret; an empty one has no value on this device.
+    pub secret_names: Vec<String>,
 }
 
 /// What keeps a WebSocket busy, so a dead connection is noticed.
@@ -139,7 +153,7 @@ pub enum StreamPayload {
 }
 
 /// The variables of the active environment, as for sending a request.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct StreamVariables {
     pub values: HashMap<String, String>,
     /// Which of the values are secret, so they are masked in what is shown.
@@ -155,6 +169,8 @@ pub enum StreamEvent {
     Status {
         #[ts(type = "number")]
         session: u64,
+        /// Which participant it is about; 0 when there is one socket.
+        participant: u8,
         status: StreamStatus,
     },
     /// Something new to pull. At most one for each interval.
@@ -322,6 +338,8 @@ pub struct StreamRow {
     pub direction: StreamDirection,
     pub kind: StreamRowKind,
     pub format: StreamFormat,
+    /// Whose socket it went over.
+    pub participant: u8,
     pub event: Option<String>,
     pub event_id: Option<String>,
     pub retry_ms: Option<u32>,

@@ -66,6 +66,7 @@
     "allow-stream-send",
     "allow-stream-close",
     "allow-stream-drop",
+    "allow-stream-join",
     "allow-mcp-set-scope",
     "allow-mcp-validate-server",
     "allow-mcp-read-secrets",

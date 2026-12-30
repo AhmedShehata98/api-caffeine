@@ -102,6 +102,7 @@ beforeEach(() => {
         closes.push(args?.["code"]);
         return null;
       case "stream_drop":
+      case "stream_join":
         return null;
       case "stream_send":
         sent.push(args?.["payload"]);
@@ -190,7 +191,8 @@ async function violations() {
 }
 
 const send = (message: unknown) => act(async () => events.onmessage(message));
-const status = (value: unknown) => send({ type: "status", session: 1, status: value });
+const status = (value: unknown, participant = 0) =>
+  send({ type: "status", session: 1, participant, status: value });
 const row = (sequence: number, event: string | null, extract: string) => ({
   sequence,
   atMs: sequence * 100,
@@ -402,6 +404,7 @@ describe("Streaming", () => {
     ...row(sequence, null, extract),
     direction,
     format: "text",
+    participant: 0,
     ...more,
   });
   const message = () => screen.getByRole("textbox", { name: "Message" });
@@ -603,5 +606,56 @@ describe("Streaming", () => {
     await status(socketStatus);
     await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
     expect(await screen.findByRole("menuitem", { name: "Send Unsubscribe" })).toBeInTheDocument();
+  });
+
+  it("tests two participants side by side, each with its own values and way out", async () => {
+    await openSocketHome();
+    await openPasted("wss://api.test/chat");
+    await userEvent.click(screen.getByRole("button", { name: /^Participants/ }));
+    for (let i = 0; i < 4; i++) await userEvent.click(screen.getByRole("button", { name: "Add participant" }));
+    expect(screen.getByText("Four is the limit.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove User 4" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove User 3" }));
+    for (const [at, name] of [[1, "Ali"], [2, "Sara"]] as const) {
+      const box = screen.getByRole("textbox", { name: `Name of participant ${at}` });
+      await userEvent.clear(box);
+      await userEvent.type(box, name);
+    }
+    const ali = within(screen.getByRole("group", { name: "Ali" }));
+    await userEvent.click(ali.getByRole("button", { name: /Add/ }));
+    await userEvent.type(ali.getByRole("textbox", { name: "Key, row 1" }), "token");
+    await userEvent.type(ali.getByLabelText("Value, token"), "ali-secret");
+    expect(await violations()).toEqual([]);
+
+    await save();
+    expect(JSON.stringify(world.rows[0])).not.toContain("ali-secret");
+    expect(world.rows[0]).toMatchObject({ settings: { participants: [{ name: "Ali" }, { name: "Sara" }] } });
+
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    expect(connectArgs["target"]).toMatchObject({
+      kind: {
+        participants: [
+          { name: "Ali", variables: { token: "ali-secret" }, secretNames: ["token"] },
+          { name: "Sara", variables: {}, secretNames: [] },
+        ],
+      },
+    });
+
+    rows = [frame(1, "sent", "hello from Sara", { participant: 1 })];
+    await status(socketStatus, 0);
+    await status(socketStatus, 1);
+    await send({ type: "tick", session: 1, head: 1, sent: 1, received: 0 });
+    expect(await screen.findByRole("button", { name: /From Sara, message hello from Sara/ })).toBeInTheDocument();
+
+    const people = within(screen.getByRole("list", { name: "Participants" }));
+    await status({ state: "closed", by: "user", code: 1000, reason: "" }, 1);
+    expect(people.getByRole("button", { name: "Disconnect Ali" })).toBeInTheDocument();
+    await userEvent.click(people.getByRole("button", { name: "Connect Sara again" }));
+    await waitFor(() => expect(calls).toContain("stream_join"));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Sara");
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Ali");
+    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
   });
 });

@@ -159,6 +159,7 @@ pub async fn stream_send(
     state: State<'_, StreamState>,
     connection_id: String,
     session: u64,
+    participant: u8,
     payload: StreamPayload,
     values: HashMap<String, String>,
     secret_names: Vec<String>,
@@ -171,7 +172,7 @@ pub async fn stream_send(
     };
     state
         .0
-        .send(&connection_id, session, payload, &variables)
+        .send(&connection_id, session, participant, payload, &variables)
         .await
 }
 
@@ -181,10 +182,14 @@ pub async fn stream_close(
     state: State<'_, StreamState>,
     connection_id: String,
     session: u64,
+    participant: u8,
     code: Option<u16>,
     reason: String,
 ) -> Result<(), Failure> {
-    state.0.close(&connection_id, session, code, reason).await
+    state
+        .0
+        .close(&connection_id, session, participant, code, reason)
+        .await
 }
 
 /// Cuts an open WebSocket without a close frame.
@@ -193,6 +198,18 @@ pub fn stream_drop(
     state: State<'_, StreamState>,
     connection_id: String,
     session: u64,
+    participant: u8,
 ) -> Result<(), Failure> {
-    state.0.drop_socket(&connection_id, session)
+    state.0.drop_socket(&connection_id, session, participant)
+}
+
+/// Connects one participant again.
+#[tauri::command]
+pub async fn stream_join(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    participant: u8,
+) -> Result<(), Failure> {
+    state.0.join(&connection_id, session, participant)
 }

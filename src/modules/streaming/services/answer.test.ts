@@ -8,7 +8,7 @@ const row = (sequence: number, atMs: number, item: StreamPreviewItem | null): St
   sequence,
   atMs,
   direction: "received",
-  format: "text",
+  format: "text", participant: 0,
   kind: "message",
   event: null,
   eventId: null,

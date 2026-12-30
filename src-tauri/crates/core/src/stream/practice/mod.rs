@@ -184,8 +184,16 @@ async fn serve(mut socket: TcpStream, shared: &Shared) {
     match &head.socket_key {
         Some(key) => match chat::Example::named(example) {
             Some(example) => {
-                let name = query.split('&').find_map(|p| p.strip_prefix("name="));
-                chat::serve(socket, example, key, name, Arc::clone(&shared.room)).await;
+                let name = url::form_urlencoded::parse(query.as_bytes())
+                    .find_map(|(key, value)| (key == "name").then_some(value));
+                chat::serve(
+                    socket,
+                    example,
+                    key,
+                    name.as_deref(),
+                    Arc::clone(&shared.room),
+                )
+                .await;
             }
             None => not_found(socket).await,
         },

@@ -11,8 +11,15 @@ import {
   type HttpRequestDraft,
   type SecretColumn,
 } from "../../../requests/requests";
-import { headerKey, isVariableReference, type ConnectionDraft, type StreamProtocol } from "../../services/models";
+import {
+  headerKey,
+  isVariableReference,
+  participantName,
+  type ConnectionDraft,
+  type StreamProtocol,
+} from "../../services/models";
 import { MessagesEditor } from "./MessagesEditor";
+import { ParticipantsEditor } from "./ParticipantsEditor";
 import { SetupSection } from "./SetupSection";
 import { SocketOptions, socketSummary } from "./SocketOptions";
 
@@ -88,6 +95,14 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: P
     <div className="flex h-full min-h-0 flex-col">
       <h2 className="border-b border-outline-variant p-3 text-title-s">Set up</h2>
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {webSocket ? (
+          <SetupSection
+            title="Participants"
+            value={draft.participants.length === 0 ? "None" : draft.participants.map(participantName).join(", ")}
+          >
+            <ParticipantsEditor draft={draft} missing={missing} onChange={onChange} />
+          </SetupSection>
+        ) : null}
         <SetupSection title="Params" value={names(request.params)}>
           {exposed ? (
             <p className="flex gap-2 px-3 py-2 text-xs text-status-4xx">

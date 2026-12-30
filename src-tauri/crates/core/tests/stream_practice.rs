@@ -8,8 +8,8 @@ use api_caffeine_core::http::NetworkSettings;
 use api_caffeine_core::request::{HttpMethod, HttpRequestDraft, RequestAuth, RequestBody};
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
-    StreamClosedBy, StreamDirection, StreamEvent, StreamKind, StreamPayload, StreamProblemReason,
-    StreamStatus, StreamTarget, StreamVariables,
+    StreamClosedBy, StreamDirection, StreamEvent, StreamKind, StreamParticipant, StreamPayload,
+    StreamProblemReason, StreamStatus, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::practice::Practice;
 use api_caffeine_core::stream::registry::Registry;
@@ -71,6 +71,7 @@ fn socket(
         on_connect: on_connect.iter().map(|text| text_of(text)).collect(),
         ping: None,
         max_message_bytes: None,
+        participants: Vec::new(),
     };
     open(registry, id, kind)
 }
@@ -226,7 +227,7 @@ async fn an_unknown_example_fails_without_sending() {
 
 async fn say(registry: &Registry, session: u64, text: &str) {
     registry
-        .send("c1", session, text_of(text), &StreamVariables::default())
+        .send("c1", session, 0, text_of(text), &StreamVariables::default())
         .await
         .unwrap();
 }
@@ -284,4 +285,41 @@ async fn a_socket_needs_the_token_and_a_socket_example() {
         assert_eq!(head_line(port, path, &host, upgrade).await, missing);
     }
     assert_eq!(status_line(port, chat.path(), &host).await, missing);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn each_participant_is_named_in_the_room() {
+    let registry = registry();
+    let kind = StreamKind::WebSocket {
+        request: request("practice:chat"),
+        reconnect: false,
+        subprotocols: Vec::new(),
+        on_connect: Vec::new(),
+        ping: None,
+        max_message_bytes: None,
+        participants: ["Ali", "Sara K"]
+            .map(|name| StreamParticipant {
+                name: name.into(),
+                ..StreamParticipant::default()
+            })
+            .into(),
+    };
+    let (session, mut events) = open(&registry, "c1", kind);
+    let mut lives = 0;
+    while lives < 2 {
+        if matches!(next(&mut events).await, StreamStatus::Live { .. }) {
+            lives += 1;
+        }
+    }
+    registry
+        .send(
+            "c1",
+            session,
+            1,
+            text_of("Hello"),
+            &StreamVariables::default(),
+        )
+        .await
+        .unwrap();
+    received(&registry, "c1", session, "\"from\":\"Sara K\"").await;
 }
