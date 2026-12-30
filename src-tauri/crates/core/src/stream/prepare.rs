@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 
-use super::model::{StreamProblem, StreamProblemReason as Reason, StreamVariables};
+use super::model::{StreamPayload, StreamProblem, StreamProblemReason as Reason, StreamVariables};
 use super::problem::problem;
+use super::ws_client::Outgoing;
 use crate::mcp::model::is_credential_header;
 use crate::request::{self, HttpRequestDraft, PreparedRequest, RequestAuth, RequestBody};
 use crate::variables::VariableResolver;
@@ -81,12 +82,7 @@ fn secret_values(
     variables: &StreamVariables,
 ) -> Vec<String> {
     let resolver = VariableResolver::new(&variables.values);
-    let mut secrets = Vec::new();
-    for name in &variables.secret_names {
-        if let Some(value) = variables.values.get(name) {
-            remember(&mut secrets, resolver.apply(value));
-        }
-    }
+    let mut secrets = secret_variables(variables);
     match &draft.auth {
         RequestAuth::None => {}
         RequestAuth::Bearer { token } => remember(&mut secrets, resolver.apply(token)),
@@ -180,6 +176,51 @@ pub fn prepare(
         request,
         secrets: secret_values(&draft, secret_keys, variables),
     })
+}
+
+/// The values of the secret variables, which must not be shown.
+fn secret_variables(variables: &StreamVariables) -> Vec<String> {
+    let resolver = VariableResolver::new(&variables.values);
+    let mut secrets = Vec::new();
+    for name in &variables.secret_names {
+        if let Some(value) = variables.values.get(name) {
+            remember(&mut secrets, resolver.apply(value));
+        }
+    }
+    secrets
+}
+
+/// A message as it is sent, with its variables filled in, and the values to mask in it.
+/// Bytes are sent as they are.
+pub fn prepare_message(
+    payload: &StreamPayload,
+    variables: &StreamVariables,
+) -> Result<(Outgoing, Vec<String>), StreamProblem> {
+    let message = match payload {
+        StreamPayload::Text { text } => {
+            let resolved = VariableResolver::new(&variables.values).resolve(text);
+            if let Some(name) = resolved.unresolved.first() {
+                return Err(if variables.missing_secrets.contains(name) {
+                    problem(
+                        Reason::MissingSecret,
+                        format!("The secret {{{{{name}}}}} has no value on this device."),
+                    )
+                } else {
+                    problem(
+                        Reason::MissingVariable,
+                        format!("Undefined variable: {{{{{name}}}}}."),
+                    )
+                });
+            }
+            Outgoing::Text(resolved.text)
+        }
+        StreamPayload::Base64 { data } => Outgoing::Binary(
+            STANDARD
+                .decode(data.trim())
+                .map_err(|_| problem(Reason::InvalidMessage, "The data is not valid Base64."))?,
+        ),
+    };
+    Ok((message, secret_variables(variables)))
 }
 
 /// `ws://` as `http://` and `wss://` as `https://`, which is how a request is built.

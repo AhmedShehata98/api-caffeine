@@ -26,6 +26,29 @@ export const settingsVersion = 1;
 
 export const defaultSilenceSeconds = 30;
 
+/** How a message is written: `json` is checked as text, `base64` and `hex` are sent as bytes. */
+export type MessageFormat = "text" | "json" | "base64" | "hex";
+
+export const messageFormats: { value: MessageFormat; label: string }[] = [
+  { value: "text", label: "Text" },
+  { value: "json", label: "JSON" },
+  { value: "base64", label: "Base64" },
+  { value: "hex", label: "Hex" },
+];
+
+/** A WebSocket message kept with its connection, and so shared with the project. */
+export interface SavedMessage {
+  id: string;
+  name: string;
+  format: MessageFormat;
+  text: string;
+  /** Sent after each connect, in the order of the list. */
+  onConnect: boolean;
+}
+
+export const defaultMaxMessageMb = 16;
+export const defaultCloseCode = 1000;
+
 /** A connection as the setup sheet edits it. `request.url` is the address. */
 export interface ConnectionDraft {
   name: string;
@@ -34,6 +57,15 @@ export interface ConnectionDraft {
   silenceSeconds: number;
   /** WebSocket only: names offered to the server, separated by commas, as typed. */
   subprotocols: string;
+  /** WebSocket only, as are the four below. */
+  messages: SavedMessage[];
+  /** 0: the app sends no pings. */
+  pingSeconds: number;
+  /** Sent as a message instead of a ping frame, for servers that need one. */
+  pingText: string;
+  maxMessageMb: number;
+  /** What Disconnect closes with. */
+  closeCode: number;
   /** Fields whose literal values stay on this device: `auth.token`, `header.x-api-key`. */
   secretKeys: string[];
   /** How the preview reads the messages. */
@@ -69,6 +101,18 @@ export const mappingsEqual = (a: StreamMapping, b: StreamMapping): boolean =>
   a.level === b.level &&
   a.values.join("\n") === b.values.join("\n");
 
+function messagesFromJson(value: unknown): SavedMessage[] {
+  if (!Array.isArray(value)) return [];
+  // The keys are written in one order, so two copies of a list compare equal.
+  return value.filter(isRow).map((row, index) => ({
+    id: optString(row, "id") ?? String(index),
+    name: optString(row, "name") ?? "",
+    format: messageFormats.find((f) => f.value === row["format"])?.value ?? "text",
+    text: optString(row, "text") ?? "",
+    onConnect: row["onConnect"] === true,
+  }));
+}
+
 /** A connection saved in a project. Literal secret values are empty placeholders. */
 export interface StreamConnection {
   id: string;
@@ -92,6 +136,11 @@ export const emptyConnectionDraft = (name = ""): ConnectionDraft => ({
   reconnect: false,
   silenceSeconds: defaultSilenceSeconds,
   subprotocols: "",
+  messages: [],
+  pingSeconds: 0,
+  pingText: "",
+  maxMessageMb: defaultMaxMessageMb,
+  closeCode: defaultCloseCode,
   secretKeys: [],
   mapping: emptyMapping(),
 });
@@ -101,6 +150,11 @@ export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): b
   a.reconnect === b.reconnect &&
   a.silenceSeconds === b.silenceSeconds &&
   a.subprotocols === b.subprotocols &&
+  a.pingSeconds === b.pingSeconds &&
+  a.pingText === b.pingText &&
+  a.maxMessageMb === b.maxMessageMb &&
+  a.closeCode === b.closeCode &&
+  JSON.stringify(a.messages) === JSON.stringify(b.messages) &&
   a.secretKeys.toSorted().join() === b.secretKeys.toSorted().join() &&
   mappingsEqual(a.mapping, b.mapping) &&
   draftsEqual(a.request, b.request);
@@ -195,6 +249,11 @@ export function toConnection(row: Row): StreamConnection {
       reconnect: settings["reconnect"] === true,
       silenceSeconds: optNumber(settings, "silenceSeconds") ?? defaultSilenceSeconds,
       subprotocols: subprotocols.filter((p): p is string => typeof p === "string").join(", "),
+      messages: messagesFromJson(row["messages"]),
+      pingSeconds: optNumber(settings, "pingSeconds") ?? 0,
+      pingText: optString(settings, "pingText") ?? "",
+      maxMessageMb: optNumber(settings, "maxMessageMb") ?? defaultMaxMessageMb,
+      closeCode: optNumber(settings, "closeCode") ?? defaultCloseCode,
       secretKeys: secretKeys.filter((k): k is string => typeof k === "string"),
       mapping: mappingFromJson(row["preview"]),
     },
@@ -203,7 +262,9 @@ export function toConnection(row: Row): StreamConnection {
 
 /** The columns a draft is stored in. Literal secrets are emptied here, whatever the caller passes. */
 export function toRow(draft: ConnectionDraft): Row {
-  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping } = placeholders(draft);
+  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, ...socket } =
+    placeholders(draft);
+  const { pingSeconds, pingText, maxMessageMb, closeCode } = socket;
   return {
     name,
     url: request.url,
@@ -217,7 +278,12 @@ export function toRow(draft: ConnectionDraft): Row {
       reconnect,
       silenceSeconds,
       subprotocols: subprotocolList(subprotocols),
+      pingSeconds,
+      pingText,
+      maxMessageMb,
+      closeCode,
     },
+    messages,
     secret_keys: secretKeys,
     preview: mapping,
   };

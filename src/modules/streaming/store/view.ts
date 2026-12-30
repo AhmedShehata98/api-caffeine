@@ -1,13 +1,13 @@
 import { create } from "zustand";
 
-type Tab = "sse" | "websocket";
+import type { MessageFormat } from "../services/models";
 
-export type SendFormat = "text" | "json" | "base64" | "hex";
+type Tab = "sse" | "websocket";
 
 /** What is written in the send bar of a connection. */
 export interface Composer {
   text: string;
-  format: SendFormat;
+  format: MessageFormat;
 }
 
 /** What was last opened, so the section returns to it, and unsent messages. Memory only. */

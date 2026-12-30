@@ -1,12 +1,12 @@
 //! A WebSocket session: connect, pass messages both ways, close and reconnect.
 
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use tokio::sync::{mpsc, oneshot};
 use url::Url;
 
-use super::MAX_MESSAGE_BYTES;
 use super::log::NewRow;
 use super::model::{
     StreamClosedBy, StreamDirection, StreamFormat, StreamHandshake, StreamProblem,
@@ -21,6 +21,7 @@ use crate::mcp::sanitizer::{Headers, Sanitizer};
 use crate::send::HeaderEntry;
 use crate::websocket::{self, ConnectError, Event, Handshake, Reply, Target, WebSocket};
 
+#[derive(Clone)]
 pub enum Outgoing {
     Text(String),
     Binary(Vec<u8>),
@@ -30,6 +31,8 @@ pub enum Outgoing {
 pub enum Command {
     Send {
         message: Outgoing,
+        /// Masked from now on.
+        secrets: Vec<String>,
         done: oneshot::Sender<Result<(), Failure>>,
     },
     Close {
@@ -57,10 +60,31 @@ fn set(socket: &Socket, sender: Option<mpsc::UnboundedSender<Command>>) {
     *socket.lock().unwrap_or_else(|e| e.into_inner()) = sender;
 }
 
+pub struct Ping {
+    pub every: Duration,
+    /// Sent as a text message instead of a ping frame.
+    pub message: Option<String>,
+}
+
 pub struct WebSocketRun {
     pub subprotocols: Vec<String>,
     pub reconnect: bool,
     pub socket: Socket,
+    pub on_connect: Vec<Outgoing>,
+    pub ping: Option<Ping>,
+    pub max_message_bytes: usize,
+}
+
+/// How many unanswered pings are remembered, for a late answer.
+const REMEMBERED_PINGS: usize = 8;
+
+/// The pings of one connection.
+#[derive(Default)]
+struct Pings {
+    /// Unanswered, oldest first.
+    waiting: VecDeque<(u64, Instant)>,
+    sent: u64,
+    unresponsive: bool,
 }
 
 /// How an open WebSocket ended.
@@ -170,6 +194,81 @@ impl Session {
         });
     }
 
+    fn record_ping(&mut self, kind: StreamRowKind, direction: StreamDirection, text: String) {
+        self.push(NewRow {
+            direction,
+            extract: text,
+            ..NewRow::new(kind)
+        });
+    }
+
+    fn live(&mut self, handshake: &StreamHandshake, unresponsive: bool) {
+        self.status(StreamStatus::Live {
+            handshake: handshake.clone(),
+            unresponsive,
+        });
+    }
+
+    /// Sends the next ping, and says so when the last one was not answered.
+    async fn ping(
+        &mut self,
+        socket: &mut WebSocket,
+        ping: &Ping,
+        pings: &mut Pings,
+        handshake: &StreamHandshake,
+    ) {
+        // A connection that fails here is reported by the reading side.
+        if let Some(message) = &ping.message {
+            let _ = self.deliver(socket, Outgoing::Text(message.clone())).await;
+            return;
+        }
+        if !pings.waiting.is_empty() && !pings.unresponsive {
+            pings.unresponsive = true;
+            self.record_ping(
+                StreamRowKind::Ping,
+                StreamDirection::Sent,
+                "No reply to the last ping".to_owned(),
+            );
+            self.live(handshake, true);
+        }
+        pings.sent += 1;
+        let Ok(at) = socket.ping(pings.sent.to_be_bytes().to_vec()).await else {
+            return;
+        };
+        pings.waiting.push_back((pings.sent, at));
+        if pings.waiting.len() > REMEMBERED_PINGS {
+            pings.waiting.pop_front();
+        }
+        self.record_ping(
+            StreamRowKind::Ping,
+            StreamDirection::Sent,
+            "Ping".to_owned(),
+        );
+    }
+
+    fn pong(&mut self, data: &[u8], at: Instant, pings: &mut Pings, handshake: &StreamHandshake) {
+        let Some(number) = data.try_into().ok().map(u64::from_be_bytes) else {
+            return;
+        };
+        // Not ours, or too old to be remembered.
+        let Some(found) = pings.waiting.iter().position(|(n, _)| *n == number) else {
+            return;
+        };
+        let Some((_, sent)) = pings.waiting.drain(..=found).next_back() else {
+            return;
+        };
+        let took = at.saturating_duration_since(sent).as_millis();
+        self.record_ping(
+            StreamRowKind::Pong,
+            StreamDirection::Received,
+            format!("Pong after {took} ms"),
+        );
+        if pings.unresponsive {
+            pings.unresponsive = false;
+            self.live(handshake, false);
+        }
+    }
+
     fn record_close(&mut self, direction: StreamDirection, text: String) {
         self.push(NewRow {
             direction,
@@ -192,7 +291,18 @@ impl Session {
         &mut self,
         mut socket: WebSocket,
         commands: &mut mpsc::UnboundedReceiver<Command>,
+        run: &WebSocketRun,
+        handshake: &StreamHandshake,
     ) -> End {
+        for message in &run.on_connect {
+            // A connection that fails here is reported by the reading side.
+            if self.deliver(&mut socket, message.clone()).await.is_err() {
+                break;
+            }
+        }
+        let mut pings = Pings::default();
+        let every = run.ping.as_ref().map(|p| p.every);
+        let mut next_ping = tokio::time::Instant::now() + every.unwrap_or_default();
         let mut closing: Option<Closing> = None;
         loop {
             let due = self.ticked + self.timing.tick;
@@ -207,7 +317,8 @@ impl Session {
                     return End::User { code, reason };
                 }
                 Some(command) = commands.recv() => match command {
-                    Command::Send { message, done } => {
+                    Command::Send { message, secrets, done } => {
+                        self.sanitizer.add_secrets(&secrets);
                         let sent = self.deliver(&mut socket, message).await;
                         let _ = done.send(sent);
                     }
@@ -237,17 +348,29 @@ impl Session {
                         return End::User { code: None, reason: String::new() };
                     }
                 },
-                received = socket.next() => match received.map(|r| r.event) {
+                () = tokio::time::sleep_until(next_ping), if every.is_some() && closing.is_none() => {
+                    if let (Some(ping), Some(every)) = (&run.ping, every) {
+                        self.ping(&mut socket, ping, &mut pings, handshake).await;
+                        next_ping = tokio::time::Instant::now() + every;
+                    }
+                }
+                received = socket.next() => match received.map(|r| (r.event, r.at)) {
                     None => return End::Cancelled,
-                    Some(Event::Text(text)) => {
+                    Some((Event::Text(text), _)) => {
                         self.record_message(StreamDirection::Received, &Outgoing::Text(text));
                     }
-                    Some(Event::Binary(data)) => {
+                    Some((Event::Binary(data), _)) => {
                         self.record_message(StreamDirection::Received, &Outgoing::Binary(data));
                     }
-                    // Shown with the ping settings, in a later slice.
-                    Some(Event::Ping(_) | Event::Pong(_)) => {}
-                    Some(Event::Closed { code, reason }) => {
+                    Some((Event::Ping(_), _)) => self.record_ping(
+                        StreamRowKind::Ping,
+                        StreamDirection::Received,
+                        "Ping from the server".to_owned(),
+                    ),
+                    Some((Event::Pong(data), at)) => {
+                        self.pong(&data, at, &mut pings, handshake);
+                    }
+                    Some((Event::Closed { code, reason }, _)) => {
                         let reason = self.sanitizer.known(&reason);
                         if closing.is_some() {
                             return End::User { code, reason };
@@ -255,14 +378,16 @@ impl Session {
                         self.record_close(StreamDirection::Received, close_text(code, &reason));
                         return End::Server { code, reason };
                     }
-                    Some(Event::Lost) => {
+                    Some((Event::Lost, _)) => {
                         return match closing.take() {
                             Some(Closing { code, reason, .. }) => End::User { code, reason },
                             None => End::Lost,
                         };
                     }
-                    Some(Event::TooLarge) => return End::Failed(problem::too_large()),
-                    Some(Event::Violation) => {
+                    Some((Event::TooLarge, _)) => {
+                        return End::Failed(problem::too_large(run.max_message_bytes));
+                    }
+                    Some((Event::Violation, _)) => {
                         return End::Failed(problem::problem(
                             Reason::Protocol,
                             "The server broke the WebSocket protocol.",
@@ -302,7 +427,7 @@ impl Session {
             url,
             headers: prepared.request.headers,
             subprotocols: run.subprotocols.clone(),
-            max_message_bytes: MAX_MESSAGE_BYTES,
+            max_message_bytes: run.max_message_bytes,
         };
         let proxy = settings
             .proxy_url
@@ -326,8 +451,8 @@ impl Session {
                     self.note(StreamRowKind::Open, "Connected", None);
                     let (sender, mut commands) = mpsc::unbounded_channel();
                     set(&run.socket, Some(sender));
-                    self.status(StreamStatus::Live { handshake });
-                    let end = self.talk(socket, &mut commands).await;
+                    self.live(&handshake, false);
+                    let end = self.talk(socket, &mut commands, run, &handshake).await;
                     set(&run.socket, None);
                     // A disconnect that arrived as the connection ended still counts.
                     let asked_to_end = std::iter::from_fn(|| commands.try_recv().ok())

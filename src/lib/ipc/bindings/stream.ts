@@ -28,7 +28,19 @@ export type StreamKind = { "type": "sse", request: HttpRequestDraft, reconnect: 
 /**
  * Offered to the server, in order of preference.
  */
-subprotocols: Array<string>, };
+subprotocols: Array<string>, 
+/**
+ * Sent after each connect, in order.
+ */
+onConnect: Array<StreamPayload>, 
+/**
+ * `None`: the app sends no pings of its own.
+ */
+ping: StreamPing | null, 
+/**
+ * The largest message either side may send; never more than the app's own limit.
+ */
+maxMessageBytes: number | null, };
 
 /**
  * Where a preview finds its fields. An empty path means: the usual ones.
@@ -44,6 +56,15 @@ preview: StreamPreview | null, text: string, title: string, level: string, value
  */
 export type StreamPayload = { "type": "text", text: string, } | { "type": "base64", data: string, };
 
+/**
+ * What keeps a WebSocket busy, so a dead connection is noticed.
+ */
+export type StreamPing = { everyMs: number, 
+/**
+ * Sent as a text message instead of a ping frame, for servers that need one.
+ */
+message: string | null, };
+
 export type StreamPoint = { name: string, value: number, };
 
 export type StreamPreview = "answer" | "notices" | "values";
@@ -55,7 +76,7 @@ export type StreamPreviewItem = { "type": "answer", text: string, reasoning: str
 
 export type StreamProblem = { reason: StreamProblemReason, message: string, reply: StreamReply | null, };
 
-export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost" | "refused" | "protocol";
+export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost" | "refused" | "protocol" | "invalidMessage";
 
 /**
  * What a server answered instead of a stream.
@@ -83,7 +104,7 @@ extract: string,
  */
 item: StreamPreviewItem | null, };
 
-export type StreamRowKind = "message" | "comment" | "drop" | "wait" | "resume" | "open" | "close";
+export type StreamRowKind = "message" | "comment" | "drop" | "wait" | "resume" | "open" | "close" | "ping" | "pong";
 
 export type StreamRows = { rows: Array<StreamRow>, 
 /**
@@ -91,7 +112,11 @@ export type StreamRows = { rows: Array<StreamRow>,
  */
 first: number, head: number, };
 
-export type StreamStatus = { "state": "connecting" } | { "state": "live", handshake: StreamHandshake, } | { "state": "reconnecting", attempt: number, delayMs: number, problem: StreamProblem, } | { "state": "closed", by: StreamClosedBy, 
+export type StreamStatus = { "state": "connecting" } | { "state": "live", handshake: StreamHandshake, 
+/**
+ * A WebSocket ping has not been answered in time.
+ */
+unresponsive: boolean, } | { "state": "reconnecting", attempt: number, delayMs: number, problem: StreamProblem, } | { "state": "closed", by: StreamClosedBy, 
 /**
  * The close code of a WebSocket, if there was one.
  */

@@ -1,4 +1,4 @@
-import { Copy, X } from "lucide-react";
+import { BookmarkPlus, Copy, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CodeView } from "../../../../components/CodeView";
@@ -6,16 +6,19 @@ import { copyText } from "../../../../components/copy";
 import { IconButton } from "../../../../components/IconButton";
 import { SegmentedControl } from "../../../../components/SegmentedControl";
 import { readStreamMessage, type StreamRow } from "../../../../lib/ipc/stream";
+import { formatOf } from "../../services/savedMessages";
+import type { MessageFormat } from "../../services/models";
 
 interface Props {
   connectionId: string;
   session: number;
   row: StreamRow;
   onClose: () => void;
+  onSave?: (format: MessageFormat, text: string) => void;
 }
 
 /** The selected message: its fields, then its text as it came or laid out. */
-export function MessageDetail({ connectionId, session, row, onClose }: Props) {
+export function MessageDetail({ connectionId, session, row, onClose, onSave }: Props) {
   const [view, setView] = useState<"raw" | "pretty">("raw");
   const [loaded, setLoaded] = useState<{ key: string; text: string } | null>(null);
   const key = `${session}/${row.sequence}/${view}`;
@@ -60,6 +63,15 @@ export function MessageDetail({ connectionId, session, row, onClose }: Props) {
           ]}
           onChange={setView}
         />
+        {onSave && row.kind === "message" ? (
+          <IconButton
+            icon={BookmarkPlus}
+            label="Save message"
+            size="dense"
+            disabled={text === ""}
+            onClick={() => onSave(formatOf(row, text), text)}
+          />
+        ) : null}
         <IconButton icon={Copy} label="Copy message" size="dense" onClick={() => void copyText(text, "Message copied")} />
         <IconButton icon={X} label="Close details" size="dense" onClick={onClose} />
       </div>

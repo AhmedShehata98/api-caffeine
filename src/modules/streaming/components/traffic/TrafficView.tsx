@@ -9,6 +9,7 @@ import { tabClass, tabListClass } from "../../../../components/tabs";
 import { searchStream } from "../../../../lib/ipc/stream";
 import { useStreamTraffic } from "../../store/traffic";
 import { typeOf } from "../../services/flow";
+import type { MessageFormat } from "../../services/models";
 import { rowsAt } from "../../services/timeline";
 import { FlowList } from "./FlowList";
 import { MessageDetail } from "./MessageDetail";
@@ -21,6 +22,8 @@ interface Props {
   head: number;
   /** What was sent to open the stream. */
   request: string;
+  /** Keeps a message of the list with the connection; only a WebSocket has saved messages. */
+  onSaveMessage?: (format: MessageFormat, text: string) => void;
   /** What several messages in a row are called. */
   noun: string;
   tab: TrafficTab;
@@ -37,7 +40,7 @@ const chipClass =
   "state-layer h-7 max-w-40 shrink-0 truncate rounded-tag border border-input-border px-2 text-xs aria-pressed:border-transparent aria-pressed:bg-primary-container aria-pressed:text-on-primary-container";
 
 /** The traffic as a flow between the two sides, or every message as it came. */
-export function TrafficView({ connectionId, session, head, request, noun, tab, onTab, selected, onSelect, moment }: Props) {
+export function TrafficView({ connectionId, session, head, request, noun, onSaveMessage, tab, onTab, selected, onSelect, moment }: Props) {
   const entry = useStreamTraffic((s) => s.traffic[connectionId]);
   const traffic = entry?.session === session ? entry : undefined;
   const [type, setType] = useState<string | null>(null);
@@ -154,7 +157,13 @@ export function TrafficView({ connectionId, session, head, request, noun, tab, o
           <>
             <Separator aria-label="Resize details" className={`${separatorClass} h-1`} />
             <Panel id="detail" defaultSize="45%" minSize={120}>
-              <MessageDetail connectionId={connectionId} session={session} row={current} onClose={() => onSelect(null)} />
+              <MessageDetail
+                connectionId={connectionId}
+                session={session}
+                row={current}
+                onClose={() => onSelect(null)}
+                {...(onSaveMessage ? { onSave: onSaveMessage } : {})}
+              />
             </Panel>
           </>
         ) : null}

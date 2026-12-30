@@ -154,13 +154,25 @@ pub fn stream_suggest_fields(
 
 /// Sends over an open WebSocket.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn stream_send(
     state: State<'_, StreamState>,
     connection_id: String,
     session: u64,
     payload: StreamPayload,
+    values: HashMap<String, String>,
+    secret_names: Vec<String>,
+    missing_secrets: Vec<String>,
 ) -> Result<(), Failure> {
-    state.0.send(&connection_id, session, payload).await
+    let variables = StreamVariables {
+        values,
+        secret_names,
+        missing_secrets: missing_secrets.into_iter().collect(),
+    };
+    state
+        .0
+        .send(&connection_id, session, payload, &variables)
+        .await
 }
 
 /// Closes an open WebSocket with a code and reason.

@@ -1,30 +1,34 @@
+import { Bookmark } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 
 import { filledButtonClass } from "../../../../components/buttons";
 import { errorTextClass, textAreaClass } from "../../../../components/forms";
+import { IconButton } from "../../../../components/IconButton";
+import { menuContentClass, menuItemClass } from "../../../../components/menu";
 import { SegmentedControl } from "../../../../components/SegmentedControl";
 import { sendMessage } from "../../services/connect";
+import { messageFormats, type MessageFormat, type SavedMessage } from "../../services/models";
 import { toPayload } from "../../services/payload";
-import { useStreamView, type Composer, type SendFormat } from "../../store/view";
+import { useStreamView, type Composer } from "../../store/view";
 
-const formats: { value: SendFormat; label: string }[] = [
-  { value: "text", label: "Text" },
-  { value: "json", label: "JSON" },
-  { value: "base64", label: "Base64" },
-  { value: "hex", label: "Hex" },
-];
-
-const placeholders: Record<SendFormat, string> = {
+const placeholders: Record<MessageFormat, string> = {
   text: "Example: hello",
   json: 'Example: {"type":"ping"}',
   base64: "Example: AP8H",
   hex: "Example: 00 ff 07",
 };
 
+interface Props {
+  connectionId: string;
+  live: boolean;
+  messages: SavedMessage[];
+}
+
 const empty: Composer = { text: "", format: "text" };
 
-/** Writes a message and sends it. What is written stays, to send again. */
-export function SendBar({ connectionId, live }: { connectionId: string; live: boolean }) {
+/** Writes a message and sends it, or sends a saved one. What is written stays, to send again. */
+export function SendBar({ connectionId, live, messages }: Props) {
   const { text, format } = useStreamView((s) => s.composers[connectionId] ?? empty);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,9 +37,9 @@ export function SendBar({ connectionId, live }: { connectionId: string; live: bo
     useStreamView.setState((s) => ({ composers: { ...s.composers, [connectionId]: { text, format, ...next } } }));
   };
 
-  const send = async () => {
+  const send = async (as: MessageFormat = format, message: string = text) => {
     if (!live) return;
-    const payload = toPayload(format, text);
+    const payload = toPayload(as, message);
     if (!payload.ok) {
       setError(payload.failure.message);
       return;
@@ -59,7 +63,31 @@ export function SendBar({ connectionId, live }: { connectionId: string; live: bo
         </p>
       ) : null}
       <div className="flex items-end gap-2">
-        <SegmentedControl label="Message format" value={format} options={formats} onChange={(next) => change({ format: next })} />
+        <SegmentedControl label="Message format" value={format} options={messageFormats} onChange={(next) => change({ format: next })} />
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <IconButton icon={Bookmark} label="Saved messages" />
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content align="start" side="top" sideOffset={4} className={menuContentClass}>
+              {messages.length === 0 ? (
+                <DropdownMenu.Label className="px-3 py-2 text-sm text-on-surface-variant">
+                  No saved messages. Add them under Set up, Messages.
+                </DropdownMenu.Label>
+              ) : null}
+              {messages.map((m) => (
+                <DropdownMenu.Item
+                  key={m.id}
+                  disabled={!live}
+                  className={menuItemClass}
+                  onSelect={() => void send(m.format, m.text)}
+                >
+                  <span className="max-w-80 truncate">Send {m.name}</span>
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
         {/* One line until more is written, so the messages above keep their room. */}
         <textarea
           aria-label="Message"

@@ -13,8 +13,8 @@ use api_caffeine_core::request::{
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
     StreamClosedBy, StreamDirection, StreamEvent, StreamFormat, StreamKind, StreamPayload,
-    StreamProblemReason as Reason, StreamRow, StreamRowKind, StreamStatus, StreamTarget,
-    StreamVariables,
+    StreamPing, StreamProblemReason as Reason, StreamRow, StreamRowKind, StreamStatus,
+    StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, Timing};
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -105,6 +105,10 @@ struct Setup {
     headers: Vec<(&'static str, &'static str)>,
     subprotocols: Vec<&'static str>,
     variables: StreamVariables,
+    on_connect: Vec<&'static str>,
+    /// Interval in milliseconds, and the message sent instead of a ping frame.
+    ping: Option<(u32, Option<&'static str>)>,
+    max_message_bytes: Option<u32>,
 }
 
 fn to(url: impl Into<String>) -> Setup {
@@ -115,6 +119,9 @@ fn to(url: impl Into<String>) -> Setup {
         headers: Vec::new(),
         subprotocols: Vec::new(),
         variables: StreamVariables::default(),
+        on_connect: Vec::new(),
+        ping: None,
+        max_message_bytes: None,
     }
 }
 
@@ -148,6 +155,18 @@ impl Harness {
             mapping: Default::default(),
             kind: StreamKind::WebSocket {
                 reconnect: setup.reconnect,
+                on_connect: setup
+                    .on_connect
+                    .iter()
+                    .map(|text| StreamPayload::Text {
+                        text: (*text).into(),
+                    })
+                    .collect(),
+                ping: setup.ping.map(|(every_ms, message)| StreamPing {
+                    every_ms,
+                    message: message.map(Into::into),
+                }),
+                max_message_bytes: setup.max_message_bytes,
                 subprotocols: setup.subprotocols.iter().map(|s| (*s).to_owned()).collect(),
                 request: HttpRequestDraft {
                     method: HttpMethod::Get,
@@ -212,7 +231,7 @@ impl Harness {
     async fn live(&mut self) -> api_caffeine_core::stream::model::StreamHandshake {
         assert_eq!(self.status().await, StreamStatus::Connecting);
         match self.status().await {
-            StreamStatus::Live { handshake } => handshake,
+            StreamStatus::Live { handshake, .. } => handshake,
             other => panic!("not live: {other:?}"),
         }
     }
@@ -234,7 +253,13 @@ impl Harness {
 
     async fn send(&self, text: &str) -> Result<(), Failure> {
         let payload = StreamPayload::Text { text: text.into() };
-        self.registry.send("c1", self.session, payload).await
+        let variables = StreamVariables {
+            values: HashMap::from([("room".into(), "lobby".into())]),
+            ..StreamVariables::default()
+        };
+        self.registry
+            .send("c1", self.session, payload, &variables)
+            .await
     }
 
     async fn close(&self, code: u16, reason: &str) -> Result<(), Failure> {
@@ -283,7 +308,10 @@ async fn rows_go_both_ways() {
     let data = StreamPayload::Base64 {
         data: "AP8H".into(),
     };
-    h.registry.send("c1", h.session, data).await.unwrap();
+    h.registry
+        .send("c1", h.session, data, &StreamVariables::default())
+        .await
+        .unwrap();
     let rows = h.received(2).await;
     assert_eq!(last(&rows).format, StreamFormat::Binary);
     assert_eq!(
@@ -292,7 +320,12 @@ async fn rows_go_both_ways() {
     );
 
     let wrong = StreamPayload::Base64 { data: "?".into() };
-    assert!(h.registry.send("c1", h.session, wrong).await.is_err());
+    assert!(
+        h.registry
+            .send("c1", h.session, wrong, &StreamVariables::default())
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]
@@ -478,4 +511,136 @@ async fn a_change_of_scope_ends_the_session_and_drops_the_log() {
     assert_eq!(h.status().await, by_user(None, ""));
     assert!(h.registry.rows("c1", h.session, 0, 10).is_err());
     assert!(h.send("late").await.is_err());
+}
+
+/// Waits until the rows satisfy `done`, and gives them.
+async fn rows_until(h: &mut Harness, done: impl Fn(&[StreamRow]) -> bool) -> Vec<StreamRow> {
+    loop {
+        let rows = h.rows();
+        if done(&rows) {
+            return rows;
+        }
+        h.event().await;
+    }
+}
+
+#[tokio::test]
+async fn messages_set_for_connecting_go_first_with_their_variables_filled() {
+    let mut variables = StreamVariables::default();
+    variables
+        .values
+        .insert("key".into(), "sign-in-canary".into());
+    variables.secret_names.push("key".into());
+    let mut h = Harness::connect(Setup {
+        on_connect: vec!["auth {{key}}", "number"],
+        variables,
+        ..to(serve().await)
+    });
+    h.live().await;
+    let rows = h.received(2).await;
+    let messages: Vec<&StreamRow> = rows
+        .iter()
+        .filter(|r| r.kind == StreamRowKind::Message)
+        .collect();
+
+    assert_eq!(rows[0].kind, StreamRowKind::Open);
+    assert_eq!(messages[0].direction, StreamDirection::Sent);
+    assert_eq!(messages[1].extract, "number");
+    assert!(!rows.iter().any(|r| r.extract.contains("sign-in-canary")));
+}
+
+#[tokio::test]
+async fn a_message_set_for_connecting_that_cannot_be_filled_opens_nothing() {
+    let mut h = Harness::connect(Setup {
+        on_connect: vec!["join {{room}}"],
+        ..to(serve().await)
+    });
+
+    assert_eq!(h.status().await, StreamStatus::Connecting);
+    assert!(matches!(
+        h.status().await,
+        StreamStatus::Failed { problem } if problem.reason == Reason::MissingVariable
+    ));
+}
+
+#[tokio::test]
+async fn a_variable_is_filled_when_a_message_is_sent() {
+    let mut h = Harness::connect(to(serve().await));
+    h.live().await;
+    h.send("join {{room}}").await.unwrap();
+    let rows = h.received(1).await;
+
+    assert_eq!(last(&rows).extract, "join lobby");
+    assert!(h.send("join {{nobody}}").await.is_err());
+}
+
+#[tokio::test]
+async fn each_ping_shows_how_long_its_reply_took() {
+    let mut h = Harness::connect(Setup {
+        ping: Some((20, None)),
+        ..to(serve().await)
+    });
+    h.live().await;
+    let rows = rows_until(&mut h, |rows| {
+        rows.iter().any(|r| r.kind == StreamRowKind::Pong)
+    })
+    .await;
+
+    let pong = rows.iter().find(|r| r.kind == StreamRowKind::Pong).unwrap();
+    assert!(pong.extract.starts_with("Pong after "), "{}", pong.extract);
+    assert!(rows.iter().any(|r| r.kind == StreamRowKind::Ping));
+}
+
+#[tokio::test]
+async fn a_ping_message_is_sent_in_place_of_a_ping() {
+    let mut h = Harness::connect(Setup {
+        ping: Some((20, Some("number"))),
+        ..to(serve().await)
+    });
+    h.live().await;
+    let rows = h.received(1).await;
+
+    assert!(rows.iter().any(|r| r.extract == "number"));
+    assert!(!rows.iter().any(|r| r.kind == StreamRowKind::Ping));
+}
+
+#[tokio::test]
+async fn a_server_that_stops_answering_is_marked_unresponsive() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("ws://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        // Never read again, so no ping is answered.
+        let _socket = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        tokio::time::sleep(Duration::from_secs(10)).await;
+    });
+    let mut h = Harness::connect(Setup {
+        ping: Some((20, None)),
+        ..to(url)
+    });
+    h.live().await;
+
+    assert!(matches!(
+        h.status().await,
+        StreamStatus::Live {
+            unresponsive: true,
+            ..
+        }
+    ));
+}
+
+#[tokio::test]
+async fn a_smaller_limit_applies_to_both_directions() {
+    let mut h = Harness::connect(Setup {
+        max_message_bytes: Some(64),
+        ..to(serve().await)
+    });
+    h.live().await;
+
+    assert!(h.send(&"x".repeat(65)).await.is_err());
+    h.send("who").await.unwrap();
+    assert!(matches!(
+        h.status().await,
+        StreamStatus::Lost { problem } if problem.reason == Reason::MessageTooLarge
+    ));
 }

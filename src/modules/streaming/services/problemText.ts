@@ -41,6 +41,8 @@ export function problemText({ reason, reply }: StreamProblem): { title: string; 
       return { title: "The connection was lost", action: "connect" };
     case "refused":
       return { title: "The server refused to open a WebSocket", action: "openAuth" };
+    case "invalidMessage":
+      return { title: "A message set to send on connect cannot be sent", action: "connect" };
     case "protocol":
       return { title: "The server did not follow the WebSocket protocol", action: "connect" };
   }

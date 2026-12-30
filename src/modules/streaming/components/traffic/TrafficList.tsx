@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, MessageSquareText, Plug } from "lucide-react";
+import { ArrowDown, ArrowUp, MessageSquareText } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { listRowSelectedClass } from "../../../../components/list";
@@ -7,14 +7,13 @@ import { useFollowing } from "../../hooks/useFollowing";
 import { useWindowedRows } from "../../hooks/useWindowedRows";
 import { seconds, typeOf } from "../../services/flow";
 import { NewButton } from "./NewButton";
+import { NoteIcon } from "./NoteIcon";
 
 const rowHeight = 32;
 
 function Icon({ row }: { row: StreamRow }) {
   if (row.kind === "comment") return <MessageSquareText size={14} aria-hidden className="shrink-0" />;
-  if (row.kind !== "message") {
-    return <Plug size={14} aria-hidden className={`shrink-0 ${row.kind === "open" ? "text-status-2xx" : "text-status-4xx"}`} />;
-  }
+  if (row.kind !== "message") return <NoteIcon kind={row.kind} />;
   const Arrow = row.direction === "sent" ? ArrowUp : ArrowDown;
   return <Arrow size={14} role="img" aria-label={row.direction === "sent" ? "Sent" : "Received"} className="shrink-0" />;
 }

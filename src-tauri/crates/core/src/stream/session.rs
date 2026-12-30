@@ -267,12 +267,15 @@ impl Session {
                     }
                     was_live = true;
                     attempt = 0;
-                    self.status(StreamStatus::Live { handshake });
+                    self.status(StreamStatus::Live {
+                        handshake,
+                        unresponsive: false,
+                    });
                     match self.read(response).await {
                         End::Cancelled => return closed(StreamClosedBy::User),
                         End::TooLarge => {
                             return StreamStatus::Lost {
-                                problem: problem::too_large(),
+                                problem: problem::too_large(MAX_MESSAGE_BYTES),
                             };
                         }
                         End::Finished if !reconnect => return closed(StreamClosedBy::Server),
