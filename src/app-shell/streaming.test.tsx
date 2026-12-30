@@ -174,7 +174,7 @@ async function openPasted(text: string) {
   const button = screen.getByRole("button", { name: "Open" });
   await waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
-  await screen.findByRole("heading", { name: "Ready to connect" });
+  await screen.findByRole("heading", { name: "Ready when you are" });
 }
 
 async function save() {
@@ -337,7 +337,7 @@ describe("Streaming", () => {
     await openHome();
     await openPasted("https://api.test/v1/events?room=1");
     expect(screen.getByRole("heading", { name: "api.test/v1/events" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Ready to connect" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ready when you are" })).toBeInTheDocument();
     expect(screen.getByText("Sends one GET request to https://api.test/v1/events?room=1")).toBeInTheDocument();
     expect(calls).not.toContain("stream_connect");
     expect(unsavedStreamCount()).toBe(1);
@@ -353,7 +353,7 @@ describe("Streaming", () => {
     await userEvent.paste("curl https://api.test/v1/chat -H 'Authorization: Bearer typed-canary' --compressed");
     expect(await screen.findByText("Left out: --compressed")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    await screen.findByRole("heading", { name: "Ready to connect" });
+    await screen.findByRole("heading", { name: "Ready when you are" });
 
     await save();
     expect(JSON.stringify(world.rows)).not.toContain("typed-canary");
@@ -522,7 +522,7 @@ describe("Streaming", () => {
     await userEvent.click(screen.getByRole("button", { name: "SSE" }));
     await screen.findByRole("heading", { name: "Read a stream" });
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
-    await screen.findByRole("heading", { name: "Ready to connect" });
+    await screen.findByRole("heading", { name: "Ready when you are" });
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
     await screen.findByRole("heading", { name: "Talk both ways" });
   });

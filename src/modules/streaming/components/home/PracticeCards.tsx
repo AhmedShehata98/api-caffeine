@@ -1,14 +1,6 @@
 import { practiceExamples, type PracticeExample } from "../../constants/practice";
 import type { StreamProtocol } from "../../services/models";
-import { Art, type ArtKind } from "../Art";
-
-const drawingOf: Record<string, ArtKind> = {
-  ai: "answer",
-  notifications: "orders",
-  values: "prices",
-  chat: "chat",
-  prices: "prices",
-};
+import { Art, practiceArt } from "../Art";
 
 /** Examples that work at once. One click opens and connects. */
 export function PracticeCards({
@@ -31,7 +23,7 @@ export function PracticeCards({
               className="state-layer flex w-full flex-col gap-0.5 rounded-3xl bg-stream-raise px-5 pt-3 pb-4 text-left transition-[border-radius] hover:rounded-[2.25rem]"
               onClick={() => onStart(example)}
             >
-              <Art kind={drawingOf[example.id] ?? "answer"} className="max-h-36" />
+              <Art kind={practiceArt(example.id)} className="max-h-36" />
               <span className="truncate text-title-m font-semibold">{example.name}</span>
               <span className="text-sm text-on-surface-variant">{example.description}</span>
             </button>

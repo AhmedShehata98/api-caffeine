@@ -5,6 +5,17 @@ import { personColour } from "./Avatar";
 
 export type ArtKind = "answer" | "orders" | "prices" | "chat" | "iochat";
 
+const practiceDrawings: Record<string, ArtKind> = {
+  ai: "answer",
+  notifications: "orders",
+  values: "prices",
+  chat: "chat",
+  prices: "prices",
+};
+
+/** The drawing of a practice example. */
+export const practiceArt = (id: string): ArtKind => practiceDrawings[id] ?? "answer";
+
 const line = "var(--c-outline-variant)";
 const tint = (index: number) => `color-mix(in srgb, ${personColour(index)} 55%, var(--stream-pane))`;
 

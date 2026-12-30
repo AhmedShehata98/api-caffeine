@@ -19,6 +19,7 @@ import { Rewind } from "../components/connection-bar/Rewind";
 import { SessionBanners } from "../components/connection-bar/SessionBanners";
 import { SessionStatus, statusLabel } from "../components/connection-bar/SessionStatus";
 import { ChatPreview } from "../components/previews/ChatPreview";
+import { ConnectingView } from "../components/previews/ConnectingView";
 import { PreviewPane, shownPreview } from "../components/previews/PreviewPane";
 import { ProblemView } from "../components/previews/ProblemView";
 import { ReadyView } from "../components/previews/ReadyView";
@@ -332,6 +333,8 @@ export function ConnectionScreen() {
     </div>
   ) : problem ? (
     <ProblemView problem={problem} onAction={act} />
+  ) : session?.status.state === "connecting" ? (
+    <ConnectingView protocol={protocol} socketIo={session.applied.socketio !== null} />
   ) : (
     <ReadyView protocol={protocol} draft={open.draft} />
   );
