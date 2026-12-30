@@ -806,4 +806,6 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
   every 500 ms while the session is open.
 - Delivery and close code are worked out in the UI (`services/checks.ts`).
 - "Check this" on a received text message makes a "match" check from its `type`, `event` or first plain field.
-- Not tried in the running app.
+- Tried in the running app (2026-12-30, Windows, local database): the AI answer practice and the chat practice,
+  "Check this", a close code check, saving, light theme at 1024 × 640; an axe scan of the Checks view found no
+  violations in either theme. Delivery with participants and the keyboard alone were not tried.
