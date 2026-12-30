@@ -648,14 +648,41 @@ describe("Streaming", () => {
     await send({ type: "tick", session: 1, head: 1, sent: 1, received: 0 });
     expect(await screen.findByRole("button", { name: /From Sara, message hello from Sara/ })).toBeInTheDocument();
 
-    const people = within(screen.getByRole("list", { name: "Participants" }));
+    const chatOf = (name: string) => within(screen.getByRole("region", { name: `Chat of ${name}` }));
     await status({ state: "closed", by: "user", code: 1000, reason: "" }, 1);
-    expect(people.getByRole("button", { name: "Disconnect Ali" })).toBeInTheDocument();
-    await userEvent.click(people.getByRole("button", { name: "Connect Sara again" }));
+    expect(chatOf("Ali").getByRole("button", { name: "Disconnect Ali" })).toBeInTheDocument();
+    expect(chatOf("Sara").getByText("Offline")).toBeInTheDocument();
+    await userEvent.click(chatOf("Sara").getByRole("button", { name: "Connect Sara again" }));
     await waitFor(() => expect(calls).toContain("stream_join"));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Sara");
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Ali");
     expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+  });
+
+  it("uses a socket server through a chat window", async () => {
+    await openSocketHome();
+    await openPasted("wss://api.test/chat");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+
+    const item = (text: string, id: string, sender: string | null = null) => ({ type: "chat", text, id, sender });
+    rows = [
+      frame(1, "sent", "raw", { item: item("Hello", "a") }),
+      frame(2, "received", "raw", { item: item("Hello", "a", "Me on the server") }),
+      frame(3, "received", "raw", { item: { type: "typing", sender: "Sara" } }),
+    ];
+    await status(socketStatus, 0);
+    await send({ type: "tick", session: 1, head: 3, sent: 1, received: 2 });
+
+    const chat = within(await screen.findByRole("region", { name: "Chat of You" }));
+    expect(await chat.findByText("Sara is typing…")).toBeInTheDocument();
+    expect(chat.getAllByRole("button", { name: /Hello/ })).toHaveLength(1);
+    await userEvent.type(chat.getByRole("textbox", { name: "Message as You" }), "Hi all{Enter}");
+    await waitFor(() => expect(calls).toContain("stream_send"));
+    expect(await violations()).toEqual([]);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Live values" }));
+    expect(screen.queryByRole("region", { name: "Chat of You" })).not.toBeInTheDocument();
   });
 });

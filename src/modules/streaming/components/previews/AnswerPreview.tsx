@@ -44,7 +44,7 @@ export function AnswerPreview({ rows, selected, over, marked }: Props) {
         {answer.parts.map((part) =>
           "text" in part ? (
             part.sequence === selected ? (
-              <mark key={part.sequence} className="rounded-tag bg-secondary-container text-on-secondary-container">
+              <mark key={part.sequence} className="rounded-tag bg-primary-container text-on-primary-container">
                 {part.text}
               </mark>
             ) : (

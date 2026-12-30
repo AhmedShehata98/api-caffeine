@@ -24,7 +24,19 @@ const fields = {
     { key: "level", label: "Level" },
   ],
   values: [],
+  chat: [
+    { key: "text", label: "Text" },
+    { key: "sender", label: "Sender" },
+    { key: "when", label: "Show when" },
+    { key: "send", label: "Send as" },
+  ],
 } as const;
+
+/** Fields that are not a path into a message. */
+const hints: Partial<Record<keyof StreamMapping, string>> = {
+  when: "A path and a value, such as $.type = message. Empty shows all.",
+  send: "What goes out from the chat, with {{text}} and {{$id}}.",
+};
 
 /** Which part of each message the preview reads. */
 export function FieldsPanel({ kind, mapping, connectionId, session, head, onChange, onClose }: Props) {
@@ -82,9 +94,9 @@ export function FieldsPanel({ kind, mapping, connectionId, session, head, onChan
           <TextField
             key={key}
             label={label}
-            list={listId}
+            {...(hints[key] ? {} : { list: listId })}
             value={mapping[key]}
-            helper={mapping[key] ? (sample(mapping[key]) ?? "Not in the messages seen so far") : undefined}
+            helper={hints[key] ?? (mapping[key] ? (sample(mapping[key]) ?? "Not in the messages seen so far") : undefined)}
             onChange={(e) => onChange({ ...mapping, [key]: e.target.value })}
           />
         ))}

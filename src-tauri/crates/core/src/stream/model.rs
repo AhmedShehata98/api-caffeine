@@ -31,6 +31,8 @@ pub enum StreamPreview {
     Answer,
     Notices,
     Values,
+    /// WebSocket only.
+    Chat,
 }
 
 /// Where a preview finds its fields. An empty path means: the usual ones.
@@ -44,6 +46,12 @@ pub struct StreamMapping {
     pub title: String,
     pub level: String,
     pub values: Vec<String>,
+    /// Chat: who wrote a message.
+    pub sender: String,
+    /// Chat: `path = value`; other messages are not shown.
+    pub when: String,
+    /// Chat: what goes out, with `{{text}}` and `{{$id}}`. Empty: the usual message.
+    pub send: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -80,6 +88,15 @@ pub enum StreamPreviewItem {
     },
     Values {
         points: Vec<StreamPoint>,
+    },
+    Chat {
+        text: String,
+        sender: Option<String>,
+        /// The sender's own ID for it, which tells an echo from a new message.
+        id: Option<String>,
+    },
+    Typing {
+        sender: Option<String>,
     },
 }
 

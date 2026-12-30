@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use super::llm;
 use super::model::{StreamMapping, StreamPoint, StreamPreview, StreamPreviewItem};
-use super::path::Path;
+use super::path::{Path, leaves};
 
 /// The most text one preview item carries; the message itself keeps all of it.
 const MAX_TEXT: usize = 64 * 1024;
@@ -12,6 +12,13 @@ const MAX_POINTS: usize = 12;
 /// A notification is a card of a few lines, redrawn as others arrive.
 const MAX_TITLE: usize = 200;
 const MAX_NOTICE: usize = 600;
+
+const CHAT_TEXT: [&str; 4] = ["text", "message", "body", "content"];
+const CHAT_SENDER: [&str; 5] = ["from", "sender", "user", "author", "name"];
+/// An echo's own ID goes before the server's.
+const CHAT_ID: [&str; 4] = ["clientId", "client_id", "cid", "id"];
+/// What the chat sends when the user has not written a template.
+const CHAT_SEND: &str = r#"{"type":"message","text":"{{text}}","id":"{{$id}}"}"#;
 
 #[derive(Default)]
 pub struct Projector {
@@ -76,6 +83,23 @@ fn numbers(json: &Value, chosen: &[String]) -> Vec<StreamPoint> {
     found.into_iter().take(MAX_POINTS).collect()
 }
 
+fn is_typing(json: Option<&Value>) -> bool {
+    json.and_then(|j| j.get("type"))
+        .and_then(Value::as_str)
+        .is_some_and(|kind| kind == "typing")
+}
+
+/// Whether the message passes a `path = value` rule. An empty rule passes all.
+fn passes(json: Option<&Value>, rule: &str) -> bool {
+    let Some((path, wanted)) = rule.split_once('=') else {
+        return rule.trim().is_empty();
+    };
+    Path::parse(path)
+        .zip(json)
+        .and_then(|(path, json)| path.read(json).and_then(shown))
+        .is_some_and(|found| found == wanted.trim())
+}
+
 /// An object of which most fields are numbers, or a number.
 fn looks_measured(json: &Value) -> bool {
     match json {
@@ -115,11 +139,92 @@ impl Projector {
         match kind {
             StreamPreview::Answer => self.answer(data, json.as_ref()),
             StreamPreview::Notices => self.notice(event, data, json.as_ref()),
-            StreamPreview::Values => {
-                let points = numbers(json.as_ref()?, &self.mapping.values);
-                (!points.is_empty()).then_some(StreamPreviewItem::Values { points })
-            }
+            StreamPreview::Values => self.values(json.as_ref()),
+            StreamPreview::Chat => None,
         }
+    }
+
+    /// A message of a WebSocket, either way.
+    pub fn socket_item(&mut self, sent: bool, data: &str) -> Option<StreamPreviewItem> {
+        let json = serde_json::from_str::<Value>(data).ok();
+        let kind = match self.mapping.preview.or(self.found) {
+            Some(kind) => kind,
+            // Settled by what the server says, not by what was sent to it.
+            None if sent => return self.own_chat(data, json.as_ref()),
+            None => {
+                // Plain text is a bubble, and says nothing about what follows.
+                let Some(value) = json.as_ref() else {
+                    return self.chat(data, None);
+                };
+                let kind = if looks_measured(value) {
+                    StreamPreview::Values
+                } else if is_typing(Some(value)) || field(Some(value), "", &CHAT_TEXT).is_some() {
+                    StreamPreview::Chat
+                } else {
+                    return None;
+                };
+                self.found = Some(kind);
+                kind
+            }
+        };
+        match kind {
+            StreamPreview::Chat if sent => self.own_chat(data, json.as_ref()),
+            StreamPreview::Chat => self.chat(data, json.as_ref()),
+            StreamPreview::Values if !sent => self.values(json.as_ref()),
+            _ => None,
+        }
+    }
+
+    fn values(&self, json: Option<&Value>) -> Option<StreamPreviewItem> {
+        let points = numbers(json?, &self.mapping.values);
+        (!points.is_empty()).then_some(StreamPreviewItem::Values { points })
+    }
+
+    fn chat(&self, data: &str, json: Option<&Value>) -> Option<StreamPreviewItem> {
+        let sender = field(json, &self.mapping.sender, &CHAT_SENDER).map(|s| cut(s, MAX_TITLE));
+        if is_typing(json) {
+            return Some(StreamPreviewItem::Typing { sender });
+        }
+        if !passes(json, &self.mapping.when) {
+            return None;
+        }
+        // Text that is not JSON is the message itself.
+        let text = match json {
+            Some(_) => field(json, &self.mapping.text, &CHAT_TEXT)?,
+            None => data.to_owned(),
+        };
+        Some(StreamPreviewItem::Chat {
+            text: cut(text, MAX_TEXT),
+            sender,
+            id: field(json, "", &CHAT_ID),
+        })
+    }
+
+    /// What was sent, read back through the template it was written with.
+    fn own_chat(&self, data: &str, json: Option<&Value>) -> Option<StreamPreviewItem> {
+        if is_typing(json) {
+            return None;
+        }
+        let template = match self.mapping.send.trim() {
+            "" => CHAT_SEND,
+            chosen => chosen,
+        };
+        let places = serde_json::from_str::<Value>(template)
+            .map(|template| leaves(&template))
+            .unwrap_or_default();
+        let at = |placeholder: &str| {
+            let (path, _) = places.iter().find(|(_, sample)| sample == placeholder)?;
+            Path::parse(path)?.read(json?).and_then(shown)
+        };
+        let text = match json {
+            Some(_) => at("{{text}}").or_else(|| field(json, &self.mapping.text, &CHAT_TEXT))?,
+            None => data.to_owned(),
+        };
+        Some(StreamPreviewItem::Chat {
+            text: cut(text, MAX_TEXT),
+            sender: None,
+            id: at("{{$id}}").or_else(|| field(json, "", &["id", "clientId", "cid"])),
+        })
     }
 
     fn answer(&self, data: &str, json: Option<&Value>) -> Option<StreamPreviewItem> {
@@ -213,5 +318,72 @@ mod tests {
             panic!("expected a notice");
         };
         assert!(text.len() < MAX_NOTICE + 64 && text.ends_with("in Raw)"));
+    }
+
+    #[test]
+    fn a_socket_message_becomes_a_bubble_or_a_typing_notice() {
+        let mut chat = Projector::default();
+        // What was sent is a bubble, but settles nothing.
+        assert!(chat.socket_item(true, r#"{"text":"Hi"}"#).is_some());
+        assert_eq!(chat.socket_item(true, r#"{"type":"subscribe"}"#), None);
+        let item = chat.socket_item(
+            false,
+            r#"{"from":"Sara","text":"Yo","id":"m1","clientId":"a"}"#,
+        );
+        assert_eq!(
+            item,
+            Some(StreamPreviewItem::Chat {
+                text: "Yo".into(),
+                sender: Some("Sara".into()),
+                id: Some("a".into()),
+            })
+        );
+        assert_eq!(
+            chat.socket_item(false, r#"{"type":"typing","from":"Sara"}"#),
+            Some(StreamPreviewItem::Typing {
+                sender: Some("Sara".into())
+            })
+        );
+        assert_eq!(chat.socket_item(true, r#"{"type":"typing"}"#), None);
+        assert!(matches!(
+            chat.socket_item(false, "<b>plain</b>"),
+            Some(StreamPreviewItem::Chat { ref text, .. }) if text == "<b>plain</b>"
+        ));
+    }
+
+    #[test]
+    fn what_was_sent_is_read_through_the_template_and_a_rule_filters() {
+        let mut chat = Projector::new(StreamMapping {
+            preview: Some(StreamPreview::Chat),
+            send: r#"{"say":{"words":"{{text}}"},"ref":"{{$id}}"}"#.into(),
+            when: "$.kind = chat".into(),
+            ..StreamMapping::default()
+        });
+        assert_eq!(
+            chat.socket_item(true, r#"{"say":{"words":"Hello"},"ref":"r1"}"#),
+            Some(StreamPreviewItem::Chat {
+                text: "Hello".into(),
+                sender: None,
+                id: Some("r1".into()),
+            })
+        );
+        assert_eq!(
+            chat.socket_item(false, r#"{"kind":"audit","text":"no"}"#),
+            None
+        );
+        assert!(
+            chat.socket_item(false, r#"{"kind":"chat","text":"yes"}"#)
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn numbers_from_a_socket_are_values() {
+        let mut values = Projector::default();
+        let item = values.socket_item(false, r#"{"coffee":4.2,"sugar":1.1}"#);
+        assert!(
+            matches!(item, Some(StreamPreviewItem::Values { ref points }) if points.len() == 2)
+        );
+        assert_eq!(values.socket_item(true, r#"{"a":1}"#), None);
     }
 }
