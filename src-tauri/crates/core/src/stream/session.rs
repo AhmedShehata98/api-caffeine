@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use reqwest::header::HeaderValue;
 use reqwest::{Client, Response};
+use tokio::sync::Notify;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
@@ -60,6 +61,8 @@ enum End {
     Finished,
     Broken,
     TooLarge,
+    /// Cut by the user, to see it resume.
+    Dropped,
 }
 
 pub struct Session {
@@ -75,6 +78,7 @@ pub struct Session {
     pub(super) ticked: Instant,
     last_event_id: Option<String>,
     retry_ms: Option<u32>,
+    dropped: Arc<Notify>,
 }
 
 pub struct Start {
@@ -86,6 +90,8 @@ pub struct Start {
     pub running: Arc<AtomicBool>,
     pub events: Events,
     pub timing: Timing,
+    /// Told when an event stream is to be cut.
+    pub dropped: Arc<Notify>,
 }
 
 /// The request again, asking the server to resume after `last_event_id`.
@@ -119,6 +125,7 @@ impl Session {
             ticked: Instant::now(),
             last_event_id: None,
             retry_ms: None,
+            dropped: start.dropped,
         }
     }
 
@@ -204,11 +211,17 @@ impl Session {
 
     async fn read(&mut self, mut response: Response) -> End {
         let mut parser = SseParser::recording(MAX_MESSAGE_BYTES);
+        // Registered now, so a drop asked while a chunk is being read is not missed.
+        let dropped = Arc::clone(&self.dropped);
+        let dropped = dropped.notified();
+        tokio::pin!(dropped);
+        dropped.as_mut().enable();
         loop {
             let due = self.ticked + self.timing.tick;
             tokio::select! {
                 biased;
                 () = self.cancel.cancelled() => return End::Cancelled,
+                () = &mut dropped => return End::Dropped,
                 chunk = response.chunk() => match chunk {
                     Ok(Some(chunk)) => {
                         let mut input = &chunk[..];
@@ -247,6 +260,8 @@ impl Session {
         };
         let mut was_live = false;
         let mut attempt = 0;
+        // Cut by the user and not yet back.
+        let mut resuming_drop = false;
         loop {
             let request = resuming(&prepared.request, self.last_event_id.as_deref());
             let one = Attempt {
@@ -273,6 +288,7 @@ impl Session {
                     }
                     was_live = true;
                     attempt = 0;
+                    resuming_drop = false;
                     self.status(StreamStatus::Live {
                         handshake,
                         unresponsive: false,
@@ -292,11 +308,19 @@ impl Session {
                         }
                         End::Finished => problem::ended(),
                         End::Broken => problem::lost(),
+                        // Resumed once even when reconnecting is off: that is the test.
+                        End::Dropped => {
+                            resuming_drop = true;
+                            problem::lost()
+                        }
                     }
                 }
                 // Never live, or the server answered with something else than a stream.
                 Err(problem) if !was_live || problem.reply.is_some() => {
                     return StreamStatus::Failed { problem };
+                }
+                Err(problem) if resuming_drop && !reconnect => {
+                    return StreamStatus::Lost { problem };
                 }
                 Err(problem) => problem,
             };
@@ -310,7 +334,12 @@ impl Session {
                 .max(self.timing.retry_floor);
             let delay_ms = u32::try_from(delay.as_millis()).unwrap_or(u32::MAX);
             if attempt == 1 {
-                self.note(StreamRowKind::Drop, &problem.message, None);
+                let why = if resuming_drop {
+                    "Dropped by you"
+                } else {
+                    &problem.message
+                };
+                self.note(StreamRowKind::Drop, why, None);
             }
             self.note(StreamRowKind::Wait, "Waiting to reconnect", Some(delay_ms));
             self.status(StreamStatus::Reconnecting {

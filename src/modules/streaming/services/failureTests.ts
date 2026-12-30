@@ -1,5 +1,5 @@
 import { showFailure } from "../../../components/toast/toast";
-import { faultStream, type StreamFault, type StreamPayload } from "../../../lib/ipc/stream";
+import { faultStream, type StreamFault, type StreamPayload, type StreamPracticeAct } from "../../../lib/ipc/stream";
 import type { Result } from "../../../lib/ipc/result";
 import { useStreamSessions } from "../store/sessions";
 import { sendChat } from "./chat";
@@ -34,6 +34,43 @@ const report = (sent: Promise<Result<void>>) =>
   });
 
 const numberOf = (id: string) => useStreamSessions.getState().sessions[id]?.number ?? null;
+
+/** The tests of a live event stream; the practice server can also be asked to misbehave. */
+export function eventStreamTests(connectionId: string, address: string): FailureTest[] {
+  const ask = (act: StreamPracticeAct) =>
+    faultStream(connectionId, numberOf(connectionId) ?? 0, 0, { type: "practice", act });
+  // The other example ends by itself.
+  const practice = /^\s*practice:(notifications|values)\s*$/.exec(address)?.[1];
+  const tests: (FailureTest | false)[] = [
+    {
+      label: "Drop and resume",
+      detail: "Cuts the connection and reconnects with Last-Event-ID. Lost and repeated IDs are listed",
+      run: () => void drop(connectionId),
+    },
+    practice !== undefined && {
+      label: "Go silent",
+      detail: "The practice server sends nothing for 8 s. A silence check should fail",
+      run: () => report(ask("delay")),
+    },
+    practice === "notifications" && {
+      label: "Skip an ID",
+      detail: "The practice server leaves one number out. It should be listed as lost",
+      run: () => report(ask("skipId")),
+    },
+    practice !== undefined && {
+      label: "Close early",
+      detail: "The practice server ends the stream. It resumes only when reconnecting is on",
+      run: () => report(ask("closeEarly")),
+    },
+    practice !== undefined && {
+      label: "Refuse the reconnect",
+      detail: "Cuts the connection, and the practice server answers 503. The session should fail and say why",
+      // Asked before the cut, or the reconnect could be answered first.
+      run: () => void ask("refuse").then((asked) => (asked.ok ? drop(connectionId) : showFailure(asked.failure))),
+    },
+  ];
+  return tests.filter((test) => test !== false);
+}
 
 export function failureTests({ connectionId, socketIo, chat, people }: Options): FailureTest[] {
   const connected = people.flatMap((person, index) => (person.live ? [index] : []));

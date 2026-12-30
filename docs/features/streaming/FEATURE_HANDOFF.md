@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: releases 1 (SSE) and 2 (WebSocket and Socket.IO) are built; release 3 (checks and failure tests) has slices 1 to 3 of 8; releases 4 and 5 are not started; all on the `streaming` branch; not released (development builds only)
+- State: releases 1 (SSE) and 2 (WebSocket and Socket.IO) are built; release 3 (checks and failure tests) has slices 1 to 4 of 8; releases 4 and 5 are not started; all on the `streaming` branch; not released (development builds only)
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-30
-- Next responsible role: developer, to build release 3 slice 4 (drop and resume for SSE)
+- Next responsible role: developer, to build release 3 slice 5 (export a session as JSON Lines)
 
 ## Objective and scope
 
@@ -98,6 +98,9 @@
 - Release 3 slice 3 (2026-12-30, Windows): failure tests for WebSocket and Socket.IO. Rust format, clippy and tests,
   typecheck, lint, streaming UI tests (81 passed, then one more for the production question, 24/24 in the app file)
   and build pass. What was tried in the app: plan §16.
+- Release 3 slice 4 (2026-12-30, Windows): drop and resume for SSE with lost and repeated IDs, and the practice server
+  misbehaving on request. Rust format, clippy and tests, typecheck, lint, UI tests (637 passed, 14 skipped) and build
+  pass. What was tried in the app: plan §16.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -110,8 +113,7 @@
 
 ## Next steps
 
-1. Release 3, slice 4: drop and resume for SSE, and the practice server misbehaving on request (plan §16.2), then
-   slices 5 to 8.
+1. Release 3, slice 5: export a session as JSON Lines, secrets masked (plan §16.2), then slices 6 to 8.
 2. The owner reads plan §16.1 and tries Checks in a development build.
 3. Close what release 2 left open: NFR-1 with a production UI, a proxy, TLS (`wss://`), a screen reader, macOS and
    Linux (plan §15). A pull request runs CI on Linux and macOS; a push to `streaming` does not.

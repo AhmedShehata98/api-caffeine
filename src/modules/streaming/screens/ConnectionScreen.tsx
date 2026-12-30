@@ -35,13 +35,14 @@ import { largeTonalButtonClass, paneClass } from "../components/styles";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
-import { failureTests } from "../services/failureTests";
+import { eventStreamTests, failureTests } from "../services/failureTests";
 import { applyMapping } from "../services/mapping";
 import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName, toSocketIo } from "../services/models";
 import { openSaved } from "../services/openConnection";
 import { addMessage, connectedPart } from "../services/savedMessages";
 import type { ProblemAction } from "../services/problemText";
 import { saveConnection } from "../services/saveFlow";
+import { resumeReport } from "../services/resume";
 import { rowsAt } from "../services/timeline";
 import { isUnsaved, useStreamDrafts } from "../store/drafts";
 import { isOpen, useStreamSessions } from "../store/sessions";
@@ -272,6 +273,7 @@ export function ConnectionScreen() {
   const moment = rewind?.session === sessionNumber ? rewind.moment : null;
   // The preview and the lists take the cut rows, so none of them knows about rewind.
   const shownRows = rowsAt(allRows, moment);
+  const report = webSocket ? null : resumeReport(shownRows);
   const selected = selection?.session === sessionNumber ? selection.sequence : null;
   const select = (sequence: number | null) => setSelection(sequence === null ? null : { session: sessionNumber, sequence });
   const over = moment === null && session !== undefined && (session.status.state === "closed" || session.status.state === "lost");
@@ -347,14 +349,23 @@ export function ConnectionScreen() {
         <ParticipantBar connectionId={id} names={names} session={session} />
       ) : null}
       <div className="min-h-0 flex-1">{preview}</div>
-      {webSocket && session.status.state === "live" ? (
+      {!webSocket && report ? (
+        <p role="status" className="shrink-0 px-4 pt-2 text-center text-sm text-on-surface-variant">
+          {report}
+        </p>
+      ) : null}
+      {session.status.state === "live" ? (
         <FailureTests
-          tests={failureTests({
-            connectionId: id,
-            socketIo: session.applied.socketio !== null,
-            chat: shownPreview(open.draft.mapping, shownRows, true) === "chat",
-            people: senders,
-          })}
+          tests={
+            webSocket
+              ? failureTests({
+                  connectionId: id,
+                  socketIo: session.applied.socketio !== null,
+                  chat: shownPreview(open.draft.mapping, shownRows, true) === "chat",
+                  people: senders,
+                })
+              : eventStreamTests(id, session.applied.request.url)
+          }
           production={environment?.isProduction ? environment.name : null}
         />
       ) : null}
