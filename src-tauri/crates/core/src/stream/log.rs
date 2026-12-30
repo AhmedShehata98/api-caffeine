@@ -3,8 +3,10 @@
 use std::collections::VecDeque;
 use std::time::Instant;
 
+use super::checks::{Arrivals, Checks};
 use super::model::{
-    StreamDirection, StreamField, StreamFormat, StreamMapping, StreamRow, StreamRowKind, StreamRows,
+    StreamCheck, StreamCheckResult, StreamDirection, StreamField, StreamFormat, StreamMapping,
+    StreamRow, StreamRowKind, StreamRows,
 };
 use super::path;
 use super::project::Projector;
@@ -15,6 +17,16 @@ const EXTRACT_CHARS: usize = 200;
 /// Messages looked at when suggesting paths, newest first.
 const SUGGEST_FROM: usize = 50;
 const SUGGESTIONS: usize = 40;
+/// What some AI APIs send last. It ends the stream and is not data.
+const END_MARKER: &str = "[DONE]";
+
+fn elapsed_ms(since: Instant) -> u64 {
+    u64::try_from(since.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
+fn is_received(row: &StreamRow) -> bool {
+    row.kind == StreamRowKind::Message && row.direction == StreamDirection::Received
+}
 
 /// A row to be added.
 pub struct NewRow {
@@ -67,6 +79,8 @@ pub struct Log {
     framing: Framing,
     /// Socket.IO with recovery: the server marks its events with where they stand.
     offsets: bool,
+    arrivals: Arrivals,
+    checks: Checks,
 }
 
 /// How the content of a message sits in what is kept of it.
@@ -152,6 +166,8 @@ impl Log {
             sent: 0,
             framing,
             offsets: false,
+            arrivals: Arrivals::default(),
+            checks: Checks::default(),
         }
     }
 
@@ -165,7 +181,7 @@ impl Log {
         }
         let mut row = StreamRow {
             sequence: self.head,
-            at_ms: u64::try_from(self.began.elapsed().as_millis()).unwrap_or(u64::MAX),
+            at_ms: elapsed_ms(self.began),
             direction: new.direction,
             kind: new.kind,
             format: new.format,
@@ -178,6 +194,14 @@ impl Log {
             item: None,
         };
         project(&mut self.projector, &mut row, &new.raw, self.framing);
+        if is_received(&row) {
+            self.arrivals.add(row.at_ms);
+            if self.checks.reads() {
+                let content = content(&new.raw, self.framing, self.offsets);
+                let marker = self.framing == Framing::EventStream && content == END_MARKER;
+                self.checks.read(row.at_ms, &content, marker);
+            }
+        }
         self.bytes += new.raw.len();
         self.entries.push_back(Entry { row, raw: new.raw });
         // The newest row always stays, however large.
@@ -188,6 +212,31 @@ impl Log {
                 self.bytes -= old.raw.len();
             }
         }
+    }
+
+    /// The results of `checks`. Ones that differ from last time first read the kept messages.
+    pub fn check(&mut self, checks: Vec<StreamCheck>, live: bool) -> Vec<StreamCheckResult> {
+        if !self.checks.same(&checks) {
+            let mut next = Checks::new(checks);
+            if next.reads() {
+                for Entry { row, raw } in &self.entries {
+                    if !is_received(row) {
+                        continue;
+                    }
+                    let content = content(raw, self.framing, self.offsets);
+                    let marker = self.framing == Framing::EventStream && content == END_MARKER;
+                    next.read(row.at_ms, &content, marker);
+                }
+            }
+            self.checks = next;
+        }
+        // Once ended, the last row says when.
+        let end = if live {
+            elapsed_ms(self.began)
+        } else {
+            self.entries.back().map_or(0, |e| e.row.at_ms)
+        };
+        self.checks.results(&self.arrivals, end, live)
     }
 
     /// Reads every kept message again with other paths.
@@ -302,6 +351,7 @@ impl Log {
 
 #[cfg(test)]
 mod tests {
+    use super::super::model::StreamCheckRule;
     use super::*;
 
     fn message(raw: &str) -> NewRow {
@@ -336,6 +386,22 @@ mod tests {
         assert_eq!(page.rows.len(), 1);
         assert_eq!(page.first, 2);
         assert_eq!(page.rows[0].extract.len(), EXTRACT_CHARS);
+    }
+
+    #[test]
+    fn checks_read_the_kept_rows_once_and_then_each_new_one() {
+        let checks = || {
+            vec![StreamCheck {
+                id: "a".into(),
+                rule: StreamCheckRule::Json,
+            }]
+        };
+        let mut log = Log::new(StreamMapping::default(), Framing::EventStream);
+        log.push(message("data: {}"));
+        assert_eq!(log.check(checks(), true)[0].note, "1 checked");
+        log.push(message("data: nope"));
+        log.push(message("data: [DONE]"));
+        assert_eq!(log.check(checks(), true)[0].note, "1 of 2 are not JSON");
     }
 
     #[test]

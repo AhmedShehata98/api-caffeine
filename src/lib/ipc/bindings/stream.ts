@@ -3,6 +3,21 @@ import type { HeaderEntry, HttpRequestDraft } from "./request";
 
 export type SocketIoTransport = "upgrade" | "websocket" | "polling";
 
+/**
+ * A check the core works out from the received messages.
+ */
+export type StreamCheck = { id: string, rule: StreamCheckRule, };
+
+export type StreamCheckResult = { id: string, state: StreamCheckState, 
+/**
+ * What was measured, in one sentence.
+ */
+note: string, };
+
+export type StreamCheckRule = { "type": "firstMessage", withinMs: number, } | { "type": "silence", maxMs: number, } | { "type": "match", path: string, equals: string, withinMs: number, } | { "type": "json" };
+
+export type StreamCheckState = "passed" | "failed" | "waiting";
+
 export type StreamClosedBy = "user" | "server" | "serverAskedToStop";
 
 export type StreamDirection = "sent" | "received";

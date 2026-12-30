@@ -53,6 +53,7 @@ fn main() {
             "stream_rows",
             "stream_message",
             "stream_search",
+            "stream_check",
             "stream_set_mapping",
             "stream_suggest_fields",
             "stream_send",
