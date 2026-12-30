@@ -5,7 +5,14 @@ import { practicePreviews, practiceScheme, type PracticeExample } from "../const
 import { streamingPath } from "../constants/paths";
 import { useStreamDrafts, type OpenConnection } from "../store/drafts";
 import { nameFromAddress } from "./address";
-import { emptyConnectionDraft, emptyMapping, mapSecrets, type ConnectionDraft, type StreamConnection } from "./models";
+import {
+  emptyConnectionDraft,
+  emptyMapping,
+  mapSecrets,
+  type ConnectionDraft,
+  type StreamConnection,
+  type StreamProtocol,
+} from "./models";
 import { ensureStreamScope } from "./scope";
 
 /** Opens a saved connection for editing, with the secret values this device holds. */
@@ -29,11 +36,15 @@ export async function openSaved(connection: StreamConnection): Promise<void> {
 }
 
 /** A new connection that is not saved. Returns its id. */
-export function openNew(projectId: string, draft: ConnectionDraft = emptyConnectionDraft("New stream")): string {
+export function openNew(
+  projectId: string,
+  draft: ConnectionDraft = emptyConnectionDraft("New stream"),
+  protocol: StreamProtocol = "sse",
+): string {
   const open: OpenConnection = {
     id: crypto.randomUUID(),
     projectId,
-    protocol: "sse",
+    protocol,
     saved: null,
     baseline: draft,
     draft,
@@ -53,5 +64,6 @@ export function openPractice(projectId: string, { id, name }: PracticeExample): 
 /** A request as a new, unsaved connection; the request itself is not touched. Returns its path. */
 export function openRequestAsStream(projectId: string, request: ConnectionDraft["request"]): string {
   const draft = { ...emptyConnectionDraft(nameFromAddress(request.url)), request: structuredClone(request) };
-  return `${streamingPath}/sse/${openNew(projectId, draft)}`;
+  const protocol = /^wss?:\/\//i.test(request.url.trim()) ? "websocket" : "sse";
+  return `${streamingPath}/${protocol}/${openNew(projectId, draft, protocol)}`;
 }

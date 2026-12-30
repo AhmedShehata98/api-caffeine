@@ -1,7 +1,16 @@
 import { useEffect, useState } from "react";
 
+import type { StreamStatus } from "../../../../lib/ipc/stream";
+import { closeMeaning } from "../../constants/closeCodes";
+
 import { markOfSession, type Session } from "../../store/sessions";
 import { StatusMark } from "../StatusMark";
+
+function closedLabel({ by, code, reason }: Extract<StreamStatus, { state: "closed" }>): string {
+  const who = by === "user" ? "Closed" : "Closed by the server";
+  if (code === null) return who;
+  return `${who}: ${code}, ${closeMeaning(code)}${reason === "" ? "" : ` · ${reason}`}`;
+}
 
 export function statusLabel(session: Session | undefined): string {
   if (!session) return "Not connected";
@@ -9,12 +18,14 @@ export function statusLabel(session: Session | undefined): string {
   switch (status.state) {
     case "connecting":
       return "Connecting";
-    case "live":
-      return `Live · ${status.handshake.status}`;
+    case "live": {
+      const { status: code, subprotocol } = status.handshake;
+      return `Live · ${code}${subprotocol ? ` · ${subprotocol}` : ""}`;
+    }
     case "reconnecting":
       return `Reconnecting, attempt ${status.attempt}`;
     case "closed":
-      return status.by === "user" ? "Closed" : "Closed by the server";
+      return closedLabel(status);
     case "lost":
       return "Connection lost";
     case "failed":

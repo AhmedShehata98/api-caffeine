@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useParams } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 
 import { outlinedButtonClass } from "../../../components/buttons";
@@ -11,10 +11,11 @@ import { useCanEdit, useCurrentProject } from "../../project/project";
 import { AddressField } from "../components/home/AddressField";
 import { ConnectionList } from "../components/home/ConnectionList";
 import { PracticeCards } from "../components/home/PracticeCards";
+import { ProtocolTabs } from "../components/ProtocolTabs";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { streamController } from "../services/controller";
-import type { StreamConnection } from "../services/models";
+import { isAvailable, type StreamConnection, type StreamProtocol } from "../services/models";
 import { openNew, openPractice } from "../services/openConnection";
 import { closeSession, connect } from "../services/connect";
 import { useStreamDrafts } from "../store/drafts";
@@ -50,43 +51,59 @@ async function remove(connection: StreamConnection) {
   useStreamDrafts.getState().discard(connection.id);
 }
 
-/** The home of SSE: open an address, or one of the saved connections. */
+const homes = {
+  sse: { title: "Server-sent events", about: "Connect to an event stream and see every message as it came." },
+  websocket: { title: "WebSocket", about: "Open a socket, send messages and see everything that goes both ways." },
+};
+
+/** The home of a protocol: open an address, or one of the saved connections. */
 export function StreamingHomeScreen() {
   const navigate = useNavigate();
+  const { protocol: routeProtocol } = useParams({ strict: false });
+  const protocol = isAvailable(routeProtocol) ? routeProtocol : "sse";
   const projectId = useCurrentProject().data?.id;
   const canEdit = useCanEdit();
   const query = useStreamConnections();
   const sessions = useStreamSessions((s) => s.sessions);
-  const connections = query.data ?? [];
+  const all = query.data ?? [];
+  const connections = all.filter((c) => c.protocol === protocol);
 
-  const show = (connectionId: string) => void navigate({ to: connectionPath, params: { protocol: "sse", connectionId } });
+  const show = (connectionId: string, under: StreamProtocol = protocol) =>
+    void navigate({ to: connectionPath, params: { protocol: under, connectionId } });
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="flex h-full min-h-0 flex-col">
+      <ProtocolTabs current={protocol} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
         <header className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="font-headline text-headline-s">Server-sent events</h1>
-            <p className="text-sm text-on-surface-variant">Connect to an event stream and see every message as it came.</p>
+            <h1 className="font-headline text-headline-s">{homes[protocol].title}</h1>
+            <p className="text-sm text-on-surface-variant">{homes[protocol].about}</p>
           </div>
           <button
             type="button"
             className={outlinedButtonClass}
             disabled={projectId === undefined}
-            onClick={() => projectId !== undefined && show(openNew(projectId))}
+            onClick={() => projectId !== undefined && show(openNew(projectId, undefined, protocol))}
           >
             <Plus size={18} aria-hidden /> New connection
           </button>
         </header>
-        <AddressField onOpen={({ draft }) => projectId !== undefined && show(openNew(projectId, draft))} />
-        <PracticeCards
-          onStart={(example) => {
-            if (projectId === undefined) return;
-            const id = openPractice(projectId, example);
-            void connect(id);
-            show(id);
-          }}
+        <AddressField
+          protocol={protocol}
+          onOpen={(read) => projectId !== undefined && show(openNew(projectId, read.draft, read.protocol), read.protocol)}
         />
+        {protocol === "sse" ? (
+          <PracticeCards
+            onStart={(example) => {
+              if (projectId === undefined) return;
+              const id = openPractice(projectId, example);
+              void connect(id);
+              show(id);
+            }}
+          />
+        ) : null}
         {query.isPending ? <LoadingView label="Loading connections…" /> : null}
         {query.isError ? <ErrorView message={failureMessage(query.error)} onRetry={() => void query.refetch()} /> : null}
         {query.isSuccess ? (
@@ -98,12 +115,13 @@ export function StreamingHomeScreen() {
             onRename={(c) => void rename(c)}
             onDuplicate={(c) =>
               void streamController
-                .duplicate(c, connections.map((x) => x.draft.name))
+                .duplicate(c, all.map((x) => x.draft.name))
                 .then(report)
             }
             onDelete={(c) => void remove(c)}
           />
         ) : null}
+      </div>
       </div>
     </div>
   );

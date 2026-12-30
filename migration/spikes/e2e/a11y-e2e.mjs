@@ -107,6 +107,12 @@ for (let pass = 0; pass < 2; pass++) {
       await scan(name, `stream ${preview}`);
     }
     await press("button", "All connections");
+    await press('nav[aria-label="Protocols"] button', "WebSocket");
+    await scan(name, "WebSocket home");
+    await press("main button", "New connection");
+    await scan(name, "WebSocket setup and send bar");
+    await press("button", "All connections");
+    await press('nav[aria-label="Protocols"] button', "SSE");
   }
   await go("Collections");
   await press("main button", "New request");

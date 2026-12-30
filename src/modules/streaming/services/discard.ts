@@ -13,5 +13,5 @@ export function discardStreamWork(): void {
   discardStreamDrafts();
   useStreamSessions.setState({ sessions: {} });
   useStreamTraffic.setState({ traffic: {} });
-  useStreamView.setState({ lastId: null });
+  useStreamView.setState({ lastIds: {}, composers: {} });
 }

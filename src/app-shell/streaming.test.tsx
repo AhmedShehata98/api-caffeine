@@ -61,11 +61,13 @@ let auth: ReturnType<typeof fakeAuthRepository>;
 let events: { onmessage: (message: unknown) => void };
 let connectArgs: Record<string, unknown>;
 let rows: Record<string, unknown>[];
+/** What the send bar handed to Rust. */
+let sent: unknown[];
 
 beforeEach(() => {
   clearDialogs();
   discardStreamWork();
-  useStreamView.setState({ lastId: null });
+  useStreamView.setState({ protocol: "sse", lastIds: {}, composers: {} });
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-key");
   queryClient.clear();
@@ -73,6 +75,7 @@ beforeEach(() => {
   calls = [];
   scopes = [];
   rows = [];
+  sent = [];
   const base = fakeBackend();
   core.invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
     if (cmd.startsWith("stream_")) calls.push(cmd);
@@ -93,6 +96,11 @@ beforeEach(() => {
       case "stream_disconnect":
       case "stream_set_mapping":
       case "stream_forget":
+      case "stream_close":
+      case "stream_drop":
+        return null;
+      case "stream_send":
+        sent.push(args?.["payload"]);
         return null;
       case "stream_connect":
         events = args?.["events"] as typeof events;
@@ -377,5 +385,138 @@ describe("Streaming", () => {
     await openHome();
     await openPasted("https://api.test/events");
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
+  });
+
+  async function openSocketHome() {
+    await openHome();
+    await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
+    await screen.findByRole("heading", { name: "WebSocket" });
+  }
+
+  const socketStatus = { state: "live", handshake: { ...handshake, status: 101, subprotocol: "chat.v2" } };
+  const frame = (sequence: number, direction: string, extract: string, more: object = {}) => ({
+    ...row(sequence, null, extract),
+    direction,
+    format: "text",
+    ...more,
+  });
+  const message = () => screen.getByRole("textbox", { name: "Message" });
+
+  async function connectSocket() {
+    await openSocketHome();
+    await openPasted("wss://api.test/chat");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+  }
+
+  it("sets up a WebSocket, offers its subprotocols and saves it", async () => {
+    await openSocketHome();
+    expect(screen.queryByRole("button", { name: /^AI answer/ })).not.toBeInTheDocument();
+    await openPasted("wss://api.test/chat");
+    expect(screen.getByText("Opens a WebSocket to wss://api.test/chat")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Body/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: /^Auth/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Bearer token" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Headers/ }));
+    expect(screen.getByText(/A web page cannot set headers on a WebSocket/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^Options/ }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Subprotocols" }), "chat.v2, json");
+    expect(screen.getByText("Offers chat.v2, json")).toBeInTheDocument();
+    expect(await violations()).toEqual([]);
+
+    await save();
+    expect(world.rows[0]).toMatchObject({ protocol: "websocket", settings: { subprotocols: ["chat.v2", "json"] } });
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    expect(connectArgs["target"]).toMatchObject({ kind: { type: "webSocket", subprotocols: ["chat.v2", "json"] } });
+  });
+
+  it("sends text, JSON, hex and Base64, and shows both ways", async () => {
+    await connectSocket();
+    rows = [frame(1, "sent", "hello there"), frame(2, "received", "00 ff", { format: "binary" })];
+    await status(socketStatus);
+    await send({ type: "tick", session: 1, head: 2, sent: 1, received: 1 });
+    expect(screen.getAllByText("Live · 101 · chat.v2")).not.toHaveLength(0);
+    expect(await screen.findByRole("button", { name: /From you, message hello there/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /From server, binary 00 ff/ })).toBeInTheDocument();
+    expect(await violations()).toEqual([]);
+
+    await userEvent.type(message(), "hi");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(sent).toEqual([{ type: "text", text: "hi" }]));
+    // Sending with the keys must not also disconnect.
+    expect(calls).not.toContain("stream_disconnect");
+
+    await userEvent.click(screen.getByRole("radio", { name: "Hex" }));
+    await userEvent.clear(message());
+    await userEvent.type(message(), "0");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter pairs of hex digits");
+    await userEvent.type(message(), "0 ff 07");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(sent.at(-1)).toEqual({ type: "base64", data: "AP8H" }));
+
+    await userEvent.click(screen.getByRole("radio", { name: "JSON" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("This is not valid JSON.");
+
+    await userEvent.click(screen.getByRole("radio", { name: "Base64" }));
+    await userEvent.clear(message());
+    await userEvent.type(message(), "AP8H");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(sent).toHaveLength(3));
+  });
+
+  it("closes with a chosen code, or drops, and says how it ended", async () => {
+    await connectSocket();
+    await status(socketStatus);
+    const choose = async (name: RegExp) => {
+      await userEvent.click(screen.getByRole("button", { name: "Ways to close" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name }));
+    };
+    await choose(/Close 1001, going away/);
+    await waitFor(() => expect(calls).toContain("stream_close"));
+    await choose(/Drop without closing/);
+    await waitFor(() => expect(calls).toContain("stream_drop"));
+
+    await choose(/Close with a code/);
+    const box = await dialog();
+    expect(box.getByText("private to the application")).toBeInTheDocument();
+    await userEvent.type(box.getByRole("textbox", { name: "Reason" }), "done");
+    await userEvent.click(box.getByRole("button", { name: "Close connection" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(calls.filter((c) => c === "stream_close")).toHaveLength(2);
+
+    await status({ state: "closed", by: "server", code: 4000, reason: "done" });
+    expect(screen.getAllByText("Closed by the server: 4000, private to the application · done")).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Ways to close" })).not.toBeInTheDocument();
+  });
+
+  it("shows what a server answered when it refused the WebSocket", async () => {
+    await connectSocket();
+    await status({
+      state: "failed",
+      problem: {
+        reason: "refused",
+        message: "The server answered 403 instead of opening a WebSocket.",
+        reply: { status: 403, headers: [{ name: "x-why", values: ["origin"] }], body: "origin not allowed" },
+      },
+    });
+    expect(screen.getByRole("heading", { name: "The server refused to open a WebSocket" })).toBeInTheDocument();
+    expect(screen.getByText(/origin not allowed/)).toHaveTextContent("x-why: origin");
+  });
+
+  it("returns to what was open under a tab, and opens its home from the tab", async () => {
+    await openSocketHome();
+    await openPasted("wss://api.test/chat");
+    await userEvent.click(screen.getByRole("button", { name: "SSE" }));
+    await screen.findByRole("heading", { name: "Server-sent events" });
+    await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
+    await screen.findByRole("heading", { name: "Ready to connect" });
+    await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
+    await screen.findByRole("heading", { name: "WebSocket" });
   });
 });

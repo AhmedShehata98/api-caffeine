@@ -1,13 +1,14 @@
 import { create } from "zustand";
 
 import type { StreamStatus } from "../../../lib/ipc/stream";
-import type { ConnectionDraft, StreamMark } from "../services/models";
+import type { ConnectionDraft, StreamMark, StreamProtocol } from "../services/models";
 
 /** A connection that was connected in this window: live, or ended with its messages kept. */
 export interface Session {
   /** Tells the events of one Connect from those of an earlier one. */
   attempt: number;
   projectId: string;
+  protocol: StreamProtocol;
   name: string;
   /** The number Rust gave it; `null` until it answered. */
   number: number | null;

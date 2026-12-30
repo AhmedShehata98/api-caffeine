@@ -34,6 +34,7 @@ export function MessageDetail({ connectionId, session, row, onClose }: Props) {
   const fields = [
     ["Event", row.event],
     ["ID", row.eventId],
+    ["Format", row.format === "binary" ? "Binary" : null],
     ["Retry", row.retryMs === null ? null : `${row.retryMs} ms`],
     ["Size", `${row.size} B`],
   ].filter((field): field is [string, string] => field[1] !== null);

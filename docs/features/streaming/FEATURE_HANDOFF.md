@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session, no UI) on `feat/streaming-ws-session`; not released
+- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session) merged, slice 2 (WebSocket tab) on `feat/streaming-ws-section`; not released
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-30
-- Next responsible role: developer, release 2 slice 2
+- Next responsible role: developer, release 2 slice 3
 
 ## Objective and scope
 
@@ -70,6 +70,10 @@
 - Differs from the spec or plan: the wave is SVG, not canvas; no new-question field under the AI answer; Flow rows have no "Save" or "Send again"; OpenAI Responses event names were not checked against the docs.
 - WebSocket engine (2026-12-29, Windows): `cargo fmt --check`, clippy with warnings as errors and the workspace tests pass, 17 of them for the engine. Not tested: `wss://` with a real certificate. New crates: `tokio-tungstenite`, `futures-util`, and `hyper`, `hyper-util`, `http-body-util` for the proxy tunnel.
 - Release 2 slice 1 (2026-12-30, Windows): Rust format, clippy and workspace tests, typecheck and UI tests pass; session tests in `tests/stream_websocket.rs`. Not tried in the running app: there is no screen yet. The race between a disconnect and a lost connection is handled but has no test.
+- Release 2 slice 2 (2026-12-30, Windows, local database): typecheck, UI tests and build pass. Tried in the running app
+  against a small echo server: subprotocol, text and hex both ways, `Ctrl+Enter`, close with a code, drop, a refused
+  handshake, save; 1024 × 640 and both themes. `a11y-e2e.mjs`, now with the WebSocket screens, no violations. Not
+  tried: `wss://`, keyboard only, reconnect.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -84,5 +88,5 @@
 
 1. The owner tries Streaming in a development build; a `CHANGELOG.md` entry is written when the gate is removed.
 2. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
-3. Release 2 slice 2: the WebSocket tab, setup, send bar, Flow and Raw. GraphQL slices 2 to 5 come later.
+3. Release 2 slice 3: saved messages, on connect, options, ping. GraphQL slices 2 to 5 come later.
 4. The owner looks at S14 and S15.

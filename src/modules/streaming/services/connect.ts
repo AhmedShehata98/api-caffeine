@@ -1,11 +1,21 @@
 import { showFailure } from "../../../components/toast/toast";
-import { connectStream, disconnectStream, forgetStream, type StreamEvent } from "../../../lib/ipc/stream";
+import {
+  closeStream,
+  connectStream,
+  disconnectStream,
+  dropStream,
+  forgetStream,
+  sendStreamMessage,
+  type StreamEvent,
+  type StreamPayload,
+} from "../../../lib/ipc/stream";
+import type { Result } from "../../../lib/ipc/result";
 import { getSessionStore } from "../../auth/auth";
 import { activeEnvironmentSnapshot } from "../../environments/environments";
 import { useStreamDrafts } from "../store/drafts";
 import { useStreamSessions, type Session } from "../store/sessions";
 import { dropTraffic } from "../store/traffic";
-import { isVariableReference, secretFields, type ConnectionDraft } from "./models";
+import { isVariableReference, secretFields, subprotocolList, type ConnectionDraft } from "./models";
 import { ensureStreamScope } from "./scope";
 
 let attempts = 0;
@@ -39,11 +49,12 @@ function secretKeysOf(draft: ConnectionDraft): string[] {
 export async function connect(id: string): Promise<void> {
   const open = useStreamDrafts.getState().open[id];
   if (!open) return;
-  const { draft, projectId, saved } = open;
+  const { draft, projectId, protocol, saved } = open;
   const attempt = ++attempts;
   const session: Session = {
     attempt,
     projectId,
+    protocol,
     name: draft.name,
     number: null,
     status: { state: "connecting" },
@@ -66,7 +77,15 @@ export async function connect(id: string): Promise<void> {
     projectId,
     secretKeys: secretKeysOf(draft),
     mapping: draft.mapping,
-    kind: { type: "sse" as const, request: draft.request, reconnect: draft.reconnect },
+    kind:
+      protocol === "websocket"
+        ? {
+            type: "webSocket" as const,
+            request: draft.request,
+            reconnect: draft.reconnect,
+            subprotocols: subprotocolList(draft.subprotocols),
+          }
+        : { type: "sse" as const, request: draft.request, reconnect: draft.reconnect },
   };
   const result = await connectStream(target, activeEnvironmentSnapshot(projectId), (e) => onEvent(id, attempt, e));
   if (result.ok) {
@@ -87,6 +106,22 @@ export async function disconnect(id: string): Promise<void> {
     return;
   }
   const result = await disconnectStream(id);
+  if (!result.ok) showFailure(result.failure);
+}
+
+/** The number Rust knows the open session by. */
+const numberOf = (id: string): number => useStreamSessions.getState().sessions[id]?.number ?? 0;
+
+export const sendMessage = (id: string, payload: StreamPayload): Promise<Result<void>> =>
+  sendStreamMessage(id, numberOf(id), payload);
+
+/** Closes a WebSocket with this code; how the server answered shows in the status. */
+export const closeWith = (id: string, code: number, reason: string): Promise<Result<void>> =>
+  closeStream(id, numberOf(id), code, reason);
+
+/** Cuts a WebSocket without a close frame. */
+export async function drop(id: string): Promise<void> {
+  const result = await dropStream(id, numberOf(id));
   if (!result.ok) showFailure(result.failure);
 }
 

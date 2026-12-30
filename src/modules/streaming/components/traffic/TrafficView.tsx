@@ -21,6 +21,8 @@ interface Props {
   head: number;
   /** What was sent to open the stream. */
   request: string;
+  /** What several messages in a row are called. */
+  noun: string;
   tab: TrafficTab;
   onTab: (tab: TrafficTab) => void;
   selected: number | null;
@@ -35,7 +37,7 @@ const chipClass =
   "state-layer h-7 max-w-40 shrink-0 truncate rounded-tag border border-input-border px-2 text-xs aria-pressed:border-transparent aria-pressed:bg-primary-container aria-pressed:text-on-primary-container";
 
 /** The traffic as a flow between the two sides, or every message as it came. */
-export function TrafficView({ connectionId, session, head, request, tab, onTab, selected, onSelect, moment }: Props) {
+export function TrafficView({ connectionId, session, head, request, noun, tab, onTab, selected, onSelect, moment }: Props) {
   const entry = useStreamTraffic((s) => s.traffic[connectionId]);
   const traffic = entry?.session === session ? entry : undefined;
   const [type, setType] = useState<string | null>(null);
@@ -142,7 +144,7 @@ export function TrafficView({ connectionId, session, head, request, tab, onTab, 
                 {(rows?.length ?? 0) === 0 ? "No messages yet." : "No matching messages."}
               </p>
             ) : tab === "flow" ? (
-              <FlowList key={`${type}/${text}`} rows={shown} request={request} selected={selected} onSelect={onSelect} />
+              <FlowList key={`${type}/${text}`} rows={shown} noun={noun} request={request} selected={selected} onSelect={onSelect} />
             ) : (
               <TrafficList key={`${type}/${text}`} rows={shown} selected={selected} onSelect={onSelect} />
             )}
