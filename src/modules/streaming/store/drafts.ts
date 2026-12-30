@@ -26,7 +26,11 @@ export interface OpenConnection {
 
 /** An untouched practice connection holds nothing of the user's, so there is nothing to lose. */
 export const isUnsaved = ({ saved, baseline, draft }: OpenConnection): boolean =>
-  !connectionDraftsEqual(draft, saved || isPractice(baseline.request.url) ? baseline : emptyConnectionDraft(draft.name));
+  !connectionDraftsEqual(
+    draft,
+    // The checks a new connection starts with are not the user's own work.
+    saved || isPractice(baseline.request.url) ? baseline : { ...emptyConnectionDraft(draft.name), checks: baseline.checks },
+  );
 
 interface DraftsState {
   open: Record<string, OpenConnection>;

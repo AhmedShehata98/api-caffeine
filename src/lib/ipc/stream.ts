@@ -15,6 +15,7 @@ import { fail, ok, toFailure, type Result } from "./result";
 export type {
   StreamCheck,
   StreamCheckResult,
+  StreamCheckRule,
   StreamClosedBy,
   StreamDirection,
   StreamEvent,

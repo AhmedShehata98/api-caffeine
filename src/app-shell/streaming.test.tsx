@@ -115,6 +115,8 @@ beforeEach(() => {
         return { rows: rows.filter((r) => (r["sequence"] as number) > (args?.["after"] as number)), first: 1, head: rows.length };
       case "stream_message":
         return new TextEncoder().encode("event: delta\ndata: {}").buffer;
+      case "stream_check":
+        return (args!["checks"] as { id: string }[]).map(({ id }) => ({ id, state: "passed", note: "Fine" }));
       case "stream_search":
         return [2];
       case "parse_curl_command":
@@ -244,6 +246,32 @@ describe("Streaming", () => {
     await status({ state: "closed", by: "server" });
     expect(screen.getByRole("button", { name: "Connect again" })).toBeInTheDocument();
     expect(screen.getByText("plain message", { selector: "span" })).toBeInTheDocument();
+  });
+
+  it("shows each check, adds one and keeps it with the connection", async () => {
+    await connectPasted();
+    rows = [row(1, "delta", "first words")];
+    await status({ state: "live", handshake });
+    await send({ type: "tick", session: 1, head: 1, sent: 0, received: 1 });
+
+    await userEvent.click(await screen.findByRole("tab", { name: /Checks\s*2\/2/ }));
+    expect(screen.getByText("All checks pass")).toBeInTheDocument();
+    expect(screen.getByText("First message within 2.0 s")).toBeInTheDocument();
+    expect(await violations()).toEqual([]);
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Add a check" }), "match");
+    const value = screen.getByRole("textbox", { name: "Value" });
+    await userEvent.clear(value);
+    await userEvent.type(value, "done");
+    expect(screen.getByText("$.type is done within 2.0 s")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Never silent for more than 5.0 s" }));
+    expect(screen.queryByText("Never silent for more than 5.0 s")).not.toBeInTheDocument();
+
+    await save();
+    expect(world.rows[0]!["checks"]).toEqual([
+      { id: "default-firstMessage", type: "firstMessage", withinMs: 2000 },
+      expect.objectContaining({ type: "match", path: "$.type", equals: "done", withinMs: 2000 }),
+    ]);
   });
 
   it("shows the answer, switches the preview and reads other fields of the kept messages", async () => {

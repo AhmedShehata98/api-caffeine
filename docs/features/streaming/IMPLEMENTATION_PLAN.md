@@ -753,7 +753,7 @@ Stories ST-19 to ST-22; requirements FR-16, FR-38, FR-40, FR-68, FR-90 to FR-94 
 | C3 | "Delivery within" is worked out in the UI, from `services/delivery.ts` | The matching by ID is there already (§15, slice 7) |
 | C4 | A check is `passed`, `failed` or `waiting`, with one sentence of what was measured. A failure stays | A late success must not hide a failure |
 | C5 | Checks are saved in the `checks` column; no migration. A kind the app does not know is kept and listed as not supported | Older builds must not delete newer checks |
-| C6 | A new connection starts with the checks of its preview. A saved one with none keeps none | S12; no surprise failures on existing connections |
+| C6 | A new connection starts with checks that suit its protocol: SSE "first message within 2 s" and "no silence over 5 s", WebSocket "every message is JSON"; the AI answer practice also checks its end marker. A saved one with none keeps none | S12; no surprise failures on existing connections. The preview is often unknown until the first message |
 | C7 | A script (FR-94) is the sent messages with their gaps, saved in `settings.script` | Shared with the project like saved messages |
 | C8 | Failure tests ask first when the active environment is marked production (`isProduction`) | FR-93 |
 
@@ -791,3 +791,21 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
 **ST-21 Run again:** the same messages go out with the same gaps (each gap at most 10 s), and the checks start over.
 
 **ST-22 Export:** the file has every kept row with its whole message, secrets are masked, and the app says that message contents are included.
+
+**Slice 1 as built** (2026-12-30, `feat/streaming-checks-engine`):
+
+- `stream/checks.rs` works out "first message", "silence", "match" and "every message is JSON". When messages came is
+  counted from the start; what they said is read from the kept rows when the definitions change, so a changed or new
+  check does not see dropped messages.
+- Silence is counted from the start of the session, also before the first message.
+- At most 20 checks.
+
+**Slice 2 as built** (2026-12-30, `feat/streaming-checks-tab`):
+
+- "Checks" is a third tab of the traffic pane, so checks can be added once a session exists. The results are asked for
+  every 500 ms while the session is open.
+- Delivery and close code are worked out in the UI (`services/checks.ts`).
+- "Check this" on a received text message makes a "match" check from its `type`, `event` or first plain field.
+- Tried in the running app (2026-12-30, Windows, local database): the AI answer practice and the chat practice,
+  "Check this", a close code check, saving, light theme at 1024 × 640; an axe scan of the Checks view found no
+  violations in either theme. Delivery with participants and the keyboard alone were not tried.

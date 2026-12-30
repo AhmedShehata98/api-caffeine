@@ -5,6 +5,7 @@ import { practiceScheme, type PracticeExample } from "../constants/practice";
 import { streamingPath } from "../constants/paths";
 import { useStreamDrafts, type OpenConnection } from "../store/drafts";
 import { nameFromAddress } from "./address";
+import { defaultChecks } from "./checks";
 import {
   emptyConnectionDraft,
   emptyMapping,
@@ -41,13 +42,14 @@ export function openNew(
   draft: ConnectionDraft = emptyConnectionDraft("New stream"),
   protocol: StreamProtocol = "sse",
 ): string {
+  const started = draft.checks.length > 0 ? draft : { ...draft, checks: defaultChecks(protocol) };
   const open: OpenConnection = {
     id: crypto.randomUUID(),
     projectId,
     protocol,
     saved: null,
-    baseline: draft,
-    draft,
+    baseline: started,
+    draft: started,
     missing: [],
   };
   useStreamDrafts.getState().start(open);
@@ -60,7 +62,10 @@ export function openPractice(projectId: string, protocol: StreamProtocol, exampl
   const request = { ...empty.request, url: `${practiceScheme}${example.id}` };
   const messages = (example.messages ?? []).map((m) => ({ ...m, id: crypto.randomUUID(), format: "json" as const }));
   const mapping = example.preview ? emptyMapping(example.preview) : empty.mapping;
-  return openNew(projectId, { ...empty, request, messages, mapping }, protocol);
+  const checks = defaultChecks(protocol);
+  // An answer is complete only with its end marker.
+  if (example.preview === "answer") checks.push({ id: "default-done", rule: { type: "match", path: "", equals: "[DONE]", withinMs: 30_000 } });
+  return openNew(projectId, { ...empty, request, messages, mapping, checks }, protocol);
 }
 
 /** A request as a new, unsaved connection; the request itself is not touched. Returns its path. */

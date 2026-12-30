@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session) merged, slices 2 and 3 (WebSocket tab, saved messages, ping, options) merged, slice 4 (practice chat server) merged, slice 5 (participants and lanes) merged, slice 6 (chat preview and live values) merged, slice 7 (delivery marks) merged; spike SP-4 done: own Socket.IO codec; slices 9 and 10 (Socket.IO engine and screens) done, the last on `feat/streaming-socketio-ui`; not released
+- State: releases 1 (SSE) and 2 (WebSocket and Socket.IO) are built; release 3 (checks and failure tests) has slices 1 and 2 of 8; releases 4 and 5 are not started; all on the `streaming` branch; not released (development builds only)
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-30
-- Next responsible role: owner, to decide what follows release 2
+- Next responsible role: developer, to build release 3 slice 3 (test a failure)
 
 ## Objective and scope
 
@@ -49,6 +49,8 @@
 | No automatic reconnect by default | proposed | matches GraphQL FR-24 |
 | The WebSocket engine is built now, before GraphQL slices 2 to 4, and release 2 follows | confirmed | user answer, 2026-12-29; replaces the order in the row on release 1 |
 | Release 2 plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §15 | confirmed | user reply, 2026-12-30 |
+| Release 3 follows release 2; GraphQL slices 2 to 5 wait | confirmed | user request "continue releases", 2026-12-30 |
+| Release 3 decisions C1 to C8 and slices: plan §16 | proposed | written 2026-12-30 |
 
 ## Technical context
 
@@ -91,6 +93,8 @@
 - Release 2 slice 7 (2026-12-30, Windows): typecheck, UI tests and build pass. Tried in the running app: delivery times
   and "was offline" in the practice room; `a11y-e2e.mjs` no violations. "Waiting", "Not received" and a server without
   IDs are covered by tests only.
+- Release 3 slices 1 and 2 (2026-12-30, Windows): check engine and Checks tab. Rust format, clippy and tests, typecheck,
+  lint, UI tests (629 passed, 14 skipped) and build pass. What was tried in the app: plan §16.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -103,8 +107,9 @@
 
 ## Next steps
 
-1. The owner tries Streaming in a development build; a `CHANGELOG.md` entry is written when the gate is removed.
-2. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
-3. Release 2 is built. Open before it ships: NFR-1 with a production UI, a proxy, TLS, a screen reader, macOS and
-   Linux (plan §15, slice 10). GraphQL slices 2 to 5 come later.
-4. The owner looks at S14 and S15.
+1. Release 3, slice 3: failure tests and the question for production environments (plan §16.2), then slices 4 to 8.
+2. The owner reads plan §16.1 and tries Checks in a development build.
+3. Close what release 2 left open: NFR-1 with a production UI, a proxy, TLS (`wss://`), a screen reader, macOS and
+   Linux (plan §15). A pull request runs CI on Linux and macOS; a push to `streaming` does not.
+4. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
+5. The owner looks at S14 and S15.
