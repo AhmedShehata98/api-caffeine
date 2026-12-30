@@ -587,4 +587,21 @@ describe("Streaming", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("button", { name: "Reconnect to apply" })).not.toBeInTheDocument();
   });
+
+  it("opens a practice socket in one click, with its messages", async () => {
+    await openSocketHome();
+    await userEvent.click(screen.getByRole("button", { name: /^Live prices/ }));
+    expect(await screen.findByRole("heading", { name: "Practice: Live prices" })).toBeInTheDocument();
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    expect(connectArgs["target"]).toMatchObject({
+      kind: {
+        type: "webSocket",
+        request: { url: "practice:prices" },
+        onConnect: [{ type: "text", text: '{"type":"subscribe"}' }],
+      },
+    });
+    await status(socketStatus);
+    await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
+    expect(await screen.findByRole("menuitem", { name: "Send Unsubscribe" })).toBeInTheDocument();
+  });
 });

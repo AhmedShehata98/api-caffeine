@@ -17,7 +17,7 @@ export function ReadyView({ protocol, draft }: { protocol: StreamProtocol; draft
   const offered = webSocket ? subprotocolList(draft.subprotocols) : [];
   const lines = [
     isPractice(request.url)
-      ? "Runs a practice stream on this computer"
+      ? `Runs a practice ${webSocket ? "socket" : "stream"} on this computer`
       : webSocket
         ? `Opens a WebSocket to ${request.url.trim()}`
         : `Sends one ${request.method} request to ${request.url.trim()}`,

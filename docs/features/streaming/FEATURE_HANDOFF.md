@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session) merged, slice 2 (WebSocket tab) merged, slice 3 (saved messages, ping, options) on `feat/streaming-ws-messages`; not released
+- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session) merged, slices 2 and 3 (WebSocket tab, saved messages, ping, options) merged, slice 4 (practice chat server) on `feat/streaming-ws-practice`; not released
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-30
-- Next responsible role: developer, release 2 slice 4
+- Next responsible role: developer, release 2 slice 5
 
 ## Objective and scope
 
@@ -78,6 +78,9 @@
   pass. Tried in the running app: a message sent on connect, ping and pong, a saved message sent from the menu and one
   saved from the traffic, all kept after a reload; `a11y-e2e.mjs` no violations. Not tried in the app: a server that
   stops answering pings (covered by a Rust test), a custom close code and the size limit (tests), `wss://`.
+- Release 2 slice 4 (2026-12-30, Windows): Rust format, clippy and tests, typecheck, UI tests and build pass. Tried
+  in the running app: both cards connect in one click, the room answers a saved message, prices arrive after the
+  subscribe; `a11y-e2e.mjs` no violations. Two members in one room is covered by a Rust test only.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -92,5 +95,5 @@
 
 1. The owner tries Streaming in a development build; a `CHANGELOG.md` entry is written when the gate is removed.
 2. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
-3. Release 2 slice 4: the practice chat server. GraphQL slices 2 to 5 come later.
+3. Release 2 slice 5 (see the plan, §15). GraphQL slices 2 to 5 come later.
 4. The owner looks at S14 and S15.
