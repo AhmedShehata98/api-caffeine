@@ -4,18 +4,22 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
 use super::log::Log;
 use super::model::{
-    StreamField, StreamKind, StreamMapping, StreamProblemReason, StreamRows, StreamTarget,
-    StreamVariables,
+    StreamField, StreamKind, StreamMapping, StreamPayload, StreamProblemReason, StreamRows,
+    StreamTarget, StreamVariables,
 };
 use super::practice::{self, Practice};
-use super::prepare::prepare;
+use super::prepare::{prepare, prepare_websocket};
 use super::problem::problem;
 pub use super::session::{Events, Timing};
 use super::session::{Session, Start, lock};
+use super::ws_client::{Command, Outgoing, Socket, WebSocketRun, send_command};
 use super::{MAX_LIVE, MAX_LOGS};
 use crate::failure::Failure;
 use crate::http::NetworkSettings;
@@ -42,6 +46,8 @@ struct Entry {
     log: Arc<Mutex<Log>>,
     cancel: CancellationToken,
     done: Arc<AtomicBool>,
+    /// Set while a WebSocket is open.
+    socket: Socket,
 }
 
 impl Entry {
@@ -70,6 +76,10 @@ struct State {
 pub struct Registry {
     state: Mutex<State>,
     timing: Timing,
+}
+
+fn not_connected() -> Failure {
+    Failure::Validation("Not connected.".to_owned())
 }
 
 fn gone() -> Failure {
@@ -117,27 +127,41 @@ impl Registry {
         } else {
             CONNECTION.read(store, &user_id, &target.id)?
         };
-        let StreamKind::Sse { request, reconnect } = &target.kind;
-        let mut request = request.clone();
         let mut server = None;
-        let mut unknown = false;
-        if let Some(example) = request.url.trim().strip_prefix(practice::SCHEME) {
-            let running = self.practice()?;
-            match running.url(example) {
-                Some(url) => request.url = url,
-                None => unknown = true,
+        let (prepared, reconnect, subprotocols) = match &target.kind {
+            StreamKind::Sse { request, reconnect } => {
+                let mut request = request.clone();
+                let mut unknown = false;
+                if let Some(example) = request.url.trim().strip_prefix(practice::SCHEME) {
+                    let running = self.practice()?;
+                    match running.url(example) {
+                        Some(url) => request.url = url,
+                        None => unknown = true,
+                    }
+                    server = Some(running);
+                    // The one address that never goes through a proxy: it is on this
+                    // computer.
+                    settings.proxy_url = None;
+                }
+                let prepared = if unknown {
+                    Err(problem(
+                        StreamProblemReason::InvalidAddress,
+                        "There is no such practice example.",
+                    ))
+                } else {
+                    prepare(&request, &target.secret_keys, &device, variables)
+                };
+                (prepared, *reconnect, None)
             }
-            server = Some(running);
-            // The one address that never goes through a proxy: it is on this computer.
-            settings.proxy_url = None;
-        }
-        let prepared = if unknown {
-            Err(problem(
-                StreamProblemReason::InvalidAddress,
-                "There is no such practice example.",
-            ))
-        } else {
-            prepare(&request, &target.secret_keys, &device, variables)
+            StreamKind::WebSocket {
+                request,
+                reconnect,
+                subprotocols,
+            } => (
+                prepare_websocket(request, &target.secret_keys, &device, variables),
+                *reconnect,
+                Some(subprotocols.clone()),
+            ),
         };
 
         let mut state = self.state();
@@ -169,9 +193,10 @@ impl Registry {
         let number = state.last_number;
         let entry = Entry {
             number,
-            log: Arc::new(Mutex::new(Log::new(target.mapping))),
+            log: Arc::new(Mutex::new(Log::new(target.mapping, subprotocols.is_none()))),
             cancel: CancellationToken::new(),
             done: Arc::new(AtomicBool::new(false)),
+            socket: Socket::default(),
         };
         let session = Session::new(Start {
             number,
@@ -181,11 +206,22 @@ impl Registry {
             events,
             timing: self.timing,
         });
-        let reconnect = *reconnect;
-        tokio::spawn(async move {
-            session.run(prepared, settings, reconnect).await;
-            drop(server);
-        });
+        match subprotocols {
+            None => {
+                tokio::spawn(async move {
+                    session.run(prepared, settings, reconnect).await;
+                    drop(server);
+                });
+            }
+            Some(subprotocols) => {
+                let run = WebSocketRun {
+                    subprotocols,
+                    reconnect,
+                    socket: Arc::clone(&entry.socket),
+                };
+                tokio::spawn(session.run_websocket(prepared, settings, run));
+            }
+        }
         state.sessions.insert(target.id, entry);
         Ok(number)
     }
@@ -201,11 +237,70 @@ impl Registry {
         Ok(server)
     }
 
-    /// Ends the session. Its messages stay.
+    /// Ends the session, an open WebSocket with a normal close. Its messages stay.
     pub fn disconnect(&self, connection_id: &str) {
         if let Some(entry) = self.state().sessions.get(connection_id) {
-            entry.cancel.cancel();
+            let (done, _) = oneshot::channel();
+            let close = Command::Close {
+                code: Some(1000),
+                reason: String::new(),
+                done,
+            };
+            if !send_command(&entry.socket, close) {
+                entry.cancel.cancel();
+            }
         }
+    }
+
+    /// Hands `command` to the open WebSocket of this session.
+    fn command(&self, connection_id: &str, session: u64, command: Command) -> Result<(), Failure> {
+        let state = self.state();
+        let entry = state
+            .sessions
+            .get(connection_id)
+            .filter(|entry| entry.number == session);
+        match entry {
+            Some(entry) if send_command(&entry.socket, command) => Ok(()),
+            _ => Err(not_connected()),
+        }
+    }
+
+    pub async fn send(
+        &self,
+        connection_id: &str,
+        session: u64,
+        payload: StreamPayload,
+    ) -> Result<(), Failure> {
+        let message = match payload {
+            StreamPayload::Text { text } => Outgoing::Text(text),
+            StreamPayload::Base64 { data } => Outgoing::Binary(
+                STANDARD
+                    .decode(data.trim())
+                    .map_err(|_| Failure::Validation("The data is not valid Base64.".to_owned()))?,
+            ),
+        };
+        let (done, answer) = oneshot::channel();
+        self.command(connection_id, session, Command::Send { message, done })?;
+        answer.await.unwrap_or_else(|_| Err(not_connected()))
+    }
+
+    /// Closes the WebSocket with this code; the status tells how the server answered.
+    pub async fn close(
+        &self,
+        connection_id: &str,
+        session: u64,
+        code: Option<u16>,
+        reason: String,
+    ) -> Result<(), Failure> {
+        let (done, answer) = oneshot::channel();
+        let close = Command::Close { code, reason, done };
+        self.command(connection_id, session, close)?;
+        answer.await.unwrap_or_else(|_| Err(not_connected()))
+    }
+
+    /// Cuts the WebSocket without a close frame.
+    pub fn drop_socket(&self, connection_id: &str, session: u64) -> Result<(), Failure> {
+        self.command(connection_id, session, Command::Drop)
     }
 
     /// Ends the session and drops its messages.

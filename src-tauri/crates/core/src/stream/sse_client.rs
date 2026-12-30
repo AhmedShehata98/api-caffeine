@@ -101,6 +101,7 @@ pub async fn open(
             headers,
             url,
             duration_ms: u32::try_from(began.elapsed().as_millis()).unwrap_or(u32::MAX),
+            subprotocol: None,
         };
         return Ok(Opened::Stream(response, handshake));
     }

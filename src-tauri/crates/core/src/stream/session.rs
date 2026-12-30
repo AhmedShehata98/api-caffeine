@@ -29,6 +29,10 @@ pub struct Timing {
     pub retry_default: Duration,
     /// Never sooner than this, whatever the server says.
     pub retry_floor: Duration,
+    /// A WebSocket waits twice as long after each failed attempt, up to this.
+    pub retry_cap: Duration,
+    /// How long a WebSocket waits for the answer to its close.
+    pub close_wait: Duration,
     /// The shortest time between two ticks.
     pub tick: Duration,
 }
@@ -38,6 +42,8 @@ impl Default for Timing {
         Timing {
             retry_default: Duration::from_secs(3),
             retry_floor: Duration::from_millis(500),
+            retry_cap: Duration::from_secs(30),
+            close_wait: Duration::from_secs(5),
             tick: Duration::from_millis(50),
         }
     }
@@ -59,13 +65,13 @@ enum End {
 pub struct Session {
     number: u64,
     log: Arc<Mutex<Log>>,
-    cancel: CancellationToken,
+    pub(super) cancel: CancellationToken,
     done: Arc<AtomicBool>,
     events: Events,
-    timing: Timing,
-    sanitizer: Sanitizer,
-    dirty: bool,
-    ticked: Instant,
+    pub(super) timing: Timing,
+    pub(super) sanitizer: Sanitizer,
+    pub(super) dirty: bool,
+    pub(super) ticked: Instant,
     last_event_id: Option<String>,
     retry_ms: Option<u32>,
 }
@@ -112,23 +118,23 @@ impl Session {
         }
     }
 
-    fn tick(&mut self) {
+    pub(super) fn tick(&mut self) {
         self.dirty = false;
         self.ticked = Instant::now();
-        let (head, received) = {
+        let (head, sent, received) = {
             let log = lock(&self.log);
-            (log.head(), log.received())
+            (log.head(), log.sent(), log.received())
         };
         (self.events)(StreamEvent::Tick {
             session: self.number,
             head,
-            sent: 0,
+            sent,
             received,
         });
     }
 
     /// Everything recorded is announced before the state changes.
-    fn status(&mut self, status: StreamStatus) {
+    pub(super) fn status(&mut self, status: StreamStatus) {
         if self.dirty {
             self.tick();
         }
@@ -138,24 +144,22 @@ impl Session {
         });
     }
 
-    fn push(&mut self, row: NewRow) {
+    pub(super) fn push(&mut self, row: NewRow) {
         lock(&self.log).push(row);
         self.dirty = true;
     }
 
     /// A row about the connection itself.
-    fn note(&mut self, kind: StreamRowKind, extract: &str, retry_ms: Option<u32>) {
+    pub(super) fn note(&mut self, kind: StreamRowKind, extract: &str, retry_ms: Option<u32>) {
         let event_id = (kind == StreamRowKind::Resume)
             .then_some(self.last_event_id.as_deref())
             .flatten()
             .map(|id| self.sanitizer.known(id));
         self.push(NewRow {
-            kind,
-            event: None,
             event_id,
             retry_ms,
-            raw: String::new(),
             extract: extract.to_owned(),
+            ..NewRow::new(kind)
         });
     }
 
@@ -164,12 +168,9 @@ impl Session {
             SseItem::Comment(text) => {
                 let text = self.sanitizer.known(&text);
                 self.push(NewRow {
-                    kind: StreamRowKind::Comment,
-                    event: None,
-                    event_id: None,
-                    retry_ms: None,
                     extract: text.clone(),
                     raw: text,
+                    ..NewRow::new(StreamRowKind::Comment)
                 });
             }
             SseItem::Event { event, raw } => {
@@ -183,12 +184,12 @@ impl Session {
                     None => raw.clone(),
                 };
                 let row = NewRow {
-                    kind: StreamRowKind::Message,
                     event: Some(self.sanitizer.known(&event.kind)),
                     event_id: event.id.map(|id| self.sanitizer.known(&id)),
                     retry_ms: event.retry_ms,
                     raw,
                     extract,
+                    ..NewRow::new(StreamRowKind::Message)
                 };
                 self.push(row);
             }
@@ -233,7 +234,11 @@ impl Session {
         settings: &NetworkSettings,
         reconnect: bool,
     ) -> StreamStatus {
-        let closed = |by| StreamStatus::Closed { by };
+        let closed = |by| StreamStatus::Closed {
+            by,
+            code: None,
+            reason: String::new(),
+        };
         let mut was_live = false;
         let mut attempt = 0;
         loop {
@@ -335,6 +340,11 @@ impl Session {
                 }
             }
         };
+        self.finish(end);
+    }
+
+    /// The last status of the session.
+    pub(super) fn finish(&mut self, end: StreamStatus) {
         // Before the event, so a new connection made on hearing it is counted right.
         self.done.store(true, Ordering::SeqCst);
         self.status(end);

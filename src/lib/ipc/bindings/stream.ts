@@ -16,9 +16,19 @@ head: number, sent: number, received: number, };
  */
 export type StreamField = { path: string, sample: string, };
 
-export type StreamHandshake = { status: number, headers: Array<HeaderEntry>, url: string, durationMs: number, };
+export type StreamFormat = "text" | "binary";
 
-export type StreamKind = { "type": "sse", request: HttpRequestDraft, reconnect: boolean, };
+export type StreamHandshake = { status: number, headers: Array<HeaderEntry>, url: string, durationMs: number, 
+/**
+ * The WebSocket subprotocol the server chose.
+ */
+subprotocol: string | null, };
+
+export type StreamKind = { "type": "sse", request: HttpRequestDraft, reconnect: boolean, } | { "type": "webSocket", request: HttpRequestDraft, reconnect: boolean, 
+/**
+ * Offered to the server, in order of preference.
+ */
+subprotocols: Array<string>, };
 
 /**
  * Where a preview finds its fields. An empty path means: the usual ones.
@@ -28,6 +38,11 @@ export type StreamMapping = {
  * `None`: decided by the first message.
  */
 preview: StreamPreview | null, text: string, title: string, level: string, values: Array<string>, };
+
+/**
+ * What to send over an open WebSocket.
+ */
+export type StreamPayload = { "type": "text", text: string, } | { "type": "base64", data: string, };
 
 export type StreamPoint = { name: string, value: number, };
 
@@ -40,7 +55,7 @@ export type StreamPreviewItem = { "type": "answer", text: string, reasoning: str
 
 export type StreamProblem = { reason: StreamProblemReason, message: string, reply: StreamReply | null, };
 
-export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost";
+export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost" | "refused" | "protocol";
 
 /**
  * What a server answered instead of a stream.
@@ -58,7 +73,7 @@ export type StreamRow = { sequence: number,
 /**
  * Since the session began.
  */
-atMs: number, direction: StreamDirection, kind: StreamRowKind, event: string | null, eventId: string | null, retryMs: number | null, size: number, 
+atMs: number, direction: StreamDirection, kind: StreamRowKind, format: StreamFormat, event: string | null, eventId: string | null, retryMs: number | null, size: number, 
 /**
  * One line of the content.
  */
@@ -68,7 +83,7 @@ extract: string,
  */
 item: StreamPreviewItem | null, };
 
-export type StreamRowKind = "message" | "comment" | "drop" | "wait" | "resume";
+export type StreamRowKind = "message" | "comment" | "drop" | "wait" | "resume" | "open" | "close";
 
 export type StreamRows = { rows: Array<StreamRow>, 
 /**
@@ -76,7 +91,11 @@ export type StreamRows = { rows: Array<StreamRow>,
  */
 first: number, head: number, };
 
-export type StreamStatus = { "state": "connecting" } | { "state": "live", handshake: StreamHandshake, } | { "state": "reconnecting", attempt: number, delayMs: number, problem: StreamProblem, } | { "state": "closed", by: StreamClosedBy, } | { "state": "lost", problem: StreamProblem, } | { "state": "failed", problem: StreamProblem, };
+export type StreamStatus = { "state": "connecting" } | { "state": "live", handshake: StreamHandshake, } | { "state": "reconnecting", attempt: number, delayMs: number, problem: StreamProblem, } | { "state": "closed", by: StreamClosedBy, 
+/**
+ * The close code of a WebSocket, if there was one.
+ */
+code: number | null, reason: string, } | { "state": "lost", problem: StreamProblem, } | { "state": "failed", problem: StreamProblem, };
 
 /**
  * What to connect to. Typed secret values are filled in; empty ones come from the device.

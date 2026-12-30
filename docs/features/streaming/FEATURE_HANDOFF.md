@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: WebSocket engine built on `feat/streaming-websocket-engine`, plan waiting for review; not released
+- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session, no UI) on `feat/streaming-ws-session`; not released
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
-- Updated: 2026-12-29
-- Next responsible role: the owner, to review the release 2 plan
+- Updated: 2026-12-30
+- Next responsible role: developer, release 2 slice 2
 
 ## Objective and scope
 
@@ -48,13 +48,13 @@
 | Socket.IO version 2 servers are not supported | proposed | PRD Q5 |
 | No automatic reconnect by default | proposed | matches GraphQL FR-24 |
 | The WebSocket engine is built now, before GraphQL slices 2 to 4, and release 2 follows | confirmed | user answer, 2026-12-29; replaces the order in the row on release 1 |
-| Release 2 plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §15 | proposed | written 2026-12-29 |
+| Release 2 plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §15 | confirmed | user reply, 2026-12-30 |
 
 ## Technical context
 
 - An SSE reader exists in `src-tauri/crates/core/src/mcp/sse.rs`. It belongs to the MCP module and does not report comments, which FR-31 needs.
 - `build_client` in `http.rs` uses the request timeout as the longest silence while reading. FR-32 needs its own value.
-- The one WebSocket engine is `crates/core/src/websocket.rs`, tested in `tests/websocket.rs`; how it behaves: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §9. Nothing in the app calls it yet.
+- The one WebSocket engine is `crates/core/src/websocket.rs`, tested in `tests/websocket.rs`; how it behaves: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §9. The WebSocket session (`stream/ws_client.rs`) is its first caller; no screen uses it yet.
 - `mcp_servers` is the model for the new table: secret keys, roles, versions, live updates.
 - New unsaved work must be added to `src/app-shell/unsavedWork.ts`.
 - `docs/PRD.md` §4 lists WebSocket as a non-goal. Update it with the first code change, as was done for GraphQL.
@@ -69,6 +69,7 @@
 - Slice 9 (2026-12-29, Windows, local database): slices 4 to 8 tried in the real app; both themes, 1024 × 640 and 900 px; keyboard order and focus rings; `a11y-e2e.mjs`, now with the Streaming screens, no violations. Fixed what turned up: rows lost at the end of a stream, "Ended early" shown while rewound, slow notification cards, a Flow row name. `sse_load.mjs` on a release build: 60,000 messages of 10 KB at 1,000 a second, no long task, timer at most 62 ms late, memory up 210 MB (NFR-1, NFR-2). A development build does not meet them (freezes up to 444 ms). No `CHANGELOG.md` entry while the development gate (P15) hides the section. Not done: colour pairs in `contrast.test.ts` (axe covered text only), NFR-3 timestamps.
 - Differs from the spec or plan: the wave is SVG, not canvas; no new-question field under the AI answer; Flow rows have no "Save" or "Send again"; OpenAI Responses event names were not checked against the docs.
 - WebSocket engine (2026-12-29, Windows): `cargo fmt --check`, clippy with warnings as errors and the workspace tests pass, 17 of them for the engine. Not tested: `wss://` with a real certificate. New crates: `tokio-tungstenite`, `futures-util`, and `hyper`, `hyper-util`, `http-body-util` for the proxy tunnel.
+- Release 2 slice 1 (2026-12-30, Windows): Rust format, clippy and workspace tests, typecheck and UI tests pass; session tests in `tests/stream_websocket.rs`. Not tried in the running app: there is no screen yet. The race between a disconnect and a lost connection is handled but has no test.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -83,5 +84,5 @@
 
 1. The owner tries Streaming in a development build; a `CHANGELOG.md` entry is written when the gate is removed.
 2. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
-3. The owner reviews the release 2 plan; then its slice 1. GraphQL slices 2 to 5 come later.
+3. Release 2 slice 2: the WebSocket tab, setup, send bar, Flow and Raw. GraphQL slices 2 to 5 come later.
 4. The owner looks at S14 and S15.

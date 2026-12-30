@@ -264,6 +264,7 @@ impl Harness {
             retry_default: Duration::from_millis(40),
             retry_floor: Duration::from_millis(10),
             tick: Duration::from_millis(5),
+            ..Timing::default()
         });
         registry.set_scope(Some(("u1".into(), "p1".into())));
         Harness {
@@ -336,7 +337,11 @@ impl Harness {
 }
 
 fn closed(by: StreamClosedBy) -> StreamStatus {
-    StreamStatus::Closed { by }
+    StreamStatus::Closed {
+        by,
+        code: None,
+        reason: String::new(),
+    }
 }
 
 #[tokio::test]
