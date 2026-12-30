@@ -668,6 +668,31 @@ checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful
   it: no ID came back" in place of "Not received".
 - A message without an ID gets no marks.
 
+**SP-4 result** (2026-12-30, Windows): **write our own codec** on `websocket.rs` and `reqwest`. Neither library is used.
+
+Tried `rust_socketio` 0.6.0 (April 2024) and `tf-rust-socketio` 0.9.4 against a `socket.io` 4.8.4 server on this
+computer, with the official JavaScript client as the control.
+
+| Asked | `rust_socketio` | `tf-rust-socketio` |
+| --- | --- | --- |
+| Polling, then upgrade; WebSocket only | Works | Works |
+| Namespace and auth | Works | Works |
+| Our event with an acknowledgement | Works | Works |
+| The server asks us for an acknowledgement | Cannot answer | Can answer |
+| Events nobody listed | Shown | Shown, but not always in the order sent |
+| Refused namespace | `connect()` succeeds; the refusal comes later as an error event | The same |
+| Recovery (FR-67) | No: `pid` is not exposed, and a reconnect sends only the token | The same |
+| Proxy | Polling only, from environment variables; the upgraded WebSocket went direct | The same |
+| Packet as sent (FR-65) | Not exposed | Not exposed |
+
+Both also bring `native-tls`, `reqwest` 0.12 and `tokio-tungstenite` 0.21 beside the app's own `rustls`, 0.13 and 0.30.
+Recovery, the packet view, the app's proxy setting and ordered rows are each required, so a library would have to be
+forked. Our own codec covers Engine.IO 4 and Socket.IO 5 packets, and reuses the proxy, TLS and limits the app has.
+
+- Slice 9 needs no new Rust dependency. Its test server in `tests/fixtures/` needs `socket.io` from npm.
+- Binary attachments can be shown as they arrive; reading and sending them stays in release 3 (FR-68).
+- P9 stays: the SSE and WebSocket practice server is unchanged. No Socket.IO practice server is planned in §15.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.
