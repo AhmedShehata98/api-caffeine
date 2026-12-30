@@ -10,6 +10,7 @@ use tokio::sync::mpsc;
 use url::Url;
 
 use super::super::log::NewRow;
+use super::super::model::StreamFault;
 use super::super::model::{
     SocketIoTransport, StreamClosedBy, StreamDirection, StreamFormat, StreamHandshake,
     StreamProblem, StreamProblemReason as Reason, StreamRowKind, StreamStatus,
@@ -17,6 +18,7 @@ use super::super::model::{
 use super::super::prepare::Prepared;
 use super::super::problem;
 use super::super::session::{Session, lock};
+use super::super::ws_client::LONGEST_STALL;
 use super::super::ws_client::{
     Command, Outgoing, WebSocketRun, by_user, close_text, closed, connect_problem, hex, set,
 };
@@ -394,8 +396,11 @@ impl Session {
             }
         }
         let mut heard = tokio::time::Instant::now();
+        let mut stalled: Option<tokio::time::Instant> = None;
+        let mut answers_pings = true;
         loop {
             let due = self.ticked + self.timing.tick;
+            let resume = stalled.unwrap_or_else(tokio::time::Instant::now);
             let answer_by = acks
                 .waiting
                 .values()
@@ -421,6 +426,15 @@ impl Session {
                         return End::User;
                     }
                     Command::Mask(secrets) => self.sanitizer.add_secrets(&secrets),
+                    Command::Fault(StreamFault::StopReading { ms }) => {
+                        let time = Duration::from_millis(ms.into()).min(LONGEST_STALL);
+                        stalled = Some(tokio::time::Instant::now() + time);
+                        self.note(StreamRowKind::Wait, "Stopped reading", None);
+                    }
+                    Command::Fault(StreamFault::IgnorePings) => {
+                        answers_pings = false;
+                        self.note(StreamRowKind::Wait, "No longer answering pings", None);
+                    }
                     Command::Drop => {
                         self.record_close(
                             StreamDirection::Sent,
@@ -431,13 +445,19 @@ impl Session {
                 },
                 () = tokio::time::sleep_until(answer_by.map_or(heard, Into::into)),
                     if answer_by.is_some() => self.give_up_acks(&mut acks, options.ack_timeout),
-                () = tokio::time::sleep_until(heard + ping_wait) => return End::Lost,
-                frame = link.next() => match frame {
+                // While nothing is read, the server's pings cannot be heard either.
+                () = tokio::time::sleep_until(heard + ping_wait), if stalled.is_none() => return End::Lost,
+                () = tokio::time::sleep_until(resume), if stalled.is_some() => {
+                    stalled = None;
+                    heard = tokio::time::Instant::now();
+                    self.note(StreamRowKind::Resume, "Reading again", None);
+                }
+                frame = link.next(), if stalled.is_none() => match frame {
                     None => return End::Cancelled,
                     Some(Frame::Packet(text)) => {
                         heard = tokio::time::Instant::now();
                         match packet::engine(&text) {
-                            Some(Engine::Ping(data)) => {
+                            Some(Engine::Ping(data)) if answers_pings => {
                                 let _ = link.send(format!("3{data}")).await;
                             }
                             Some(Engine::Message(message)) => {

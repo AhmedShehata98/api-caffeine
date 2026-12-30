@@ -19,6 +19,7 @@ import { fakeWorkspace } from "../test/fakeWorkspace";
 import { setAuditRepositoryForTests } from "../modules/audit/services/instance";
 import { setAuthRepositoryForTests } from "../modules/auth/services/instance";
 import { setCollectionRepositoryForTests } from "../modules/collections/services/instance";
+import { selectEnvironment } from "../modules/environments/environments";
 import { setEnvironmentBackendForTests } from "../modules/environments/services/instance";
 import { setOrganizationRepositoryForTests } from "../modules/organization/services/instance";
 import { useOrganizationSelection } from "../modules/organization/store/selection";
@@ -700,6 +701,37 @@ describe("Streaming", () => {
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Ali");
     expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+  });
+
+  it("tests a failure only while live, and asks first on production", async () => {
+    const environments = new FakeEnvironmentWorld([]);
+    environments.environments.push({ id: "e2", projectId: "p-personal", name: "Prod", isProduction: true, version: 1, variables: [] });
+    setEnvironmentBackendForTests(environments.repository, environments.secrets);
+    await openSocketHome();
+    await openPasted("wss://api.test/chat");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    expect(screen.queryByRole("button", { name: "Test a failure" })).not.toBeInTheDocument();
+
+    await status(socketStatus, 0);
+    await userEvent.click(await screen.findByRole("button", { name: "Test a failure" }));
+    expect(screen.queryByRole("menuitem", { name: /Stop answering pings/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: /Stop reading/ }));
+    await waitFor(() => expect(calls).toContain("stream_fault"));
+
+    // Production asks first, and Cancel runs nothing.
+    act(() => selectEnvironment("p-personal", "e2"));
+    calls.length = 0;
+    await userEvent.click(screen.getByRole("button", { name: "Test a failure" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Drop all/ }));
+    await userEvent.click((await dialog()).getByRole("button", { name: "Cancel" }));
+    expect(calls).not.toContain("stream_drop");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole("button", { name: "Test a failure" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Invalid JSON/ }));
+    await userEvent.click((await dialog()).getByRole("button", { name: "Run the test" }));
+    await waitFor(() => expect(calls).toContain("stream_send"));
   });
 
   it("uses a socket server through a chat window", async () => {

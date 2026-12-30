@@ -11,9 +11,9 @@ use tokio_util::sync::CancellationToken;
 use super::checks::MAX_CHECKS;
 use super::log::{Framing, Log};
 use super::model::{
-    StreamCheck, StreamCheckResult, StreamField, StreamKind, StreamMapping, StreamParticipant,
-    StreamPayload, StreamPing, StreamProblem, StreamProblemReason, StreamRows, StreamSocketIo,
-    StreamTarget, StreamVariables,
+    StreamCheck, StreamCheckResult, StreamFault, StreamField, StreamKind, StreamMapping,
+    StreamParticipant, StreamPayload, StreamPing, StreamProblem, StreamProblemReason, StreamRows,
+    StreamSocketIo, StreamTarget, StreamVariables,
 };
 use super::practice::{self, Practice};
 use super::prepare::{
@@ -660,6 +660,30 @@ impl Registry {
         participant: u8,
     ) -> Result<(), Failure> {
         self.command(connection_id, session, participant, Command::Drop, true)
+    }
+
+    /// Makes one WebSocket misbehave.
+    pub fn fault(
+        &self,
+        connection_id: &str,
+        session: u64,
+        participant: u8,
+        fault: StreamFault,
+    ) -> Result<(), Failure> {
+        let socketio = self
+            .state()
+            .sessions
+            .get(connection_id)
+            .and_then(|entry| entry.members.get(usize::from(participant)))
+            .and_then(|member| member.plan.as_ref())
+            .is_some_and(|plan| plan.run.socketio.is_some());
+        if fault == StreamFault::IgnorePings && !socketio {
+            return Err(Failure::Validation(
+                "Only Socket.IO pings can be ignored.".to_owned(),
+            ));
+        }
+        let command = Command::Fault(fault);
+        self.command(connection_id, session, participant, command, false)
     }
 
     /// Connects one participant again, while the others stay connected.

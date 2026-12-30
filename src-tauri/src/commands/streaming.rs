@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use api_caffeine_core::failure::Failure;
 use api_caffeine_core::stream::model::{
-    StreamCheck, StreamCheckResult, StreamEvent, StreamField, StreamMapping, StreamPayload,
-    StreamRows, StreamTarget, StreamVariables,
+    StreamCheck, StreamCheckResult, StreamEvent, StreamFault, StreamField, StreamMapping,
+    StreamPayload, StreamRows, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::Registry;
 use tauri::ipc::{Channel, Response};
@@ -212,6 +212,18 @@ pub fn stream_drop(
     participant: u8,
 ) -> Result<(), Failure> {
     state.0.drop_socket(&connection_id, session, participant)
+}
+
+/// Makes one WebSocket misbehave, as a test of the server.
+#[tauri::command]
+pub fn stream_fault(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    participant: u8,
+    fault: StreamFault,
+) -> Result<(), Failure> {
+    state.0.fault(&connection_id, session, participant, fault)
 }
 
 /// Connects one participant again.

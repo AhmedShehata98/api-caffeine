@@ -4,6 +4,7 @@ import type {
   StreamCheck,
   StreamCheckResult,
   StreamEvent,
+  StreamFault,
   StreamField,
   StreamMapping,
   StreamPayload,
@@ -19,6 +20,7 @@ export type {
   StreamClosedBy,
   StreamDirection,
   StreamEvent,
+  StreamFault,
   StreamField,
   StreamFormat,
   StreamHandshake,
@@ -106,6 +108,10 @@ export async function readStreamMessage(
 /** Sequence numbers of the messages that contain `text`. */
 export const searchStream = (connectionId: string, session: number, text: string): Promise<Result<number[]>> =>
   call("stream_search", { connectionId, session, text });
+
+/** Makes one socket misbehave, as a test of the server. */
+export const faultStream = (connectionId: string, session: number, participant: number, fault: StreamFault): Promise<Result<void>> =>
+  call("stream_fault", { connectionId, session, participant, fault });
 
 /** Pass or fail for each check, on what the session received so far. */
 export const checkStream = (connectionId: string, session: number, checks: StreamCheck[]): Promise<Result<StreamCheckResult[]>> =>

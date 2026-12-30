@@ -14,9 +14,9 @@ use api_caffeine_core::request::{
 };
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
-    SocketIoTransport, StreamClosedBy, StreamDirection, StreamEvent, StreamFormat, StreamKind,
-    StreamParticipant, StreamPayload, StreamProblemReason as Reason, StreamRow, StreamRowKind,
-    StreamSocketIo, StreamStatus, StreamTarget, StreamVariables,
+    SocketIoTransport, StreamClosedBy, StreamDirection, StreamEvent, StreamFault, StreamFormat,
+    StreamKind, StreamParticipant, StreamPayload, StreamProblemReason as Reason, StreamRow,
+    StreamRowKind, StreamSocketIo, StreamStatus, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, Timing};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -511,4 +511,15 @@ async fn a_plain_websocket_to_a_socket_io_server_says_so() {
         };
         assert_eq!(problem.reason, Reason::SocketIoServer, "{url}: {problem:?}");
     }
+}
+
+#[tokio::test]
+async fn a_server_gives_up_on_a_client_that_ignores_its_pings() {
+    let peer = Peer::start();
+    let mut h = Harness::connect(&peer.url, options(SocketIoTransport::Websocket));
+    h.live().await;
+    h.registry
+        .fault("c1", h.session, 0, StreamFault::IgnorePings)
+        .unwrap();
+    assert!(!matches!(h.status().await, StreamStatus::Live { .. }));
 }

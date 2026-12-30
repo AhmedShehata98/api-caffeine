@@ -809,3 +809,19 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
 - Tried in the running app (2026-12-30, Windows, local database): the AI answer practice and the chat practice,
   "Check this", a close code check, saving, light theme at 1024 × 640; an axe scan of the Checks view found no
   violations in either theme. Delivery with participants and the keyboard alone were not tried.
+
+**Slice 3 as built** (2026-12-30, `feat/streaming-checks-failures`):
+
+- "Test a failure" is one button with a menu at every width, below the preview, only while a WebSocket or Socket.IO
+  session is live. SSE gets its tests with drop and resume (slice 4).
+- One new command, `stream_fault(id, session, participant, fault)`: `stopReading` (10 s from the UI, at most 60 s) for
+  both protocols and `ignorePings` for Socket.IO. A WebSocket's ping frames are answered by the library only while it
+  reads, so "stop reading" also leaves them unanswered. The other tests use the send, drop and join commands.
+- The burst is 50 messages sent one after another. Invalid JSON is for a WebSocket, "unknown event"
+  (`api-caffeine:unknown`, with an acknowledgement asked for) for Socket.IO.
+- With a second participant: Socket.IO "drop and recover" (away 3 s), WebSocket "drop". "Lose next" of the prototype
+  needs the practice server and is left for slice 4.
+- On an environment marked production every test asks first.
+- Tried in the running app (2026-12-30, Windows): invalid JSON, burst and stop reading on the chat practice; unknown
+  event, drop and recover and stop answering pings against the Socket.IO test server with two users. The production
+  question is covered by a UI test only; light theme, 1024 × 640 and the keyboard alone were not tried.

@@ -8,6 +8,7 @@ use tokio::sync::{mpsc, oneshot};
 use url::Url;
 
 use super::log::NewRow;
+use super::model::StreamFault;
 use super::model::{
     StreamClosedBy, StreamDirection, StreamFormat, StreamHandshake, StreamProblem,
     StreamProblemReason as Reason, StreamReply, StreamRowKind, StreamStatus,
@@ -49,9 +50,13 @@ pub enum Command {
     },
     /// Cut the connection without a close frame.
     Drop,
+    Fault(StreamFault),
     /// Another participant is about to send these, which this one may hear back.
     Mask(Vec<String>),
 }
+
+/// The longest a test may leave a socket unread.
+pub const LONGEST_STALL: Duration = Duration::from_secs(60);
 
 /// Where commands go while a WebSocket is open.
 pub type Socket = Arc<Mutex<Option<mpsc::UnboundedSender<Command>>>>;
@@ -324,7 +329,10 @@ impl Session {
         let every = run.ping.as_ref().map(|p| p.every);
         let mut next_ping = tokio::time::Instant::now() + every.unwrap_or_default();
         let mut closing: Option<Closing> = None;
+        // Until then nothing is read.
+        let mut stalled: Option<tokio::time::Instant> = None;
         loop {
+            let resume = stalled.unwrap_or_else(tokio::time::Instant::now);
             let due = self.ticked + self.timing.tick;
             let give_up = closing
                 .as_ref()
@@ -361,6 +369,13 @@ impl Session {
                         let _ = done.send(asked);
                     }
                     Command::Mask(secrets) => self.sanitizer.add_secrets(&secrets),
+                    Command::Fault(StreamFault::StopReading { ms }) => {
+                        let time = Duration::from_millis(ms.into()).min(LONGEST_STALL);
+                        stalled = Some(tokio::time::Instant::now() + time);
+                        self.note(StreamRowKind::Wait, "Stopped reading", None);
+                    }
+                    // The registry refuses it: pings are answered below this loop.
+                    Command::Fault(StreamFault::IgnorePings) => {}
                     Command::Drop => {
                         self.record_close(
                             StreamDirection::Sent,
@@ -375,7 +390,12 @@ impl Session {
                         next_ping = tokio::time::Instant::now() + every;
                     }
                 }
-                received = socket.next() => match received.map(|r| (r.event, r.at)) {
+                () = tokio::time::sleep_until(resume), if stalled.is_some() => {
+                    stalled = None;
+                    self.note(StreamRowKind::Resume, "Reading again", None);
+                }
+                // A close must hear the answer, so it reads again.
+                received = socket.next(), if stalled.is_none() || closing.is_some() => match received.map(|r| (r.event, r.at)) {
                     None => return End::Cancelled,
                     Some((Event::Text(text), _)) => {
                         self.record_message(StreamDirection::Received, &Outgoing::Text(text));
