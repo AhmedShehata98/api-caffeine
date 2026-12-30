@@ -1,13 +1,15 @@
 import { SendHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { errorTextClass, fieldClass } from "../../../../components/forms";
 import { IconButton } from "../../../../components/IconButton";
 import type { StreamRow } from "../../../../lib/ipc/stream";
 import { chatOf, sendChat } from "../../services/chat";
+import { deliveriesOf, deliveryLimitMs, type Delivery } from "../../services/delivery";
 import { isOpen, type Session } from "../../store/sessions";
 import { ParticipantButton } from "../connection-bar/ParticipantButton";
 import { PersonMark } from "../traffic/PersonMark";
+import { DeliveryLine } from "./DeliveryLine";
 
 const typingFor = 5000;
 
@@ -32,7 +34,32 @@ function useTyping(sequence: number | null) {
   return sequence !== null && sequence !== over;
 }
 
-function ChatWindow({ connectionId, rows, session, names, selected, onSelect, index }: Props & { index: number }) {
+/** Delivery of each sent message, looked at again when the next wait runs out. */
+function useDeliveries(rows: StreamRow[], session: Session, count: number) {
+  const [now, setNow] = useState(() => Date.now());
+  const elapsed = now - session.startedAt;
+  const deliveries =
+    count > 1
+      ? deliveriesOf(rows, {
+          count,
+          elapsed,
+          over: !isOpen(session.status),
+          live: session.statuses.map((status) => status.state === "live"),
+        })
+      : new Map<number, Delivery[]>();
+  const waiting = rows.find((row) => deliveries.get(row.sequence)?.some((d) => d.state === "waiting"));
+  const due = waiting ? session.startedAt + waiting.atMs + deliveryLimitMs : null;
+  useEffect(() => {
+    if (due === null) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, due - Date.now()));
+    return () => clearTimeout(timer);
+  }, [due]);
+  return deliveries;
+}
+
+type WindowProps = Props & { index: number; deliveries: Map<number, Delivery[]> };
+
+function ChatWindow({ connectionId, rows, session, names, selected, onSelect, index, deliveries }: WindowProps) {
   const several = names.length > 1;
   const name = several ? (names[index] ?? `User ${index + 1}`) : "You";
   const status = session.statuses[index] ?? session.status;
@@ -43,11 +70,12 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const last = bubbles.at(-1)?.sequence;
+  const marks = last === undefined ? 0 : (deliveries.get(last)?.length ?? 0);
 
   useEffect(() => {
     const element = list.current;
     if (element) element.scrollTop = element.scrollHeight;
-  }, [last, isTyping]);
+  }, [last, marks, isTyping]);
 
   const send = async () => {
     if (!live || text === "") return;
@@ -89,8 +117,8 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
       >
         {bubbles.length === 0 ? <p className="text-center text-sm text-on-surface-variant">No messages yet.</p> : null}
         {bubbles.map((bubble) => (
+          <Fragment key={bubble.sequence}>
           <button
-            key={bubble.sequence}
             type="button"
             aria-pressed={selected === bubble.sequence}
             onClick={() => onSelect(bubble.sequence)}
@@ -103,6 +131,10 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
             <span className="block text-xs font-medium">{bubble.sender}</span>
             {bubble.text}
           </button>
+          {bubble.own && deliveries.has(bubble.sequence) ? (
+            <DeliveryLine deliveries={deliveries.get(bubble.sequence) ?? []} names={names} />
+          ) : null}
+          </Fragment>
         ))}
         {isTyping && typing ? <p className="text-xs text-on-surface-variant">{typing.sender} is typing…</p> : null}
       </div>
@@ -141,12 +173,13 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
 
 /** The conversation as each participant sees it, side by side. */
 export function ChatPreview(props: Props) {
+  const deliveries = useDeliveries(props.rows, props.session, props.names.length);
   return (
     <div className="flex h-full min-h-0 gap-2 overflow-x-auto p-2">
       {(props.names.length > 1 ? props.names : ["You"]).map((_, index) => (
         // Told apart by place, as their sockets are.
         // oxlint-disable-next-line react/no-array-index-key
-        <ChatWindow key={index} {...props} index={index} />
+        <ChatWindow key={index} {...props} index={index} deliveries={deliveries} />
       ))}
     </div>
   );
