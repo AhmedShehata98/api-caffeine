@@ -198,23 +198,24 @@ pub fn prepare_message(
     variables: &StreamVariables,
 ) -> Result<(Outgoing, Vec<String>), StreamProblem> {
     let message = match payload {
-        StreamPayload::Text { text } => {
-            let resolved = VariableResolver::new(&variables.values).resolve(text);
-            if let Some(name) = resolved.unresolved.first() {
-                return Err(if variables.missing_secrets.contains(name) {
-                    problem(
-                        Reason::MissingSecret,
-                        format!("The secret {{{{{name}}}}} has no value on this device."),
-                    )
-                } else {
-                    problem(
-                        Reason::MissingVariable,
-                        format!("Undefined variable: {{{{{name}}}}}."),
-                    )
-                });
-            }
-            Outgoing::Text(resolved.text)
-        }
+        StreamPayload::Text { text } => Outgoing::Text(filled(text, variables)?),
+        StreamPayload::Event { name, args, ack } => Outgoing::Event {
+            name: filled(name, variables)?,
+            args: args
+                .iter()
+                .enumerate()
+                .map(|(index, arg)| {
+                    serde_json::from_str(&filled(arg, variables)?).map_err(|_| {
+                        let number = index + 1;
+                        problem(
+                            Reason::InvalidMessage,
+                            format!("Argument {number} is not valid JSON."),
+                        )
+                    })
+                })
+                .collect::<Result<_, _>>()?,
+            ack: *ack,
+        },
         StreamPayload::Base64 { data } => Outgoing::Binary(
             STANDARD
                 .decode(data.trim())
@@ -222,6 +223,25 @@ pub fn prepare_message(
         ),
     };
     Ok((message, secret_variables(variables)))
+}
+
+/// The text with its variables, all of which must have a value.
+pub(super) fn filled(text: &str, variables: &StreamVariables) -> Result<String, StreamProblem> {
+    let resolved = VariableResolver::new(&variables.values).resolve(text);
+    let Some(name) = resolved.unresolved.first() else {
+        return Ok(resolved.text);
+    };
+    Err(if variables.missing_secrets.contains(name) {
+        problem(
+            Reason::MissingSecret,
+            format!("The secret {{{{{name}}}}} has no value on this device."),
+        )
+    } else {
+        problem(
+            Reason::MissingVariable,
+            format!("Undefined variable: {{{{{name}}}}}."),
+        )
+    })
 }
 
 /// `ws://` as `http://` and `wss://` as `https://`, which is how a request is built.

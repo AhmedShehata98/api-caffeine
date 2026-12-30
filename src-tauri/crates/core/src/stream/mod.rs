@@ -10,6 +10,7 @@ mod problem;
 mod project;
 pub mod registry;
 mod session;
+mod socketio;
 mod sse_client;
 mod ws_client;
 

@@ -198,6 +198,7 @@ impl Harness {
                     response_schema_enabled: false,
                     response_schema_source: String::new(),
                 },
+                socketio: None,
             },
         };
         let settings = NetworkSettings {
@@ -818,6 +819,7 @@ async fn a_fifth_participant_is_refused() {
             ping: None,
             max_message_bytes: None,
             participants: vec![StreamParticipant::default(); 5],
+            socketio: None,
         },
     };
     let settings = NetworkSettings {

@@ -42,7 +42,11 @@ export function problemText({ reason, reply }: StreamProblem): { title: string; 
     case "refused":
       return { title: "The server refused to open a WebSocket", action: "openAuth" };
     case "invalidMessage":
-      return { title: "A message set to send on connect cannot be sent", action: "connect" };
+      return { title: "Something set to be sent is not valid", action: "connect" };
+    case "namespaceRefused":
+      return { title: "The server refused the namespace", action: "openAuth" };
+    case "unsupportedVersion":
+      return { title: "This Socket.IO version is not supported", action: "editAddress" };
     case "protocol":
       return { title: "The server did not follow the WebSocket protocol", action: "connect" };
   }

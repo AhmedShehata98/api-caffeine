@@ -72,6 +72,7 @@ fn socket(
         ping: None,
         max_message_bytes: None,
         participants: Vec::new(),
+        socketio: None,
     };
     open(registry, id, kind)
 }
@@ -303,6 +304,7 @@ async fn each_participant_is_named_in_the_room() {
                 ..StreamParticipant::default()
             })
             .into(),
+        socketio: None,
     };
     let (session, mut events) = open(&registry, "c1", kind);
     let mut lives = 0;

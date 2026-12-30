@@ -15,6 +15,7 @@ use super::model::{
 use super::prepare::Prepared;
 use super::problem;
 use super::session::Session;
+use super::socketio::SocketIoRun;
 use crate::failure::Failure;
 use crate::http::NetworkSettings;
 use crate::mcp::sanitizer::{Headers, Sanitizer};
@@ -25,6 +26,12 @@ use crate::websocket::{self, ConnectError, Event, Handshake, Reply, Target, WebS
 pub enum Outgoing {
     Text(String),
     Binary(Vec<u8>),
+    /// A Socket.IO event.
+    Event {
+        name: String,
+        args: Vec<serde_json::Value>,
+        ack: bool,
+    },
 }
 
 /// What the user asks of an open WebSocket.
@@ -58,7 +65,7 @@ pub fn send_command(socket: &Socket, command: Command) -> bool {
         .is_some_and(|sender| sender.send(command).is_ok())
 }
 
-fn set(socket: &Socket, sender: Option<mpsc::UnboundedSender<Command>>) {
+pub(super) fn set(socket: &Socket, sender: Option<mpsc::UnboundedSender<Command>>) {
     *socket.lock().unwrap_or_else(|e| e.into_inner()) = sender;
 }
 
@@ -77,6 +84,8 @@ pub struct WebSocketRun {
     pub on_connect: Vec<Outgoing>,
     pub ping: Option<Ping>,
     pub max_message_bytes: usize,
+    /// Given: Socket.IO runs on this.
+    pub socketio: Option<SocketIoRun>,
 }
 
 /// How many unanswered pings are remembered, for a late answer.
@@ -115,15 +124,15 @@ struct Closing {
     reason: String,
 }
 
-fn closed(by: StreamClosedBy, code: Option<u16>, reason: String) -> StreamStatus {
+pub(super) fn closed(by: StreamClosedBy, code: Option<u16>, reason: String) -> StreamStatus {
     StreamStatus::Closed { by, code, reason }
 }
 
-fn by_user() -> StreamStatus {
+pub(super) fn by_user() -> StreamStatus {
     closed(StreamClosedBy::User, None, String::new())
 }
 
-fn close_text(code: Option<u16>, reason: &str) -> String {
+pub(super) fn close_text(code: Option<u16>, reason: &str) -> String {
     match code {
         None => "Closed without a code".to_owned(),
         Some(code) if reason.is_empty() => format!("Closed with {code}"),
@@ -132,7 +141,7 @@ fn close_text(code: Option<u16>, reason: &str) -> String {
 }
 
 /// Bytes as hex, with the secrets that are written in them masked.
-fn hex(data: &[u8], sanitizer: &Sanitizer) -> String {
+pub(super) fn hex(data: &[u8], sanitizer: &Sanitizer) -> String {
     let mut clean = Vec::with_capacity(data.len());
     for chunk in data.utf8_chunks() {
         clean.extend_from_slice(sanitizer.known(chunk.valid()).as_bytes());
@@ -163,7 +172,7 @@ fn shown_reply(reply: Reply, sanitizer: &mut Sanitizer) -> StreamReply {
 }
 
 /// `None` when the user stopped the attempt.
-fn connect_problem(
+pub(super) fn connect_problem(
     error: ConnectError,
     proxy: bool,
     sanitizer: &mut Sanitizer,
@@ -187,6 +196,8 @@ impl Session {
             Outgoing::Binary(data) => {
                 (StreamFormat::Binary, hex(data, &self.sanitizer), data.len())
             }
+            // Recorded by the Socket.IO session, as its packet.
+            Outgoing::Event { .. } => return,
         };
         self.push(NewRow {
             direction,
@@ -273,7 +284,7 @@ impl Session {
         }
     }
 
-    fn record_close(&mut self, direction: StreamDirection, text: String) {
+    pub(super) fn record_close(&mut self, direction: StreamDirection, text: String) {
         self.push(NewRow {
             direction,
             extract: text,
@@ -285,6 +296,11 @@ impl Session {
         match &message {
             Outgoing::Text(text) => socket.send_text(text.clone()).await?,
             Outgoing::Binary(data) => socket.send_binary(data.clone()).await?,
+            Outgoing::Event { .. } => {
+                return Err(Failure::Validation(
+                    "Events need a Socket.IO connection.".into(),
+                ));
+            }
         }
         self.record_message(StreamDirection::Sent, &message);
         Ok(())
@@ -408,7 +424,12 @@ impl Session {
         }
     }
 
-    fn handshake(&mut self, shown: Handshake, url: &Url, took: Duration) -> StreamHandshake {
+    pub(super) fn handshake(
+        &mut self,
+        shown: Handshake,
+        url: &Url,
+        took: Duration,
+    ) -> StreamHandshake {
         StreamHandshake {
             status: shown.status,
             headers: shown_headers(shown.headers, &mut self.sanitizer),

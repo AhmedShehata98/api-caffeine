@@ -8,16 +8,19 @@ use std::time::Duration;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
-use super::log::Log;
+use super::log::{Framing, Log};
 use super::model::{
     StreamField, StreamKind, StreamMapping, StreamParticipant, StreamPayload, StreamPing,
-    StreamProblem, StreamProblemReason, StreamRows, StreamTarget, StreamVariables,
+    StreamProblem, StreamProblemReason, StreamRows, StreamSocketIo, StreamTarget, StreamVariables,
 };
 use super::practice::{self, Practice};
-use super::prepare::{Prepared, prepare, prepare_message, prepare_websocket, secret_variables};
+use super::prepare::{
+    Prepared, filled, prepare, prepare_message, prepare_websocket, secret_variables,
+};
 use super::problem::problem;
 pub use super::session::{Events, Timing};
 use super::session::{Session, Start, lock};
+use super::socketio::SocketIoRun;
 use super::ws_client::{Command, Outgoing, Ping, Socket, WebSocketRun, send_command};
 use super::{MAX_LIVE, MAX_LOGS, MAX_MESSAGE_BYTES};
 use crate::failure::Failure;
@@ -43,6 +46,8 @@ struct Scope {
 
 /// Users one connection may test side by side.
 const MAX_PARTICIPANTS: usize = 4;
+/// How long an acknowledgement is waited for, when the connection says nothing.
+const ACK_TIMEOUT_MS: u32 = 5_000;
 
 /// What a WebSocket is opened with, kept so that one participant can connect again.
 struct Plan {
@@ -109,7 +114,12 @@ impl Entry {
         let (prepared, settings) = (plan.prepared.clone(), plan.settings.clone());
         member.running.store(true, Ordering::SeqCst);
         tokio::spawn(async move {
-            session.run_websocket(prepared, settings, run).await;
+            match run.socketio.take() {
+                Some(options) => {
+                    session.run_socketio(prepared, settings, run, options).await;
+                }
+                None => session.run_websocket(prepared, settings, run).await,
+            }
             drop(server);
         });
     }
@@ -225,6 +235,47 @@ fn name_member(request: &mut HttpRequestDraft, name: &str) {
     }
 }
 
+/// The options with their variables filled in, and the defaults.
+fn socketio_run(
+    options: &StreamSocketIo,
+    variables: &StreamVariables,
+) -> Result<SocketIoRun, StreamProblem> {
+    let chosen = |text: &str, usual: &str| {
+        let text = filled(text.trim(), variables)?;
+        Ok::<_, StreamProblem>(match text.as_str() {
+            "" => usual.to_owned(),
+            given if given.starts_with('/') => given.to_owned(),
+            given => format!("/{given}"),
+        })
+    };
+    let auth = filled(options.auth.trim(), variables)?;
+    let auth = match auth.as_str() {
+        "" => None,
+        json => Some(
+            serde_json::from_str::<serde_json::Value>(json)
+                .ok()
+                .filter(serde_json::Value::is_object)
+                .ok_or_else(|| {
+                    problem(
+                        StreamProblemReason::InvalidMessage,
+                        "The auth payload is not a JSON object.",
+                    )
+                })?,
+        ),
+    };
+    let ack_timeout_ms = match options.ack_timeout_ms {
+        0 => ACK_TIMEOUT_MS,
+        given => given.max(10),
+    };
+    Ok(SocketIoRun {
+        namespace: chosen(&options.namespace, "/")?,
+        path: chosen(&options.path, "/socket.io/")?,
+        transport: options.transport,
+        auth,
+        ack_timeout: Duration::from_millis(u64::from(ack_timeout_ms)),
+    })
+}
+
 fn found(request: &HttpRequestDraft) -> Result<(), StreamProblem> {
     if request.url.trim().starts_with(practice::SCHEME) {
         return Err(problem(
@@ -303,6 +354,7 @@ impl Registry {
                 ping,
                 max_message_bytes,
                 participants,
+                socketio,
             } => {
                 if participants.len() > MAX_PARTICIPANTS {
                     return Err(Failure::Validation(
@@ -337,7 +389,18 @@ impl Registry {
                         max_message_bytes: max_message_bytes
                             .map_or(MAX_MESSAGE_BYTES, |m| (m as usize).min(MAX_MESSAGE_BYTES))
                             .max(1),
+                        socketio: None,
                     };
+                    if let Some(options) = socketio {
+                        match socketio_run(options, &variables) {
+                            Ok(options) => run.socketio = Some(options),
+                            Err(problem) => {
+                                if prepared.is_ok() {
+                                    prepared = Err(problem);
+                                }
+                            }
+                        }
+                    }
                     socket_run(
                         &mut run,
                         &mut prepared,
@@ -358,6 +421,12 @@ impl Registry {
                 }
             }
         }
+
+        let framing = match &target.kind {
+            StreamKind::Sse { .. } => Framing::EventStream,
+            StreamKind::WebSocket { socketio: None, .. } => Framing::Plain,
+            StreamKind::WebSocket { .. } => Framing::SocketIo,
+        };
 
         let mut state = self.state();
         let others = |id: &String| *id != target.id;
@@ -412,7 +481,7 @@ impl Registry {
         };
         let entry = Entry {
             number,
-            log: Arc::new(Mutex::new(Log::new(target.mapping, stream.is_some()))),
+            log: Arc::new(Mutex::new(Log::new(target.mapping, framing))),
             cancel,
             events,
             members,

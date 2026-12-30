@@ -693,6 +693,21 @@ forked. Our own codec covers Engine.IO 4 and Socket.IO 5 packets, and reuses the
 - Binary attachments can be shown as they arrive; reading and sending them stays in release 3 (FR-68).
 - P9 stays: the SSE and WebSocket practice server is unchanged. No Socket.IO practice server is planned in §15.
 
+**Slice 9 as built** (2026-12-30, `feat/streaming-socketio-engine`):
+
+- `stream/socketio/`: `packet.rs` (codec), `transport.rs` (long-polling, upgrade, WebSocket), `session.rs`.
+- `StreamKind::WebSocket` gained an optional `socketio` (`namespace`, `path`, `transport`, `auth`, `ackTimeoutMs`);
+  `StreamPayload` gained `event` (name, JSON arguments, ack). The UI does not send either yet.
+- Rows: a message's raw text is its packet (FR-65); previews and Fields read the arguments. New kinds `Ack` and
+  `NoAck` (default 5 s) are rows of their own, tied to the event by its number. New problem reasons:
+  `NamespaceRefused`, `UnsupportedVersion`.
+- A refused namespace and a version 2 server end the session without retrying. A server that disconnects the client
+  is not reconnected, as in the official client.
+- Left for slice 10: recovery (FR-67), the "This is a Socket.IO server" offer on a plain WebSocket, answering the
+  server's own requests for acknowledgement, and reading binary events back together.
+- Tests run a real `socket.io` 4 server (`tests/fixtures/socketio_peer.mjs`), so Rust tests now need `npm ci`.
+- Not tried: a proxy, TLS, and a failed upgrade.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.
