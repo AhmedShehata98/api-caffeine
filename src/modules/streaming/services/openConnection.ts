@@ -1,7 +1,7 @@
 import { showFailure } from "../../../components/toast/toast";
 import { readStreamSecrets } from "../../../lib/ipc/stream";
 import { getSessionStore } from "../../auth/auth";
-import { practicePreviews, practiceScheme, type PracticeExample } from "../constants/practice";
+import { practiceScheme, type PracticeExample } from "../constants/practice";
 import { streamingPath } from "../constants/paths";
 import { useStreamDrafts, type OpenConnection } from "../store/drafts";
 import { nameFromAddress } from "./address";
@@ -54,11 +54,13 @@ export function openNew(
   return open.id;
 }
 
-/** A new connection to one of the practice streams. Returns its id. */
-export function openPractice(projectId: string, { id, name }: PracticeExample): string {
-  const empty = emptyConnectionDraft(`Practice: ${name}`);
-  const request = { ...empty.request, url: `${practiceScheme}${id}` };
-  return openNew(projectId, { ...empty, request, mapping: emptyMapping(practicePreviews[id]) });
+/** A new connection to one of the practice examples. Returns its id. */
+export function openPractice(projectId: string, protocol: StreamProtocol, example: PracticeExample): string {
+  const empty = emptyConnectionDraft(`Practice: ${example.name}`);
+  const request = { ...empty.request, url: `${practiceScheme}${example.id}` };
+  const messages = (example.messages ?? []).map((m) => ({ ...m, id: crypto.randomUUID(), format: "json" as const }));
+  const mapping = example.preview ? emptyMapping(example.preview) : empty.mapping;
+  return openNew(projectId, { ...empty, request, messages, mapping }, protocol);
 }
 
 /** A request as a new, unsaved connection; the request itself is not touched. Returns its path. */

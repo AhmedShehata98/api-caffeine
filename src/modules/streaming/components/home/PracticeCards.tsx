@@ -1,14 +1,21 @@
 import { practiceExamples, type PracticeExample } from "../../constants/practice";
+import type { StreamProtocol } from "../../services/models";
 
-/** Streams that work at once. One click opens and connects. */
-export function PracticeCards({ onStart }: { onStart: (example: PracticeExample) => void }) {
+/** Examples that work at once. One click opens and connects. */
+export function PracticeCards({
+  protocol,
+  onStart,
+}: {
+  protocol: StreamProtocol;
+  onStart: (example: PracticeExample) => void;
+}) {
   return (
     <section aria-labelledby="practice-heading" className="flex flex-col gap-2">
       <h2 id="practice-heading" className="text-sm font-medium">
         Practice on this computer
       </h2>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {practiceExamples.map((example) => (
+        {practiceExamples[protocol].map((example) => (
           <li key={example.id} className="flex">
             <button
               type="button"

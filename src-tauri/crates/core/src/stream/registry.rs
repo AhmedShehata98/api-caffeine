@@ -10,8 +10,8 @@ use tokio_util::sync::CancellationToken;
 
 use super::log::Log;
 use super::model::{
-    StreamField, StreamKind, StreamMapping, StreamPayload, StreamProblemReason, StreamRows,
-    StreamTarget, StreamVariables,
+    StreamField, StreamKind, StreamMapping, StreamPayload, StreamProblem, StreamProblemReason,
+    StreamRows, StreamTarget, StreamVariables,
 };
 use super::practice::{self, Practice};
 use super::prepare::{prepare, prepare_message, prepare_websocket};
@@ -23,6 +23,7 @@ use super::{MAX_LIVE, MAX_LOGS, MAX_MESSAGE_BYTES};
 use crate::failure::Failure;
 use crate::http::NetworkSettings;
 use crate::item_secrets::Kind;
+use crate::request::HttpRequestDraft;
 use crate::secrets::SecretStore;
 
 /// Rows one call may return.
@@ -77,6 +78,16 @@ pub struct Registry {
     timing: Timing,
 }
 
+fn found(request: &HttpRequestDraft) -> Result<(), StreamProblem> {
+    if request.url.trim().starts_with(practice::SCHEME) {
+        return Err(problem(
+            StreamProblemReason::InvalidAddress,
+            "There is no such practice example.",
+        ));
+    }
+    Ok(())
+}
+
 fn not_connected() -> Failure {
     Failure::Validation("Not connected.".to_owned())
 }
@@ -126,30 +137,13 @@ impl Registry {
         } else {
             CONNECTION.read(store, &user_id, &target.id)?
         };
-        let mut server = None;
+        let server;
         let (prepared, reconnect, socket_run) = match &target.kind {
             StreamKind::Sse { request, reconnect } => {
                 let mut request = request.clone();
-                let mut unknown = false;
-                if let Some(example) = request.url.trim().strip_prefix(practice::SCHEME) {
-                    let running = self.practice()?;
-                    match running.url(example) {
-                        Some(url) => request.url = url,
-                        None => unknown = true,
-                    }
-                    server = Some(running);
-                    // The one address that never goes through a proxy: it is on this
-                    // computer.
-                    settings.proxy_url = None;
-                }
-                let prepared = if unknown {
-                    Err(problem(
-                        StreamProblemReason::InvalidAddress,
-                        "There is no such practice example.",
-                    ))
-                } else {
-                    prepare(&request, &target.secret_keys, &device, variables)
-                };
+                server = self.aim_at_practice(&mut request, &mut settings)?;
+                let prepared = found(&request)
+                    .and_then(|()| prepare(&request, &target.secret_keys, &device, variables));
                 (prepared, *reconnect, None)
             }
             StreamKind::WebSocket {
@@ -160,8 +154,11 @@ impl Registry {
                 ping,
                 max_message_bytes,
             } => {
-                let mut prepared =
-                    prepare_websocket(request, &target.secret_keys, &device, variables);
+                let mut request = request.clone();
+                server = self.aim_at_practice(&mut request, &mut settings)?;
+                let mut prepared = found(&request).and_then(|()| {
+                    prepare_websocket(&request, &target.secret_keys, &device, variables)
+                });
                 let mut run = WebSocketRun {
                     subprotocols: subprotocols.clone(),
                     reconnect: *reconnect,
@@ -260,11 +257,33 @@ impl Registry {
             }
             Some(mut run) => {
                 run.socket = Arc::clone(&entry.socket);
-                tokio::spawn(session.run_websocket(prepared, settings, run));
+                tokio::spawn(async move {
+                    session.run_websocket(prepared, settings, run).await;
+                    drop(server);
+                });
             }
         }
         state.sessions.insert(target.id, entry);
         Ok(number)
+    }
+
+    /// Fills in where the practice server listens, when the address names one of its
+    /// examples. An unknown name is left as it is, for `found` to refuse.
+    fn aim_at_practice(
+        &self,
+        request: &mut HttpRequestDraft,
+        settings: &mut NetworkSettings,
+    ) -> Result<Option<Arc<Practice>>, Failure> {
+        let Some(example) = request.url.trim().strip_prefix(practice::SCHEME) else {
+            return Ok(None);
+        };
+        let server = self.practice()?;
+        if let Some(url) = server.url(example) {
+            request.url = url;
+        }
+        // The one address that never goes through a proxy: it is on this computer.
+        settings.proxy_url = None;
+        Ok(Some(server))
     }
 
     /// The running practice server, or a new one.

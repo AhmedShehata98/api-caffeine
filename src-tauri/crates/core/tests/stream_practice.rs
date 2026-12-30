@@ -8,8 +8,8 @@ use api_caffeine_core::http::NetworkSettings;
 use api_caffeine_core::request::{HttpMethod, HttpRequestDraft, RequestAuth, RequestBody};
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
-    StreamClosedBy, StreamEvent, StreamKind, StreamProblemReason, StreamStatus, StreamTarget,
-    StreamVariables,
+    StreamClosedBy, StreamDirection, StreamEvent, StreamKind, StreamPayload, StreamProblemReason,
+    StreamStatus, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::practice::Practice;
 use api_caffeine_core::stream::registry::Registry;
@@ -37,26 +37,56 @@ fn registry() -> Registry {
     registry
 }
 
+fn request(url: &str) -> HttpRequestDraft {
+    HttpRequestDraft {
+        method: HttpMethod::Get,
+        url: url.into(),
+        params: Vec::new(),
+        headers: Vec::new(),
+        auth: RequestAuth::None,
+        body: RequestBody::default(),
+        response_schema_enabled: false,
+        response_schema_source: String::new(),
+    }
+}
+
 fn connect(registry: &Registry, id: &str, url: &str) -> UnboundedReceiver<StreamStatus> {
+    let kind = StreamKind::Sse {
+        request: request(url),
+        reconnect: false,
+    };
+    open(registry, id, kind).1
+}
+
+fn socket(
+    registry: &Registry,
+    id: &str,
+    url: &str,
+    on_connect: &[&str],
+) -> (u64, UnboundedReceiver<StreamStatus>) {
+    let kind = StreamKind::WebSocket {
+        request: request(url),
+        reconnect: false,
+        subprotocols: Vec::new(),
+        on_connect: on_connect.iter().map(|text| text_of(text)).collect(),
+        ping: None,
+        max_message_bytes: None,
+    };
+    open(registry, id, kind)
+}
+
+fn text_of(text: &str) -> StreamPayload {
+    StreamPayload::Text { text: text.into() }
+}
+
+fn open(registry: &Registry, id: &str, kind: StreamKind) -> (u64, UnboundedReceiver<StreamStatus>) {
     let (sender, receiver) = unbounded_channel();
     let target = StreamTarget {
         id: id.into(),
         project_id: "p1".into(),
         secret_keys: Vec::new(),
         mapping: Default::default(),
-        kind: StreamKind::Sse {
-            request: HttpRequestDraft {
-                method: HttpMethod::Get,
-                url: url.into(),
-                params: Vec::new(),
-                headers: Vec::new(),
-                auth: RequestAuth::None,
-                body: RequestBody::default(),
-                response_schema_enabled: false,
-                response_schema_source: String::new(),
-            },
-            reconnect: false,
-        },
+        kind,
     };
     // A proxy that would fail: practice connections never use it.
     let settings = NetworkSettings {
@@ -64,7 +94,7 @@ fn connect(registry: &Registry, id: &str, url: &str) -> UnboundedReceiver<Stream
         timeout: Duration::from_secs(5),
         follow_redirects: true,
     };
-    registry
+    let session = registry
         .connect(
             &NoSecrets,
             target,
@@ -77,7 +107,22 @@ fn connect(registry: &Registry, id: &str, url: &str) -> UnboundedReceiver<Stream
             }),
         )
         .unwrap();
-    receiver
+    (session, receiver)
+}
+
+/// Waits for a received message that holds `part`.
+async fn received(registry: &Registry, id: &str, session: u64, part: &str) {
+    for _ in 0..200 {
+        let rows = registry.rows(id, session, 0, 1_000).unwrap().rows;
+        if rows
+            .iter()
+            .any(|r| r.direction == StreamDirection::Received && r.extract.contains(part))
+        {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("{id} never received {part}");
 }
 
 async fn next(receiver: &mut UnboundedReceiver<StreamStatus>) -> StreamStatus {
@@ -101,8 +146,12 @@ async fn live(receiver: &mut UnboundedReceiver<StreamStatus>) -> url::Url {
 }
 
 async fn status_line(port: u16, path: &str, host: &str) -> String {
+    head_line(port, path, host, "").await
+}
+
+async fn head_line(port: u16, path: &str, host: &str, headers: &str) -> String {
     let mut socket = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
-    let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\n\r\n");
+    let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\n{headers}\r\n");
     socket.write_all(request.as_bytes()).await.unwrap();
     let mut reply = [0u8; 15];
     socket.read_exact(&mut reply).await.unwrap();
@@ -173,4 +222,66 @@ async fn an_unknown_example_fails_without_sending() {
         panic!("expected a failure");
     };
     assert_eq!(problem.reason, StreamProblemReason::InvalidAddress);
+}
+
+async fn say(registry: &Registry, session: u64, text: &str) {
+    registry
+        .send("c1", session, text_of(text), &StreamVariables::default())
+        .await
+        .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_room_passes_messages_on_and_answers_one_who_is_alone() {
+    let registry = registry();
+    let (first, mut events) = socket(&registry, "c1", "practice:chat", &[]);
+    live(&mut events).await;
+    received(&registry, "c1", first, "Welcome").await;
+
+    say(
+        &registry,
+        first,
+        r#"{"type":"message","id":"a1","text":"Alone"}"#,
+    )
+    .await;
+    received(&registry, "c1", first, "\"clientId\":\"a1\"").await;
+    received(&registry, "c1", first, "\"typing\"").await;
+    received(&registry, "c1", first, "One flat white").await;
+
+    let (second, mut events) = socket(&registry, "c2", "practice:chat", &[]);
+    live(&mut events).await;
+    received(&registry, "c2", second, "Welcome").await;
+    say(&registry, first, "Plain words").await;
+    received(&registry, "c2", second, "Plain words").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn prices_start_after_a_subscribe_message() {
+    let registry = registry();
+    let (session, mut events) = socket(
+        &registry,
+        "c1",
+        "practice:prices",
+        &[r#"{"type":"subscribe"}"#],
+    );
+    live(&mut events).await;
+    received(&registry, "c1", session, "\"coffee\"").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_socket_needs_the_token_and_a_socket_example() {
+    let server = Practice::start().unwrap();
+    let chat = url::Url::parse(&server.url("chat").unwrap()).unwrap();
+    let values = url::Url::parse(&server.url("values").unwrap()).unwrap();
+    let port = chat.port().unwrap();
+    let host = format!("127.0.0.1:{port}");
+    let upgrade = "Upgrade: websocket\r\nConnection: Upgrade\r\n\
+        Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n";
+    let switched = "HTTP/1.1 101 Sw";
+    let missing = "HTTP/1.1 404 No";
+    assert_eq!(head_line(port, chat.path(), &host, upgrade).await, switched);
+    for path in [values.path(), "/wrong/chat"] {
+        assert_eq!(head_line(port, path, &host, upgrade).await, missing);
+    }
+    assert_eq!(status_line(port, chat.path(), &host).await, missing);
 }

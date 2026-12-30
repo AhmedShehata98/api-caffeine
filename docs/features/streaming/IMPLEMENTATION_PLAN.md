@@ -620,6 +620,16 @@ checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful
 - The close code is applied by the UI: Disconnect calls `stream_close` with it when it is not 1000. Leaving the
   project, signing out and closing the app still end the socket as before.
 
+**Slice 4 as built** (2026-12-30, `feat/streaming-ws-practice`):
+
+- `practice/chat.rs` has the two WebSocket examples, `practice:chat` and `practice:prices`, on the same server, port and
+  token as the event streams. The guards are the same: loopback, `Host` and token. Messages are read up to 64 KB.
+- Chat is one room for every practice connection. A message goes to everyone, the sender included, with the sender's
+  `id` returned as `clientId`; `typing` goes to the others. Alone in the room, "Barista" answers. A `name` query
+  parameter names the member.
+- Live prices start after `{"type":"subscribe"}` and stop on `unsubscribe`, two a second.
+- The WebSocket home has a card for each. They start with saved messages; Live prices sends its subscribe on connect.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.

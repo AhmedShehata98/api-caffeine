@@ -94,16 +94,15 @@ export function StreamingHomeScreen() {
           protocol={protocol}
           onOpen={(read) => projectId !== undefined && show(openNew(projectId, read.draft, read.protocol), read.protocol)}
         />
-        {protocol === "sse" ? (
-          <PracticeCards
-            onStart={(example) => {
-              if (projectId === undefined) return;
-              const id = openPractice(projectId, example);
-              void connect(id);
-              show(id);
-            }}
-          />
-        ) : null}
+        <PracticeCards
+          protocol={protocol}
+          onStart={(example) => {
+            if (projectId === undefined) return;
+            const id = openPractice(projectId, protocol, example);
+            void connect(id);
+            show(id);
+          }}
+        />
         {query.isPending ? <LoadingView label="Loading connections…" /> : null}
         {query.isError ? <ErrorView message={failureMessage(query.error)} onRetry={() => void query.refetch()} /> : null}
         {query.isSuccess ? (

@@ -1,9 +1,10 @@
-//! A small server on this computer with streams to try the app on.
+//! A small server on this computer with streams and sockets to try the app on.
 //!
 //! A practice connection is saved as `practice:<example>`; the port and token are filled in
 //! when it connects. The server listens on loopback only, answers only requests that name
 //! its token and address, and stops when the last practice session has ended.
 
+mod chat;
 mod sse;
 
 use std::net::Ipv4Addr;
@@ -29,6 +30,13 @@ pub struct Practice {
     cancel: CancellationToken,
 }
 
+/// What every connection to the server is checked against and shares.
+struct Shared {
+    port: u16,
+    token: String,
+    room: Arc<chat::Room>,
+}
+
 impl Drop for Practice {
     fn drop(&mut self) {
         self.cancel.cancel();
@@ -51,7 +59,12 @@ impl Practice {
         getrandom::fill(&mut random).map_err(unavailable)?;
         let token: String = random.iter().map(|b| format!("{b:02x}")).collect();
         let cancel = CancellationToken::new();
-        tokio::spawn(accept(listener, port, token.clone(), cancel.clone()));
+        let shared = Arc::new(Shared {
+            port,
+            token: token.clone(),
+            room: Arc::default(),
+        });
+        tokio::spawn(accept(listener, shared, cancel.clone()));
         Ok(Arc::new(Practice {
             port,
             token,
@@ -61,7 +74,9 @@ impl Practice {
 
     /// The address of an example, or `None` when there is no such example.
     pub fn url(&self, example: &str) -> Option<String> {
-        sse::Example::named(example)?;
+        if sse::Example::named(example).is_none() {
+            chat::Example::named(example)?;
+        }
         Some(format!(
             "http://127.0.0.1:{}/{}/{example}",
             self.port, self.token
@@ -69,7 +84,7 @@ impl Practice {
     }
 }
 
-async fn accept(listener: TcpListener, port: u16, token: String, cancel: CancellationToken) {
+async fn accept(listener: TcpListener, shared: Arc<Shared>, cancel: CancellationToken) {
     loop {
         let accepted = tokio::select! {
             () = cancel.cancelled() => return,
@@ -80,11 +95,11 @@ async fn accept(listener: TcpListener, port: u16, token: String, cancel: Cancell
             tokio::time::sleep(Duration::from_millis(100)).await;
             continue;
         };
-        let (token, cancel) = (token.clone(), cancel.clone());
+        let (shared, cancel) = (Arc::clone(&shared), cancel.clone());
         tokio::spawn(async move {
             tokio::select! {
                 () = cancel.cancelled() => {}
-                () = serve(socket, port, &token) => {}
+                () = serve(socket, &shared) => {}
             }
         });
     }
@@ -94,6 +109,8 @@ struct Head {
     path: String,
     host: String,
     last_event_id: Option<String>,
+    /// Set when the request asks for a WebSocket.
+    socket_key: Option<String>,
 }
 
 /// Reads one request, discarding its body, so closing does not reset the connection.
@@ -116,11 +133,13 @@ async fn read_request(socket: &mut TcpStream) -> Option<Head> {
     let mut host = String::new();
     let mut last_event_id = None;
     let mut length = 0usize;
+    let mut socket_key = None;
     for (name, value) in lines.filter_map(|line| line.split_once(':')) {
         let value = value.trim();
         match name.to_ascii_lowercase().as_str() {
             "host" => host = value.to_owned(),
             "last-event-id" => last_event_id = Some(value.to_owned()),
+            "sec-websocket-key" => socket_key = Some(value.to_owned()),
             "content-length" => length = value.parse().ok()?,
             _ => {}
         }
@@ -137,30 +156,45 @@ async fn read_request(socket: &mut TcpStream) -> Option<Head> {
         path,
         host,
         last_event_id,
+        socket_key,
     })
 }
 
-async fn serve(mut socket: TcpStream, port: u16, token: &str) {
+async fn not_found(mut socket: TcpStream) {
+    let _ = socket
+        .write_all(b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
+        .await;
+}
+
+async fn serve(mut socket: TcpStream, shared: &Shared) {
     let Ok(Some(head)) = tokio::time::timeout(REQUEST_TIMEOUT, read_request(&mut socket)).await
     else {
         return;
     };
-    let path = head.path.split('?').next().unwrap_or_default();
+    let (path, query) = head.path.split_once('?').unwrap_or((&head.path, ""));
     // Another website can make a browser call this port, but knows neither.
-    let example = (head.host == format!("127.0.0.1:{port}"))
+    let example = (head.host == format!("127.0.0.1:{}", shared.port))
         .then(|| {
             path.strip_prefix('/')?
-                .strip_prefix(token)?
+                .strip_prefix(shared.token.as_str())?
                 .strip_prefix('/')
         })
         .flatten()
-        .and_then(sse::Example::named);
-    let Some(example) = example else {
-        let _ = socket
-            .write_all(b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
-            .await;
-        return;
-    };
-    let last_event_id = head.last_event_id.and_then(|id| id.parse().ok());
-    sse::serve(socket, example, last_event_id).await;
+        .unwrap_or_default();
+    match &head.socket_key {
+        Some(key) => match chat::Example::named(example) {
+            Some(example) => {
+                let name = query.split('&').find_map(|p| p.strip_prefix("name="));
+                chat::serve(socket, example, key, name, Arc::clone(&shared.room)).await;
+            }
+            None => not_found(socket).await,
+        },
+        None => match sse::Example::named(example) {
+            Some(example) => {
+                let last_event_id = head.last_event_id.and_then(|id| id.parse().ok());
+                sse::serve(socket, example, last_event_id).await;
+            }
+            None => not_found(socket).await,
+        },
+    }
 }
