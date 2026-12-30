@@ -873,3 +873,14 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
 - Fixtures: a line-stream case in `stream_sse.rs`, an `upload` event in the Socket.IO peer (WebSocket and polling).
 - Tried in the running app (2026-12-30, Windows): a local NDJSON server (5 lines) and the Socket.IO peer (one binary
   argument there and back).
+
+**Slice 8 as built** (2026-12-30, `feat/streaming-checks-finish`), on Windows in the development build:
+
+- `a11y-e2e.mjs` now also scans Checks, the "Test a failure" and "More" menus and the export question, in both
+  themes. One finding, `aria-hidden-focus` on the two open menus; the top bar's "More options" menu reports the same,
+  so it comes with how every menu of the app is built.
+- 1024 × 640, both themes: chat, Checks, both menus and the notifications stream; nothing cut off.
+- Keyboard: Tab order, both menus with arrows and Esc, the export question (starts on Cancel), focus back where it
+  was, the Checks tab and its controls.
+- Not checked: the menu items of a live session with sent messages by keyboard, a screen reader, a release build
+  under load with checks on, macOS and Linux.

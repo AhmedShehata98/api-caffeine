@@ -125,6 +125,24 @@ for (let pass = 0; pass < 2; pass++) {
     await press("button", "Set up");
     await sleep(1500);
     await scan(name, "Flow with two participants");
+    // Release 3: checks, failure tests, and what the "More" menu does with a session.
+    await evalJs(`[...document.querySelectorAll('[role=tab]')].find(x=>x.textContent.startsWith('Checks'))?.focus()`);
+    await until(`!!document.querySelector('[aria-label="Add a check"]')`, "checks tab", 5000);
+    await scan(name, "checks");
+    // Radix menus open on a key, not on a synthetic click.
+    const menu = async (button, label) => {
+      await evalJs(`[...document.querySelectorAll('main button')].find(x=>(x.getAttribute('aria-label')||x.textContent).trim().startsWith(${JSON.stringify(button)}))?.focus()`);
+      for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: type === "keyDown" ? "\r" : undefined });
+      await until(`!!document.querySelector('[role=menu]')`, label, 5000);
+      await scan(name, label);
+    };
+    await menu("Test a failure", "failure tests menu");
+    await escape();
+    await menu("More for", "connection menu");
+    await press("[role=menuitem]", "Export session");
+    await until(`!!document.querySelector('[role=dialog], [role=alertdialog]')`, "export question", 5000);
+    await scan(name, "export question");
+    await escape();
     await press("button", "Disconnect");
     await press("button", "All connections");
     await press('nav[aria-label="Protocols"] button', "SSE");
