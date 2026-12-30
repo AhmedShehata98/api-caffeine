@@ -642,13 +642,16 @@ describe("Streaming", () => {
       },
     });
 
-    rows = [frame(1, "sent", "hello from Sara", { participant: 1 })];
+    const own = { type: "chat", text: "hello from Sara", id: "a", sender: null };
+    rows = [frame(1, "sent", "hello from Sara", { participant: 1, item: own })];
     await status(socketStatus, 0);
     await status(socketStatus, 1);
     await send({ type: "tick", session: 1, head: 1, sent: 1, received: 0 });
     expect(await screen.findByRole("button", { name: /From Sara, message hello from Sara/ })).toBeInTheDocument();
 
     const chatOf = (name: string) => within(screen.getByRole("region", { name: `Chat of ${name}` }));
+    // Ali was connected and nothing has come to them yet.
+    expect(chatOf("Sara").getByRole("list", { name: "Delivery" })).toHaveTextContent("Waiting for Ali");
     await status({ state: "closed", by: "user", code: 1000, reason: "" }, 1);
     expect(chatOf("Ali").getByRole("button", { name: "Disconnect Ali" })).toBeInTheDocument();
     expect(chatOf("Sara").getByText("Offline")).toBeInTheDocument();

@@ -658,6 +658,16 @@ checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful
 - Live values draws the numbers of one participant, since all receive the same ones.
 - Delivery marks under own messages are slice 7.
 
+**Slice 7 as built** (2026-12-30, `feat/streaming-ws-delivery`):
+
+- Under an own message, each other participant: the time it took, "Waiting for", "Not received by" after 5 s (or once
+  the session ends), or "was offline" when not connected as it went out. A later copy is marked "late".
+- Worked out in the UI (`services/delivery.ts`) from the rows, by the ID the message carries. The planned
+  `stream/delivery.rs` was not needed, and Flow shows no delivery marks.
+- A server that never returns a sent ID, but did deliver something after the message, gets "Cannot tell if Sara got
+  it: no ID came back" in place of "Not received".
+- A message without an ID gets no marks.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.

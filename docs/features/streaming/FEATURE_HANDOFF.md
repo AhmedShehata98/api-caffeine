@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session) merged, slices 2 and 3 (WebSocket tab, saved messages, ping, options) merged, slice 4 (practice chat server) merged, slice 5 (participants and lanes) merged, slice 6 (chat preview and live values) on `feat/streaming-ws-chat`; not released
+- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session) merged, slices 2 and 3 (WebSocket tab, saved messages, ping, options) merged, slice 4 (practice chat server) merged, slice 5 (participants and lanes) merged, slice 6 (chat preview and live values) merged, slice 7 (delivery marks) on `feat/streaming-ws-delivery`; not released
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-30
-- Next responsible role: developer, release 2 slice 7
+- Next responsible role: developer, release 2 slice 8
 
 ## Objective and scope
 
@@ -87,6 +87,9 @@
 - Release 2 slice 6 (2026-12-30, Windows): Rust format, clippy and tests, typecheck, UI tests and build pass. Tried in
   the running app: two chat windows in the practice room, live prices as values, 1024 x 640; `a11y-e2e.mjs` no
   violations. Typing, custom templates and Fields are covered by tests only; light theme not looked at.
+- Release 2 slice 7 (2026-12-30, Windows): typecheck, UI tests and build pass. Tried in the running app: delivery times
+  and "was offline" in the practice room; `a11y-e2e.mjs` no violations. "Waiting", "Not received" and a server without
+  IDs are covered by tests only.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -101,5 +104,5 @@
 
 1. The owner tries Streaming in a development build; a `CHANGELOG.md` entry is written when the gate is removed.
 2. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
-3. Release 2 slice 7: delivery marks (see the plan, §15). GraphQL slices 2 to 5 come later.
+3. Release 2 slice 8: spike SP-4, Socket.IO library or our own codec (see the plan, §15). GraphQL slices 2 to 5 come later.
 4. The owner looks at S14 and S15.
