@@ -14,7 +14,6 @@ export const pillClass =
 const tonal =
   "state-layer inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-secondary-container text-label-l text-on-secondary-container disabled:bg-on-surface/12 disabled:text-on-surface/38";
 
-export const tonalButtonClass = `${tonal} h-10 px-5`;
 export const smallTonalButtonClass = `${tonal} h-8 px-4`;
 /** The main action of the connection bar. */
 export const largeTonalButtonClass = `${tonal} h-12 px-6`;

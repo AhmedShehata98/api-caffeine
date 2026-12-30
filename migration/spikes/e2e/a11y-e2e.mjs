@@ -110,7 +110,22 @@ for (let pass = 0; pass < 2; pass++) {
     await press('nav[aria-label="Protocols"] button', "WebSocket");
     await scan(name, "WebSocket home");
     await press("main button", "New connection");
-    await scan(name, "WebSocket setup and send bar");
+    await scan(name, "WebSocket setup");
+    await press("button", "All connections");
+    // The composer and Flow are there once a connection has messages.
+    await press("main button", "Chat");
+    await until(`!![...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Send a raw message')`, "practice chat", 20000);
+    await press("button", "Send a raw message");
+    await scan(name, "WebSocket chat, Flow and composer");
+    await press("button", "Set up");
+    await press("button", "Participants");
+    await press("button", "Add participant");
+    await press("button", "Add participant");
+    await press("button", "Reconnect to apply");
+    await press("button", "Set up");
+    await sleep(1500);
+    await scan(name, "Flow with two participants");
+    await press("button", "Disconnect");
     await press("button", "All connections");
     await press('nav[aria-label="Protocols"] button', "SSE");
   }
