@@ -849,3 +849,15 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
   Rows the log has dropped are not in it.
 - Tried in the running app (2026-12-30, Windows) on the notifications example: 39 rows written and parsed. A session
   with a secret was not exported in the app.
+
+**Slice 6 as built** (2026-12-30, `feat/streaming-checks-replay`):
+
+- Every message sent in a session is remembered as typed, with its participant and the gap before it (at most 10 s,
+  at most 200 messages). Messages sent on connect are not in it: connecting sends them again.
+- In the "More" menu of a WebSocket or Socket.IO connection: "Run session again", "Keep as script" (asks first), and
+  with a kept script "Run script" and "Remove script". The script is in `settings.script`; no migration.
+- A run connects anew, so the checks start over, waits for its participants to be live, and stops on Disconnect.
+  Variables take the values of the active environment at the time of the run.
+- Messages sent by the failure tests are part of the session too. A run does not ask on a production environment.
+- Tried in the running app (2026-12-30, Windows) on the chat practice: two messages ran again with their gaps, and
+  "Keep as script" added "Run script (2)". Saving, running the kept script and Socket.IO were not tried in the app.

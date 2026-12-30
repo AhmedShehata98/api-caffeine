@@ -28,6 +28,7 @@ import {
 } from "./models";
 import { toMessagePayload } from "./payload";
 import { ensureStreamScope } from "./scope";
+import { withStep } from "./script";
 
 let attempts = 0;
 
@@ -45,7 +46,8 @@ function onEvent(id: string, attempt: number, event: StreamEvent): void {
     update(id, attempt, (current) => {
       const statuses = current.statuses.slice();
       statuses[event.participant] = event.status;
-      return { number: event.session, statuses, status: overallStatus(statuses), lastAt };
+      const steppedAt = current.steppedAt ?? (event.status.state === "live" ? lastAt : null);
+      return { number: event.session, statuses, status: overallStatus(statuses), lastAt, steppedAt };
     });
   } else {
     const { session: number, head, sent, received } = event;
@@ -139,6 +141,8 @@ export async function connect(id: string): Promise<void> {
     startedAt: Date.now(),
     applied: draft,
     saved: saved !== null,
+    steps: [],
+    steppedAt: null,
   };
   dropTraffic(id);
   useStreamSessions.setState((s) => ({ sessions: { ...s.sessions, [id]: session } }));
@@ -195,9 +199,15 @@ const openParticipants = (id: string): number[] =>
   (useStreamSessions.getState().sessions[id]?.statuses ?? []).flatMap((status, i) => (isOpen(status) ? [i] : []));
 
 /** Variables in the message take their values of this moment. */
-export const sendMessage = (id: string, participant: number, payload: StreamPayload): Promise<Result<void>> => {
-  const projectId = useStreamSessions.getState().sessions[id]?.projectId ?? "";
-  return sendStreamMessage(id, numberOf(id), participant, payload, activeEnvironmentSnapshot(projectId));
+export const sendMessage = async (id: string, participant: number, payload: StreamPayload): Promise<Result<void>> => {
+  const session = useStreamSessions.getState().sessions[id];
+  const at = Date.now();
+  const variables = activeEnvironmentSnapshot(session?.projectId ?? "");
+  const result = await sendStreamMessage(id, numberOf(id), participant, payload, variables);
+  if (result.ok && session) {
+    update(id, session.attempt, (now) => ({ steps: withStep(now.steps, now.steppedAt, at, participant, payload), steppedAt: at }));
+  }
+  return result;
 };
 
 /** Closes every open socket with this code; how the server answered shows in the status. */

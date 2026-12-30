@@ -766,6 +766,31 @@ describe("Streaming", () => {
     await waitFor(() => expect(calls).toContain("stream_send"));
   });
 
+  it("runs a session again with the messages it sent, and keeps them as a script", async () => {
+    await openSocketHome();
+    await openPasted("wss://api.test/chat");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    await status(socketStatus, 0);
+    const chat = within(await screen.findByRole("region", { name: "Chat of You" }));
+    await userEvent.type(chat.getByRole("textbox", { name: "Message as You" }), "Hi all{Enter}");
+    await waitFor(() => expect(calls).toContain("stream_send"));
+
+    await userEvent.click(screen.getByRole("button", { name: /^More for/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep as script" }));
+    await userEvent.click((await dialog()).getByRole("button", { name: "Keep script" }));
+    await save();
+    expect(world.rows[0]).toMatchObject({ settings: { script: [{ participant: 0, payload: { type: "text" } }] } });
+
+    calls.length = 0;
+    await userEvent.click(screen.getByRole("button", { name: /^More for/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Run session again" }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    expect(calls).not.toContain("stream_send");
+    await status(socketStatus, 0);
+    await waitFor(() => expect(calls).toContain("stream_send"), { timeout: 12_000 });
+  });
+
   it("uses a socket server through a chat window", async () => {
     await openSocketHome();
     await openPasted("wss://api.test/chat");

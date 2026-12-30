@@ -27,10 +27,12 @@ interface Props {
   actions: React.ReactNode;
   /** Exports the session; `null` while there is nothing to export. */
   onExport: (() => void) | null;
+  /** Further items of the "More" menu. */
+  more?: React.ReactNode;
 }
 
 export function ConnectionBar(props: Props) {
-  const { draft, unsaved, saveBlocked, switcher, status, onChange, onSave, onBack, children, setup, actions, onExport } = props;
+  const { draft, unsaved, saveBlocked, switcher, status, onChange, onSave, onBack, children, setup, actions, onExport, more } = props;
 
   const rename = async () => {
     const name = await askName({ title: "Rename connection", confirmLabel: "Rename", initialValue: draft.name });
@@ -66,6 +68,7 @@ export function ConnectionBar(props: Props) {
             <DropdownMenu.Item className={menuItemClass} disabled={onExport === null} onSelect={() => onExport?.()}>
               <FileDown size={18} aria-hidden /> Export session…
             </DropdownMenu.Item>
+            {more}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>

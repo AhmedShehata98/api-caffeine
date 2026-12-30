@@ -11,6 +11,7 @@ import {
   keyValuesFromJson,
 } from "../../requests/requests";
 import { checksFromJson, checksToJson, type ConnectionCheck } from "./checks";
+import { scriptFromJson, type ScriptStep } from "./script";
 
 export type StreamProtocol = "sse" | "websocket" | "webrtc";
 
@@ -148,6 +149,8 @@ export interface ConnectionDraft {
   participants: Participant[];
   checks: ConnectionCheck[];
   messages: SavedMessage[];
+  /** The kept run of sent messages; empty when there is none. */
+  script: ScriptStep[];
   /** 0: the app sends no pings. */
   pingSeconds: number;
   /** Sent as a message instead of a ping frame, for servers that need one. */
@@ -263,6 +266,7 @@ export const emptyConnectionDraft = (name = ""): ConnectionDraft => ({
   participants: [],
   messages: [],
   checks: [],
+  script: [],
   pingSeconds: 0,
   pingText: "",
   maxMessageMb: defaultMaxMessageMb,
@@ -282,6 +286,7 @@ export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): b
   a.maxMessageMb === b.maxMessageMb &&
   a.closeCode === b.closeCode &&
   JSON.stringify(a.messages) === JSON.stringify(b.messages) &&
+  JSON.stringify(a.script) === JSON.stringify(b.script) &&
   JSON.stringify(checksToJson(a.checks)) === JSON.stringify(checksToJson(b.checks)) &&
   JSON.stringify(a.participants) === JSON.stringify(b.participants) &&
   JSON.stringify(a.socketio) === JSON.stringify(b.socketio) &&
@@ -403,6 +408,7 @@ export function toConnection(row: Row): StreamConnection {
       participants: participantsFromJson(settings["participants"]),
       messages: messagesFromJson(row["messages"]),
       checks: checksFromJson(row["checks"]),
+      script: scriptFromJson(settings["script"]),
       pingSeconds: optNumber(settings, "pingSeconds") ?? 0,
       pingText: optString(settings, "pingText") ?? "",
       maxMessageMb: optNumber(settings, "maxMessageMb") ?? defaultMaxMessageMb,
@@ -416,7 +422,7 @@ export function toConnection(row: Row): StreamConnection {
 
 /** The columns a draft is stored in. Literal secrets are emptied here, whatever the caller passes. */
 export function toRow(draft: ConnectionDraft): Row {
-  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, checks, socketio, ...socket } =
+  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, checks, script, socketio, ...socket } =
     placeholders(draft);
   const { participants, pingSeconds, pingText, maxMessageMb, closeCode } = socket;
   return {
@@ -438,6 +444,7 @@ export function toRow(draft: ConnectionDraft): Row {
       maxMessageMb,
       closeCode,
       ...(socketio ? { socketio } : {}),
+      ...(script.length > 0 ? { script } : {}),
     },
     messages,
     checks: checksToJson(checks),

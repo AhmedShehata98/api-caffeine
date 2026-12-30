@@ -25,6 +25,7 @@ import { FailureTests } from "../components/previews/FailureTests";
 import { PreviewPane, shownPreview } from "../components/previews/PreviewPane";
 import { ProblemView } from "../components/previews/ProblemView";
 import { ReadyView } from "../components/previews/ReadyView";
+import { ScriptItems } from "../components/connection-bar/ScriptItems";
 import { ProtocolTabs } from "../components/ProtocolTabs";
 import { ConnectedButtonGroup } from "../components/ConnectedButtonGroup";
 import { FieldsPanel } from "../components/setup/FieldsPanel";
@@ -422,6 +423,17 @@ export function ConnectionScreen() {
           onChange={edit}
           onSave={() => void saveConnection(id)}
           onBack={home}
+          more={
+            webSocket ? (
+              <ScriptItems
+                connectionId={id}
+                sent={session?.steps ?? []}
+                script={open.draft.script}
+                canKeep={saveBlocked === null}
+                onScript={(script) => edit((d) => ({ ...d, script }))}
+              />
+            ) : null
+          }
           onExport={
             session && session.number !== null && session.head > 0
               ? () => void exportSession(id, sessionNumber, open.draft.name)

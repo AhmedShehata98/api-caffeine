@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import type { StreamStatus } from "../../../lib/ipc/stream";
 import type { ConnectionDraft, StreamMark, StreamProtocol } from "../services/models";
+import type { ScriptStep } from "../services/script";
 
 /** A connection that was connected in this window: live, or ended with its messages kept. */
 export interface Session {
@@ -26,6 +27,10 @@ export interface Session {
   /** What was connected, to tell whether it has changed since. */
   applied: ConnectionDraft;
   saved: boolean;
+  /** What was sent, to run again. */
+  steps: ScriptStep[];
+  /** When the session was first live, or last sent; `null` before. */
+  steppedAt: number | null;
 }
 
 export const useStreamSessions = create<{ sessions: Record<string, Session> }>(() => ({ sessions: {} }));
