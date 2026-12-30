@@ -24,6 +24,7 @@ import {
   type StreamProtocol,
 } from "../../services/models";
 import { ConnectedButtonGroup } from "../ConnectedButtonGroup";
+import { smallTonalButtonClass } from "../styles";
 import { MessagesEditor } from "./MessagesEditor";
 import { ParticipantsEditor } from "./ParticipantsEditor";
 import { SetupSection } from "./SetupSection";
@@ -38,6 +39,12 @@ interface Props {
   /** Counts the requests to show Auth; above zero it starts open. */
   revealAuth: number;
   onChange: (change: (draft: ConnectionDraft) => ConnectionDraft) => void;
+  /** Why the connection cannot be saved, said in full. */
+  saveBlocked: string | null;
+  /** The address, while the bar shows the wave instead. */
+  address: React.ReactNode;
+  /** Given when the running connection does not have the changes. */
+  onReconnect: (() => void) | null;
 }
 
 const authLabels = { none: "None", bearer: "Bearer token", basic: "Basic auth", apiKey: "API key" };
@@ -63,7 +70,7 @@ function messagesValue(messages: ConnectionDraft["messages"]): string {
   return `${messages.length} saved${first > 0 ? ` · ${first} on connect` : ""}`;
 }
 
-export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: Props) {
+export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, saveBlocked, address, onReconnect }: Props) {
   const { request } = draft;
   const webSocket = protocol === "websocket";
   const socketio = webSocket ? draft.socketio : null;
@@ -105,6 +112,8 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: P
     <div className="flex h-full min-h-0 flex-col">
       <h2 className="border-b border-outline-variant p-3 text-title-s">Set up</h2>
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {saveBlocked === null ? null : <p className="px-3 pt-3 text-xs text-on-surface-variant">{saveBlocked}</p>}
+        {address === null ? null : <div className="flex px-3 pt-3">{address}</div>}
         {webSocket ? (
           <div className="p-3">
             <ConnectedButtonGroup
@@ -230,6 +239,14 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: P
           </div>
         </SetupSection>
       </div>
+      {onReconnect === null ? null : (
+        <div className="flex shrink-0 items-center gap-2 border-t border-outline-variant p-3">
+          <span className="min-w-0 flex-1 text-xs text-on-surface-variant">Used from the next connection.</span>
+          <button type="button" className={smallTonalButtonClass} onClick={onReconnect}>
+            Reconnect to apply
+          </button>
+        </div>
+      )}
     </div>
   );
 }

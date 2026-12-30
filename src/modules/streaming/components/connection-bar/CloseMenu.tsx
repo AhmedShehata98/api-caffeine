@@ -4,12 +4,12 @@ import { useState } from "react";
 
 import { Dialog, filledButtonClass, textButtonClass } from "../../../../components/dialog/Dialog";
 import { useDialogValue } from "../../../../components/dialog/useDialogValue";
-import { IconButton } from "../../../../components/IconButton";
 import { menuContentClass, menuItemClass } from "../../../../components/menu";
 import { TextField } from "../../../../components/TextField";
 import { showFailure } from "../../../../components/toast/toast";
 import { closeMeaning } from "../../constants/closeCodes";
 import { closeWith, drop, dropOne } from "../../services/connect";
+import { largeTonalButtonClass } from "../styles";
 
 const quickCodes = [1000, 1001];
 
@@ -86,7 +86,14 @@ export function CloseMenu({ connectionId, socketIo, people }: Props) {
     <>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <IconButton icon={ChevronDown} label="Ways to close" size="dense" />
+          <button
+            type="button"
+            aria-label="Ways to close"
+            title="Ways to close"
+            className={`${largeTonalButtonClass} rounded-l-lg! px-3!`}
+          >
+            <ChevronDown size={20} aria-hidden />
+          </button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>

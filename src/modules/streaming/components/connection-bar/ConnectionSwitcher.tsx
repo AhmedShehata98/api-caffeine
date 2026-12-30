@@ -35,10 +35,10 @@ export function ConnectionSwitcher({ name, currentId, connections, onSelect }: P
       <h1 className="min-w-0">
         <DropdownMenu.Trigger
           title="Switch connection (Ctrl+K)"
-          className="state-layer flex h-8 max-w-full items-center gap-1 rounded-tag px-2 text-title-s"
+          className="state-layer flex h-7 max-w-full items-center gap-1 rounded-tag px-2 font-headline text-lg leading-6 font-medium"
         >
           <span className="truncate">{name}</span>
-          <ChevronDown size={16} aria-hidden className="shrink-0" />
+          <ChevronDown size={18} aria-hidden className="shrink-0 text-on-surface-variant" />
         </DropdownMenu.Trigger>
       </h1>
       <DropdownMenu.Portal>

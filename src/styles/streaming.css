@@ -29,6 +29,7 @@
   --animate-stream-morph: stream-morph 3.6s cubic-bezier(0.38, 1.21, 0.22, 1) infinite;
   --animate-stream-caret: stream-blink 1s steps(2) infinite;
   --animate-stream-typing: stream-typing 1.1s infinite;
+  --animate-stream-travel: stream-travel 0.88s linear infinite;
 
   @keyframes stream-morph {
     0% { clip-path: var(--sh-cookie); rotate: 0deg; }
@@ -37,6 +38,9 @@
     60% { clip-path: var(--sh-sun); rotate: 270deg; }
     80% { clip-path: var(--sh-flower); rotate: 360deg; }
     100% { clip-path: var(--sh-cookie); rotate: 450deg; }
+  }
+  @keyframes stream-travel {
+    to { transform: translateX(56.55px); }
   }
   @keyframes stream-blink {
     50% { opacity: 0.2; }

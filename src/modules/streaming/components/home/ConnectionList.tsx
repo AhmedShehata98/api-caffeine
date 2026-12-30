@@ -7,6 +7,7 @@ import { menuContentClass, menuDangerClass, menuItemClass } from "../../../../co
 import { viewerTooltip } from "../../../project/project";
 import { protocolLabels, type StreamConnection, type StreamMark } from "../../services/models";
 import { StatusMark } from "../StatusMark";
+import { stateTone } from "../stateTone";
 import { pillClass, segmentedListClass } from "../styles";
 
 interface Props {
@@ -20,14 +21,6 @@ interface Props {
   onDuplicate: (connection: StreamConnection) => void;
   onDelete: (connection: StreamConnection) => void;
 }
-
-const stateTone: Record<StreamMark, string> = {
-  idle: "text-on-surface-variant",
-  connecting: "text-status-3xx",
-  live: "text-status-2xx",
-  reconnecting: "text-status-4xx",
-  failed: "text-status-5xx",
-};
 
 /** What kind of connection it is: the method for SSE, else the protocol it speaks. */
 const kindOf = (connection: StreamConnection): string => {

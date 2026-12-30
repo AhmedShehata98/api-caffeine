@@ -49,6 +49,42 @@ export function toWave(rows: StreamRow[], end: number): Wave {
   return { marks: [...byBucket.values()], silences, before: place(0) };
 }
 
+/** How far a message's ripple reaches to each side, and the distance between points of the line. */
+const rippleReach = 13;
+const rippleStep = 2;
+
+/**
+ * The line of one direction: each message is a short ripple as high as its mark, and nearby ripples
+ * add up. Where nothing moves the line is left out, so the base line shows.
+ */
+export function ripplePath(marks: Mark[], kind: "received" | "sent", width: number, height: number): string {
+  const sums = Array.from({ length: Math.floor(width / rippleStep) + 1 }, () => 0);
+  for (const mark of marks) {
+    if (mark.kind !== kind) continue;
+    const x = mark.at * width;
+    const from = Math.max(0, Math.ceil((x - rippleReach) / rippleStep));
+    const to = Math.min(sums.length - 1, Math.floor((x + rippleReach) / rippleStep));
+    for (let i = from; i <= to; i += 1) {
+      const d = i * rippleStep - x;
+      sums[i] = (sums[i] ?? 0) + mark.size * Math.exp((-d * d) / 38) * Math.cos(d * 0.62);
+    }
+  }
+  const quiet = (i: number) => Math.abs(sums[i] ?? 0) < 0.015;
+  const middle = height / 2;
+  let path = "";
+  let drawing = false;
+  for (const [i, sum] of sums.entries()) {
+    if (quiet(i) && quiet(i + 1)) {
+      drawing = false;
+      continue;
+    }
+    // tanh: many messages on one spot stay inside the box.
+    path += `${drawing ? "L" : "M"}${i * rippleStep} ${(middle - Math.tanh(sum) * (middle - 5)).toFixed(1)}`;
+    drawing = true;
+  }
+  return path;
+}
+
 /** The rows that had arrived by `moment`; `null` is now. */
 export const rowsAt = (rows: StreamRow[], moment: number | null): StreamRow[] =>
   moment === null ? rows : rows.filter((row) => row.atMs <= moment);

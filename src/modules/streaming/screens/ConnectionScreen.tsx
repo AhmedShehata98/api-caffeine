@@ -1,19 +1,22 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { Plug, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
-import { filledButtonClass, outlinedButtonClass, smallTextButtonClass } from "../../../components/buttons";
-import { NoticeBanner } from "../../../components/NoticeBanner";
-import { separatorClass } from "../../../components/separator";
+import { filledButtonClass } from "../../../components/buttons";
+import { IconButton } from "../../../components/IconButton";
 import { ErrorView, LoadingView } from "../../../components/StateView";
 import { useToasts } from "../../../components/toast/toast";
 import { failureMessage } from "../../../lib/query";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
+import { AddressInput } from "../components/connection-bar/AddressInput";
 import { CloseMenu } from "../components/connection-bar/CloseMenu";
 import { ConnectionBar } from "../components/connection-bar/ConnectionBar";
 import { ParticipantBar } from "../components/connection-bar/ParticipantBar";
 import { ConnectionSwitcher } from "../components/connection-bar/ConnectionSwitcher";
+import { Facts } from "../components/connection-bar/Facts";
 import { Rewind } from "../components/connection-bar/Rewind";
+import { SessionBanners } from "../components/connection-bar/SessionBanners";
 import { SessionStatus, statusLabel } from "../components/connection-bar/SessionStatus";
 import { ChatPreview } from "../components/previews/ChatPreview";
 import { PreviewPane, shownPreview } from "../components/previews/PreviewPane";
@@ -25,6 +28,7 @@ import { FieldsPanel } from "../components/setup/FieldsPanel";
 import { SetupPanel } from "../components/setup/SetupPanel";
 import { SendBar } from "../components/traffic/SendBar";
 import { TrafficView, type TrafficTab } from "../components/traffic/TrafficView";
+import { largeTonalButtonClass, paneClass } from "../components/styles";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
@@ -32,7 +36,7 @@ import { applyMapping } from "../services/mapping";
 import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName, toSocketIo } from "../services/models";
 import { openSaved } from "../services/openConnection";
 import { addMessage, connectedPart } from "../services/savedMessages";
-import { problemText, type ProblemAction } from "../services/problemText";
+import type { ProblemAction } from "../services/problemText";
 import { saveConnection } from "../services/saveFlow";
 import { rowsAt } from "../services/timeline";
 import { isUnsaved, useStreamDrafts } from "../store/drafts";
@@ -152,10 +156,27 @@ export function ConnectionScreen() {
 
   const running = session !== undefined && isOpen(session.status);
   const canConnect = open !== undefined && open.draft.request.url.trim() !== "";
+  const actionRef = useRef<HTMLButtonElement>(null);
+  /** Connecting from the address removes that field, so the focus moves on to Disconnect. */
+  const focusAction = useRef(false);
+  const start = useCallback(() => {
+    focusAction.current = document.activeElement?.closest("[data-address]") != null;
+    setPane("preview");
+    void connect(id);
+  }, [id]);
   const toggle = useCallback(() => {
     if (running) void disconnect(id);
-    else if (canConnect) void connect(id);
-  }, [running, canConnect, id]);
+    else if (canConnect) start();
+  }, [running, canConnect, id, start]);
+  useEffect(() => {
+    if (!running || !focusAction.current) return undefined;
+    focusAction.current = false;
+    // After the key press that connected: moved during it, that press would also click Disconnect.
+    const timer = setTimeout(() => {
+      if (document.activeElement === document.body) actionRef.current?.focus();
+    });
+    return () => clearTimeout(timer);
+  }, [running]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -186,21 +207,44 @@ export function ConnectionScreen() {
   const changed = running && !connectionDraftsEqual(connectedPart(open.draft), connectedPart(session.applied));
 
   const act = (action: ProblemAction) => {
-    if (action === "connect") void connect(id);
+    if (action === "connect") start();
     else if (action === "openEnvironments") void navigate({ to: "/environments" });
     else if (action === "openSettings") void navigate({ to: "/settings" });
     else if (action === "switchToSocketIo") {
       edit(toSocketIo);
-      void connect(id);
+      start();
     }
     else if (action === "openAuth") {
       setSetupShown(true);
+      setPane("traffic");
       setRevealAuth((n) => n + 1);
     } else document.querySelector<HTMLElement>('[aria-label="Stream address"]')?.focus();
   };
 
+  /** The address is in the bar until there is something to watch. */
+  const showAddress = !running && traffic === null;
+  const addressInput = (
+    <AddressInput
+      protocol={protocol}
+      draft={open.draft}
+      onChange={edit}
+      onSubmit={() => {
+        if (!running && canConnect) start();
+      }}
+    />
+  );
   const setup = (
-    <SetupPanel key={id} protocol={protocol} draft={open.draft} missing={open.missing} revealAuth={revealAuth} onChange={edit} />
+    <SetupPanel
+      key={id}
+      protocol={protocol}
+      draft={open.draft}
+      missing={open.missing}
+      revealAuth={revealAuth}
+      onChange={edit}
+      saveBlocked={saveBlocked}
+      address={showAddress ? null : addressInput}
+      onReconnect={changed ? start : null}
+    />
   );
   const sessionNumber = traffic?.number ?? 0;
   /** Those of the session, which the draft may no longer match. */
@@ -272,12 +316,17 @@ export function ConnectionScreen() {
       onSelect={select}
     />
   ) : null;
-  const main = traffic ? (
+  // Before anything arrives the setup is beside the preview; a narrow window shows one.
+  const paged = traffic !== null;
+  const showMain = !narrow || pane === "preview";
+  const showSide = !narrow || pane === "traffic";
+  // The chat windows carry each participant's status and buttons.
+  const chatShown = webSocket && traffic !== null && showMain && shownPreview(open.draft.mapping, shownRows, true) === "chat";
+  const main = traffic && session ? (
     <div className="flex h-full min-h-0 flex-col">
-      {problem ? (
-        <div className="p-2">
-          <NoticeBanner tone="warning" message={`${problemText(problem).title}. ${problem.message}`} />
-        </div>
+      <SessionBanners session={session} moment={moment} onLive={() => setRewind(null)} />
+      {webSocket && people.length > 0 && !chatShown ? (
+        <ParticipantBar connectionId={id} names={names} session={session} />
       ) : null}
       <div className="min-h-0 flex-1">{preview}</div>
     </div>
@@ -304,138 +353,157 @@ export function ConnectionScreen() {
   ) : (
     trafficView
   );
-  // Before anything arrives the setup is beside the preview; a narrow window shows one.
-  const paged = traffic !== null;
-  const showMain = !narrow || (paged ? pane === "preview" : !setupShown);
-  const showSide = paged ? !narrow || pane === "traffic" : !narrow || setupShown;
-  // The chat windows carry each participant's status and buttons.
-  const chatShown = webSocket && traffic !== null && showMain && shownPreview(open.draft.mapping, shownRows, true) === "chat";
+  const sheetName = fieldsShown ? "Fields" : setupShown ? "Set up" : null;
+  const connecting = session?.status.state === "connecting";
+  const target = showAddress ? null : (session?.applied ?? open.draft).request.url.replace(/^\w+:\/\//, "");
 
   return (
-    <div ref={ref} className="flex h-full min-h-0 flex-col">
+    <div ref={ref} className="@container flex h-full min-h-0 flex-col bg-stream-page">
       <ProtocolTabs current={protocol} />
-      <ConnectionBar
-        wave={
-          traffic ? (
-            <Rewind
-              rows={allRows}
-              startedAt={traffic.startedAt}
-              lastAt={traffic.lastAt}
-              running={running}
-              moment={moment}
-              onMoment={(next) => setRewind(next === null ? null : { session: sessionNumber, moment: next })}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pt-1 pb-2">
+        <ConnectionBar
+          draft={open.draft}
+          unsaved={unsaved}
+          saveBlocked={saveBlocked}
+          onChange={edit}
+          onSave={() => void saveConnection(id)}
+          onBack={home}
+          switcher={
+            <ConnectionSwitcher
+              name={open.draft.name}
+              currentId={id}
+              connections={query.data ?? []}
+              onSelect={(connectionId) => {
+                const next = query.data?.find((c) => c.id === connectionId)?.protocol ?? protocol;
+                void navigate({ to: connectionPath, params: { protocol: next, connectionId } });
+              }}
             />
-          ) : null
-        }
-        draft={open.draft}
-        unsaved={unsaved}
-        saveBlocked={saveBlocked}
-        switcher={
-          <ConnectionSwitcher
-            name={open.draft.name}
-            currentId={id}
-            connections={query.data ?? []}
-            onSelect={(connectionId) => {
-              const next = query.data?.find((c) => c.id === connectionId)?.protocol ?? protocol;
-              void navigate({ to: connectionPath, params: { protocol: next, connectionId } });
-            }}
-          />
-        }
-        protocol={protocol}
-        onChange={edit}
-        onSave={() => void saveConnection(id)}
-        onBack={home}
-        onSubmit={() => {
-          if (!running && canConnect) void connect(id);
-        }}
-        status={
-          <div className="flex items-center gap-2">
-            <SessionStatus session={session} />
-            <div className="ml-auto flex shrink-0 items-center gap-1">
-              {changed ? (
-                <button type="button" className={smallTextButtonClass} onClick={() => void connect(id)}>
-                  Reconnect to apply
-                </button>
-              ) : null}
-              {paged && narrow ? (
-                <ConnectedButtonGroup
-                  label="Pane"
-                  value={pane}
-                  options={[
-                    { value: "preview", label: "Preview" },
-                    { value: "traffic", label: "Traffic" },
-                  ]}
-                  onChange={setPane}
-                />
-              ) : null}
-              {traffic !== null || narrow ? (
-                <button
-                  type="button"
+          }
+          status={<SessionStatus session={session} target={target} />}
+          setup={
+            traffic === null ? null : (
+              <span className="relative shrink-0">
+                <IconButton
+                  icon={SlidersHorizontal}
+                  label={changed && !setupShown ? "Set up, changes not applied" : "Set up"}
+                  tooltip="Set up"
                   aria-pressed={setupShown}
-                  className={smallTextButtonClass}
+                  className="aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container"
                   onClick={() => {
                     setSetupShown(!setupShown);
                     setFieldsShown(false);
                     setPane(setupShown ? "preview" : "traffic");
                   }}
+                />
+                {changed && !setupShown ? (
+                  <span aria-hidden className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-primary" />
+                ) : null}
+              </span>
+            )
+          }
+          actions={
+            <div className="flex shrink-0 gap-0.5">
+              {running ? (
+                <button
+                  ref={actionRef}
+                  type="button"
+                  title="Disconnect (Ctrl+Enter)"
+                  className={`${largeTonalButtonClass} ${webSocket && session.status.state === "live" ? "rounded-r-lg!" : ""}`}
+                  onClick={toggle}
                 >
-                  Set up
+                  {connecting ? "Cancel" : "Disconnect"}
                 </button>
+              ) : (
+                <button
+                  ref={actionRef}
+                  type="button"
+                  title="Connect (Ctrl+Enter)"
+                  className={`${filledButtonClass} h-12! px-6!`}
+                  disabled={!canConnect}
+                  onClick={toggle}
+                >
+                  <Plug size={18} aria-hidden /> {session ? "Connect again" : "Connect"}
+                </button>
+              )}
+              {webSocket && session?.status.state === "live" ? (
+                <CloseMenu
+                  connectionId={id}
+                  socketIo={session.applied.socketio !== null}
+                  people={people.length > 0 ? senders : []}
+                />
               ) : null}
             </div>
-          </div>
-        }
-      >
-        <div className="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          title={`${running ? "Disconnect" : "Connect"} (Ctrl+Enter)`}
-          className={running ? outlinedButtonClass : filledButtonClass}
-          disabled={!running && !canConnect}
-          onClick={toggle}
+          }
         >
-          {running
-            ? session.status.state === "connecting"
-              ? "Cancel"
-              : "Disconnect"
-            : session
-              ? "Connect again"
-              : "Connect"}
-        </button>
-        {webSocket && session?.status.state === "live" ? <CloseMenu
-            connectionId={id}
-            socketIo={session.applied.socketio !== null}
-            people={people.length > 0 ? senders : []}
-          /> : null}
-        </div>
-      </ConnectionBar>
-      {webSocket && session && session.number !== null && people.length > 0 && !chatShown ? (
-        <ParticipantBar connectionId={id} names={names} session={session} />
-      ) : null}
-      {/* Only changes of state are read out, never messages. */}
-      <p role="status" className="sr-only">
-        {session ? statusLabel(session) : ""}
-      </p>
-      <Group orientation="horizontal" className="min-h-0 flex-1">
-        {showMain ? (
-          <Panel id="preview" minSize={320}>
-            {main}
-          </Panel>
+          {showAddress ? (
+            addressInput
+          ) : (
+            <>
+              <Rewind
+                rows={allRows}
+                startedAt={session?.startedAt ?? 0}
+                lastAt={session?.lastAt ?? 0}
+                running={running}
+                connecting={connecting}
+                live={session?.status.state === "live"}
+                moment={moment}
+                onMoment={(next) => setRewind(next === null ? null : { session: sessionNumber, moment: next })}
+              />
+              {session && session.head > 0 ? <Facts sent={session.sent} received={session.received} /> : null}
+            </>
+          )}
+        </ConnectionBar>
+        {narrow ? (
+          <div className="flex shrink-0 justify-center">
+            <ConnectedButtonGroup
+              label="Pane"
+              value={pane}
+              options={[
+                { value: "preview", label: paged ? "Preview" : "Overview" },
+                { value: "traffic", label: paged ? (sheetName ?? "Traffic") : "Set up" },
+              ]}
+              onChange={setPane}
+            />
+          </div>
         ) : null}
-        {showMain && showSide ? <Separator aria-label="Resize panes" className={`${separatorClass} w-1`} /> : null}
-        {showSide ? (
-          <Panel id="side" defaultSize={narrow ? "100%" : "45%"} minSize={320}>
-            {side}
-          </Panel>
+        {/* Only changes of state are read out, never messages. */}
+        <p role="status" className="sr-only">
+          {session ? statusLabel(session) : ""}
+        </p>
+        <Group orientation="horizontal" className="min-h-0 flex-1">
+          {showMain ? (
+            <Panel id="preview" minSize={320}>
+              <div className={`${paneClass} h-full min-h-0 overflow-hidden`}>{main}</div>
+            </Panel>
+          ) : null}
+          {showMain && showSide ? (
+            <Separator aria-label="Resize panes" className="group flex w-3 shrink-0 items-center justify-center outline-none!">
+              <span className="h-10 w-1 rounded-full bg-input-border transition-[height,background-color] group-hover:h-16 group-hover:bg-primary group-focus-visible:h-16 group-focus-visible:bg-primary group-data-[separator=active]:bg-primary" />
+            </Separator>
+          ) : null}
+          {showSide ? (
+            <Panel
+              id="side"
+              defaultSize={narrow ? "100%" : 400}
+              minSize={320}
+              {...(narrow ? {} : { maxSize: 640, groupResizeBehavior: "preserve-pixel-size" as const })}
+            >
+              <div className={`${paneClass} h-full min-h-0 overflow-hidden`}>{side}</div>
+            </Panel>
+          ) : null}
+        </Group>
+        {webSocket ? (
+          <div className={`${paneClass} shrink-0 overflow-hidden`}>
+            <SendBar
+              key={id}
+              connectionId={id}
+              messages={open.draft.messages}
+              people={senders}
+              socketIo={(running ? session.applied : open.draft).socketio !== null}
+            />
+          </div>
         ) : null}
-      </Group>
-      {webSocket ? <SendBar
-          key={id}
-          connectionId={id}
-          messages={open.draft.messages}
-          people={senders}
-          socketIo={(running ? session.applied : open.draft).socketio !== null}
-        /> : null}
+      </div>
     </div>
   );
 }
