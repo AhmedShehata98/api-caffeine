@@ -1,19 +1,21 @@
-import { Search } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
-import { fieldClass } from "../../../../components/forms";
 import { separatorClass } from "../../../../components/separator";
 import { tabClass, tabListClass } from "../../../../components/tabs";
 import { searchStream } from "../../../../lib/ipc/stream";
 import { useStreamTraffic } from "../../store/traffic";
+import { useStreamSessions } from "../../store/sessions";
+import { useDeliveries } from "../../hooks/useDeliveries";
 import { acknowledgements, typeOf } from "../../services/flow";
 import type { MessageFormat } from "../../services/models";
 import { rowsAt } from "../../services/timeline";
 import { FlowList } from "./FlowList";
 import { MessageDetail } from "./MessageDetail";
 import { TrafficList } from "./TrafficList";
+import { pillClass } from "../styles";
 
 interface Props {
   connectionId: string;
@@ -39,7 +41,16 @@ interface Props {
 export type TrafficTab = "flow" | "raw";
 
 const chipClass =
-  "state-layer h-7 max-w-40 shrink-0 truncate rounded-tag border border-input-border px-2 text-xs aria-pressed:border-transparent aria-pressed:bg-primary-container aria-pressed:text-on-primary-container";
+  "state-layer inline-flex h-8 max-w-44 shrink-0 items-center gap-1 rounded-lg border border-input-border px-3 text-[13px] font-medium focus-visible:-outline-offset-2 aria-pressed:border-transparent aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container";
+
+function Chip({ label, pressed, onClick }: { label: string; pressed: boolean; onClick: () => void }) {
+  return (
+    <button type="button" title={label} className={chipClass} aria-pressed={pressed} onClick={onClick}>
+      {pressed ? <Check size={14} aria-hidden className="shrink-0" /> : null}
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
 
 /** The traffic as a flow between the two sides, or every message as it came. */
 export function TrafficView({ connectionId, session, head, request, noun, people = [], onSaveMessage, tab, onTab, selected, onSelect, moment }: Props) {
@@ -49,18 +60,29 @@ export function TrafficView({ connectionId, session, head, request, noun, people
   const [text, setText] = useState("");
   const [found, setFound] = useState<{ text: string; sequences: Set<number> } | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  /** `Ctrl+F` was pressed and the field is not there yet. */
+  const searchWanted = useRef(false);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "f") {
         event.preventDefault();
-        searchInput.current?.focus();
-        searchInput.current?.select();
+        if (searchInput.current) searchInput.current.select();
+        else {
+          searchWanted.current = true;
+          onTab("raw");
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [onTab]);
+  // Only Raw has the field.
+  useEffect(() => {
+    if (tab !== "raw" || !searchWanted.current) return;
+    searchWanted.current = false;
+    searchInput.current?.focus();
+  }, [tab]);
 
   // Rust searches whole messages; the rows here hold one line of each.
   useEffect(() => {
@@ -84,60 +106,53 @@ export function TrafficView({ connectionId, session, head, request, noun, people
     }
     return [...map];
   }, [rows]);
+  /** Flow has no search field, so nothing is left out of it. */
+  const query = tab === "raw" ? text : "";
   const shown = useMemo(
     () =>
       (rows ?? []).filter(
         (row) =>
           (type === null || typeOf(row) === type) &&
-          (text === "" || (found?.text === text && found.sequences.has(row.sequence))),
+          (query === "" || (found?.text === query && found.sequences.has(row.sequence))),
       ),
-    [rows, type, text, found],
+    [rows, type, query, found],
   );
   const current = rows?.find((row) => row.sequence === selected);
   // From every row: a filter must not hide an event's answer.
   const answers = useMemo(() => acknowledgements(rows ?? []), [rows]);
   const dropped = traffic && traffic.first > 1 ? traffic.first - 1 : 0;
+  const live = useStreamSessions((s) => s.sessions[connectionId]);
+  const deliveries = useDeliveries(rows ?? [], live, people.length);
 
   return (
     <Tabs.Root value={tab} onValueChange={(value) => onTab(value === "raw" ? "raw" : "flow")} className="flex h-full min-h-0 flex-col">
-      <Tabs.List aria-label="Traffic view" className={`${tabListClass} px-2`}>
-        <Tabs.Trigger value="flow" className={tabClass}>
+      <Tabs.List aria-label="Traffic view" className={`${tabListClass} shrink-0 px-2`}>
+        <Tabs.Trigger value="flow" className={`${tabClass} h-11 flex-1 justify-center`}>
           Flow
         </Tabs.Trigger>
-        <Tabs.Trigger value="raw" className={tabClass}>
+        <Tabs.Trigger value="raw" className={`${tabClass} h-11 flex-1 justify-center`}>
           Raw
         </Tabs.Trigger>
       </Tabs.List>
-      <div className="flex items-center gap-2 border-b border-outline-variant p-2">
-        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto" role="group" aria-label="Filter by type">
-          <button type="button" className={chipClass} aria-pressed={type === null} onClick={() => setType(null)}>
-            All {rows?.length ?? 0}
-          </button>
-          {counts.map(([name, count]) => (
-            <button
-              key={name}
-              type="button"
-              title={name}
-              className={chipClass}
-              aria-pressed={type === name}
-              onClick={() => setType(type === name ? null : name)}
-            >
-              {name} {count}
-            </button>
-          ))}
-        </div>
-        <label className="relative block w-44 shrink-0">
+      <div className="flex shrink-0 gap-1.5 overflow-x-auto px-3 pt-2.5 pb-1.5 [scrollbar-width:none]" role="group" aria-label="Filter by type">
+        <Chip label={`All ${rows?.length ?? 0}`} pressed={type === null} onClick={() => setType(null)} />
+        {counts.map(([name, count]) => (
+          <Chip key={name} label={`${name} ${count}`} pressed={type === name} onClick={() => setType(type === name ? null : name)} />
+        ))}
+      </div>
+      {tab === "raw" ? (
+        <label className={`${pillClass} mx-3 mb-1.5 h-10 shrink-0 gap-2 px-3.5`}>
           <span className="sr-only">Search messages</span>
-          <Search size={16} aria-hidden className="absolute top-3 left-3 text-on-surface-variant" />
+          <Search size={16} aria-hidden className="shrink-0 text-on-surface-variant" />
           <input
             ref={searchInput}
             value={text}
             placeholder="Search (Ctrl+F)"
             onChange={(e) => setText(e.target.value)}
-            className={`${fieldClass} pl-9`}
+            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none! placeholder:text-on-surface-variant"
           />
         </label>
-      </div>
+      ) : null}
       {dropped > 0 ? (
         <p className="border-b border-outline-variant px-3 py-1 text-xs text-on-surface-variant">
           {dropped === 1 ? "1 older message was" : `${dropped} older messages were`} dropped to limit memory.
@@ -151,7 +166,7 @@ export function TrafficView({ connectionId, session, head, request, noun, people
                 {(rows?.length ?? 0) === 0 ? "No messages yet." : "No matching messages."}
               </p>
             ) : tab === "flow" ? (
-              <FlowList key={`${type}/${text}`} rows={shown} noun={noun} people={people} request={request} selected={selected} onSelect={onSelect} answers={answers} />
+              <FlowList key={type} rows={shown} noun={noun} people={people} request={request} selected={selected} onSelect={onSelect} answers={answers} deliveries={deliveries} startedAt={live?.startedAt ?? 0} />
             ) : (
               <TrafficList key={`${type}/${text}`} rows={shown} people={people} selected={selected} onSelect={onSelect} />
             )}

@@ -2,7 +2,6 @@ import { ArrowDown, ArrowUp, MessageSquareText } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { Avatar } from "../Avatar";
-import { listRowSelectedClass } from "../../../../components/list";
 import type { StreamRow } from "../../../../lib/ipc/stream";
 import { useFollowing } from "../../hooks/useFollowing";
 import { useWindowedRows } from "../../hooks/useWindowedRows";
@@ -91,21 +90,22 @@ export function TrafficList({ rows, people, selected, onSelect }: Props) {
               aria-posinset={first + offset + 1}
               aria-setsize={rows.length}
               onClick={() => select(row.sequence)}
-              className={`state-layer absolute inset-x-0 flex cursor-pointer items-center gap-2 px-3 text-xs ${
-                selected === row.sequence ? listRowSelectedClass : ""
+              className={`state-layer absolute inset-x-2 flex cursor-pointer items-center gap-2 rounded-[0.625rem] px-2 text-xs ${
+                selected === row.sequence ? "bg-stream-top" : ""
               }`}
               style={{ top: (first + offset) * rowHeight, height: rowHeight }}
             >
-              <span className="w-18 shrink-0 text-right font-mono tabular-nums">{seconds(row.atMs)}</span>
               <Icon row={row} />
+              <span className="w-14 shrink-0 font-mono text-on-surface-variant tabular-nums">{seconds(row.atMs)}</span>
               {people[row.participant] === undefined ? null : (
                 <span className="flex w-20 shrink-0 items-center gap-1">
                   <Avatar name={people[row.participant] ?? ""} index={row.participant} size={16} />
                   <span className="truncate">{people[row.participant]}</span>
                 </span>
               )}
-              <span className="w-24 shrink-0 truncate">{typeOf(row) ?? "connection"}</span>
+              <span className="max-w-20 shrink-0 truncate font-medium">{typeOf(row) ?? "connection"}</span>
               <span className="min-w-0 flex-1 truncate font-mono">{row.extract}</span>
+              <span className="shrink-0 text-on-surface-variant tabular-nums">{row.size} B</span>
             </div>
           ))}
         </div>

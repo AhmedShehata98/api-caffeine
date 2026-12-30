@@ -1,9 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 
 import { Avatar } from "../Avatar";
-import { deliveryLimitMs, type Delivery } from "../../services/delivery";
-
-const duration = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
+import { deliveryLimitMs, duration, type Delivery } from "../../services/delivery";
 
 function words(delivery: Delivery, name: string): string {
   switch (delivery.state) {

@@ -409,6 +409,9 @@ describe("Streaming", () => {
   });
   const message = () => screen.getByRole("textbox", { name: "Message" });
 
+  /** The composer of a WebSocket starts folded. */
+  const unfold = async () => userEvent.click(await screen.findByRole("button", { name: "Send a raw message" }));
+
   async function connectSocket() {
     await openSocketHome();
     await openPasted("wss://api.test/chat");
@@ -422,7 +425,8 @@ describe("Streaming", () => {
     await openPasted("wss://api.test/chat");
     expect(screen.getByText("Opens a WebSocket to wss://api.test/chat")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Body/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    // There is no composer before connecting.
+    expect(screen.queryByRole("button", { name: "Send a raw message" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /^Auth/ }));
     await userEvent.click(screen.getByRole("radio", { name: "Bearer token" }));
@@ -450,6 +454,7 @@ describe("Streaming", () => {
     expect(screen.getByRole("button", { name: /From server, binary 00 ff/ })).toBeInTheDocument();
     expect(await violations()).toEqual([]);
 
+    await unfold();
     await userEvent.type(message(), "hi");
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await waitFor(() => expect(sent).toEqual([{ type: "text", text: "hi" }]));
@@ -479,6 +484,7 @@ describe("Streaming", () => {
   it("closes with a chosen code, or drops, and says how it ended", async () => {
     await connectSocket();
     await status(socketStatus);
+    await unfold();
     const choose = async (name: RegExp) => {
       await userEvent.click(screen.getByRole("button", { name: "Ways to close" }));
       await userEvent.click(await screen.findByRole("menuitem", { name }));
@@ -498,7 +504,8 @@ describe("Streaming", () => {
 
     await status({ state: "closed", by: "server", code: 4000, reason: "done" });
     expect(screen.getAllByText("Closed by the server: 4000, private to the application · done")).not.toHaveLength(0);
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    // With no message to look at, the traffic pane and its composer are gone.
+    expect(screen.queryByRole("button", { name: "Send" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ways to close" })).not.toBeInTheDocument();
   });
 
@@ -558,6 +565,7 @@ describe("Streaming", () => {
     });
 
     await status(socketStatus);
+    await unfold();
     await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Send Message 1" }));
     await waitFor(() => expect(sent).toEqual([{ type: "text", text: "join {{room}}" }]));
@@ -584,6 +592,7 @@ describe("Streaming", () => {
     await userEvent.type(box.getByRole("textbox", { name: "Name" }), "Greeting");
     await userEvent.click(box.getByRole("button", { name: "Save" }));
 
+    await unfold();
     await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
     expect(await screen.findByRole("menuitem", { name: "Send Greeting" })).toBeInTheDocument();
     // A message that is only sent by hand asks for no reconnect.
@@ -604,6 +613,7 @@ describe("Streaming", () => {
       },
     });
     await status(socketStatus);
+    await unfold();
     await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
     expect(await screen.findByRole("menuitem", { name: "Send Unsubscribe" })).toBeInTheDocument();
   });
@@ -657,6 +667,7 @@ describe("Streaming", () => {
     expect(chatOf("Sara").getByText("Offline")).toBeInTheDocument();
     await userEvent.click(chatOf("Sara").getByRole("button", { name: "Connect Sara again" }));
     await waitFor(() => expect(calls).toContain("stream_join"));
+    await unfold();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Sara");
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Send as" }), "Ali");

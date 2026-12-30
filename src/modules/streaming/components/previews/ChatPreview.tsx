@@ -6,7 +6,8 @@ import { errorTextClass } from "../../../../components/forms";
 import { IconButton } from "../../../../components/IconButton";
 import type { StreamRow } from "../../../../lib/ipc/stream";
 import { chatOf, sendChat } from "../../services/chat";
-import { deliveriesOf, deliveryLimitMs, type Delivery } from "../../services/delivery";
+import type { Delivery } from "../../services/delivery";
+import { useDeliveries } from "../../hooks/useDeliveries";
 import { isOpen, type Session } from "../../store/sessions";
 import { ParticipantButton } from "../connection-bar/ParticipantButton";
 import { pillClass } from "../styles";
@@ -35,29 +36,6 @@ function useTyping(sequence: number | null) {
     return () => clearTimeout(timer);
   }, [sequence]);
   return sequence !== null && sequence !== over;
-}
-
-/** Delivery of each sent message, looked at again when the next wait runs out. */
-function useDeliveries(rows: StreamRow[], session: Session, count: number) {
-  const [now, setNow] = useState(() => Date.now());
-  const elapsed = now - session.startedAt;
-  const deliveries =
-    count > 1
-      ? deliveriesOf(rows, {
-          count,
-          elapsed,
-          over: !isOpen(session.status),
-          live: session.statuses.map((status) => status.state === "live"),
-        })
-      : new Map<number, Delivery[]>();
-  const waiting = rows.find((row) => deliveries.get(row.sequence)?.some((d) => d.state === "waiting"));
-  const due = waiting ? session.startedAt + waiting.atMs + deliveryLimitMs : null;
-  useEffect(() => {
-    if (due === null) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, due - Date.now()));
-    return () => clearTimeout(timer);
-  }, [due]);
-  return deliveries;
 }
 
 type WindowProps = Props & { index: number; deliveries: Map<number, Delivery[]> };

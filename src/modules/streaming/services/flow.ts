@@ -43,11 +43,15 @@ export function acknowledgements(rows: StreamRow[]): Map<number, StreamRow> {
 export const ackText = (event: StreamRow, answer: StreamRow): string =>
   answer.kind === "ack" ? `ack ${Math.max(0, answer.atMs - event.atMs)} ms` : "no ack";
 
-export function toFlow(rows: StreamRow[], paired: ReadonlySet<number> = new Set()): FlowItem[] {
+/** `paired` rows are shown on another's row; `solo` rows have such arrows, so they join no run. */
+export function toFlow(
+  rows: StreamRow[],
+  paired: ReadonlySet<number> = new Set(),
+  solo: ReadonlySet<number> = new Set(),
+): FlowItem[] {
   const items: FlowItem[] = [];
   let previous: StreamRow | undefined;
   for (const row of rows) {
-    // Shown on the row of the event it answers.
     if (paired.has(row.sequence)) continue;
     const gap = previous ? row.atMs - previous.atMs : 0;
     const type = typeOf(row);
@@ -55,7 +59,7 @@ export function toFlow(rows: StreamRow[], paired: ReadonlySet<number> = new Set(
     if (gap > quietMs && previous?.kind !== "wait") items.push({ kind: "quiet", key: `quiet-${row.sequence}`, ms: gap });
     const last = items.at(-1);
     if (type === null) items.push({ kind: "note", key: `row-${row.sequence}`, row });
-    else if (last?.kind === "run" && last.type === type && last.rows[0]?.direction === row.direction && last.rows[0].participant === row.participant && row.eventId === null && last.rows[0].eventId === null && gap < runGapMs) {
+    else if (last?.kind === "run" && !solo.has(row.sequence) && !solo.has(last.rows[0]?.sequence ?? -1) && last.type === type && last.rows[0]?.direction === row.direction && last.rows[0].participant === row.participant && row.eventId === null && last.rows[0].eventId === null && gap < runGapMs) {
       last.rows.push(row);
     }
     else items.push({ kind: "run", key: `row-${row.sequence}`, type, rows: [row] });

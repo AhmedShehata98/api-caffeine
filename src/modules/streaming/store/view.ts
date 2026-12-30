@@ -13,6 +13,8 @@ export interface Composer {
   ack?: boolean;
   /** Who sends it, among several participants. */
   participant?: number;
+  /** Unfolded; until chosen, a Socket.IO composer is and a WebSocket one is not. */
+  open?: boolean;
 }
 
 /** What was last opened, so the section returns to it, and unsent messages. Memory only. */

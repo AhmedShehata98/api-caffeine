@@ -45,7 +45,7 @@ export function MessageDetail({ connectionId, session, row, onClose, onSave, ans
   ].filter((field): field is [string, string] => field[1] !== null);
 
   return (
-    <section aria-label="Message details" className="flex h-full min-h-0 flex-col gap-2 border-t border-outline-variant p-2">
+    <section aria-label="Message details" className="mx-2 flex h-[calc(100%-0.5rem)] min-h-0 flex-col gap-2 rounded-2xl bg-stream-well p-2.5">
       <div className="flex items-center gap-3">
         <dl className="flex min-w-0 flex-1 gap-3 overflow-hidden text-xs">
           {fields.map(([name, value]) => (

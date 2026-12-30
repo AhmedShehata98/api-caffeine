@@ -364,7 +364,18 @@ export function ConnectionScreen() {
   ) : setupShown ? (
     setup
   ) : (
-    trafficView
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1">{trafficView}</div>
+      {webSocket ? (
+        <SendBar
+          key={id}
+          connectionId={id}
+          messages={open.draft.messages}
+          people={senders}
+          socketIo={(running ? session.applied : open.draft).socketio !== null}
+        />
+      ) : null}
+    </div>
   );
   const sheetName = fieldsShown ? "Fields" : setupShown ? "Set up" : null;
   const connecting = session?.status.state === "connecting";
@@ -505,17 +516,6 @@ export function ConnectionScreen() {
             </Panel>
           ) : null}
         </Group>
-        {webSocket ? (
-          <div className={`${paneClass} shrink-0 overflow-hidden`}>
-            <SendBar
-              key={id}
-              connectionId={id}
-              messages={open.draft.messages}
-              people={senders}
-              socketIo={(running ? session.applied : open.draft).socketio !== null}
-            />
-          </div>
-        ) : null}
       </div>
     </div>
   );
