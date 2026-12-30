@@ -35,7 +35,7 @@ head: number, sent: number, received: number, };
 /**
  * A way to misbehave on purpose, to see how the server takes it.
  */
-export type StreamFault = { "type": "stopReading", ms: number, } | { "type": "ignorePings" };
+export type StreamFault = { "type": "stopReading", ms: number, } | { "type": "ignorePings" } | { "type": "practice", act: StreamPracticeAct, };
 
 /**
  * A path found in the messages, with what was there.
@@ -125,6 +125,11 @@ export type StreamPing = { everyMs: number,
 message: string | null, };
 
 export type StreamPoint = { name: string, value: number, };
+
+/**
+ * How the practice server can be asked to misbehave.
+ */
+export type StreamPracticeAct = "refuse" | "closeEarly" | "delay" | "skipId";
 
 export type StreamPreview = "answer" | "notices" | "values" | "chat";
 

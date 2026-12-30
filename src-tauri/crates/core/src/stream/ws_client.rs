@@ -374,8 +374,8 @@ impl Session {
                         stalled = Some(tokio::time::Instant::now() + time);
                         self.note(StreamRowKind::Wait, "Stopped reading", None);
                     }
-                    // The registry refuses it: pings are answered below this loop.
-                    Command::Fault(StreamFault::IgnorePings) => {}
+                    // The registry refuses these: pings are answered below this loop.
+                    Command::Fault(StreamFault::IgnorePings | StreamFault::Practice { .. }) => {}
                     Command::Drop => {
                         self.record_close(
                             StreamDirection::Sent,

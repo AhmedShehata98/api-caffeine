@@ -362,6 +362,25 @@ describe("Streaming", () => {
     expect(unsavedStreamCount()).toBe(0);
   });
 
+  it("cuts an event stream to see it resume, and asks the practice server to misbehave", async () => {
+    await openHome();
+    await userEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    await status({ state: "live", handshake });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Test a failure" }));
+    expect(await violations()).toEqual([]);
+    await userEvent.click(screen.getByRole("menuitem", { name: /Skip an ID/ }));
+    await waitFor(() => expect(calls).toContain("stream_fault"));
+    await userEvent.click(screen.getByRole("button", { name: "Test a failure" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Drop and resume/ }));
+    await waitFor(() => expect(calls).toContain("stream_drop"));
+
+    rows = [["1", "a"], ["2", "b"], ["4", "c"]].map(([eventId, text], i) => ({ ...row(i + 1, "order", text!), eventId: eventId! }));
+    await send({ type: "tick", session: 1, head: 3, sent: 0, received: 3 });
+    expect(await screen.findByText("Lost: 3. No event repeated.")).toBeInTheDocument();
+  });
+
   it("opens a pasted address without connecting, and saves it", async () => {
     await openHome();
     await openPasted("https://api.test/v1/events?room=1");

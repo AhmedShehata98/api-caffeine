@@ -6,6 +6,9 @@ use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 
+use super::Acts;
+use crate::stream::model::StreamPracticeAct;
+
 const HEAD: &str = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\
     cache-control: no-store\r\nconnection: close\r\n\r\n";
 
@@ -110,14 +113,40 @@ fn notice(id: u64) -> String {
     format!("id: {id}\nevent: {event}\n{}", data(&body))
 }
 
+/// How long a delayed stream sends nothing.
+const DELAY: u64 = 8_000;
+
+/// Does what was asked of a running stream; false when it was to close.
+async fn obey(acts: &Acts, stream: &str) -> (bool, bool) {
+    let running = |act| act != StreamPracticeAct::Refuse;
+    match acts.take(stream, running) {
+        Some(StreamPracticeAct::CloseEarly) => (false, false),
+        Some(StreamPracticeAct::Delay) => {
+            pause(DELAY).await;
+            (true, false)
+        }
+        Some(StreamPracticeAct::SkipId) => (true, true),
+        _ => (true, false),
+    }
+}
+
 /// Goes on after `last_event_id`, as a server that supports resuming does.
-async fn notifications(socket: &mut TcpStream, last_event_id: Option<u64>) {
+async fn notifications(
+    socket: &mut TcpStream,
+    last_event_id: Option<u64>,
+    acts: &Acts,
+    stream: &str,
+) {
     if !send(socket, "retry: 3000\n\n").await {
         return;
     }
     let mut id = last_event_id.unwrap_or(0);
     loop {
-        id = id.wrapping_add(1).max(1);
+        let (open, skip) = obey(acts, stream).await;
+        if !open {
+            return;
+        }
+        id = id.wrapping_add(if skip { 2 } else { 1 }).max(1);
         if !send(socket, &notice(id)).await {
             return;
         }
@@ -136,15 +165,21 @@ fn reading(step: u32) -> Value {
     json!({ "cpu": cpu.round(), "memory": memory.round() })
 }
 
-async fn values(socket: &mut TcpStream) {
+async fn values(socket: &mut TcpStream, acts: &Acts, stream: &str) {
     let mut step = 0u32;
-    while send(socket, &data(&reading(step))).await {
+    while obey(acts, stream).await.0 && send(socket, &data(&reading(step))).await {
         step = step.wrapping_add(1);
         pause(500).await;
     }
 }
 
-pub async fn serve(mut socket: TcpStream, example: Example, last_event_id: Option<u64>) {
+pub async fn serve(
+    mut socket: TcpStream,
+    example: Example,
+    last_event_id: Option<u64>,
+    acts: &Acts,
+    stream: &str,
+) {
     if !send(&mut socket, HEAD).await {
         return;
     }
@@ -152,8 +187,8 @@ pub async fn serve(mut socket: TcpStream, example: Example, last_event_id: Optio
         Example::Answer => {
             answer(&mut socket).await;
         }
-        Example::Notifications => notifications(&mut socket, last_event_id).await,
-        Example::Values => values(&mut socket).await,
+        Example::Notifications => notifications(&mut socket, last_event_id, acts, stream).await,
+        Example::Values => values(&mut socket, acts, stream).await,
     }
     let _ = socket.shutdown().await;
 }

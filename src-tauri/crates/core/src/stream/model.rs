@@ -204,6 +204,21 @@ pub enum StreamFault {
     StopReading { ms: u32 },
     /// Socket.IO only: answer no more pings until the connection ends.
     IgnorePings,
+    /// Practice event streams only: ask the practice server to misbehave.
+    Practice { act: StreamPracticeAct },
+}
+
+/// How the practice server can be asked to misbehave.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamPracticeAct {
+    /// Turn away the next request.
+    Refuse,
+    CloseEarly,
+    /// Send nothing for a while.
+    Delay,
+    SkipId,
 }
 
 /// What to send over an open WebSocket.

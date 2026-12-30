@@ -825,3 +825,16 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
 - Tried in the running app (2026-12-30, Windows): invalid JSON, burst and stop reading on the chat practice; unknown
   event, drop and recover and stop answering pings against the Socket.IO test server with two users. The production
   question is covered by a UI test only; light theme, 1024 × 640 and the keyboard alone were not tried.
+
+**Slice 4 as built** (2026-12-30, `feat/streaming-checks-resume`):
+
+- "Drop and resume" uses `stream_drop`. It resumes once even when reconnecting is off; if that attempt fails, the
+  session is lost.
+- The IDs are compared in the UI (`services/resume.ts`), in a line above "Test a failure". Lost events are named only
+  when the IDs count up by one; otherwise it says they cannot be told. A gap or a repeat shows without a resume too.
+- The practice server misbehaves through `stream_fault` (`practice`): go silent (8 s), skip an ID, close early, refuse
+  the reconnect (503). Offered on the notifications and live values examples; the AI answer ends by itself. The server
+  knows a stream by a `stream` query parameter.
+- "Lose next" of the prototype (a WebSocket chat) is not built; FR-102 does not ask for it.
+- Tried in the running app (2026-12-30, Windows) on the notifications example: drop and resume, skip an ID, go silent
+  and refuse the reconnect behaved; close early ended the stream with reconnecting off.

@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
+use tokio::sync::Notify;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
@@ -68,6 +69,8 @@ struct Member {
     cancel: CancellationToken,
     /// `None` for an event stream.
     plan: Option<Plan>,
+    /// Cuts an event stream.
+    dropped: Arc<Notify>,
     participant: StreamParticipant,
 }
 
@@ -85,6 +88,8 @@ struct Entry {
     events: Events,
     /// One for each participant, in their order.
     members: Vec<Member>,
+    /// The practice server this connection talks to.
+    practice: Option<Weak<Practice>>,
 }
 
 impl Entry {
@@ -103,6 +108,7 @@ impl Entry {
             running: Arc::clone(&member.running),
             events: Arc::clone(&self.events),
             timing,
+            dropped: Arc::clone(&member.dropped),
         })
     }
 
@@ -227,6 +233,14 @@ pub struct Registry {
 }
 
 /// The practice room shows each member by this name. The address is already filled in.
+fn name_stream(request: &mut HttpRequestDraft, connection_id: &str) {
+    if let Ok(mut url) = url::Url::parse(&request.url) {
+        url.query_pairs_mut()
+            .append_pair(practice::STREAM_PARAM, connection_id);
+        request.url = url.into();
+    }
+}
+
 fn name_member(request: &mut HttpRequestDraft, name: &str) {
     if name.is_empty() {
         return;
@@ -364,6 +378,11 @@ impl Registry {
             StreamKind::Sse { request, reconnect } => {
                 let mut request = request.clone();
                 server = self.aim_at_practice(&mut request, &mut settings)?;
+                if let Some(server) = &server {
+                    // So the server knows which stream is asked to misbehave.
+                    server.forget(&target.id);
+                    name_stream(&mut request, &target.id);
+                }
                 let prepared = found(&request)
                     .and_then(|()| prepare(&request, &target.secret_keys, &device, variables));
                 stream = Some((prepared, *reconnect));
@@ -484,6 +503,7 @@ impl Registry {
             cancel: cancel.child_token(),
             plan,
             participant,
+            dropped: Arc::default(),
         };
         let members = if stream.is_some() {
             vec![member(StreamParticipant::default(), None)]
@@ -507,6 +527,7 @@ impl Registry {
             cancel,
             events,
             members,
+            practice: server.as_ref().map(Arc::downgrade),
         };
         if let Some((prepared, reconnect)) = stream {
             let session = entry.start(0, self.timing);
@@ -563,7 +584,7 @@ impl Registry {
                     reason: String::new(),
                     done,
                 };
-                if !send_command(&member.socket, close) {
+                if member.plan.is_none() || !send_command(&member.socket, close) {
                     member.cancel.cancel();
                 }
             }
@@ -659,10 +680,19 @@ impl Registry {
         session: u64,
         participant: u8,
     ) -> Result<(), Failure> {
+        if let Some(entry) = self.state().sessions.get(connection_id)
+            && entry.number == session
+            && let Some(member) = entry.members.get(usize::from(participant))
+            && member.plan.is_none()
+            && member.running()
+        {
+            member.dropped.notify_waiters();
+            return Ok(());
+        }
         self.command(connection_id, session, participant, Command::Drop, true)
     }
 
-    /// Makes one WebSocket misbehave.
+    /// Makes one connection misbehave.
     pub fn fault(
         &self,
         connection_id: &str,
@@ -670,20 +700,45 @@ impl Registry {
         participant: u8,
         fault: StreamFault,
     ) -> Result<(), Failure> {
-        let socketio = self
-            .state()
-            .sessions
-            .get(connection_id)
-            .and_then(|entry| entry.members.get(usize::from(participant)))
-            .and_then(|member| member.plan.as_ref())
-            .is_some_and(|plan| plan.run.socketio.is_some());
-        if fault == StreamFault::IgnorePings && !socketio {
-            return Err(Failure::Validation(
-                "Only Socket.IO pings can be ignored.".to_owned(),
-            ));
+        let (socket, socketio, practice) = {
+            let state = self.state();
+            let entry = state
+                .sessions
+                .get(connection_id)
+                .filter(|entry| entry.number == session)
+                .ok_or_else(not_connected)?;
+            let plan = entry
+                .members
+                .get(usize::from(participant))
+                .ok_or_else(not_connected)?
+                .plan
+                .as_ref();
+            (
+                plan.is_some(),
+                plan.is_some_and(|plan| plan.run.socketio.is_some()),
+                entry.practice.clone(),
+            )
+        };
+        let refused = |why: &str| Err(Failure::Validation(why.to_owned()));
+        match fault {
+            StreamFault::Practice { act } => match practice.and_then(|p| p.upgrade()) {
+                Some(server) if !socket => {
+                    server.ask(connection_id, act);
+                    Ok(())
+                }
+                _ => refused("Only a practice event stream can be asked that."),
+            },
+            StreamFault::IgnorePings if !socketio => {
+                refused("Only Socket.IO pings can be ignored.")
+            }
+            StreamFault::StopReading { .. } if !socket => {
+                refused("Only a socket can stop reading.")
+            }
+            _ => {
+                let command = Command::Fault(fault);
+                self.command(connection_id, session, participant, command, false)
+            }
         }
-        let command = Command::Fault(fault);
-        self.command(connection_id, session, participant, command, false)
     }
 
     /// Connects one participant again, while the others stay connected.

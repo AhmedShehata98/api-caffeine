@@ -435,6 +435,8 @@ impl Session {
                         answers_pings = false;
                         self.note(StreamRowKind::Wait, "No longer answering pings", None);
                     }
+                    // The registry refuses it for a socket.
+                    Command::Fault(StreamFault::Practice { .. }) => {}
                     Command::Drop => {
                         self.record_close(
                             StreamDirection::Sent,

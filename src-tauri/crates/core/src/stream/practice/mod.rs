@@ -7,17 +7,21 @@
 mod chat;
 mod sse;
 
+use std::collections::HashMap;
 use std::net::Ipv4Addr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio_util::sync::CancellationToken;
 
+use super::model::StreamPracticeAct;
 use crate::failure::Failure;
 
 pub const SCHEME: &str = "practice:";
+/// The query parameter that says which connection an event stream belongs to.
+pub(super) const STREAM_PARAM: &str = "stream";
 
 /// The longest request head, and body, the server reads.
 const MAX_HEAD: usize = 16 * 1024;
@@ -28,6 +32,29 @@ pub struct Practice {
     port: u16,
     token: String,
     cancel: CancellationToken,
+    acts: Acts,
+}
+
+/// What each event stream was asked to do next, by connection.
+#[derive(Clone, Default)]
+struct Acts(Arc<Mutex<HashMap<String, StreamPracticeAct>>>);
+
+impl Acts {
+    fn lock(&self) -> MutexGuard<'_, HashMap<String, StreamPracticeAct>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Takes what was asked of this stream, if `wanted`.
+    fn take(
+        &self,
+        stream: &str,
+        wanted: impl Fn(StreamPracticeAct) -> bool,
+    ) -> Option<StreamPracticeAct> {
+        let mut acts = self.lock();
+        let act = *acts.get(stream).filter(|act| wanted(**act))?;
+        acts.remove(stream);
+        Some(act)
+    }
 }
 
 /// What every connection to the server is checked against and shares.
@@ -35,6 +62,7 @@ struct Shared {
     port: u16,
     token: String,
     room: Arc<chat::Room>,
+    acts: Acts,
 }
 
 impl Drop for Practice {
@@ -63,13 +91,26 @@ impl Practice {
             port,
             token: token.clone(),
             room: Arc::default(),
+            acts: Acts::default(),
         });
+        let acts = shared.acts.clone();
         tokio::spawn(accept(listener, shared, cancel.clone()));
         Ok(Arc::new(Practice {
             port,
             token,
             cancel,
+            acts,
         }))
+    }
+
+    /// Asks the event stream of one connection to misbehave, once.
+    pub(super) fn ask(&self, stream: &str, act: StreamPracticeAct) {
+        self.acts.lock().insert(stream.to_owned(), act);
+    }
+
+    /// Drops what was asked of an earlier session.
+    pub(super) fn forget(&self, stream: &str) {
+        self.acts.lock().remove(stream);
     }
 
     /// The address of an example, or `None` when there is no such example.
@@ -166,6 +207,15 @@ async fn not_found(mut socket: TcpStream) {
         .await;
 }
 
+async fn unavailable_now(mut socket: TcpStream) {
+    let _ = socket
+        .write_all(
+            b"HTTP/1.1 503 Service Unavailable\r\ncontent-type: text/plain\r\n\
+              content-length: 34\r\nconnection: close\r\n\r\nRefused because the test asked it.",
+        )
+        .await;
+}
+
 async fn serve(mut socket: TcpStream, shared: &Shared) {
     let Ok(Some(head)) = tokio::time::timeout(REQUEST_TIMEOUT, read_request(&mut socket)).await
     else {
@@ -200,7 +250,15 @@ async fn serve(mut socket: TcpStream, shared: &Shared) {
         None => match sse::Example::named(example) {
             Some(example) => {
                 let last_event_id = head.last_event_id.and_then(|id| id.parse().ok());
-                sse::serve(socket, example, last_event_id).await;
+                let stream = url::form_urlencoded::parse(query.as_bytes())
+                    .find_map(|(key, value)| (key == STREAM_PARAM).then_some(value))
+                    .unwrap_or_default();
+                let refuse = |act| act == StreamPracticeAct::Refuse;
+                if shared.acts.take(&stream, refuse).is_some() {
+                    unavailable_now(socket).await;
+                } else {
+                    sse::serve(socket, example, last_event_id, &shared.acts, &stream).await;
+                }
             }
             None => not_found(socket).await,
         },

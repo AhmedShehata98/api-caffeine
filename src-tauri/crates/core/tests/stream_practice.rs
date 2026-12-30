@@ -8,8 +8,9 @@ use api_caffeine_core::http::NetworkSettings;
 use api_caffeine_core::request::{HttpMethod, HttpRequestDraft, RequestAuth, RequestBody};
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
-    StreamClosedBy, StreamDirection, StreamEvent, StreamKind, StreamParticipant, StreamPayload,
-    StreamProblemReason, StreamStatus, StreamTarget, StreamVariables,
+    StreamClosedBy, StreamDirection, StreamEvent, StreamFault, StreamKind, StreamParticipant,
+    StreamPayload, StreamPracticeAct, StreamProblemReason, StreamRowKind, StreamStatus,
+    StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::practice::Practice;
 use api_caffeine_core::stream::registry::Registry;
@@ -324,4 +325,90 @@ async fn each_participant_is_named_in_the_room() {
         .await
         .unwrap();
     received(&registry, "c1", session, "\"from\":\"Sara K\"").await;
+}
+
+/// The IDs received so far, once there are at least `count`.
+async fn ids(registry: &Registry, id: &str, count: usize) -> Vec<String> {
+    for _ in 0..200 {
+        let rows = registry.rows(id, 1, 0, 1_000).unwrap().rows;
+        let ids: Vec<String> = rows
+            .iter()
+            .filter(|r| r.kind == StreamRowKind::Message)
+            .filter_map(|r| r.event_id.clone())
+            .collect();
+        if ids.len() >= count {
+            return ids;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("{id} never received {count} events");
+}
+
+fn ask(registry: &Registry, act: StreamPracticeAct) {
+    registry
+        .fault("c1", 1, 0, StreamFault::Practice { act })
+        .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dropped_stream_resumes_after_its_last_id_even_without_reconnect() {
+    let registry = registry();
+    let mut events = connect(&registry, "c1", "practice:notifications");
+    live(&mut events).await;
+    ids(&registry, "c1", 1).await;
+    registry.drop_socket("c1", 1, 0).unwrap();
+    assert!(matches!(
+        next(&mut events).await,
+        StreamStatus::Reconnecting { .. }
+    ));
+    live(&mut events).await;
+    let got = ids(&registry, "c1", 2).await;
+    assert_eq!(&got[..2], ["1", "2"]);
+    let rows = registry.rows("c1", 1, 0, 1_000).unwrap().rows;
+    let resumed = rows.iter().find(|r| r.kind == StreamRowKind::Resume);
+    assert_eq!(resumed.unwrap().event_id.as_deref(), Some("1"));
+    registry.disconnect("c1");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_practice_server_misbehaves_when_asked() {
+    let registry = registry();
+    let mut events = connect(&registry, "c1", "practice:notifications");
+    live(&mut events).await;
+    ids(&registry, "c1", 1).await;
+    ask(&registry, StreamPracticeAct::SkipId);
+    assert_eq!(ids(&registry, "c1", 2).await, ["1", "3"]);
+
+    ask(&registry, StreamPracticeAct::Refuse);
+    registry.drop_socket("c1", 1, 0).unwrap();
+    loop {
+        match next(&mut events).await {
+            StreamStatus::Reconnecting { .. } => {}
+            StreamStatus::Failed { problem } => {
+                assert_eq!(problem.reply.unwrap().status, 503);
+                break;
+            }
+            other => panic!("not refused: {other:?}"),
+        }
+    }
+
+    let mut events = connect(&registry, "c2", "practice:values");
+    live(&mut events).await;
+    registry
+        .fault(
+            "c2",
+            2,
+            0,
+            StreamFault::Practice {
+                act: StreamPracticeAct::CloseEarly,
+            },
+        )
+        .unwrap();
+    assert!(matches!(
+        next(&mut events).await,
+        StreamStatus::Closed {
+            by: StreamClosedBy::Server,
+            ..
+        }
+    ));
 }

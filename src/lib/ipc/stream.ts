@@ -21,6 +21,7 @@ export type {
   StreamDirection,
   StreamEvent,
   StreamFault,
+  StreamPracticeAct,
   StreamField,
   StreamFormat,
   StreamHandshake,
