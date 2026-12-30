@@ -1,5 +1,6 @@
 import { Trash2, UserPlus } from "lucide-react";
 
+import { Avatar } from "../Avatar";
 import { smallTextButtonClass } from "../../../../components/buttons";
 import { IconButton } from "../../../../components/IconButton";
 import { TextField } from "../../../../components/TextField";
@@ -12,7 +13,6 @@ import {
   type ConnectionDraft,
   type Participant,
 } from "../../services/models";
-import { PersonMark } from "../traffic/PersonMark";
 
 interface Props {
   draft: ConnectionDraft;
@@ -74,7 +74,7 @@ export function ParticipantsEditor({ draft, missing, onChange }: Props) {
             <legend className="sr-only">{name}</legend>
             <div className="flex items-end gap-2">
               <span className="flex h-9 items-center">
-                <PersonMark index={index} />
+                <Avatar name={name} index={index} />
               </span>
               <div className="min-w-0 flex-1">
                 <TextField

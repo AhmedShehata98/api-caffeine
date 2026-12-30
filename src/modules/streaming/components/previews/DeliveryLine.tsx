@@ -1,7 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 
+import { Avatar } from "../Avatar";
 import { deliveryLimitMs, type Delivery } from "../../services/delivery";
-import { PersonMark } from "../traffic/PersonMark";
 
 const duration = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 
@@ -29,7 +29,7 @@ export function DeliveryLine({ deliveries, names }: { deliveries: Delivery[]; na
           {delivery.state === "missed" ? (
             <TriangleAlert size={12} className="shrink-0 text-error" aria-hidden />
           ) : (
-            <PersonMark index={delivery.participant} />
+            <Avatar name={names[delivery.participant] ?? `User ${delivery.participant + 1}`} index={delivery.participant} size={16} />
           )}
           {words(delivery, names[delivery.participant] ?? `User ${delivery.participant + 1}`)}
         </li>

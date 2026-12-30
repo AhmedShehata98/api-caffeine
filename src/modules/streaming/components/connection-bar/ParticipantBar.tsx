@@ -1,7 +1,7 @@
+import { Avatar } from "../Avatar";
 import { problemText } from "../../services/problemText";
 import { isOpen, markOfSession, type Session } from "../../store/sessions";
 import { StatusMark } from "../StatusMark";
-import { PersonMark } from "../traffic/PersonMark";
 import { ParticipantButton } from "./ParticipantButton";
 import { statusLabel } from "./SessionStatus";
 
@@ -18,7 +18,7 @@ export function ParticipantBar({ connectionId, names, session }: { connectionId:
           // Told apart by place, as their sockets are.
           // oxlint-disable-next-line react/no-array-index-key
           <li key={i} className="flex min-w-0 items-center gap-2 text-xs whitespace-nowrap">
-            <PersonMark index={i} />
+            <Avatar name={name} index={i} size={20} />
             <span className="max-w-32 truncate font-medium">{name}</span>
             <StatusMark state={markOfSession(one)} />
             <span className="max-w-80 truncate" title={problem?.message}>

@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, MessageSquareText } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
+import { Avatar } from "../Avatar";
 import { listRowSelectedClass } from "../../../../components/list";
 import type { StreamRow } from "../../../../lib/ipc/stream";
 import { useFollowing } from "../../hooks/useFollowing";
@@ -8,7 +9,6 @@ import { useWindowedRows } from "../../hooks/useWindowedRows";
 import { seconds, typeOf } from "../../services/flow";
 import { NewButton } from "./NewButton";
 import { NoteIcon } from "./NoteIcon";
-import { PersonMark } from "./PersonMark";
 
 const rowHeight = 32;
 
@@ -100,7 +100,7 @@ export function TrafficList({ rows, people, selected, onSelect }: Props) {
               <Icon row={row} />
               {people[row.participant] === undefined ? null : (
                 <span className="flex w-20 shrink-0 items-center gap-1">
-                  <PersonMark index={row.participant} />
+                  <Avatar name={people[row.participant] ?? ""} index={row.participant} size={16} />
                   <span className="truncate">{people[row.participant]}</span>
                 </span>
               )}

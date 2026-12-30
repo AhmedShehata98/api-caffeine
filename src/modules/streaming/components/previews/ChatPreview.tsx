@@ -1,6 +1,7 @@
 import { SendHorizontal } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 
+import { Avatar } from "../Avatar";
 import { errorTextClass, fieldClass } from "../../../../components/forms";
 import { IconButton } from "../../../../components/IconButton";
 import type { StreamRow } from "../../../../lib/ipc/stream";
@@ -8,7 +9,6 @@ import { chatOf, sendChat } from "../../services/chat";
 import { deliveriesOf, deliveryLimitMs, type Delivery } from "../../services/delivery";
 import { isOpen, type Session } from "../../store/sessions";
 import { ParticipantButton } from "../connection-bar/ParticipantButton";
-import { PersonMark } from "../traffic/PersonMark";
 import { DeliveryLine } from "./DeliveryLine";
 
 const typingFor = 5000;
@@ -97,7 +97,7 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
   return (
     <section aria-label={`Chat of ${name}`} className="flex min-w-56 flex-1 flex-col rounded-card bg-surface-container">
       <header className="flex min-w-0 items-center gap-2 border-b border-outline-variant px-3 py-1 text-xs whitespace-nowrap">
-        <PersonMark index={index} />
+        <Avatar name={name} index={index} size={20} />
         <h2 className="min-w-0 truncate text-sm font-semibold">{name}</h2>
         <span className="text-on-surface-variant">{live ? "Online" : "Offline"}</span>
         {several ? (

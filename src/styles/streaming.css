@@ -1,0 +1,48 @@
+/*
+ * The Streaming section's own surfaces and motion (docs/features/streaming/UI_UX_SPEC.md §2).
+ * In the light theme panes would not stand out on the app's surfaces, so they are mapped here.
+ */
+:root {
+  --stream-page: var(--c-surface);
+  --stream-pane: var(--c-surface-container);
+  --stream-well: var(--c-surface);
+  --stream-raise: var(--c-surface-container-high);
+  --stream-top: var(--c-surface-container-highest);
+}
+
+:root[data-theme="light"] {
+  --stream-page: color-mix(in srgb, var(--c-surface-container-highest) 55%, var(--c-surface));
+  --stream-pane: var(--c-surface-container-lowest);
+  --stream-well: var(--c-surface-container-low);
+}
+
+@theme inline {
+  --color-stream-page: var(--stream-page);
+  --color-stream-pane: var(--stream-pane);
+  --color-stream-well: var(--stream-well);
+  --color-stream-raise: var(--stream-raise);
+  --color-stream-top: var(--stream-top);
+}
+
+/* Endless animations are used through `motion-safe:` only: cut to 0.001ms they would flicker. */
+@theme {
+  --animate-stream-morph: stream-morph 3.6s cubic-bezier(0.38, 1.21, 0.22, 1) infinite;
+  --animate-stream-caret: stream-blink 1s steps(2) infinite;
+  --animate-stream-typing: stream-typing 1.1s infinite;
+
+  @keyframes stream-morph {
+    0% { clip-path: var(--sh-cookie); rotate: 0deg; }
+    20% { clip-path: var(--sh-tri); rotate: 90deg; }
+    40% { clip-path: var(--sh-clover); rotate: 180deg; }
+    60% { clip-path: var(--sh-sun); rotate: 270deg; }
+    80% { clip-path: var(--sh-flower); rotate: 360deg; }
+    100% { clip-path: var(--sh-cookie); rotate: 450deg; }
+  }
+  @keyframes stream-blink {
+    50% { opacity: 0.2; }
+  }
+  @keyframes stream-typing {
+    30% { transform: translateY(-4px); }
+    60% { transform: none; }
+  }
+}

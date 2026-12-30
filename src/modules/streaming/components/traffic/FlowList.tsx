@@ -1,13 +1,13 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
 
+import { Avatar } from "../Avatar";
 import { listRowSelectedClass } from "../../../../components/list";
 import type { StreamRow } from "../../../../lib/ipc/stream";
 import { useFollowing } from "../../hooks/useFollowing";
 import { ackText, runSummary, seconds, toFlow, type FlowItem } from "../../services/flow";
 import { NewButton } from "./NewButton";
 import { NoteIcon } from "./NoteIcon";
-import { PersonMark } from "./PersonMark";
 
 const rowHeight = 44;
 const chunkHeight = 24;
@@ -97,7 +97,7 @@ function RunRow({ run, noun, people, open, onToggle, answer }: RunProps) {
         <span className="sr-only">{from}</span>{" "}
         {name === undefined ? null : (
           <span aria-hidden className="flex max-w-24 shrink-0 items-center gap-1 font-medium">
-            <PersonMark index={first.participant} />
+            <Avatar name={name} index={first.participant} size={16} />
             <span className="truncate">{name}</span>
           </span>
         )}
@@ -165,7 +165,7 @@ export function FlowList({ rows, request, noun, people, selected, onSelect, answ
                 className="flex min-w-0 flex-1 items-center justify-center gap-1 font-medium"
                 title={name ?? request}
               >
-                {name === null ? null : <PersonMark index={lane === 0 ? 0 : lane - 1} />}
+                {name === null ? null : <Avatar name={name} index={lane === 0 ? 0 : lane - 1} size={16} />}
                 <span className="truncate">{name ?? "Server"}</span>
               </span>
             ))}
