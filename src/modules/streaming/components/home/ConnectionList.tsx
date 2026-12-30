@@ -7,7 +7,7 @@ import { IconButton } from "../../../../components/IconButton";
 import { listRowClass } from "../../../../components/list";
 import { menuContentClass, menuDangerClass, menuItemClass } from "../../../../components/menu";
 import { viewerTooltip } from "../../../project/project";
-import type { StreamConnection, StreamMark } from "../../services/models";
+import { protocolLabels, type StreamConnection, type StreamMark } from "../../services/models";
 import { StatusMark } from "../StatusMark";
 
 interface Props {
@@ -19,8 +19,6 @@ interface Props {
   onDuplicate: (connection: StreamConnection) => void;
   onDelete: (connection: StreamConnection) => void;
 }
-
-const kindLabels = { sse: "SSE", websocket: "WebSocket", webrtc: "WebRTC" };
 
 export function ConnectionList({ connections, canEdit, markOf, onOpen, onRename, onDuplicate, onDelete }: Props) {
   const [filter, setFilter] = useState("");
@@ -60,7 +58,7 @@ export function ConnectionList({ connections, canEdit, markOf, onOpen, onRename,
                   <span className="min-w-0 flex-1 truncate font-mono text-xs text-on-surface-variant">
                     {connection.draft.request.url}
                   </span>
-                  <span className="shrink-0 font-mono text-xs">{kindLabels[connection.protocol]}</span>
+                  <span className="shrink-0 font-mono text-xs">{protocolLabels[connection.protocol]}</span>
                 </button>
                 <DropdownMenu.Root>
                   <DropdownMenu.Trigger asChild>

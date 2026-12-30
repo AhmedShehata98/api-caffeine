@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Unplug } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plug, Unplug } from "lucide-react";
 import { useState } from "react";
 
 import { listRowSelectedClass } from "../../../../components/list";
@@ -18,27 +18,31 @@ interface Props {
   rows: StreamRow[];
   /** What was sent to open the stream. */
   request: string;
+  /** What several messages in a row are called. */
+  noun: string;
   selected: number | null;
   onSelect: (sequence: number | null) => void;
 }
 
 type Run = Extract<FlowItem, { kind: "run" }>;
 
-/** An arrow from the server's lane to yours. */
-function Arrow() {
+/** An arrow between your lane and the server's, pointing the way the message went. */
+function Arrow({ sent }: { sent: boolean }) {
   return (
-    <span aria-hidden className="flex min-w-6 flex-1 items-center text-outline">
-      <ArrowLeft size={14} className="-mr-1 shrink-0" />
+    <span aria-hidden className={`flex min-w-6 flex-1 items-center ${sent ? "text-primary" : "text-outline"}`}>
+      {sent ? null : <ArrowLeft size={14} className="-mr-1 shrink-0" />}
       <span className="h-px flex-1 bg-current" />
+      {sent ? <ArrowRight size={14} className="-ml-1 shrink-0" /> : null}
     </span>
   );
 }
 
-function RunRow({ run, open, onToggle }: { run: Run; open: boolean; onToggle: () => void }) {
+function RunRow({ run, noun, open, onToggle }: { run: Run; noun: string; open: boolean; onToggle: () => void }) {
   const [first] = run.rows;
   if (!first) return null;
   const many = run.rows.length > 1;
-  const text = many ? runSummary(run.type, run.rows) : first.extract;
+  const text = many ? runSummary(run.type, run.rows, noun) : first.extract;
+  const sent = first.direction === "sent";
   return (
     <button
       type="button"
@@ -50,12 +54,12 @@ function RunRow({ run, open, onToggle }: { run: Run; open: boolean; onToggle: ()
     >
       <span className="flex w-full min-w-0 items-center gap-2">
         {/* The name is what is on screen, after who sent it. */}
-        <span className="sr-only">From server,</span>{" "}
+        <span className="sr-only">{sent ? "From you," : "From server,"}</span>{" "}
         <span className="max-w-32 shrink-0 truncate text-on-surface-variant">{run.type}</span>{" "}
         <span className="min-w-0 flex-1 truncate font-mono">{text}</span>{" "}
       </span>
       <span className="flex w-full items-center gap-2">
-        <Arrow />
+        <Arrow sent={sent} />
         <span className="shrink-0 font-mono text-on-surface-variant tabular-nums">{seconds(first.atMs)}</span>
       </span>
     </button>
@@ -63,7 +67,7 @@ function RunRow({ run, open, onToggle }: { run: Run; open: boolean; onToggle: ()
 }
 
 /** One row for each exchange between you and the server, oldest first. */
-export function FlowList({ rows, request, selected, onSelect }: Props) {
+export function FlowList({ rows, request, noun, selected, onSelect }: Props) {
   const items = toFlow(rows);
   const openAt = items.findIndex((item) => item.kind === "run" && item.rows.some((r) => r.sequence === selected));
   const openItem = items[openAt];
@@ -120,6 +124,7 @@ export function FlowList({ rows, request, selected, onSelect }: Props) {
                 {item.kind === "run" ? (
                   <RunRow
                     run={item}
+                    noun={noun}
                     open={first + index === openAt}
                     onToggle={() => select(first + index === openAt ? null : (item.rows[0]?.sequence ?? null))}
                   />
@@ -129,7 +134,11 @@ export function FlowList({ rows, request, selected, onSelect }: Props) {
                   </p>
                 ) : (
                   <p className="flex items-center justify-center gap-2 px-3 text-xs" style={{ height: rowHeight }}>
-                    <Unplug size={14} aria-hidden className="shrink-0 text-status-4xx" />
+                    {item.row.kind === "open" ? (
+                      <Plug size={14} aria-hidden className="shrink-0 text-status-2xx" />
+                    ) : (
+                      <Unplug size={14} aria-hidden className="shrink-0 text-status-4xx" />
+                    )}
                     <span className="truncate">
                       {item.row.extract}
                       {item.row.retryMs === null ? "" : ` · ${(item.row.retryMs / 1000).toFixed(1)} s`}

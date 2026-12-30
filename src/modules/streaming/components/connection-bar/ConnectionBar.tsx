@@ -6,9 +6,10 @@ import { IconButton } from "../../../../components/IconButton";
 import { useActiveEnvironment, useVariableValues } from "../../../environments/environments";
 import { viewerTooltip } from "../../../project/project";
 import { MethodMenu, paramsFromUrl, UrlField } from "../../../requests/requests";
-import type { ConnectionDraft } from "../../services/models";
+import type { ConnectionDraft, StreamProtocol } from "../../services/models";
 
 interface Props {
+  protocol: StreamProtocol;
   draft: ConnectionDraft;
   unsaved: boolean;
   /** Why it cannot be saved, or `null`. */
@@ -28,7 +29,7 @@ interface Props {
 }
 
 export function ConnectionBar(props: Props) {
-  const { draft, unsaved, saveBlocked, switcher, onChange, onSave, onBack, onSubmit, children, status, wave } = props;
+  const { protocol, draft, unsaved, saveBlocked, switcher, onChange, onSave, onBack, onSubmit, children, status, wave } = props;
   const values = useVariableValues();
   const environment = useActiveEnvironment();
   // A secret with no value on this device counts as known: connecting explains what is missing.
@@ -53,13 +54,15 @@ export function ConnectionBar(props: Props) {
         {saveBlocked ? <p className="min-w-0 truncate text-xs text-on-surface-variant">{saveBlocked}</p> : null}
       </div>
       <div className="flex items-center gap-2">
-        <MethodMenu
-          method={draft.request.method}
-          onChange={(method) => onChange((d) => ({ ...d, request: { ...d.request, method } }))}
-        />
+        {protocol === "websocket" ? null : (
+          <MethodMenu
+            method={draft.request.method}
+            onChange={(method) => onChange((d) => ({ ...d, request: { ...d.request, method } }))}
+          />
+        )}
         <UrlField
           label="Stream address"
-          placeholder="https://example.com/events"
+          placeholder={protocol === "websocket" ? "wss://example.com/socket" : "https://example.com/events"}
           value={draft.request.url}
           variableNames={known}
           onChange={(url) =>

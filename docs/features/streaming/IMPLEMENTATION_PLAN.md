@@ -595,6 +595,17 @@ checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful
 - Ping and pong are answered but not recorded (slice 3). WebSocket rows have no preview item (slice 6).
 - Binary rows are kept as hex; `size` is the number of bytes.
 
+**Slice 2 as built** (2026-12-30, `feat/streaming-ws-section`):
+
+- The section has `SSE` and `WebSocket` tabs; each returns to what was open under it. `ws://` and `wss://` addresses open
+  under WebSocket from either home.
+- A WebSocket has no preview yet: before connecting the setup is beside "Ready to connect", once live the traffic takes
+  the width and "Set up" swaps it for the setup. The chat preview (slice 6) brings the two panes back.
+- `traffic/SendBar` is one row that grows with the text, so the messages keep their room at 1024 × 640.
+- `connection-bar/CloseMenu`: 1000, 1001, a chosen code with a reason, or drop.
+- Subprotocols are saved as a list in `settings.subprotocols`.
+- The wave draws a received mark over a sent one at the same moment, so an echo shows no orange.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.

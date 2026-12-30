@@ -9,6 +9,7 @@ import { ErrorView, LoadingView } from "../../../components/StateView";
 import { useToasts } from "../../../components/toast/toast";
 import { failureMessage } from "../../../lib/query";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
+import { CloseMenu } from "../components/connection-bar/CloseMenu";
 import { ConnectionBar } from "../components/connection-bar/ConnectionBar";
 import { ConnectionSwitcher } from "../components/connection-bar/ConnectionSwitcher";
 import { Rewind } from "../components/connection-bar/Rewind";
@@ -16,15 +17,17 @@ import { SessionStatus, statusLabel } from "../components/connection-bar/Session
 import { PreviewPane, shownPreview } from "../components/previews/PreviewPane";
 import { ProblemView } from "../components/previews/ProblemView";
 import { ReadyView } from "../components/previews/ReadyView";
+import { ProtocolTabs } from "../components/ProtocolTabs";
 import { ConnectedButtonGroup } from "../components/ConnectedButtonGroup";
 import { FieldsPanel } from "../components/setup/FieldsPanel";
 import { SetupPanel } from "../components/setup/SetupPanel";
+import { SendBar } from "../components/traffic/SendBar";
 import { TrafficView, type TrafficTab } from "../components/traffic/TrafficView";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
 import { applyMapping } from "../services/mapping";
-import { connectionDraftsEqual, emptyMapping, mappingsEqual } from "../services/models";
+import { connectionDraftsEqual, emptyMapping, isAvailable, mappingsEqual } from "../services/models";
 import { openSaved } from "../services/openConnection";
 import { problemText, type ProblemAction } from "../services/problemText";
 import { saveConnection } from "../services/saveFlow";
@@ -32,7 +35,7 @@ import { rowsAt } from "../services/timeline";
 import { isUnsaved, useStreamDrafts } from "../store/drafts";
 import { isOpen, useStreamSessions } from "../store/sessions";
 import { pullRows, useStreamTraffic } from "../store/traffic";
-import { useStreamView } from "../store/view";
+import { showTab } from "../store/view";
 
 /** Below this width the screen shows one pane. */
 const twoPanes = 860;
@@ -55,7 +58,7 @@ function useNarrow() {
 /** One connection: its address, what it will do or what arrived, and its setup. */
 export function ConnectionScreen() {
   const navigate = useNavigate();
-  const { connectionId: routeId } = useParams({ strict: false });
+  const { connectionId: routeId, protocol: routeProtocol } = useParams({ strict: false });
   // The router drops the params before this screen has left, so the last id is held.
   const [id, setId] = useState(routeId ?? "");
   if (routeId !== undefined && routeId !== id) setId(routeId);
@@ -67,6 +70,9 @@ export function ConnectionScreen() {
   const open = entry?.projectId === projectId ? entry : undefined;
   const listed = query.data?.find((c) => c.id === id);
   const session = useStreamSessions((s) => s.sessions[id]);
+  const known = open?.protocol ?? listed?.protocol ?? routeProtocol;
+  const protocol = isAvailable(known) ? known : "sse";
+  const webSocket = protocol === "websocket";
   const { ref, narrow } = useNarrow();
   /** Setup beside the messages, or in place of the other pane when there is room for one. */
   const [setupShown, setSetupShown] = useState(false);
@@ -85,13 +91,13 @@ export function ConnectionScreen() {
   const loaded = query.isSuccess;
 
   const home = () => {
-    useStreamView.setState({ lastId: null });
-    void navigate({ to: "/streaming/$protocol", params: { protocol: "sse" } });
+    showTab(protocol, null);
+    void navigate({ to: "/streaming/$protocol", params: { protocol } });
   };
 
   useEffect(() => {
-    if (open) useStreamView.setState({ lastId: id });
-  }, [open, id]);
+    if (open) showTab(protocol, id);
+  }, [open, id, protocol]);
 
   const unsaved = open ? isUnsaved(open) : false;
   // Opens a saved connection, and takes a teammate's newer version while nothing was edited.
@@ -107,9 +113,9 @@ export function ConnectionScreen() {
       useStreamDrafts.getState().discard(id);
       useToasts.getState().show("This connection was deleted");
     }
-    useStreamView.setState({ lastId: null });
-    void navigate({ to: "/streaming/$protocol", params: { protocol: "sse" } });
-  }, [gone, routeId, open, id, navigate]);
+    showTab(protocol, null);
+    void navigate({ to: "/streaming/$protocol", params: { protocol } });
+  }, [gone, routeId, open, id, protocol, navigate]);
 
   const editable = open?.saved?.editable ?? true;
   const saveBlocked = !canEdit
@@ -192,7 +198,9 @@ export function ConnectionScreen() {
     } else document.querySelector<HTMLElement>('[aria-label="Stream address"]')?.focus();
   };
 
-  const setup = <SetupPanel key={id} draft={open.draft} missing={open.missing} revealAuth={revealAuth} onChange={edit} />;
+  const setup = (
+    <SetupPanel key={id} protocol={protocol} draft={open.draft} missing={open.missing} revealAuth={revealAuth} onChange={edit} />
+  );
   const sessionNumber = traffic?.number ?? 0;
   const allRows = rows?.session === sessionNumber ? rows.rows : [];
   const moment = rewind?.session === sessionNumber ? rewind.moment : null;
@@ -202,7 +210,8 @@ export function ConnectionScreen() {
   const select = (sequence: number | null) => setSelection(sequence === null ? null : { session: sessionNumber, sequence });
   const over = moment === null && session !== undefined && (session.status.state === "closed" || session.status.state === "lost");
 
-  const preview = traffic ? (
+  // A WebSocket has no previews yet: its messages are the screen.
+  const preview = traffic && !webSocket ? (
     <PreviewPane
       rows={shownRows}
       mapping={open.draft.mapping}
@@ -223,6 +232,21 @@ export function ConnectionScreen() {
       }}
     />
   ) : null;
+  const trafficView = traffic ? (
+    <TrafficView
+      key={`${id}/${sessionNumber}`}
+      connectionId={id}
+      session={sessionNumber}
+      head={traffic.head}
+      moment={moment}
+      request={webSocket ? traffic.applied.request.url : `${traffic.applied.request.method} ${traffic.applied.request.url}`}
+      noun={webSocket ? "messages" : "chunks"}
+      tab={tab}
+      onTab={setTab}
+      selected={selected}
+      onSelect={select}
+    />
+  ) : null;
   const main = traffic ? (
     <div className="flex h-full min-h-0 flex-col">
       {problem ? (
@@ -230,14 +254,14 @@ export function ConnectionScreen() {
           <NoticeBanner tone="warning" message={`${problemText(problem).title}. ${problem.message}`} />
         </div>
       ) : null}
-      <div className="min-h-0 flex-1">{preview}</div>
+      <div className="min-h-0 flex-1">{webSocket ? trafficView : preview}</div>
     </div>
   ) : problem ? (
     <ProblemView problem={problem} onAction={act} />
   ) : (
-    <ReadyView draft={open.draft} />
+    <ReadyView protocol={protocol} draft={open.draft} />
   );
-  const side = !traffic ? (
+  const side = !traffic || webSocket ? (
     setup
   ) : fieldsShown ? (
     <FieldsPanel
@@ -253,25 +277,17 @@ export function ConnectionScreen() {
   ) : setupShown ? (
     setup
   ) : (
-    <TrafficView
-      key={`${id}/${sessionNumber}`}
-      connectionId={id}
-      session={sessionNumber}
-      head={traffic.head}
-      moment={moment}
-      request={`${traffic.applied.request.method} ${traffic.applied.request.url}`}
-      tab={tab}
-      onTab={setTab}
-      selected={selected}
-      onSelect={select}
-    />
+    trafficView
   );
   // Before anything arrives the setup is beside the preview; a narrow window shows one.
-  const showMain = !narrow || (traffic ? pane === "preview" : !setupShown);
-  const showSide = !narrow || (traffic ? pane === "traffic" : setupShown);
+  // A live WebSocket keeps the whole width for its messages until Set up is asked for.
+  const paged = traffic !== null && !webSocket;
+  const showMain = !narrow || (paged ? pane === "preview" : !setupShown);
+  const showSide = paged ? !narrow || pane === "traffic" : webSocket && traffic ? setupShown : !narrow || setupShown;
 
   return (
     <div ref={ref} className="flex h-full min-h-0 flex-col">
+      <ProtocolTabs current={protocol} />
       <ConnectionBar
         wave={
           traffic ? (
@@ -293,9 +309,13 @@ export function ConnectionScreen() {
             name={open.draft.name}
             currentId={id}
             connections={query.data ?? []}
-            onSelect={(connectionId) => void navigate({ to: connectionPath, params: { protocol: "sse", connectionId } })}
+            onSelect={(connectionId) => {
+              const next = query.data?.find((c) => c.id === connectionId)?.protocol ?? protocol;
+              void navigate({ to: connectionPath, params: { protocol: next, connectionId } });
+            }}
           />
         }
+        protocol={protocol}
         onChange={edit}
         onSave={() => void saveConnection(id)}
         onBack={home}
@@ -311,7 +331,7 @@ export function ConnectionScreen() {
                   Reconnect to apply
                 </button>
               ) : null}
-              {traffic !== null && narrow ? (
+              {paged && narrow ? (
                 <ConnectedButtonGroup
                   label="Pane"
                   value={pane}
@@ -340,6 +360,7 @@ export function ConnectionScreen() {
           </div>
         }
       >
+        <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
           title={`${running ? "Disconnect" : "Connect"} (Ctrl+Enter)`}
@@ -355,6 +376,8 @@ export function ConnectionScreen() {
               ? "Connect again"
               : "Connect"}
         </button>
+        {webSocket && session?.status.state === "live" ? <CloseMenu connectionId={id} /> : null}
+        </div>
       </ConnectionBar>
       {/* Only changes of state are read out, never messages. */}
       <p role="status" className="sr-only">
@@ -373,6 +396,7 @@ export function ConnectionScreen() {
           </Panel>
         ) : null}
       </Group>
+      {webSocket ? <SendBar key={id} connectionId={id} live={session?.status.state === "live"} /> : null}
     </div>
   );
 }

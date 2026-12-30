@@ -2,10 +2,11 @@ import { parseCurlCommand } from "../../../lib/ipc/import";
 import { fail, ok, type Result } from "../../../lib/ipc/result";
 import { validationFailure } from "../../../lib/failure";
 import { paramsFromUrl } from "../../requests/requests";
-import { emptyConnectionDraft, type ConnectionDraft } from "./models";
+import { emptyConnectionDraft, protocolLabels, type ConnectionDraft, type StreamProtocol } from "./models";
 
 export interface ReadAddress {
   draft: ConnectionDraft;
+  protocol: StreamProtocol;
   /** What was recognised, for the line under the field. */
   summary: string;
   /** What a cURL command held that cannot be used. */
@@ -20,10 +21,13 @@ export function nameFromAddress(url: string): string {
   return name.slice(0, 80) || "New stream";
 }
 
+/** A `ws` address is a WebSocket; anything else opens under `fallback`. */
+const protocolOf = (url: string, fallback: StreamProtocol): StreamProtocol => (/^wss?:\/\//i.test(url) ? "websocket" : fallback);
+
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** What a pasted address or cURL command would open. Nothing is sent. */
-export async function readAddress(text: string): Promise<Result<ReadAddress>> {
+export async function readAddress(text: string, fallback: StreamProtocol = "sse"): Promise<Result<ReadAddress>> {
   const input = text.trim();
   const empty = emptyConnectionDraft();
   if (!isCurl(input)) {
@@ -35,16 +39,22 @@ export async function readAddress(text: string): Promise<Result<ReadAddress>> {
       name: nameFromAddress(input),
       request: { ...empty.request, url: input, params: paramsFromUrl(input, []) },
     };
-    return ok({ draft, summary: "SSE · GET", skipped: [] });
+    const protocol = protocolOf(input, fallback);
+    const summary = protocol === "sse" ? "SSE · GET" : "WebSocket";
+    return ok({ draft, protocol, summary, skipped: [] });
   }
   const parsed = await parseCurlCommand(input);
   if (!parsed.ok) return parsed;
   const request = parsed.value.requests[0]?.draft;
   if (!request) return fail(validationFailure("This command holds no request."));
   const headers = request.headers.length;
-  const summary = `SSE · ${request.method}${headers > 0 ? `, ${count(headers, "header")} from cURL` : " from cURL"}`;
+  const protocol = protocolOf(request.url, fallback);
+  const method = protocol === "sse" ? ` · ${request.method}` : "";
+  const from = headers > 0 ? `, ${count(headers, "header")} from cURL` : " from cURL";
+  const summary = `${protocolLabels[protocol]}${method}${from}`;
   return ok({
     draft: { ...empty, name: nameFromAddress(request.url), request },
+    protocol,
     summary,
     skipped: parsed.value.skipped,
   });

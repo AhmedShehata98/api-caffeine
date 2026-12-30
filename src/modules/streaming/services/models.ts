@@ -13,6 +13,14 @@ import {
 
 export type StreamProtocol = "sse" | "websocket" | "webrtc";
 
+/** The protocols this version opens and edits, in the order of their tabs. */
+export const availableProtocols = ["sse", "websocket"] as const satisfies readonly StreamProtocol[];
+
+export const protocolLabels: Record<StreamProtocol, string> = { sse: "SSE", websocket: "WebSocket", webrtc: "WebRTC" };
+
+export const isAvailable = (value: unknown): value is (typeof availableProtocols)[number] =>
+  availableProtocols.some((p) => p === value);
+
 /** The shape of `settings` this version writes. A newer one is shown but not changed. */
 export const settingsVersion = 1;
 
@@ -24,6 +32,8 @@ export interface ConnectionDraft {
   request: HttpRequestDraft;
   reconnect: boolean;
   silenceSeconds: number;
+  /** WebSocket only: names offered to the server, separated by commas, as typed. */
+  subprotocols: string;
   /** Fields whose literal values stay on this device: `auth.token`, `header.x-api-key`. */
   secretKeys: string[];
   /** How the preview reads the messages. */
@@ -70,11 +80,18 @@ export interface StreamConnection {
   draft: ConnectionDraft;
 }
 
+export const subprotocolList = (text: string): string[] =>
+  text
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+
 export const emptyConnectionDraft = (name = ""): ConnectionDraft => ({
   name,
   request: emptyDraft(),
   reconnect: false,
   silenceSeconds: defaultSilenceSeconds,
+  subprotocols: "",
   secretKeys: [],
   mapping: emptyMapping(),
 });
@@ -83,6 +100,7 @@ export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): b
   a.name === b.name &&
   a.reconnect === b.reconnect &&
   a.silenceSeconds === b.silenceSeconds &&
+  a.subprotocols === b.subprotocols &&
   a.secretKeys.toSorted().join() === b.secretKeys.toSorted().join() &&
   mappingsEqual(a.mapping, b.mapping) &&
   draftsEqual(a.request, b.request);
@@ -156,12 +174,13 @@ export function toConnection(row: Row): StreamConnection {
   if (!protocol) throw new Error("Unexpected response.");
   const settings = isRow(row["settings"]) ? row["settings"] : {};
   const secretKeys = Array.isArray(row["secret_keys"]) ? row["secret_keys"] : [];
+  const subprotocols = Array.isArray(settings["subprotocols"]) ? settings["subprotocols"] : [];
   return {
     id: reqString(row, "id"),
     projectId: reqString(row, "project_id"),
     protocol,
     version: optNumber(row, "version") ?? 1,
-    editable: protocol === "sse" && optNumber(settings, "v") === settingsVersion,
+    editable: isAvailable(protocol) && optNumber(settings, "v") === settingsVersion,
     draft: {
       name: reqString(row, "name"),
       request: {
@@ -175,6 +194,7 @@ export function toConnection(row: Row): StreamConnection {
       },
       reconnect: settings["reconnect"] === true,
       silenceSeconds: optNumber(settings, "silenceSeconds") ?? defaultSilenceSeconds,
+      subprotocols: subprotocols.filter((p): p is string => typeof p === "string").join(", "),
       secretKeys: secretKeys.filter((k): k is string => typeof k === "string"),
       mapping: mappingFromJson(row["preview"]),
     },
@@ -183,7 +203,7 @@ export function toConnection(row: Row): StreamConnection {
 
 /** The columns a draft is stored in. Literal secrets are emptied here, whatever the caller passes. */
 export function toRow(draft: ConnectionDraft): Row {
-  const { request, name, reconnect, silenceSeconds, secretKeys, mapping } = placeholders(draft);
+  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping } = placeholders(draft);
   return {
     name,
     url: request.url,
@@ -196,6 +216,7 @@ export function toRow(draft: ConnectionDraft): Row {
       body: request.body,
       reconnect,
       silenceSeconds,
+      subprotocols: subprotocolList(subprotocols),
     },
     secret_keys: secretKeys,
     preview: mapping,

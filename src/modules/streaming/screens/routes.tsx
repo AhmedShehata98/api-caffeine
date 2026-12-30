@@ -11,9 +11,10 @@ export const streamingRoutes = <P extends AnyRoute>(parent: P) =>
       getParentRoute: () => parent,
       path: streamingPath,
       beforeLoad: () => {
-        const connectionId = useStreamView.getState().lastId;
-        if (connectionId) throw redirect({ to: connectionPath, params: { protocol: "sse", connectionId } });
-        throw redirect({ to: "/streaming/$protocol", params: { protocol: "sse" } });
+        const { protocol, lastIds } = useStreamView.getState();
+        const connectionId = lastIds[protocol];
+        if (connectionId) throw redirect({ to: connectionPath, params: { protocol, connectionId } });
+        throw redirect({ to: "/streaming/$protocol", params: { protocol } });
       },
     }),
     createRoute({ getParentRoute: () => parent, path: "/streaming/$protocol", component: StreamingHomeScreen }),

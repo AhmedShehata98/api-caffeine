@@ -11,10 +11,11 @@ import {
   type HttpRequestDraft,
   type SecretColumn,
 } from "../../../requests/requests";
-import { headerKey, isVariableReference, type ConnectionDraft } from "../../services/models";
+import { headerKey, isVariableReference, subprotocolList, type ConnectionDraft, type StreamProtocol } from "../../services/models";
 import { SetupSection } from "./SetupSection";
 
 interface Props {
+  protocol: StreamProtocol;
   draft: ConnectionDraft;
   /** Listed secret fields with no value on this device. */
   missing: string[];
@@ -40,8 +41,10 @@ function names(rows: HttpRequestDraft["headers"]): string {
   return list.length === 0 ? "None" : list.join(", ");
 }
 
-export function SetupPanel({ draft, missing, revealAuth, onChange }: Props) {
+export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: Props) {
   const { request } = draft;
+  const webSocket = protocol === "websocket";
+  const subprotocols = subprotocolList(draft.subprotocols);
   const patch = (change: Partial<HttpRequestDraft>) =>
     onChange((d) => ({ ...d, request: { ...d.request, ...change } }));
 
@@ -92,6 +95,11 @@ export function SetupPanel({ draft, missing, revealAuth, onChange }: Props) {
           />
         </SetupSection>
         <SetupSection title="Headers" value={names(request.headers)}>
+          {webSocket && (request.headers.some((h) => h.enabled && h.key.trim() !== "") || request.auth.type !== "none") ? (
+            <p className="px-3 py-2 text-xs text-on-surface-variant">
+              Works here, not in a browser. A web page cannot set headers on a WebSocket.
+            </p>
+          ) : null}
           <KeyValueTable label="Headers" items={request.headers} onChange={setHeaders} secrets={secrets} />
         </SetupSection>
         <SetupSection
@@ -107,19 +115,38 @@ export function SetupPanel({ draft, missing, revealAuth, onChange }: Props) {
             secretPlaceholder={missingAuth ? "Not set on this device" : undefined}
           />
         </SetupSection>
-        <SetupSection title="Body" value={bodyLabels[request.body.type]}>
-          <div className="h-64">
-            <BodyTab body={request.body} onChange={(body) => patch({ body })} noneText="This connection sends no body." />
-          </div>
-        </SetupSection>
+        {webSocket ? null : (
+          <SetupSection title="Body" value={bodyLabels[request.body.type]}>
+            <div className="h-64">
+              <BodyTab body={request.body} onChange={(body) => patch({ body })} noneText="This connection sends no body." />
+            </div>
+          </SetupSection>
+        )}
         <SetupSection
           title="Options"
-          value={`Reconnect ${draft.reconnect ? "on" : "off"} · notice after ${draft.silenceSeconds} s of silence`}
+          value={[
+            ...(webSocket && subprotocols.length > 0 ? [subprotocols.join(", ")] : []),
+            `Reconnect ${draft.reconnect ? "on" : "off"}`,
+            `notice after ${draft.silenceSeconds} s of silence`,
+          ].join(" · ")}
         >
           <div className="flex flex-col gap-2 p-3">
+            {webSocket ? (
+              <TextField
+                label="Subprotocols"
+                helper="Names offered to the server, separated by commas."
+                placeholder="Example: chat.v2, json"
+                value={draft.subprotocols}
+                onChange={(e) => onChange((d) => ({ ...d, subprotocols: e.target.value }))}
+              />
+            ) : null}
             <Switch
               label="Reconnect when the connection is lost"
-              description="Waits as the server asks and sends the last event ID."
+              description={
+                webSocket
+                  ? "Waits longer after each try. Messages sent while it was down are not resent."
+                  : "Waits as the server asks and sends the last event ID."
+              }
               checked={draft.reconnect}
               onCheckedChange={(reconnect) => onChange((d) => ({ ...d, reconnect }))}
             />
