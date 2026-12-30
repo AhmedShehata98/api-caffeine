@@ -222,7 +222,7 @@ export function FlowList({ rows, request, noun, people, selected, onSelect }: Pr
                           type="button"
                           aria-pressed={row.sequence === selected}
                           onClick={() => select(row.sequence)}
-                          className="state-layer flex h-full w-full items-center gap-2 pr-3 pl-8 text-left font-mono text-xs aria-pressed:bg-surface-container-highest"
+                          className="state-layer flex h-full w-full items-center gap-2 pr-3 pl-8 text-left font-mono text-xs aria-pressed:bg-surface-highest"
                         >
                           <span className="shrink-0 text-on-surface-variant tabular-nums">{seconds(row.atMs)}</span>
                           <span className="min-w-0 flex-1 truncate">{row.extract}</span>

@@ -57,7 +57,19 @@ export type StreamMapping = {
 /**
  * `None`: decided by the first message.
  */
-preview: StreamPreview | null, text: string, title: string, level: string, values: Array<string>, };
+preview: StreamPreview | null, text: string, title: string, level: string, values: Array<string>, 
+/**
+ * Chat: who wrote a message.
+ */
+sender: string, 
+/**
+ * Chat: `path = value`; other messages are not shown.
+ */
+when: string, 
+/**
+ * Chat: what goes out, with `{{text}}` and `{{$id}}`. Empty: the usual message.
+ */
+send: string, };
 
 /**
  * A user of a WebSocket test. No `Debug`: the values may be secrets.
@@ -88,12 +100,16 @@ message: string | null, };
 
 export type StreamPoint = { name: string, value: number, };
 
-export type StreamPreview = "answer" | "notices" | "values";
+export type StreamPreview = "answer" | "notices" | "values" | "chat";
 
 /**
  * What one message adds to a preview.
  */
-export type StreamPreviewItem = { "type": "answer", text: string, reasoning: string, usage: StreamUsage | null, end: boolean, } | { "type": "notice", title: string, text: string, level: string | null, } | { "type": "values", points: Array<StreamPoint>, };
+export type StreamPreviewItem = { "type": "answer", text: string, reasoning: string, usage: StreamUsage | null, end: boolean, } | { "type": "notice", title: string, text: string, level: string | null, } | { "type": "values", points: Array<StreamPoint>, } | { "type": "chat", text: string, sender: string | null, 
+/**
+ * The sender's own ID for it, which tells an echo from a new message.
+ */
+id: string | null, } | { "type": "typing", sender: string | null, };
 
 export type StreamProblem = { reason: StreamProblemReason, message: string, reply: StreamReply | null, };
 

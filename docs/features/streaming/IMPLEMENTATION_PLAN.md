@@ -645,6 +645,19 @@ checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful
 - The practice room names members after their participants.
 - The speed run with four sockets (15.4) has not been repeated.
 
+**Slice 6 as built** (2026-12-30, `feat/streaming-ws-chat`):
+
+- A WebSocket with traffic has the two-pane layout of SSE: **Chat** or **Live values** on one side, the traffic on the
+  other. The send bar stays for raw and saved messages.
+- Rust reads each text message, sent or received, into `chat` or `typing` preview items. `StreamMapping` gained
+  `sender`, `when` (`path = value`) and `send`, the template of what the chat sends.
+- The default template is `{"type":"message","text":"{{text}}","id":"{{$id}}"}`; the UI fills it. A copy that comes back
+  with the same `clientId`, `client_id`, `cid` or `id` is not shown again.
+- One window for each participant, with its own field and Disconnect; they replace the participant bar while shown.
+- A typing notice stays for 5 s, or until that person writes. The app does not send typing notices itself.
+- Live values draws the numbers of one participant, since all receive the same ones.
+- Delivery marks under own messages are slice 7.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.

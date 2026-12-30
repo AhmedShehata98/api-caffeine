@@ -99,11 +99,15 @@ fn content(raw: &str, framed: bool) -> String {
 }
 
 fn project(projector: &mut Projector, row: &mut StreamRow, raw: &str, framed: bool) {
-    // Previews of WebSocket messages come with the chat preview.
-    row.item = (framed && row.kind == StreamRowKind::Message)
-        .then(|| data_of(raw))
-        .flatten()
-        .and_then(|data| projector.item(row.event.as_deref().unwrap_or("message"), &data));
+    row.item = match () {
+        () if row.kind != StreamRowKind::Message => None,
+        () if framed => data_of(raw)
+            .and_then(|data| projector.item(row.event.as_deref().unwrap_or("message"), &data)),
+        () if row.format == StreamFormat::Text => {
+            projector.socket_item(row.direction == StreamDirection::Sent, raw)
+        }
+        () => None,
+    };
 }
 
 impl Log {

@@ -24,7 +24,7 @@ export function ConnectedButtonGroup<T extends string>({ label, value, options, 
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
-          className="state-layer h-8 min-w-0 truncate rounded-tag bg-surface-container px-3 text-label-l first:rounded-l-full last:rounded-r-full data-[state=on]:rounded-full data-[state=on]:bg-secondary-container data-[state=on]:text-on-secondary-container"
+          className="state-layer h-8 min-w-0 truncate rounded-tag bg-surface-container px-3 text-label-l first:rounded-l-full last:rounded-r-full data-[state=on]:rounded-full data-[state=on]:bg-primary-container data-[state=on]:text-on-primary-container"
         >
           {option.label}
         </ToggleGroup.Item>

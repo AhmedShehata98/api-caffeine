@@ -14,7 +14,7 @@ export interface PracticeExample {
   id: string;
   name: string;
   description: string;
-  preview?: "answer" | "notices" | "values";
+  preview?: "answer" | "notices" | "values" | "chat";
   /** JSON messages a WebSocket example starts with. */
   messages?: readonly PracticeMessage[];
 }
@@ -35,12 +35,14 @@ export const practiceExamples: Record<"sse" | "websocket" | "webrtc", readonly P
       id: "chat",
       name: "Chat",
       description: "A room that answers what you say.",
-      messages: [{ name: "Say hello", text: '{"type":"message","text":"Hello!"}', onConnect: false }],
+      preview: "chat",
+      messages: [{ name: "Say hello", text: '{"type":"message","text":"Hello!","id":"hello"}', onConnect: false }],
     },
     {
       id: "prices",
       name: "Live prices",
       description: "Two prices, after a subscribe message.",
+      preview: "values",
       messages: [
         { name: "Subscribe", text: '{"type":"subscribe"}', onConnect: true },
         { name: "Unsubscribe", text: '{"type":"unsubscribe"}', onConnect: false },

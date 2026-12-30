@@ -100,9 +100,12 @@ export const emptyMapping = (preview: StreamPreview | null = null): StreamMappin
   title: "",
   level: "",
   values: [],
+  sender: "",
+  when: "",
+  send: "",
 });
 
-export const previews: StreamPreview[] = ["answer", "notices", "values"];
+export const previews: StreamPreview[] = ["answer", "notices", "values", "chat"];
 
 function mappingFromJson(value: unknown): StreamMapping {
   const row = isRow(value) ? value : {};
@@ -113,6 +116,9 @@ function mappingFromJson(value: unknown): StreamMapping {
     title: optString(row, "title") ?? "",
     level: optString(row, "level") ?? "",
     values: values.filter((v): v is string => typeof v === "string"),
+    sender: optString(row, "sender") ?? "",
+    when: optString(row, "when") ?? "",
+    send: optString(row, "send") ?? "",
   };
 }
 
@@ -121,6 +127,9 @@ export const mappingsEqual = (a: StreamMapping, b: StreamMapping): boolean =>
   a.text === b.text &&
   a.title === b.title &&
   a.level === b.level &&
+  a.sender === b.sender &&
+  a.when === b.when &&
+  a.send === b.send &&
   a.values.join("\n") === b.values.join("\n");
 
 function participantsFromJson(value: unknown): Participant[] {

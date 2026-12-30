@@ -26,7 +26,7 @@ const NoticeCard = memo(function NoticeCard({ row, item, selected, onSelect }: C
         type="button"
         aria-pressed={selected}
         onClick={() => onSelect(row.sequence)}
-        className="state-layer flex w-full items-start gap-3 rounded-card bg-surface-container p-3 text-left aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container"
+        className="state-layer flex w-full items-start gap-3 rounded-card bg-surface-container p-3 text-left aria-pressed:bg-primary-container aria-pressed:text-on-primary-container"
       >
         <Icon size={20} aria-hidden className={`shrink-0 ${colour}`} />
         <span className="min-w-0 flex-1">

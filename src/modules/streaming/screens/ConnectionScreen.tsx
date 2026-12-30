@@ -15,6 +15,7 @@ import { ParticipantBar } from "../components/connection-bar/ParticipantBar";
 import { ConnectionSwitcher } from "../components/connection-bar/ConnectionSwitcher";
 import { Rewind } from "../components/connection-bar/Rewind";
 import { SessionStatus, statusLabel } from "../components/connection-bar/SessionStatus";
+import { ChatPreview } from "../components/previews/ChatPreview";
 import { PreviewPane, shownPreview } from "../components/previews/PreviewPane";
 import { ProblemView } from "../components/previews/ProblemView";
 import { ReadyView } from "../components/previews/ReadyView";
@@ -214,13 +215,27 @@ export function ConnectionScreen() {
   const select = (sequence: number | null) => setSelection(sequence === null ? null : { session: sessionNumber, sequence });
   const over = moment === null && session !== undefined && (session.status.state === "closed" || session.status.state === "lost");
 
-  // A WebSocket has no previews yet: its messages are the screen.
-  const preview = traffic && !webSocket ? (
+  const preview = traffic && session ? (
     <PreviewPane
       rows={shownRows}
       mapping={open.draft.mapping}
       selected={selected}
       over={over}
+      {...(webSocket
+        ? {
+            chat: (
+              <ChatPreview
+                key={`${id}/${sessionNumber}`}
+                connectionId={id}
+                rows={shownRows}
+                session={session}
+                names={people}
+                selected={selected}
+                onSelect={select}
+              />
+            ),
+          }
+        : {})}
       onKind={(kind) => edit((d) => ({ ...d, mapping: { ...d.mapping, preview: kind } }))}
       onSelect={select}
       onFields={() => {
@@ -260,19 +275,19 @@ export function ConnectionScreen() {
           <NoticeBanner tone="warning" message={`${problemText(problem).title}. ${problem.message}`} />
         </div>
       ) : null}
-      <div className="min-h-0 flex-1">{webSocket ? trafficView : preview}</div>
+      <div className="min-h-0 flex-1">{preview}</div>
     </div>
   ) : problem ? (
     <ProblemView problem={problem} onAction={act} />
   ) : (
     <ReadyView protocol={protocol} draft={open.draft} />
   );
-  const side = !traffic || webSocket ? (
+  const side = !traffic ? (
     setup
   ) : fieldsShown ? (
     <FieldsPanel
       key={id}
-      kind={shownPreview(open.draft.mapping, shownRows)}
+      kind={shownPreview(open.draft.mapping, shownRows, webSocket)}
       mapping={open.draft.mapping}
       connectionId={id}
       session={sessionNumber}
@@ -286,10 +301,11 @@ export function ConnectionScreen() {
     trafficView
   );
   // Before anything arrives the setup is beside the preview; a narrow window shows one.
-  // A live WebSocket keeps the whole width for its messages until Set up is asked for.
-  const paged = traffic !== null && !webSocket;
+  const paged = traffic !== null;
   const showMain = !narrow || (paged ? pane === "preview" : !setupShown);
-  const showSide = paged ? !narrow || pane === "traffic" : webSocket && traffic ? setupShown : !narrow || setupShown;
+  const showSide = paged ? !narrow || pane === "traffic" : !narrow || setupShown;
+  // The chat windows carry each participant's status and buttons.
+  const chatShown = webSocket && traffic !== null && showMain && shownPreview(open.draft.mapping, shownRows, true) === "chat";
 
   return (
     <div ref={ref} className="flex h-full min-h-0 flex-col">
@@ -385,7 +401,7 @@ export function ConnectionScreen() {
         {webSocket && session?.status.state === "live" ? <CloseMenu connectionId={id} /> : null}
         </div>
       </ConnectionBar>
-      {webSocket && session && session.number !== null && people.length > 0 ? (
+      {webSocket && session && session.number !== null && people.length > 0 && !chatShown ? (
         <ParticipantBar connectionId={id} names={names} session={session} />
       ) : null}
       {/* Only changes of state are read out, never messages. */}
