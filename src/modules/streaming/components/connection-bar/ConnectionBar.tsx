@@ -1,4 +1,4 @@
-import { ArrowLeft, EllipsisVertical, Pencil, Save } from "lucide-react";
+import { ArrowLeft, EllipsisVertical, FileDown, Pencil, Save } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
 import { askName } from "../../../../components/dialog/dialogs";
@@ -25,10 +25,12 @@ interface Props {
   setup: React.ReactNode;
   /** Connect or disconnect. */
   actions: React.ReactNode;
+  /** Exports the session; `null` while there is nothing to export. */
+  onExport: (() => void) | null;
 }
 
 export function ConnectionBar(props: Props) {
-  const { draft, unsaved, saveBlocked, switcher, status, onChange, onSave, onBack, children, setup, actions } = props;
+  const { draft, unsaved, saveBlocked, switcher, status, onChange, onSave, onBack, children, setup, actions, onExport } = props;
 
   const rename = async () => {
     const name = await askName({ title: "Rename connection", confirmLabel: "Rename", initialValue: draft.name });
@@ -54,12 +56,15 @@ export function ConnectionBar(props: Props) {
       {setup}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <IconButton icon={EllipsisVertical} label={`More for ${draft.name}`} tooltip="More" disabled={saveBlocked !== null} />
+          <IconButton icon={EllipsisVertical} label={`More for ${draft.name}`} tooltip="More" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
-            <DropdownMenu.Item className={menuItemClass} onSelect={() => void rename()}>
+            <DropdownMenu.Item className={menuItemClass} disabled={saveBlocked !== null} onSelect={() => void rename()}>
               <Pencil size={18} aria-hidden /> Rename
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className={menuItemClass} disabled={onExport === null} onSelect={() => onExport?.()}>
+              <FileDown size={18} aria-hidden /> Export session…
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

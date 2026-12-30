@@ -110,6 +110,10 @@ export async function readStreamMessage(
 export const searchStream = (connectionId: string, session: number, text: string): Promise<Result<number[]>> =>
   call("stream_search", { connectionId, session, text });
 
+/** Saves the session as JSON Lines through a system dialog; `false` when cancelled. */
+export const exportStream = (connectionId: string, session: number, name: string): Promise<Result<boolean>> =>
+  call("stream_export", { connectionId, session, name });
+
 /** Makes one socket misbehave, as a test of the server. */
 export const faultStream = (connectionId: string, session: number, participant: number, fault: StreamFault): Promise<Result<void>> =>
   call("stream_fault", { connectionId, session, participant, fault });

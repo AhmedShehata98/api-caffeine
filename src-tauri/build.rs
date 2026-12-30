@@ -60,6 +60,7 @@ fn main() {
             "stream_close",
             "stream_drop",
             "stream_fault",
+            "stream_export",
             "stream_join",
             "mcp_set_scope",
             "mcp_validate_server",

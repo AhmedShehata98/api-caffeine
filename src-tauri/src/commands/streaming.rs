@@ -8,9 +8,10 @@ use api_caffeine_core::stream::model::{
     StreamCheck, StreamCheckResult, StreamEvent, StreamFault, StreamField, StreamMapping,
     StreamPayload, StreamRows, StreamTarget, StreamVariables,
 };
-use api_caffeine_core::stream::registry::Registry;
+use api_caffeine_core::stream::registry::{Registry, export_name};
 use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt as _;
 
 use super::auth::SecretState;
 use super::settings::SettingsState;
@@ -224,6 +225,43 @@ pub fn stream_fault(
     fault: StreamFault,
 ) -> Result<(), Failure> {
     state.0.fault(&connection_id, session, participant, fault)
+}
+
+/// Saves the session where the user chooses. `false` when they cancel.
+/// The dialog and the write both happen here; the webview never sees a path.
+#[tauri::command]
+pub async fn stream_export(
+    app: AppHandle,
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    name: String,
+) -> Result<bool, Failure> {
+    let lines = state.0.export(&connection_id, session)?;
+    let storage = || {
+        Failure::Storage(
+            "Could not save the session. Choose another location and try again.".to_owned(),
+        )
+    };
+    let file_name = export_name(&name);
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title("Export session")
+            .set_file_name(file_name)
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|_| storage())?;
+    let Some(file) = picked else {
+        return Ok(false);
+    };
+    let path = file.into_path().map_err(|_| storage())?;
+    tauri::async_runtime::spawn_blocking(move || std::fs::write(path, lines))
+        .await
+        .map_err(|_| storage())?
+        .map_err(|_| storage())?;
+    Ok(true)
 }
 
 /// Connects one participant again.

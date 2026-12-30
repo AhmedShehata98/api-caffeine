@@ -381,6 +381,19 @@ describe("Streaming", () => {
     expect(await screen.findByText("Lost: 3. No event repeated.")).toBeInTheDocument();
   });
 
+  it("exports a session after saying that it holds the messages", async () => {
+    await connectPasted();
+    await status({ state: "live", handshake });
+    await send({ type: "tick", session: 1, head: 1, sent: 0, received: 1 });
+
+    await userEvent.click(screen.getByRole("button", { name: /^More for/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Export session…" }));
+    expect((await dialog()).getByText(/full content of every message/)).toBeInTheDocument();
+    expect(calls).not.toContain("stream_export");
+    await userEvent.click((await dialog()).getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(calls).toContain("stream_export"));
+  });
+
   it("opens a pasted address without connecting, and saves it", async () => {
     await openHome();
     await openPasted("https://api.test/v1/events?room=1");
