@@ -65,7 +65,7 @@ enum End {
 pub struct Session {
     number: u64,
     participant: u8,
-    log: Arc<Mutex<Log>>,
+    pub(super) log: Arc<Mutex<Log>>,
     pub(super) cancel: CancellationToken,
     running: Arc<AtomicBool>,
     events: Events,

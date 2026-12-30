@@ -347,6 +347,8 @@ pub enum StreamProblemReason {
     InvalidMessage,
     /// The connection worked, but Socket.IO would not let us into the namespace.
     NamespaceRefused,
+    /// A plain WebSocket address that turned out to be a Socket.IO server.
+    SocketIoServer,
     /// A Socket.IO version that is not supported.
     UnsupportedVersion,
 }

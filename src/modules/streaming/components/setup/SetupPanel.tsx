@@ -12,15 +12,22 @@ import {
   type SecretColumn,
 } from "../../../requests/requests";
 import {
+  emptySocketIo,
   headerKey,
   isVariableReference,
   participantName,
+  toSocketIo,
+  toWebSocket,
+  transports,
   type ConnectionDraft,
+  type SocketIoOptions,
   type StreamProtocol,
 } from "../../services/models";
+import { ConnectedButtonGroup } from "../ConnectedButtonGroup";
 import { MessagesEditor } from "./MessagesEditor";
 import { ParticipantsEditor } from "./ParticipantsEditor";
 import { SetupSection } from "./SetupSection";
+import { AuthPayload, SocketIoServer } from "./SocketIoOptions";
 import { SocketOptions, socketSummary } from "./SocketOptions";
 
 interface Props {
@@ -59,6 +66,9 @@ function messagesValue(messages: ConnectionDraft["messages"]): string {
 export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: Props) {
   const { request } = draft;
   const webSocket = protocol === "websocket";
+  const socketio = webSocket ? draft.socketio : null;
+  const patchSocketIo = (change: Partial<SocketIoOptions>) =>
+    onChange((d) => ({ ...d, socketio: { ...(d.socketio ?? emptySocketIo()), ...change } }));
   const patch = (change: Partial<HttpRequestDraft>) =>
     onChange((d) => ({ ...d, request: { ...d.request, ...change } }));
 
@@ -96,11 +106,32 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: P
       <h2 className="border-b border-outline-variant p-3 text-title-s">Set up</h2>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {webSocket ? (
+          <div className="p-3">
+            <ConnectedButtonGroup
+              label="Kind of connection"
+              value={socketio ? "socketio" : "websocket"}
+              options={[
+                { value: "websocket", label: "WebSocket" },
+                { value: "socketio", label: "Socket.IO" },
+              ]}
+              onChange={(kind) => onChange(kind === "socketio" ? toSocketIo : toWebSocket)}
+            />
+          </div>
+        ) : null}
+        {webSocket ? (
           <SetupSection
             title="Participants"
             value={draft.participants.length === 0 ? "None" : draft.participants.map(participantName).join(", ")}
           >
             <ParticipantsEditor draft={draft} missing={missing} onChange={onChange} />
+          </SetupSection>
+        ) : null}
+        {socketio ? (
+          <SetupSection
+            title="Socket.IO"
+            value={`${socketio.namespace.trim() || "/"} · ${transports.find((t) => t.value === socketio.transport)?.label ?? ""}`}
+          >
+            <SocketIoServer options={socketio} onChange={patchSocketIo} />
           </SetupSection>
         ) : null}
         <SetupSection title="Params" value={names(request.params)}>
@@ -137,6 +168,16 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: P
             secretPlaceholder={missingAuth ? "Not set on this device" : undefined}
           />
         </SetupSection>
+        {socketio ? (
+          <SetupSection
+            key={`io-${revealAuth}`}
+            defaultOpen={revealAuth > 0}
+            title="Auth payload"
+            value={socketio.auth.trim() === "" && !missing.includes("io.auth") ? "None" : "Set"}
+          >
+            <AuthPayload options={socketio} missing={missing.includes("io.auth")} onChange={patchSocketIo} />
+          </SetupSection>
+        ) : null}
         {webSocket ? null : (
           <SetupSection title="Body" value={bodyLabels[request.body.type]}>
             <div className="h-64">
@@ -145,8 +186,9 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: P
           </SetupSection>
         )}
         {webSocket ? (
-          <SetupSection title="Messages" value={messagesValue(draft.messages)}>
+          <SetupSection title={socketio ? "Saved events" : "Messages"} value={messagesValue(draft.messages)}>
             <MessagesEditor
+              socketIo={socketio !== null}
               messages={draft.messages}
               onChange={(change) => onChange((d) => ({ ...d, messages: change(d.messages) }))}
             />

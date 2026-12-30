@@ -15,8 +15,8 @@ use api_caffeine_core::request::{
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
     SocketIoTransport, StreamClosedBy, StreamDirection, StreamEvent, StreamFormat, StreamKind,
-    StreamPayload, StreamProblemReason as Reason, StreamRow, StreamRowKind, StreamSocketIo,
-    StreamStatus, StreamTarget, StreamVariables,
+    StreamParticipant, StreamPayload, StreamProblemReason as Reason, StreamRow, StreamRowKind,
+    StreamSocketIo, StreamStatus, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, Timing};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -87,7 +87,26 @@ impl Harness {
         Harness::with(url, socketio, false)
     }
 
+    /// Two users, so that one can leave and come back while the session stays.
+    fn pair(url: &str, socketio: StreamSocketIo) -> Harness {
+        let people = ["Ali", "Sara"].map(|name| StreamParticipant {
+            name: name.into(),
+            variables: HashMap::new(),
+            secret_names: Vec::new(),
+        });
+        Harness::start(url, socketio, false, people.into())
+    }
+
     fn with(url: &str, socketio: StreamSocketIo, reconnect: bool) -> Harness {
+        Harness::start(url, socketio, reconnect, Vec::new())
+    }
+
+    fn start(
+        url: &str,
+        socketio: StreamSocketIo,
+        reconnect: bool,
+        participants: Vec<StreamParticipant>,
+    ) -> Harness {
         let registry = Registry::with_timing(Timing {
             retry_default: Duration::from_millis(40),
             retry_floor: Duration::from_millis(10),
@@ -96,20 +115,7 @@ impl Harness {
             tick: Duration::from_millis(5),
         });
         registry.set_scope(Some(("u1".into(), "p1".into())));
-        let request = HttpRequestDraft {
-            method: HttpMethod::Get,
-            url: url.into(),
-            params: Vec::new(),
-            headers: vec![KeyValue {
-                key: "x-trace".into(),
-                value: "abc".into(),
-                enabled: true,
-            }],
-            auth: RequestAuth::None,
-            body: RequestBody::default(),
-            response_schema_enabled: false,
-            response_schema_source: String::new(),
-        };
+        let request = request(url);
         let variables = StreamVariables {
             values: HashMap::from([("token".into(), "let-me-in".into())]),
             secret_names: vec!["token".into()],
@@ -130,7 +136,7 @@ impl Harness {
                         on_connect: Vec::new(),
                         ping: None,
                         max_message_bytes: None,
-                        participants: Vec::new(),
+                        participants,
                         socketio: Some(socketio),
                     },
                     mapping: Default::default(),
@@ -212,6 +218,42 @@ impl Harness {
         self.registry
             .send("c1", self.session, 0, payload, &StreamVariables::default())
             .await
+    }
+}
+
+fn request(url: &str) -> HttpRequestDraft {
+    HttpRequestDraft {
+        method: HttpMethod::Get,
+        url: url.into(),
+        params: Vec::new(),
+        headers: vec![KeyValue {
+            key: "x-trace".into(),
+            value: "abc".into(),
+            enabled: true,
+        }],
+        auth: RequestAuth::None,
+        body: RequestBody::default(),
+        response_schema_enabled: false,
+        response_schema_source: String::new(),
+    }
+}
+
+fn plain(url: &str) -> StreamTarget {
+    StreamTarget {
+        id: "c1".into(),
+        project_id: "p1".into(),
+        secret_keys: Vec::new(),
+        kind: StreamKind::WebSocket {
+            request: request(url),
+            reconnect: false,
+            subprotocols: Vec::new(),
+            on_connect: Vec::new(),
+            ping: None,
+            max_message_bytes: None,
+            participants: Vec::new(),
+            socketio: None,
+        },
+        mapping: Default::default(),
     }
 }
 
@@ -383,5 +425,90 @@ async fn what_is_not_a_socket_io_server_is_said() {
             panic!("expected a failure");
         };
         assert_eq!(problem.reason, reason);
+    }
+}
+
+/// Types of the notes that say what happened to the session.
+fn resumed(h: &Harness) -> Vec<String> {
+    h.rows()
+        .into_iter()
+        .filter(|r| r.kind == StreamRowKind::Resume)
+        .map(|r| r.extract)
+        .collect()
+}
+
+#[tokio::test]
+async fn a_dropped_session_is_recovered_with_what_was_missed() {
+    let peer = Peer::start();
+    for (namespace, expected) in [
+        ("/", "Recovered the session, 1 missed event"),
+        ("/forgetful", "A new session began"),
+    ] {
+        let mut socketio = options(SocketIoTransport::Websocket);
+        socketio.namespace = namespace.into();
+        let mut h = Harness::pair(&peer.url, socketio);
+        h.live().await;
+        // The recovery mark of this event is where Sara's next session starts from.
+        h.row(|r| r.participant == 1 && r.event.as_deref() == Some("welcome"))
+            .await;
+        let later = StreamPayload::Event {
+            name: "later".into(),
+            args: vec![r#"{"text":"missed you"}"#.into()],
+            ack: false,
+        };
+        h.registry
+            .send("c1", h.session, 1, later, &StreamVariables::default())
+            .await
+            .unwrap();
+        h.registry.drop_socket("c1", h.session, 1).unwrap();
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        h.registry.join("c1", h.session, 1).unwrap();
+        h.row(|r| r.kind == StreamRowKind::Resume).await;
+        assert_eq!(resumed(&h), [expected], "{namespace}");
+        if namespace == "/" {
+            let missed = h.event("later").await;
+            // Without the mark, which the packet still holds.
+            assert_eq!(missed.extract, r#"{"text":"missed you"}"#);
+            assert!(h.raw(&missed).len() > missed.extract.len());
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_plain_websocket_to_a_socket_io_server_says_so() {
+    let peer = Peer::start();
+    for url in [peer.url.clone(), format!("{}/socket.io/", peer.url)] {
+        let registry = Registry::default();
+        registry.set_scope(Some(("u1".into(), "p1".into())));
+        let (sender, mut events) = unbounded_channel();
+        registry
+            .connect(
+                &Store,
+                plain(&url),
+                &StreamVariables::default(),
+                NetworkSettings {
+                    timeout: Duration::from_secs(5),
+                    follow_redirects: false,
+                    proxy_url: None,
+                },
+                Arc::new(move |event| {
+                    let _ = sender.send(event);
+                }),
+            )
+            .unwrap();
+        let problem = loop {
+            let event = tokio::time::timeout(Duration::from_secs(8), events.recv())
+                .await
+                .expect("no status")
+                .unwrap();
+            if let StreamEvent::Status {
+                status: StreamStatus::Failed { problem },
+                ..
+            } = event
+            {
+                break problem;
+            }
+        };
+        assert_eq!(problem.reason, Reason::SocketIoServer, "{url}: {problem:?}");
     }
 }

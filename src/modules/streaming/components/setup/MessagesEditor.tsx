@@ -4,16 +4,18 @@ import { textButtonClass } from "../../../../components/buttons";
 import { Checkbox } from "../../../../components/Checkbox";
 import { denseFieldClass, errorTextClass, selectClass, textAreaClass } from "../../../../components/forms";
 import { IconButton } from "../../../../components/IconButton";
-import { messageFormats, type SavedMessage } from "../../services/models";
-import { toPayload } from "../../services/payload";
+import { defaultEvent, messageFormats, type SavedMessage } from "../../services/models";
+import { toMessagePayload } from "../../services/payload";
 
 interface Props {
   messages: SavedMessage[];
+  /** Events with JSON arguments, rather than messages of a format. */
+  socketIo: boolean;
   onChange: (change: (messages: SavedMessage[]) => SavedMessage[]) => void;
 }
 
 /** The messages kept with a connection, and which of them are sent on connect. */
-export function MessagesEditor({ messages, onChange }: Props) {
+export function MessagesEditor({ messages, socketIo, onChange }: Props) {
   const patch = (id: string, change: Partial<SavedMessage>) =>
     onChange((list) => list.map((m) => (m.id === id ? { ...m, ...change } : m)));
   const add = () =>
@@ -30,7 +32,7 @@ export function MessagesEditor({ messages, onChange }: Props) {
       <ul className="flex flex-col gap-3">
         {messages.map((message, index) => {
           const label = message.name.trim() || `message ${index + 1}`;
-          const payload = message.text === "" ? null : toPayload(message.format, message.text);
+          const payload = message.text === "" ? null : toMessagePayload(message, socketIo);
           return (
             <li key={message.id} className="flex flex-col gap-2 rounded-card border border-outline-variant p-2">
               <div className="flex items-center gap-2">
@@ -40,6 +42,14 @@ export function MessagesEditor({ messages, onChange }: Props) {
                   onChange={(e) => patch(message.id, { name: e.target.value })}
                   className={`${denseFieldClass} min-w-0 flex-1`}
                 />
+                {socketIo ? (
+                  <input
+                    aria-label={`Event of ${label}`}
+                    value={message.event ?? defaultEvent}
+                    onChange={(e) => patch(message.id, { event: e.target.value })}
+                    className={`${denseFieldClass} w-32 shrink-0 font-mono`}
+                  />
+                ) : (
                 <select
                   aria-label={`Format of ${label}`}
                   value={message.format}
@@ -52,6 +62,7 @@ export function MessagesEditor({ messages, onChange }: Props) {
                     </option>
                   ))}
                 </select>
+                )}
                 <IconButton
                   icon={Trash2}
                   label={`Delete ${label}`}
@@ -60,7 +71,8 @@ export function MessagesEditor({ messages, onChange }: Props) {
                 />
               </div>
               <textarea
-                aria-label={`Text of ${label}`}
+                aria-label={socketIo ? `Arguments of ${label}` : `Text of ${label}`}
+                placeholder={socketIo ? 'Example: {"text":"hello"}, 2' : undefined}
                 aria-invalid={payload && !payload.ok ? true : undefined}
                 rows={2}
                 spellCheck={false}
@@ -77,6 +89,16 @@ export function MessagesEditor({ messages, onChange }: Props) {
                 />
                 Send on connect
               </label>
+              {socketIo ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    aria-label={`Ask for an acknowledgement of ${label}`}
+                    checked={message.ack ?? false}
+                    onChange={(e) => patch(message.id, { ack: e.target.checked })}
+                  />
+                  Ask for an acknowledgement
+                </label>
+              ) : null}
             </li>
           );
         })}

@@ -2,6 +2,7 @@
 //! answered and reconnect.
 
 use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
@@ -15,7 +16,7 @@ use super::super::model::{
 };
 use super::super::prepare::Prepared;
 use super::super::problem;
-use super::super::session::Session;
+use super::super::session::{Session, lock};
 use super::super::ws_client::{
     Command, Outgoing, WebSocketRun, by_user, close_text, closed, connect_problem, hex, set,
 };
@@ -33,6 +34,24 @@ pub struct SocketIoRun {
     pub transport: SocketIoTransport,
     pub auth: Option<Value>,
     pub ack_timeout: Duration,
+    /// Credentials written into the auth payload, to be masked.
+    pub secrets: Vec<String>,
+    /// Kept by the participant, so that joining again after a drop can recover.
+    pub recovery: Arc<Mutex<Recovery>>,
+}
+
+impl SocketIoRun {
+    fn kept(&self) -> MutexGuard<'_, Recovery> {
+        self.recovery.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// What a server with connection state recovery needs to give a session back.
+#[derive(Default)]
+pub struct Recovery {
+    pid: Option<String>,
+    offset: Option<String>,
+    joined: bool,
 }
 
 /// Our events that still wait for their answer.
@@ -57,6 +76,9 @@ struct Joined {
     link: Link,
     ping_wait: Duration,
     handshake: StreamHandshake,
+    /// Events sent to us while we were away, which come before the answer.
+    missed: Vec<String>,
+    pid: Option<String>,
 }
 
 enum JoinError {
@@ -89,7 +111,8 @@ impl Session {
         id: Option<u64>,
     ) {
         let raw = self.sanitizer.known(text);
-        let extract = packet::content(&raw).unwrap_or_else(|| raw.clone());
+        let marked = direction == StreamDirection::Received && lock(&self.log).marks();
+        let extract = packet::content(&raw, marked).unwrap_or_else(|| raw.clone());
         let event = event.map(|name| self.sanitizer.known(name));
         self.push(NewRow {
             direction,
@@ -153,7 +176,7 @@ impl Session {
             return;
         };
         let raw = self.sanitizer.known(text);
-        let said = packet::content(&raw).unwrap_or_default();
+        let said = packet::content(&raw, false).unwrap_or_default();
         let name = self.sanitizer.known(&name);
         self.push(NewRow {
             event: Some(name),
@@ -226,11 +249,23 @@ impl Session {
         }
 
         let namespace = &options.namespace;
-        let connect = Packet::new(Kind::Connect, namespace, options.auth.clone()).encode();
+        let mut auth = options.auth.clone();
+        {
+            let recovery = options.kept();
+            if let Some(pid) = &recovery.pid {
+                let fields = auth.get_or_insert_with(|| Value::Object(Default::default()));
+                fields["pid"] = Value::from(pid.as_str());
+                if let Some(offset) = &recovery.offset {
+                    fields["offset"] = Value::from(offset.as_str());
+                }
+            }
+        }
+        let connect = Packet::new(Kind::Connect, namespace, auth).encode();
         link.send(connect)
             .await
             .map_err(|_| JoinError::Problem(problem::lost()))?;
         let answer = async {
+            let mut missed = Vec::new();
             loop {
                 let frame = link.next().await.ok_or(JoinError::Cancelled)?;
                 let Frame::Packet(text) = frame else {
@@ -252,7 +287,15 @@ impl Session {
                             continue;
                         }
                         match packet.kind {
-                            Kind::Connect => return Ok(()),
+                            Kind::Connect => {
+                                let pid = packet
+                                    .data
+                                    .as_ref()
+                                    .and_then(|d| d["pid"].as_str())
+                                    .map(str::to_owned);
+                                return Ok((std::mem::take(&mut missed), pid));
+                            }
+                            Kind::Event | Kind::BinaryEvent => missed.push(text.clone()),
                             Kind::ConnectError => {
                                 return Err(JoinError::Problem(refusal(
                                     namespace,
@@ -267,7 +310,7 @@ impl Session {
                 }
             }
         };
-        tokio::time::timeout(settings.timeout, answer)
+        let (missed, pid) = tokio::time::timeout(settings.timeout, answer)
             .await
             .map_err(|_| {
                 JoinError::Problem(problem::network(
@@ -279,7 +322,39 @@ impl Session {
             link,
             ping_wait: Duration::from_millis(opened.ping_interval + opened.ping_timeout),
             handshake,
+            missed,
+            pid,
         })
+    }
+
+    /// Records what was missed and says whether the session came back.
+    fn resumed(&mut self, joined: &Joined, options: &SocketIoRun) {
+        let (again, recovered) = {
+            let mut recovery = options.kept();
+            let again = recovery.joined;
+            let recovered = joined.pid.is_some() && recovery.pid == joined.pid;
+            if !recovered {
+                recovery.offset = None;
+            }
+            recovery.pid.clone_from(&joined.pid);
+            recovery.joined = true;
+            (again, recovered)
+        };
+        lock(&self.log).set_offsets(joined.pid.is_some());
+        let namespace = &options.namespace;
+        self.note(
+            StreamRowKind::Open,
+            &format!("Joined the namespace {namespace}"),
+            None,
+        );
+        if recovered {
+            let count = joined.missed.len();
+            let events = if count == 1 { "event" } else { "events" };
+            let said = format!("Recovered the session, {count} missed {events}");
+            self.note(StreamRowKind::Resume, &said, None);
+        } else if again {
+            self.note(StreamRowKind::Resume, "A new session began", None);
+        }
     }
 
     /// Passes events both ways until the connection is over.
@@ -294,6 +369,8 @@ impl Session {
             mut link,
             ping_wait,
             handshake,
+            missed,
+            ..
         } = joined;
         let namespace = options.namespace.as_str();
         let mut acks = Acks::default();
@@ -301,6 +378,11 @@ impl Session {
             handshake,
             unresponsive: false,
         });
+        for text in &missed {
+            if let Some(message) = text.strip_prefix('4') {
+                self.received(text, message, options, &mut acks);
+            }
+        }
         for message in &run.on_connect {
             // A connection that fails here is reported by the reading side.
             if self
@@ -332,6 +414,8 @@ impl Session {
                         let leave = Packet::new(Kind::Disconnect, namespace, None).encode();
                         let _ = link.send(leave).await;
                         link.close().await;
+                        // A client that leaves on purpose gets no session back.
+                        options.kept().pid = None;
                         self.record_close(StreamDirection::Sent, "Disconnected".to_owned());
                         let _ = done.send(Ok(()));
                         return End::User;
@@ -357,7 +441,7 @@ impl Session {
                                 let _ = link.send(format!("3{data}")).await;
                             }
                             Some(Engine::Message(message)) => {
-                                if let Some(end) = self.received(&text, message, namespace, &mut acks) {
+                                if let Some(end) = self.received(&text, message, options, &mut acks) {
                                     return end;
                                 }
                             }
@@ -398,7 +482,7 @@ impl Session {
         &mut self,
         text: &str,
         message: &str,
-        namespace: &str,
+        options: &SocketIoRun,
         acks: &mut Acks,
     ) -> Option<End> {
         let Some(packet) = Packet::parse(message) else {
@@ -411,11 +495,19 @@ impl Session {
             );
             return None;
         };
-        if packet.namespace != namespace {
+        if packet.namespace != options.namespace {
             return None;
         }
         match packet.kind {
             Kind::Event | Kind::BinaryEvent => {
+                {
+                    let mut recovery = options.kept();
+                    if recovery.pid.is_some()
+                        && let Some(offset) = packet::offset(&packet)
+                    {
+                        recovery.offset = Some(offset.to_owned());
+                    }
+                }
                 let name = packet.event().map(|(name, _)| name);
                 self.record_packet(
                     StreamRowKind::Message,
@@ -461,14 +553,10 @@ impl Session {
         loop {
             let problem = match self.join(&request, options, settings).await {
                 Ok(joined) => {
-                    if was_live {
-                        self.note(StreamRowKind::Resume, "Reconnected", None);
-                    }
                     was_live = true;
                     attempt = 0;
                     delay = self.timing.retry_default;
-                    let joined_text = format!("Joined the namespace {}", options.namespace);
-                    self.note(StreamRowKind::Open, &joined_text, None);
+                    self.resumed(&joined, options);
                     let (sender, mut commands) = mpsc::unbounded_channel();
                     set(&run.socket, Some(sender));
                     let end = self.exchange(joined, &mut commands, run, options).await;
@@ -545,10 +633,43 @@ impl Session {
             Err(problem) => StreamStatus::Failed { problem },
             Ok(prepared) => {
                 self.sanitizer.add_secrets(&prepared.secrets);
+                self.sanitizer.add_secrets(&options.secrets);
                 self.follow_socketio(prepared, &settings, &run, &options)
                     .await
             }
         };
         self.finish(end);
+    }
+}
+
+/// What a server says when something that is not Socket.IO's own client asks it.
+const REFUSALS: [&str; 2] = ["Transport unknown", "Unsupported protocol version"];
+
+/// A plain WebSocket that failed to open: says so when the server turns out to speak
+/// Socket.IO.
+pub async fn hint(problem: StreamProblem, url: &Url, settings: &NetworkSettings) -> StreamProblem {
+    let refused = problem
+        .reply
+        .as_ref()
+        .is_some_and(|reply| REFUSALS.iter().any(|said| reply.body.contains(said)));
+    // The usual address of a Socket.IO server, where its own path is not asked for.
+    let found = refused
+        || (url.path() == "/"
+            && matches!(
+                problem.reason,
+                Reason::Refused
+                    | Reason::Protocol
+                    | Reason::ConnectionLost
+                    | Reason::NoAnswer
+                    | Reason::TimedOut
+            )
+            && transport::speaks_socket_io(url, settings).await);
+    if !found {
+        return problem;
+    }
+    StreamProblem {
+        reason: Reason::SocketIoServer,
+        message: "A plain WebSocket cannot talk to it. Switch this connection to Socket.IO.".into(),
+        ..problem
     }
 }

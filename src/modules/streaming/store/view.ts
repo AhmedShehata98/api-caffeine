@@ -8,6 +8,9 @@ type Tab = "sse" | "websocket";
 export interface Composer {
   text: string;
   format: MessageFormat;
+  /** Socket.IO only: the event's name, and whether to ask for an acknowledgement. */
+  event?: string;
+  ack?: boolean;
   /** Who sends it, among several participants. */
   participant?: number;
 }

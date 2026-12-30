@@ -119,7 +119,7 @@ id: string | null, } | { "type": "typing", sender: string | null, };
 
 export type StreamProblem = { reason: StreamProblemReason, message: string, reply: StreamReply | null, };
 
-export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost" | "refused" | "protocol" | "invalidMessage" | "namespaceRefused" | "unsupportedVersion";
+export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost" | "refused" | "protocol" | "invalidMessage" | "namespaceRefused" | "socketIoServer" | "unsupportedVersion";
 
 /**
  * What a server answered instead of a stream.

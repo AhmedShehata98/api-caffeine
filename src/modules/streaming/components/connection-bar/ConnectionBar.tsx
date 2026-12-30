@@ -62,7 +62,13 @@ export function ConnectionBar(props: Props) {
         )}
         <UrlField
           label="Stream address"
-          placeholder={protocol === "websocket" ? "wss://example.com/socket" : "https://example.com/events"}
+          placeholder={
+            draft.socketio
+              ? "https://example.com"
+              : protocol === "websocket"
+                ? "wss://example.com/socket"
+                : "https://example.com/events"
+          }
           value={draft.request.url}
           variableNames={known}
           onChange={(url) =>

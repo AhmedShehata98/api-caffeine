@@ -12,6 +12,10 @@ import { PersonMark } from "../traffic/PersonMark";
 import { DeliveryLine } from "./DeliveryLine";
 
 const typingFor = 5000;
+/** Bubbles drawn in one window; drawing thousands stalls the app. Raw has them all. */
+const bubbleLimit = 200;
+/** Characters shown in a bubble; the details have the whole message. */
+const bubbleText = 1000;
 
 interface Props {
   connectionId: string;
@@ -64,7 +68,8 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
   const name = several ? (names[index] ?? `User ${index + 1}`) : "You";
   const status = session.statuses[index] ?? session.status;
   const live = status.state === "live";
-  const { bubbles, typing } = chatOf(rows, index);
+  const { bubbles: all, typing } = chatOf(rows, index);
+  const bubbles = all.slice(-bubbleLimit);
   const isTyping = useTyping(typing?.sequence ?? null) && live;
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +121,9 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
         className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 focus-visible:-outline-offset-2"
       >
         {bubbles.length === 0 ? <p className="text-center text-sm text-on-surface-variant">No messages yet.</p> : null}
+        {all.length > bubbles.length ? (
+          <p className="text-center text-xs text-on-surface-variant">{all.length - bubbles.length} earlier messages are in Raw</p>
+        ) : null}
         {bubbles.map((bubble) => (
           <Fragment key={bubble.sequence}>
           <button
@@ -129,7 +137,7 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
             }`}
           >
             <span className="block text-xs font-medium">{bubble.sender}</span>
-            {bubble.text}
+            {bubble.text.length > bubbleText ? `${bubble.text.slice(0, bubbleText)}…` : bubble.text}
           </button>
           {bubble.own && deliveries.has(bubble.sequence) ? (
             <DeliveryLine deliveries={deliveries.get(bubble.sequence) ?? []} names={names} />

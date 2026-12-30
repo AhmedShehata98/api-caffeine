@@ -708,6 +708,27 @@ forked. Our own codec covers Engine.IO 4 and Socket.IO 5 packets, and reuses the
 - Tests run a real `socket.io` 4 server (`tests/fixtures/socketio_peer.mjs`), so Rust tests now need `npm ci`.
 - Not tried: a proxy, TLS, and a failed upgrade.
 
+**Slice 10 as built** (2026-12-30, `feat/streaming-socketio-ui`):
+
+- Set up has a WebSocket / Socket.IO switch, with namespace, path, transport, acknowledgement wait, auth payload and
+  saved events. An address with `/socket.io/` is read as Socket.IO.
+- The send bar takes an event name, JSON arguments and "Ask for ack". Flow shows "ack N ms" or "no ack" on the
+  event's row; its details show the answer.
+- An auth payload with a written token, password or key stays on the device as a whole (`io.auth`).
+- A plain WebSocket that fails against a Socket.IO server offers "Switch to Socket.IO". At address path `/` this asks
+  `/socket.io/` once, without the connection's headers.
+- Recovery (FR-67): kept for each participant across reconnect and join. Missed events are counted, and the server's
+  offset is left out of lists and previews. "Ways to close" gained **Drop only <name>**, without which a participant
+  could not be dropped while the session stayed. A single user cannot drop and rejoin; their recovery shows on an
+  automatic reconnect.
+- The chat preview reads an event's first argument, draws the newest 200 bubbles and shortens text over 1,000
+  characters.
+- Speed, four participants at 10,000 messages of 10 KB in 10 s (Windows, release Rust, development UI): frames 7 ms
+  median, 62 ms p95; longest pause 264 ms (2.6 s before the two chat limits). **NFR-1 (100 ms, 60 s) is not shown
+  met**; measure with a production UI before release.
+- Not done: answering the server's requests for acknowledgement, joining binary attachments to their event (FR-68,
+  release 3), a proxy, TLS, a screen reader, macOS and Linux.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.

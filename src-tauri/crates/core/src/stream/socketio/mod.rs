@@ -5,4 +5,4 @@ pub mod packet;
 mod session;
 mod transport;
 
-pub use session::SocketIoRun;
+pub use session::{SocketIoRun, hint};

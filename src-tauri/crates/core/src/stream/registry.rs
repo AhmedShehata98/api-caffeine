@@ -263,6 +263,14 @@ fn socketio_run(
                 })?,
         ),
     };
+    let secrets = auth
+        .as_ref()
+        .and_then(serde_json::Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter(|(name, _)| credential(name))
+        .filter_map(|(_, value)| value.as_str().map(str::to_owned))
+        .collect();
     let ack_timeout_ms = match options.ack_timeout_ms {
         0 => ACK_TIMEOUT_MS,
         given => given.max(10),
@@ -273,7 +281,19 @@ fn socketio_run(
         transport: options.transport,
         auth,
         ack_timeout: Duration::from_millis(u64::from(ack_timeout_ms)),
+        secrets,
+        recovery: Default::default(),
     })
+}
+
+/// A field that holds a credential, by its name.
+fn credential(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    [
+        "token", "secret", "password", "apikey", "api_key", "api-key",
+    ]
+    .iter()
+    .any(|part| name.contains(part))
 }
 
 fn found(request: &HttpRequestDraft) -> Result<(), StreamProblem> {

@@ -15,10 +15,12 @@ interface Props {
   row: StreamRow;
   onClose: () => void;
   onSave?: (format: MessageFormat, text: string) => void;
+  /** The acknowledgement of this event. */
+  answer?: StreamRow | undefined;
 }
 
 /** The selected message: its fields, then its text as it came or laid out. */
-export function MessageDetail({ connectionId, session, row, onClose, onSave }: Props) {
+export function MessageDetail({ connectionId, session, row, onClose, onSave, answer }: Props) {
   const [view, setView] = useState<"raw" | "pretty">("raw");
   const [loaded, setLoaded] = useState<{ key: string; text: string } | null>(null);
   const key = `${session}/${row.sequence}/${view}`;
@@ -75,6 +77,12 @@ export function MessageDetail({ connectionId, session, row, onClose, onSave }: P
         <IconButton icon={Copy} label="Copy message" size="dense" onClick={() => void copyText(text, "Message copied")} />
         <IconButton icon={X} label="Close details" size="dense" onClick={onClose} />
       </div>
+      {answer ? (
+        <p className="truncate text-xs" title={answer.extract}>
+          <span className="text-on-surface-variant">Answer </span>
+          <span className="font-mono">{answer.extract}</span>
+        </p>
+      ) : null}
       <div className="min-h-0 flex-1">
         <CodeView readOnly label="Message text" value={text} language={view === "pretty" && /^[[{]/.test(text) ? "json" : null} />
       </div>

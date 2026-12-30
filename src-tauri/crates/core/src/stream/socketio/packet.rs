@@ -150,12 +150,34 @@ pub fn joined(args: &[Value]) -> String {
     }
 }
 
+/// The mark a server with connection state recovery adds after the arguments of an
+/// event that asks for no acknowledgement.
+pub fn offset(packet: &Packet) -> Option<&str> {
+    let (_, args) = packet.event()?;
+    packet.id.is_none().then(|| args.last()?.as_str()).flatten()
+}
+
+/// The first argument of an event: what a preview reads as the message. Those after
+/// it go with it, such as a room or a recovery mark.
+pub fn first_argument(packet: &str) -> Option<String> {
+    let parsed = Packet::parse(packet.strip_prefix('4')?)?;
+    let (_, args) = parsed.event()?;
+    args.first().map(Value::to_string)
+}
+
 /// What a message packet as sent or received carries, without its envelope. `packet` is
-/// the whole Engine.IO message, such as `42/chat,["hi",1]`.
-pub fn content(packet: &str) -> Option<String> {
+/// the whole Engine.IO message, such as `42/chat,["hi",1]`. With `offsets`, the
+/// server's recovery mark is left out.
+pub fn content(packet: &str, offsets: bool) -> Option<String> {
     let parsed = Packet::parse(packet.strip_prefix('4')?)?;
     match parsed.kind {
-        Kind::Event | Kind::BinaryEvent => parsed.event().map(|(_, args)| joined(args)),
+        Kind::Event | Kind::BinaryEvent => {
+            let (_, mut args) = parsed.event()?;
+            if offsets && args.len() > 1 && offset(&parsed).is_some() {
+                args = &args[..args.len() - 1];
+            }
+            Some(joined(args))
+        }
         _ => parsed.data.as_ref()?.as_array().map(|args| joined(args)),
     }
 }
@@ -234,10 +256,27 @@ mod tests {
 
     #[test]
     fn content_is_the_arguments_alone() {
-        assert_eq!(content(r#"42/a,5["m",{"t":1}]"#).unwrap(), r#"{"t":1}"#);
-        assert_eq!(content(r#"42["m",1,"two"]"#).unwrap(), r#"[1,"two"]"#);
-        assert_eq!(content(r#"43/a,5["ok"]"#).unwrap(), r#""ok""#);
-        assert_eq!(content("42not json"), None);
+        assert_eq!(
+            content(r#"42/a,5["m",{"t":1}]"#, false).unwrap(),
+            r#"{"t":1}"#
+        );
+        assert_eq!(
+            content(r#"42["m",1,"two"]"#, false).unwrap(),
+            r#"[1,"two"]"#
+        );
+        assert_eq!(content(r#"43/a,5["ok"]"#, false).unwrap(), r#""ok""#);
+        assert_eq!(content("42not json", false), None);
+        assert_eq!(
+            first_argument(r#"42["m",{"t":1},2]"#).unwrap(),
+            r#"{"t":1}"#
+        );
+        assert_eq!(first_argument(r#"42["m"]"#), None);
+        // The recovery mark is the server's, not part of the message.
+        assert_eq!(
+            content(r#"42["m",{"t":1},"Ab3"]"#, true).unwrap(),
+            r#"{"t":1}"#
+        );
+        assert_eq!(content(r#"42["m","only"]"#, true).unwrap(), r#""only""#);
     }
 
     #[test]

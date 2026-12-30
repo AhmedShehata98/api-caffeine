@@ -29,7 +29,7 @@ import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
 import { applyMapping } from "../services/mapping";
-import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName } from "../services/models";
+import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName, toSocketIo } from "../services/models";
 import { openSaved } from "../services/openConnection";
 import { addMessage, connectedPart } from "../services/savedMessages";
 import { problemText, type ProblemAction } from "../services/problemText";
@@ -189,6 +189,10 @@ export function ConnectionScreen() {
     if (action === "connect") void connect(id);
     else if (action === "openEnvironments") void navigate({ to: "/environments" });
     else if (action === "openSettings") void navigate({ to: "/settings" });
+    else if (action === "switchToSocketIo") {
+      edit(toSocketIo);
+      void connect(id);
+    }
     else if (action === "openAuth") {
       setSetupShown(true);
       setRevealAuth((n) => n + 1);
@@ -398,7 +402,11 @@ export function ConnectionScreen() {
               ? "Connect again"
               : "Connect"}
         </button>
-        {webSocket && session?.status.state === "live" ? <CloseMenu connectionId={id} /> : null}
+        {webSocket && session?.status.state === "live" ? <CloseMenu
+            connectionId={id}
+            socketIo={session.applied.socketio !== null}
+            people={people.length > 0 ? senders : []}
+          /> : null}
         </div>
       </ConnectionBar>
       {webSocket && session && session.number !== null && people.length > 0 && !chatShown ? (
@@ -421,7 +429,13 @@ export function ConnectionScreen() {
           </Panel>
         ) : null}
       </Group>
-      {webSocket ? <SendBar key={id} connectionId={id} messages={open.draft.messages} people={senders} /> : null}
+      {webSocket ? <SendBar
+          key={id}
+          connectionId={id}
+          messages={open.draft.messages}
+          people={senders}
+          socketIo={(running ? session.applied : open.draft).socketio !== null}
+        /> : null}
     </div>
   );
 }
