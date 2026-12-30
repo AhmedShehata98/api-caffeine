@@ -245,6 +245,14 @@ export function ConnectionScreen() {
       saveBlocked={saveBlocked}
       address={showAddress ? null : addressInput}
       onReconnect={changed ? start : null}
+      onClose={
+        traffic === null
+          ? undefined
+          : () => {
+              setSetupShown(false);
+              setPane("preview");
+            }
+      }
     />
   );
   const sessionNumber = traffic?.number ?? 0;

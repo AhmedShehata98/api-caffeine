@@ -1,9 +1,10 @@
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { IconButton } from "../../../../components/IconButton";
+import { fieldClass } from "../../../../components/forms";
 import { TextField } from "../../../../components/TextField";
 import { suggestStreamFields, type StreamField, type StreamMapping, type StreamPreview } from "../../../../lib/ipc/stream";
+import { Sheet } from "./Sheet";
 
 interface Props {
   kind: StreamPreview;
@@ -38,6 +39,45 @@ const hints: Partial<Record<keyof StreamMapping, string>> = {
   send: "What goes out from the chat, with {{text}} and {{$id}}.",
 };
 
+interface PathProps {
+  label: string;
+  list: string;
+  value: string;
+  /** What the messages hold at this path; `undefined` when none has it. */
+  sample: string | undefined;
+  onChange: (value: string) => void;
+}
+
+/** A path into a message, with what it finds under it. */
+function PathField({ label, list, value, sample, onChange }: PathProps) {
+  const id = useId();
+  const Mark = sample === undefined ? X : Check;
+  return (
+    <div className="text-sm">
+      <label htmlFor={id} className="mb-1 block text-on-surface-variant">
+        {label}
+      </label>
+      <input
+        id={id}
+        list={list}
+        value={value}
+        aria-describedby={value ? `${id}-found` : undefined}
+        onChange={(event) => onChange(event.target.value)}
+        className={`${fieldClass} font-mono`}
+      />
+      {value ? (
+        <p
+          id={`${id}-found`}
+          className={`mt-1 flex items-center gap-1 text-xs ${sample === undefined ? "text-status-4xx" : "text-on-surface-variant"}`}
+        >
+          <Mark size={14} aria-hidden className="shrink-0" />
+          <span className="min-w-0 truncate">{sample ?? "Not in the messages seen so far"}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** Which part of each message the preview reads. */
 export function FieldsPanel({ kind, mapping, connectionId, session, head, onChange, onClose }: Props) {
   const [found, setFound] = useState<StreamField[]>([]);
@@ -59,27 +99,14 @@ export function FieldsPanel({ kind, mapping, connectionId, session, head, onChan
   }, [connectionId, session, looked]);
 
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     panel.current?.querySelector("input")?.focus();
-    return () => opener?.focus?.();
   }, []);
 
   const sample = (path: string) => found.find((field) => field.path === path.trim())?.sample;
 
   return (
-    <section
-      ref={panel}
-      aria-label="Fields"
-      className="flex h-full min-h-0 flex-col"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
-    >
-      <div className="flex items-center gap-2 border-b border-outline-variant px-3 py-1">
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">Fields</h2>
-        <IconButton icon={X} label="Close fields" size="dense" onClick={onClose} />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+    <Sheet ref={panel} title="Fields" onClose={onClose}>
+      <div className="flex flex-col gap-3 px-3.5 pb-3.5">
         <p className="text-xs text-on-surface-variant">
           Leave a field empty to use the usual names. A path looks like <code className="font-mono">$.body.text</code>.
         </p>
@@ -90,16 +117,20 @@ export function FieldsPanel({ kind, mapping, connectionId, session, head, onChan
             </option>
           ))}
         </datalist>
-        {fields[kind].map(({ key, label }) => (
-          <TextField
-            key={key}
-            label={label}
-            {...(hints[key] ? {} : { list: listId })}
-            value={mapping[key]}
-            helper={hints[key] ?? (mapping[key] ? (sample(mapping[key]) ?? "Not in the messages seen so far") : undefined)}
-            onChange={(e) => onChange({ ...mapping, [key]: e.target.value })}
-          />
-        ))}
+        {fields[kind].map(({ key, label }) => {
+          const change = (value: string) => onChange({ ...mapping, [key]: value });
+          return hints[key] ? (
+            <TextField
+              key={key}
+              label={label}
+              value={mapping[key]}
+              helper={hints[key]}
+              onChange={(e) => change(e.target.value)}
+            />
+          ) : (
+            <PathField key={key} label={label} list={listId} value={mapping[key]} sample={sample(mapping[key])} onChange={change} />
+          );
+        })}
         {kind === "values" ? (
           <TextField
             label="Number paths, separated by commas"
@@ -125,6 +156,6 @@ export function FieldsPanel({ kind, mapping, connectionId, session, head, onChan
           </div>
         ) : null}
       </div>
-    </section>
+    </Sheet>
   );
 }
