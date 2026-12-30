@@ -8,6 +8,7 @@ import { IconButton } from "../../../components/IconButton";
 import { ErrorView, LoadingView } from "../../../components/StateView";
 import { useToasts } from "../../../components/toast/toast";
 import { failureMessage } from "../../../lib/query";
+import { useActiveEnvironment } from "../../environments/environments";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
 import { AddressInput } from "../components/connection-bar/AddressInput";
 import { CloseMenu } from "../components/connection-bar/CloseMenu";
@@ -20,6 +21,7 @@ import { SessionBanners } from "../components/connection-bar/SessionBanners";
 import { SessionStatus, statusLabel } from "../components/connection-bar/SessionStatus";
 import { ChatPreview } from "../components/previews/ChatPreview";
 import { ConnectingView } from "../components/previews/ConnectingView";
+import { FailureTests } from "../components/previews/FailureTests";
 import { PreviewPane, shownPreview } from "../components/previews/PreviewPane";
 import { ProblemView } from "../components/previews/ProblemView";
 import { ReadyView } from "../components/previews/ReadyView";
@@ -33,6 +35,7 @@ import { largeTonalButtonClass, paneClass } from "../components/styles";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
+import { failureTests } from "../services/failureTests";
 import { applyMapping } from "../services/mapping";
 import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName, toSocketIo } from "../services/models";
 import { openSaved } from "../services/openConnection";
@@ -73,6 +76,7 @@ export function ConnectionScreen() {
 
   const projectId = useCurrentProject().data?.id;
   const canEdit = useCanEdit();
+  const environment = useActiveEnvironment();
   const query = useStreamConnections();
   const entry = useStreamDrafts((s) => s.open[id]);
   const open = entry?.projectId === projectId ? entry : undefined;
@@ -343,6 +347,17 @@ export function ConnectionScreen() {
         <ParticipantBar connectionId={id} names={names} session={session} />
       ) : null}
       <div className="min-h-0 flex-1">{preview}</div>
+      {webSocket && session.status.state === "live" ? (
+        <FailureTests
+          tests={failureTests({
+            connectionId: id,
+            socketIo: session.applied.socketio !== null,
+            chat: shownPreview(open.draft.mapping, shownRows, true) === "chat",
+            people: senders,
+          })}
+          production={environment?.isProduction ? environment.name : null}
+        />
+      ) : null}
     </div>
   ) : problem ? (
     <ProblemView problem={problem} onAction={act} />

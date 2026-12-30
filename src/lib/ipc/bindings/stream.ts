@@ -33,6 +33,11 @@ participant: number, status: StreamStatus, } | { "type": "tick", session: number
 head: number, sent: number, received: number, };
 
 /**
+ * A way to misbehave on purpose, to see how the server takes it.
+ */
+export type StreamFault = { "type": "stopReading", ms: number, } | { "type": "ignorePings" };
+
+/**
  * A path found in the messages, with what was there.
  */
 export type StreamField = { path: string, sample: string, };

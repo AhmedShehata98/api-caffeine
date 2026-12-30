@@ -191,6 +191,21 @@ pub struct StreamPing {
     pub message: Option<String>,
 }
 
+/// A way to misbehave on purpose, to see how the server takes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamFault {
+    /// Read nothing from the server for this long, so what it sends piles up.
+    StopReading { ms: u32 },
+    /// Socket.IO only: answer no more pings until the connection ends.
+    IgnorePings,
+}
+
 /// What to send over an open WebSocket.
 #[derive(Clone, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]

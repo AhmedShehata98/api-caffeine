@@ -12,9 +12,9 @@ use api_caffeine_core::request::{
 };
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
-    StreamClosedBy, StreamDirection, StreamEvent, StreamFormat, StreamKind, StreamParticipant,
-    StreamPayload, StreamPing, StreamProblemReason as Reason, StreamRow, StreamRowKind,
-    StreamStatus, StreamTarget, StreamVariables,
+    StreamClosedBy, StreamDirection, StreamEvent, StreamFault, StreamFormat, StreamKind,
+    StreamParticipant, StreamPayload, StreamPing, StreamProblemReason as Reason, StreamRow,
+    StreamRowKind, StreamStatus, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, Timing};
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -857,4 +857,24 @@ async fn a_participants_value_may_name_an_environment_variable() {
     assert!(given.contains("authorization"), "{given}");
     assert!(!given.contains("from-environment"), "{given}");
     assert!(!given.contains("saraToken"), "{given}");
+}
+
+#[tokio::test]
+async fn a_socket_that_stops_reading_catches_up_afterwards() {
+    let url = serve().await;
+    let mut h = Harness::connect(to(url));
+    h.live().await;
+    h.registry
+        .fault("c1", h.session, 0, StreamFault::StopReading { ms: 150 })
+        .unwrap();
+    let began = std::time::Instant::now();
+    h.send("hello").await.unwrap();
+    let rows = h.received(1).await;
+    assert!(began.elapsed() >= Duration::from_millis(150));
+    let kinds: Vec<_> = rows.iter().map(|r| r.kind).collect();
+    assert!(kinds.contains(&StreamRowKind::Wait) && kinds.contains(&StreamRowKind::Resume));
+    let refused = h
+        .registry
+        .fault("c1", h.session, 0, StreamFault::IgnorePings);
+    assert!(refused.is_err());
 }
