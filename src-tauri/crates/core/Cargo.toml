@@ -22,6 +22,11 @@ hmac = "0.13"
 sha2 = "0.11"
 getrandom = "0.4"
 httpdate = "1"
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+hyper = { version = "1", default-features = false, features = ["client", "http1"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
+http-body-util = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }

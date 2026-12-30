@@ -430,21 +430,27 @@ channel, so a missing table could stop live updates for collections and requests
 
 ## 9. WebSocket engine: contract for GraphQL slice 5
 
+**Built on 2026-12-29**, before GraphQL slices 2 to 4 (owner), in `feat/streaming-websocket-engine`.
 `crates/core/src/websocket.rs`, with no knowledge of GraphQL or Streaming. GraphQL needs little of this list, but a missing
 item means changing the engine later under a released feature.
 
-- [ ] Uses the client from `http.rs`, so proxy, certificates and headers behave as for requests
-- [ ] A refused handshake returns the status, headers and body, not only an error (FR-60)
-- [ ] The caller gives subprotocols and learns which one was chosen (FR-50)
-- [ ] Text and binary messages in both directions, with a size limit for each connection
-- [ ] Close with a code and reason; the received code and reason are reported, and a loss without a close is told apart (FR-59)
-- [ ] Ping and pong are visible to the caller, with times (FR-54)
-- [ ] Can be dropped without a close, for failure tests (FR-92)
-- [ ] No reconnecting inside the engine, no limit on silence, cancel through a `CancellationToken`
+- [x] Uses the client from `http.rs`, so proxy, certificates and headers behave as for requests
+- [x] A refused handshake returns the status, headers and body, not only an error (FR-60)
+- [x] The caller gives subprotocols and learns which one was chosen (FR-50)
+- [x] Text and binary messages in both directions, with a size limit for each connection
+- [x] Close with a code and reason; the received code and reason are reported, and a loss without a close is told apart (FR-59)
+- [x] Ping and pong are visible to the caller, with times (FR-54)
+- [x] Can be dropped without a close, for failure tests (FR-92)
+- [x] No reconnecting inside the engine, no limit on silence, cancel through a `CancellationToken`
 
-**Suggested way, to be tried first:** send the handshake with `http::open`, then `Response::upgrade()` (present in the installed `reqwest` 0.13.5) and hand the socket to
-`tokio-tungstenite` with `WebSocketStream::from_raw_socket`. A refusal is then an ordinary response. **Not verified:** `ws://` through an HTTP
-proxy. Browsers open a tunnel there, `reqwest` may send a plain forwarded request. If that fails, open the tunnel by hand and keep the rest.
+**How it works.** The handshake goes through `http::open` and `Response::upgrade()`, then `tokio-tungstenite`
+reads the socket. A refusal is an ordinary response. Differences from requests:
+
+- Redirects are never followed, as in browsers.
+- `ws://` with an `http://` proxy: `reqwest` cannot open a tunnel for plain HTTP, so the engine sends `CONNECT`
+  itself (with `hyper`, already part of `reqwest`). With an `https://` proxy the handshake is forwarded, which some
+  proxies do not pass on.
+- **Not tested:** `wss://` against a real TLS server, through a proxy or not. Try it in slice 10.
 
 ## 10. Measurements
 
@@ -500,7 +506,7 @@ Structure only. Each needs its own plan section before it starts.
 
 | Release | What is added | What stays the same | Decide first |
 | --- | --- | --- | --- |
-| **2** WebSocket, Socket.IO | `ws_client.rs`, `socketio/` on `websocket.rs`; `TargetKind::WebSocket`; `stream_send`; participants as several sockets in one session (`participant` is in the row already); delivery matching in Rust; `ChatPreview`, `SendBar`; `practice/chat.rs` | Registry, log, rows, Flow, wave, Fields, table | SP-4 |
+| **2** WebSocket, Socket.IO (planned in §15) | `ws_client.rs`, `socketio/` on `websocket.rs`; `TargetKind::WebSocket`; `stream_send`; participants as several sockets in one session (`participant` is in the row already); delivery matching in Rust; `ChatPreview`, `SendBar`; `practice/chat.rs` | Registry, log, rows, Flow, wave, Fields, table | SP-4 |
 | **3** Checks, failure tests | `checks.rs`, evaluated in Rust as messages arrive; failure actions as session commands; export through a Rust save dialog, as in `mcp_save_resource` | Everything above | Which environments count as production: use `is_production` |
 | **4** WebRTC data | `webrtc/`; signaling as rows; `PathPane` | Log, rows, Flow | SP-2. Decide too whether WebRTC becomes its own module |
 | **5** Media | Call in the app on Windows and macOS, call page on Linux; macOS certificate | Signaling and steps from release 4 | PRD §10.1, SP-3 |
@@ -524,3 +530,67 @@ Structure only. Each needs its own plan section before it starts.
 | 2 | Sync `{{variable}}` references in secret fields (P7)? | Slice 1 | Yes (owner, 2026-12-29) |
 | 3 | A memory limit for all logs together? | Slice 2 | Decide with the numbers of SP-1 |
 | 4 | Should a page of a stream that ended be kept when the project is switched? | Slice 2 | No, traffic belongs to its project |
+
+## 15. Release 2: WebSocket and Socket.IO
+
+_Status: proposed, waiting for the owner's review. Written 2026-12-29._
+
+Stories ST-13 to ST-18, ST-31 to ST-33 and SP-4; requirements FR-50 to FR-67; screens S7 to S9.
+
+### 15.1 Decisions
+
+| # | Decision | Why |
+| --- | --- | --- |
+| R1 | A session holds one to four sockets, one per participant. Each has its own task; all write to the one log, with `participant` on the row | One list keeps Flow, the wave and rewind as they are |
+| R2 | Status is reported per participant. The UI derives the connection's mark | ST-16: one participant drops, the other stays live |
+| R3 | A participant is a name and variable values that replace the environment's. The UI sends the merged values; Rust prepares each participant's request | `prepare` stays as it is |
+| R4 | A typed participant secret stays on the device under `participant.<id>.<name>`; a `{{reference}}` is synced | Same rule as P7 |
+| R5 | `request::prepare` accepts only `http` and `https`, so `ws` and `wss` are rewritten before it. The engine accepts both | No change to request behaviour |
+| R6 | Text rows are masked with `Sanitizer::known`. Binary that is valid UTF-8 is masked the same way, then shown as hex | A server may echo a token in either |
+| R7 | Delivery (FR-57) is matched in Rust, by the ID field of the message template, else by equal payload in order. A row carries who received it and after how long | The log sees every socket; the webview sees only extracts |
+| R8 | `TargetKind` gains `WebSocket`; Socket.IO is a flag with its own options inside it (PRD D9) | Previews, participants and delivery are shared |
+| R9 | No migration: the table already allows `websocket` and has `messages`. Settings stay `v: 1` under the new protocol | Older apps already show an unknown protocol as read-only |
+| R10 | Reconnect is off by default and has no resume of its own. It waits 3 s, doubling to 30 s | BR-2; WebSocket has no `Last-Event-ID` |
+
+### 15.2 Contracts
+
+Added to §6. Exact fields are settled in the slice that uses them.
+
+| Command | Does |
+| --- | --- |
+| `stream_send(id, session, participant, payload)` | Sends text or bytes. `payload` is `text` or `base64` |
+| `stream_close(id, session, participant, code, reason)` | Closes one socket; waits 5 s for the answer, then drops it |
+| `stream_drop(id, session, participant)` | Cuts one socket without a close frame |
+| `stream_join(id, session, participant)` | Connects one participant again |
+
+`stream_connect` and `stream_disconnect` act on all participants. `StreamEvent::Status` gains `participant`, `Tick`
+reports `sent`, and `StreamRow` gains `participant`, `format` (`text`, `binary`) and `delivery`. `StreamRowKind` gains
+`Open`, `Close`, `Ping` and `Pong`. New problem reasons: `Refused`, `Protocol`, `SocketIoServer`, `NamespaceRefused`,
+`UnsupportedVersion`.
+
+### 15.3 Slices
+
+One branch for each, `feat/streaming-ws-<name>`, started from `streaming` and merged back into it. Each ends with the
+checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful without Socket.IO (8 to 10).
+
+| # | Slice | Stories | Main files | Tests |
+| --- | --- | --- | --- | --- |
+| 1 | Session for one socket | ST-13 (core) | `stream/ws_client.rs`, `stream/model.rs`, `registry.rs`, `log.rs`, `prepare.rs`, `commands/streaming.rs`, `lib/ipc/stream.ts` | `tests/stream_websocket.rs`: rows both ways, 403, loss, limits, masking, scope change |
+| 2 | WebSocket tab: setup, send bar, Flow and Raw | ST-13, ST-18 (close) | `models.ts`, `routes.tsx`, `StreamingHomeScreen`, `SetupPanel`, `traffic/SendBar`, `flow.ts`, `problemText.ts`; remove the fixed `"sse"` routes | Component tests for each state, hex and Base64 send, axe |
+| 3 | Saved messages, on connect, options, ping | ST-14, ST-18 | `service.ts`, `setup/`, `session.rs` | `{{variable}}` filled when sent, order after connect, ping times, missing pong |
+| 4 | Practice chat server | FR-101 | `practice/chat.rs` | Same guards as the SSE practice server |
+| 5 | Participants and lanes | ST-16 | `registry.rs`, `session.rs`, `flow.ts`, setup "Participants", secrets R4 | Two tokens, one drops, fifth refused |
+| 6 | Chat preview and Live values | ST-15 | `project.rs` (chat item), `previews/ChatPreview`, `chat.ts`, `FieldsPanel` "Send as" | Own message once, typing for 5 s, HTML shown as text |
+| 7 | Delivery between participants | ST-17 | `stream/delivery.rs`, `ChatPreview`, `flow.ts` | Received, late, not received in 5 s, offline |
+| 8 | SP-4: library or own codec | SP-4 | spike branch, not merged | Against a Socket.IO 4 server: each item in BACKLOG §6 |
+| 9 | Socket.IO engine | ST-31, ST-32 (core) | `stream/socketio/` | Fixtures of packets; a server in `tests/fixtures/` run with Node |
+| 10 | Socket.IO setup, events, acks, recovery; finish | ST-31 to ST-33 | setup, `SendBar`, `flow.ts`, `problemText.ts` | ST-31 to ST-33 criteria, both themes, 1024 × 640, keyboard, speed run with four participants |
+
+### 15.4 Watch
+
+- **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.
+- **Memory.** Release 2 makes the open question of §10 matter more: ten logs can hold about 550 MB.
+- **Practice server.** It is written on `tokio::net` (P9). Socket.IO polling needs more; decide at SP-4.
+- **GraphQL.** Slice 5 of GraphQL now only adds subscriptions on the built engine.
+- **Module size.** `streaming` grows by about a third. Keep the `kebab-case` subfolders.
+

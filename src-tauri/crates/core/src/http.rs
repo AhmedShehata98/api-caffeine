@@ -8,7 +8,7 @@
 use std::io::Read;
 use std::time::{Duration, Instant};
 
-use reqwest::header::{HeaderName, HeaderValue};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method, Proxy, Response};
 use tokio_util::sync::CancellationToken;
@@ -175,9 +175,10 @@ fn is_gzip(headers: &[(String, Vec<String>)]) -> bool {
         .is_some_and(|(_, v)| v.iter().any(|v| v.trim().eq_ignore_ascii_case("gzip")))
 }
 
-fn collect_headers(response: &Response) -> Vec<(String, Vec<String>)> {
+/// Lower-case names, one entry per name, in the order first seen.
+pub(crate) fn header_list(all: &HeaderMap) -> Vec<(String, Vec<String>)> {
     let mut headers: Vec<(String, Vec<String>)> = Vec::new();
-    for (name, value) in response.headers() {
+    for (name, value) in all {
         let value = String::from_utf8_lossy(value.as_bytes()).into_owned();
         match headers.iter_mut().find(|(n, _)| n == name.as_str()) {
             Some((_, values)) => values.push(value),
@@ -337,7 +338,7 @@ async fn read_body(
 ) -> Result<(u16, Option<String>, Vec<(String, Vec<String>)>, Vec<u8>), Failure> {
     let status = response.status().as_u16();
     let reason = response.status().canonical_reason().map(str::to_owned);
-    let headers = collect_headers(&response);
+    let headers = header_list(response.headers());
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|e| classify(&e).failure())? {
         if limit.is_some_and(|max| body.len() + chunk.len() > max) {
