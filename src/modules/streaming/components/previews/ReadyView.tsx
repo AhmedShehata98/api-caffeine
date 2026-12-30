@@ -14,15 +14,19 @@ export function ReadyView({ protocol, draft }: { protocol: StreamProtocol; draft
     apiKey: "Sends an API key",
   }[request.auth.type];
   const webSocket = protocol === "websocket";
-  const offered = webSocket ? subprotocolList(draft.subprotocols) : [];
+  const socketio = webSocket ? draft.socketio : null;
+  const offered = webSocket && !socketio ? subprotocolList(draft.subprotocols) : [];
   const lines = [
     isPractice(request.url)
       ? `Runs a practice ${webSocket ? "socket" : "stream"} on this computer`
-      : webSocket
+      : socketio
+        ? `Joins the Socket.IO namespace ${socketio.namespace.trim() || "/"} at ${request.url.trim()}`
+        : webSocket
         ? `Opens a WebSocket to ${request.url.trim()}`
         : `Sends one ${request.method} request to ${request.url.trim()}`,
     ...(offered.length > 0 ? [`Offers ${offered.join(", ")}`] : []),
     ...(auth ? [auth] : []),
+    ...(socketio && socketio.auth.trim() !== "" ? ["Sends an auth payload"] : []),
     ...(headers > 0 ? [`Adds ${headers} ${headers === 1 ? "header" : "headers"}`] : []),
     draft.reconnect ? "Reconnects when the connection is lost" : "Does not reconnect by itself",
   ];

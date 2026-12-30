@@ -13,8 +13,12 @@ const within = (text: string, min: number, max: number): number =>
 /** The options only a WebSocket has. */
 export function SocketOptions({ draft, onChange }: Props) {
   const patch = (change: Partial<ConnectionDraft>) => onChange((d) => ({ ...d, ...change }));
+  // Socket.IO has pings and subprotocols of its own, and no close codes to choose.
+  const plain = draft.socketio === null;
   return (
     <>
+      {plain ? (
+      <>
       <TextField
         label="Subprotocols"
         helper="Names offered to the server, separated by commas."
@@ -40,6 +44,8 @@ export function SocketOptions({ draft, onChange }: Props) {
           onChange={(e) => patch({ pingText: e.target.value })}
         />
       ) : null}
+      </>
+      ) : null}
       <TextField
         label="Largest message (MB)"
         type="number"
@@ -48,6 +54,7 @@ export function SocketOptions({ draft, onChange }: Props) {
         value={draft.maxMessageMb}
         onChange={(e) => patch({ maxMessageMb: within(e.target.value, 1, defaultMaxMessageMb) })}
       />
+      {plain ? (
       <TextField
         label="Close code of Disconnect"
         type="number"
@@ -56,11 +63,12 @@ export function SocketOptions({ draft, onChange }: Props) {
         value={draft.closeCode}
         onChange={(e) => patch({ closeCode: Math.trunc(Number(e.target.value)) })}
       />
+      ) : null}
     </>
   );
 }
 
-export const socketSummary = (draft: ConnectionDraft): string[] => [
+export const socketSummary = (draft: ConnectionDraft): string[] => draft.socketio !== null ? [] : [
   ...subprotocolList(draft.subprotocols).slice(0, 2),
   ...(draft.pingSeconds > 0 ? [`ping every ${draft.pingSeconds} s`] : []),
 ];

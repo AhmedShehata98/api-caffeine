@@ -1,5 +1,7 @@
 //! How Engine.IO packets travel: long-polling, then a WebSocket in its place.
 
+use std::time::Duration;
+
 use reqwest::Client;
 use reqwest::header::{CONTENT_TYPE, HeaderName, HeaderValue};
 use serde::Deserialize;
@@ -389,4 +391,27 @@ pub async fn open(
         handshake,
         steps,
     })
+}
+
+/// Whether a Socket.IO server answers at the usual path of this address. Nothing of the
+/// connection's own is sent with the question.
+pub async fn speaks_socket_io(url: &Url, settings: &NetworkSettings) -> bool {
+    let mut url = url.clone();
+    let scheme = match url.scheme() {
+        "wss" | "https" => "https",
+        _ => "http",
+    };
+    let _ = url.set_scheme(scheme);
+    url.set_path("/socket.io/");
+    url.set_query(Some("EIO=4&transport=polling"));
+    let Ok(client) = http::build_client(settings, Some(Duration::from_secs(2))) else {
+        return false;
+    };
+    let reply = client.get(url).timeout(Duration::from_secs(2)).send().await;
+    let Ok(response) = reply else {
+        return false;
+    };
+    body(response, 4096)
+        .await
+        .is_ok_and(|text| text.starts_with(b"0{\"sid\""))
 }

@@ -2,7 +2,7 @@ import { parseCurlCommand } from "../../../lib/ipc/import";
 import { fail, ok, type Result } from "../../../lib/ipc/result";
 import { validationFailure } from "../../../lib/failure";
 import { paramsFromUrl } from "../../requests/requests";
-import { emptyConnectionDraft, protocolLabels, type ConnectionDraft, type StreamProtocol } from "./models";
+import { emptyConnectionDraft, protocolLabels, toSocketIo, type ConnectionDraft, type StreamProtocol } from "./models";
 
 export interface ReadAddress {
   draft: ConnectionDraft;
@@ -39,6 +39,10 @@ export async function readAddress(text: string, fallback: StreamProtocol = "sse"
       name: nameFromAddress(input),
       request: { ...empty.request, url: input, params: paramsFromUrl(input, []) },
     };
+    // Only a Socket.IO server is asked at this path.
+    if (/\/socket\.io\/?(\?|#|$)/i.test(input)) {
+      return ok({ draft: toSocketIo(draft), protocol: "websocket", summary: "Socket.IO", skipped: [] });
+    }
     const protocol = protocolOf(input, fallback);
     const summary = protocol === "sse" ? "SSE · GET" : "WebSocket";
     return ok({ draft, protocol, summary, skipped: [] });

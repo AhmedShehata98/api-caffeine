@@ -1,6 +1,8 @@
-import type { StreamRow } from "../../../lib/ipc/stream";
+import type { StreamPayload, StreamRow } from "../../../lib/ipc/stream";
 import { useStreamDrafts } from "../store/drafts";
 import { sendMessage } from "./connect";
+import { defaultEvent } from "./models";
+import { toEventPayload } from "./payload";
 
 /** What the chat sends when no template was written; Rust reads it back. */
 export const defaultChatSend = '{"type":"message","text":"{{text}}","id":"{{$id}}"}';
@@ -57,8 +59,12 @@ export function chatMessage(template: string, text: string, id: string): string 
 
 export const sendChat = (connectionId: string, participant: number, text: string) => {
   const template = useStreamDrafts.getState().open[connectionId]?.draft.mapping.send ?? "";
-  return sendMessage(connectionId, participant, {
-    type: "text",
-    text: chatMessage(template, text, crypto.randomUUID()),
-  });
+  const message = chatMessage(template, text, crypto.randomUUID());
+  if (!useStreamDrafts.getState().open[connectionId]?.draft.socketio) {
+    return sendMessage(connectionId, participant, { type: "text", text: message });
+  }
+  // Socket.IO takes values, so a plain text goes as a JSON string.
+  const event = toEventPayload(defaultEvent, message, false);
+  const asText: StreamPayload = { type: "event", name: defaultEvent, args: [JSON.stringify(message)], ack: false };
+  return sendMessage(connectionId, participant, event.ok ? event.value : asText);
 };

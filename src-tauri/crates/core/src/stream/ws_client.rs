@@ -15,7 +15,7 @@ use super::model::{
 use super::prepare::Prepared;
 use super::problem;
 use super::session::Session;
-use super::socketio::SocketIoRun;
+use super::socketio::{self, SocketIoRun};
 use crate::failure::Failure;
 use crate::http::NetworkSettings;
 use crate::mcp::sanitizer::{Headers, Sanitizer};
@@ -510,7 +510,11 @@ impl Session {
                 Err(error) => match connect_problem(error, proxy, &mut self.sanitizer) {
                     None => return by_user(),
                     // Never live, or the server answered and said no.
-                    Some(problem) if !was_live || problem.reply.is_some() => {
+                    Some(problem) if !was_live => {
+                        let problem = socketio::hint(problem, &target.url, settings).await;
+                        return StreamStatus::Failed { problem };
+                    }
+                    Some(problem) if problem.reply.is_some() => {
                         return StreamStatus::Failed { problem };
                     }
                     Some(problem) => problem,

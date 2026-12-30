@@ -20,17 +20,42 @@ export const typeOf = (row: StreamRow): string | null => {
   return row.event ?? "message";
 };
 
-export function toFlow(rows: StreamRow[]): FlowItem[] {
+/**
+ * The acknowledgement, or its absence, of each sent event, by the event's row. The
+ * numbers start again with each session, so the nearest one before is meant.
+ */
+export function acknowledgements(rows: StreamRow[]): Map<number, StreamRow> {
+  const sent = new Map<string, number>();
+  const answers = new Map<number, StreamRow>();
+  for (const row of rows) {
+    if (row.eventId === null) continue;
+    const key = `${row.participant}/${row.eventId}`;
+    if (row.kind === "message" && row.direction === "sent") sent.set(key, row.sequence);
+    else if (row.kind === "ack" || row.kind === "noAck") {
+      const event = sent.get(key);
+      if (event !== undefined) answers.set(event, row);
+    }
+  }
+  return answers;
+}
+
+/** "ack 32 ms", or that none came. */
+export const ackText = (event: StreamRow, answer: StreamRow): string =>
+  answer.kind === "ack" ? `ack ${Math.max(0, answer.atMs - event.atMs)} ms` : "no ack";
+
+export function toFlow(rows: StreamRow[], paired: ReadonlySet<number> = new Set()): FlowItem[] {
   const items: FlowItem[] = [];
   let previous: StreamRow | undefined;
   for (const row of rows) {
+    // Shown on the row of the event it answers.
+    if (paired.has(row.sequence)) continue;
     const gap = previous ? row.atMs - previous.atMs : 0;
     const type = typeOf(row);
     // A wait is planned silence, so it is not labelled twice.
     if (gap > quietMs && previous?.kind !== "wait") items.push({ kind: "quiet", key: `quiet-${row.sequence}`, ms: gap });
     const last = items.at(-1);
     if (type === null) items.push({ kind: "note", key: `row-${row.sequence}`, row });
-    else if (last?.kind === "run" && last.type === type && last.rows[0]?.direction === row.direction && last.rows[0].participant === row.participant && gap < runGapMs) {
+    else if (last?.kind === "run" && last.type === type && last.rows[0]?.direction === row.direction && last.rows[0].participant === row.participant && row.eventId === null && last.rows[0].eventId === null && gap < runGapMs) {
       last.rows.push(row);
     }
     else items.push({ kind: "run", key: `row-${row.sequence}`, type, rows: [row] });

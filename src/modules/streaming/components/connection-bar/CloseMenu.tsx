@@ -9,7 +9,7 @@ import { menuContentClass, menuItemClass } from "../../../../components/menu";
 import { TextField } from "../../../../components/TextField";
 import { showFailure } from "../../../../components/toast/toast";
 import { closeMeaning } from "../../constants/closeCodes";
-import { closeWith, drop } from "../../services/connect";
+import { closeWith, drop, dropOne } from "../../services/connect";
 
 const quickCodes = [1000, 1001];
 
@@ -72,7 +72,14 @@ const report = (result: Awaited<ReturnType<typeof closeWith>>) => {
 };
 
 /** The other ways to end a WebSocket, beside Disconnect. */
-export function CloseMenu({ connectionId }: { connectionId: string }) {
+interface Props {
+  connectionId: string;
+  socketIo: boolean;
+  /** Participants by name, with whether each can be dropped; none for a single user. */
+  people: { name: string; live: boolean }[];
+}
+
+export function CloseMenu({ connectionId, socketIo, people }: Props) {
   const [asking, setAsking] = useState(false);
   const shown = useDialogValue(asking);
   return (
@@ -83,17 +90,33 @@ export function CloseMenu({ connectionId }: { connectionId: string }) {
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass}>
-            {quickCodes.map((code) => (
+            {/* Socket.IO leaves its namespace; there is no code to choose. */}
+            {(socketIo ? [] : quickCodes).map((code) => (
               <DropdownMenu.Item key={code} className={menuItemClass} onSelect={() => void closeWith(connectionId, code, "").then(report)}>
                 Close {code}, {closeMeaning(code)}
               </DropdownMenu.Item>
             ))}
-            <DropdownMenu.Item className={menuItemClass} onSelect={() => setAsking(true)}>
-              Close with a code…
-            </DropdownMenu.Item>
+            {socketIo ? null : (
+              <DropdownMenu.Item className={menuItemClass} onSelect={() => setAsking(true)}>
+                Close with a code…
+              </DropdownMenu.Item>
+            )}
             <DropdownMenu.Item className={menuItemClass} onSelect={() => void drop(connectionId)}>
               Drop without closing
             </DropdownMenu.Item>
+            {people.map((person, i) =>
+              person.live ? (
+                <DropdownMenu.Item
+                  // Told apart by place, as their sockets are.
+                  // oxlint-disable-next-line react/no-array-index-key
+                  key={i}
+                  className={menuItemClass}
+                  onSelect={() => void dropOne(connectionId, i)}
+                >
+                  <span className="max-w-60 truncate">Drop only {person.name}</span>
+                </DropdownMenu.Item>
+              ) : null,
+            )}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>

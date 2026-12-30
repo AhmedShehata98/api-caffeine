@@ -8,7 +8,7 @@ import { separatorClass } from "../../../../components/separator";
 import { tabClass, tabListClass } from "../../../../components/tabs";
 import { searchStream } from "../../../../lib/ipc/stream";
 import { useStreamTraffic } from "../../store/traffic";
-import { typeOf } from "../../services/flow";
+import { acknowledgements, typeOf } from "../../services/flow";
 import type { MessageFormat } from "../../services/models";
 import { rowsAt } from "../../services/timeline";
 import { FlowList } from "./FlowList";
@@ -94,6 +94,8 @@ export function TrafficView({ connectionId, session, head, request, noun, people
     [rows, type, text, found],
   );
   const current = rows?.find((row) => row.sequence === selected);
+  // From every row: a filter must not hide an event's answer.
+  const answers = useMemo(() => acknowledgements(rows ?? []), [rows]);
   const dropped = traffic && traffic.first > 1 ? traffic.first - 1 : 0;
 
   return (
@@ -149,7 +151,7 @@ export function TrafficView({ connectionId, session, head, request, noun, people
                 {(rows?.length ?? 0) === 0 ? "No messages yet." : "No matching messages."}
               </p>
             ) : tab === "flow" ? (
-              <FlowList key={`${type}/${text}`} rows={shown} noun={noun} people={people} request={request} selected={selected} onSelect={onSelect} />
+              <FlowList key={`${type}/${text}`} rows={shown} noun={noun} people={people} request={request} selected={selected} onSelect={onSelect} answers={answers} />
             ) : (
               <TrafficList key={`${type}/${text}`} rows={shown} people={people} selected={selected} onSelect={onSelect} />
             )}
@@ -163,6 +165,7 @@ export function TrafficView({ connectionId, session, head, request, noun, people
                 connectionId={connectionId}
                 session={session}
                 row={current}
+                answer={answers.get(current.sequence)}
                 onClose={() => onSelect(null)}
                 {...(onSaveMessage ? { onSave: onSaveMessage } : {})}
               />

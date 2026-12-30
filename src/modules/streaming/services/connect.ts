@@ -26,7 +26,7 @@ import {
   type ConnectionDraft,
   type SavedMessage,
 } from "./models";
-import { toPayload } from "./payload";
+import { toMessagePayload } from "./payload";
 import { ensureStreamScope } from "./scope";
 
 let attempts = 0;
@@ -62,10 +62,11 @@ function secretKeysOf(draft: ConnectionDraft): string[] {
 }
 
 /** The messages to send on connect, or `null` after saying which one cannot be sent. */
-function onConnectPayloads(messages: SavedMessage[]): StreamPayload[] | null {
+function onConnectPayloads(messages: SavedMessage[], socketIo: boolean): StreamPayload[] | null {
   const payloads: StreamPayload[] = [];
-  for (const { name, format, text } of messages.filter((m) => m.onConnect)) {
-    const payload = toPayload(format, text);
+  for (const message of messages.filter((m) => m.onConnect)) {
+    const { name } = message;
+    const payload = toMessagePayload(message, socketIo);
     if (!payload.ok) {
       showFailure({ ...payload.failure, message: `"${name}" cannot be sent on connect. ${payload.failure.message}` });
       return null;
@@ -89,7 +90,7 @@ function participantsOf({ participants, secretKeys }: ConnectionDraft) {
 
 /** What only a WebSocket is told when it connects. */
 function webSocketKind(draft: ConnectionDraft, onConnect: StreamPayload[]) {
-  const { request, reconnect, pingSeconds, pingText, maxMessageMb } = draft;
+  const { request, reconnect, pingSeconds, pingText, maxMessageMb, socketio } = draft;
   return {
     type: "webSocket" as const,
     request,
@@ -99,6 +100,17 @@ function webSocketKind(draft: ConnectionDraft, onConnect: StreamPayload[]) {
     participants: participantsOf(draft),
     ping: pingSeconds > 0 ? { everyMs: pingSeconds * 1000, message: pingText.trim() === "" ? null : pingText } : null,
     maxMessageBytes: maxMessageMb * 1024 * 1024,
+    ...(socketio
+      ? {
+          socketio: {
+            namespace: socketio.namespace,
+            path: socketio.path,
+            transport: socketio.transport,
+            auth: socketio.auth,
+            ackTimeoutMs: socketio.ackSeconds * 1000,
+          },
+        }
+      : {}),
   };
 }
 
@@ -106,7 +118,7 @@ export async function connect(id: string): Promise<void> {
   const open = useStreamDrafts.getState().open[id];
   if (!open) return;
   const { draft, projectId, protocol, saved } = open;
-  const onConnect = protocol === "websocket" ? onConnectPayloads(draft.messages) : [];
+  const onConnect = protocol === "websocket" ? onConnectPayloads(draft.messages, draft.socketio !== null) : [];
   if (!onConnect) return;
   const attempt = ++attempts;
   const session: Session = {
@@ -201,6 +213,12 @@ export async function drop(id: string): Promise<void> {
   const results = await Promise.all(openParticipants(id).map((participant) => dropStream(id, numberOf(id), participant)));
   const failed = results.find((r) => !r.ok);
   if (failed && !failed.ok) showFailure(failed.failure);
+}
+
+/** Cuts one participant's socket without a close frame; the others stay, so it can join again. */
+export async function dropOne(id: string, participant: number): Promise<void> {
+  const result = await dropStream(id, numberOf(id), participant);
+  if (!result.ok) showFailure(result.failure);
 }
 
 /** Ends one participant's socket; the others stay. */

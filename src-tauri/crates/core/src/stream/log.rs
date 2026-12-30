@@ -65,6 +65,8 @@ pub struct Log {
     sent: u64,
     projector: Projector,
     framing: Framing,
+    /// Socket.IO with recovery: the server marks its events with where they stand.
+    offsets: bool,
 }
 
 /// How the content of a message sits in what is kept of it.
@@ -102,11 +104,11 @@ fn data_of(raw: &str) -> Option<String> {
 }
 
 /// The message's data as a client would get it.
-fn content(raw: &str, framing: Framing) -> String {
+fn content(raw: &str, framing: Framing, offsets: bool) -> String {
     match framing {
         Framing::Plain => None,
         Framing::EventStream => data_of(raw),
-        Framing::SocketIo => packet::content(raw),
+        Framing::SocketIo => packet::content(raw, offsets),
     }
     .unwrap_or_else(|| raw.to_owned())
 }
@@ -120,12 +122,25 @@ fn project(projector: &mut Projector, row: &mut StreamRow, raw: &str, framing: F
         _ if row.format != StreamFormat::Text => None,
         Framing::Plain => projector.socket_item(sent, raw),
         Framing::SocketIo => {
-            packet::content(raw).and_then(|data| projector.socket_item(sent, &data))
+            packet::first_argument(raw).and_then(|data| projector.socket_item(sent, &data))
         }
     };
 }
 
 impl Log {
+    /// Events that arrive from now on end with a recovery mark.
+    pub fn set_offsets(&mut self, offsets: bool) {
+        self.offsets = offsets;
+    }
+
+    pub fn marks(&self) -> bool {
+        self.offsets
+    }
+
+    fn marked(&self, row: &StreamRow) -> bool {
+        self.offsets && row.direction == StreamDirection::Received
+    }
+
     pub fn new(mapping: StreamMapping, framing: Framing) -> Log {
         Log {
             projector: Projector::new(mapping),
@@ -136,6 +151,7 @@ impl Log {
             received: 0,
             sent: 0,
             framing,
+            offsets: false,
         }
     }
 
@@ -197,7 +213,9 @@ impl Log {
             .filter(|e| e.row.kind == StreamRowKind::Message)
             .take(SUGGEST_FROM);
         for entry in messages {
-            let Ok(value) = serde_json::from_str(&content(&entry.raw, self.framing)) else {
+            let Ok(value) =
+                serde_json::from_str(&content(&entry.raw, self.framing, self.marked(&entry.row)))
+            else {
                 continue;
             };
             for (path, sample) in path::leaves(&value) {
@@ -261,7 +279,7 @@ impl Log {
     /// Its data, laid out when it is JSON.
     pub fn pretty(&self, sequence: u64) -> Option<String> {
         let entry = self.entry(sequence)?;
-        let data = content(&entry.raw, self.framing);
+        let data = content(&entry.raw, self.framing, self.marked(&entry.row));
         let json = serde_json::from_str::<serde_json::Value>(&data)
             .ok()
             .and_then(|value| serde_json::to_string_pretty(&value).ok());

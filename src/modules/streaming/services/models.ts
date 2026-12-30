@@ -44,6 +44,71 @@ export interface SavedMessage {
   text: string;
   /** Sent after each connect, in the order of the list. */
   onConnect: boolean;
+  /** Socket.IO only: the event's name; `text` holds its arguments. */
+  event?: string;
+  /** Socket.IO only: ask for an acknowledgement. */
+  ack?: boolean;
+}
+
+export type SocketIoTransport = "upgrade" | "websocket" | "polling";
+
+export const transports: { value: SocketIoTransport; label: string }[] = [
+  { value: "upgrade", label: "Polling, then WebSocket" },
+  { value: "websocket", label: "WebSocket only" },
+  { value: "polling", label: "Polling only" },
+];
+
+/** What a Socket.IO connection has on top of a WebSocket one. */
+export interface SocketIoOptions {
+  /** Empty: `/`. */
+  namespace: string;
+  /** Empty: `/socket.io/`. */
+  path: string;
+  transport: SocketIoTransport;
+  /** A JSON object sent as the namespace is joined. */
+  auth: string;
+  ackSeconds: number;
+}
+
+export const defaultAckSeconds = 5;
+export const defaultEvent = "message";
+
+export const emptySocketIo = (): SocketIoOptions => ({
+  namespace: "",
+  path: "",
+  transport: "upgrade",
+  auth: "",
+  ackSeconds: defaultAckSeconds,
+});
+
+/** The same server spoken to as Socket.IO: its address without the protocol's own path. */
+export function toSocketIo(draft: ConnectionDraft): ConnectionDraft {
+  const url = draft.request.url
+    .replace(/^ws(s?):\/\//i, "http$1://")
+    .replace(/\/socket\.io\/?(?=\?|#|$)/i, "");
+  return { ...draft, socketio: draft.socketio ?? emptySocketIo(), request: { ...draft.request, url } };
+}
+
+export function toWebSocket(draft: ConnectionDraft): ConnectionDraft {
+  const url = draft.request.url.replace(/^http(s?):\/\//i, "ws$1://");
+  return { ...draft, socketio: null, request: { ...draft.request, url } };
+}
+
+const authKey = "io.auth";
+
+/** An auth payload with a credential written into it stays on this device as a whole. */
+function hasCredential(json: string): boolean {
+  try {
+    const value: unknown = JSON.parse(json);
+    return (
+      isRow(value) &&
+      Object.entries(value).some(
+        ([name, v]) => secretVariable.test(name) && typeof v === "string" && v !== "" && !isVariableReference(v),
+      )
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** A user tested side by side with others, each over a socket of its own. */
@@ -92,6 +157,8 @@ export interface ConnectionDraft {
   secretKeys: string[];
   /** How the preview reads the messages. */
   mapping: StreamMapping;
+  /** WebSocket only. Given: the server speaks Socket.IO. */
+  socketio: SocketIoOptions | null;
 }
 
 export const emptyMapping = (preview: StreamPreview | null = null): StreamMapping => ({
@@ -153,7 +220,19 @@ function messagesFromJson(value: unknown): SavedMessage[] {
     format: messageFormats.find((f) => f.value === row["format"])?.value ?? "text",
     text: optString(row, "text") ?? "",
     onConnect: row["onConnect"] === true,
+    ...(typeof row["event"] === "string" ? { event: row["event"], ack: row["ack"] === true } : {}),
   }));
+}
+
+function socketIoFromJson(value: unknown): SocketIoOptions | null {
+  if (!isRow(value)) return null;
+  return {
+    namespace: optString(value, "namespace") ?? "",
+    path: optString(value, "path") ?? "",
+    transport: transports.find((t) => t.value === value["transport"])?.value ?? "upgrade",
+    auth: optString(value, "auth") ?? "",
+    ackSeconds: optNumber(value, "ackSeconds") ?? defaultAckSeconds,
+  };
 }
 
 /** A connection saved in a project. Literal secret values are empty placeholders. */
@@ -187,6 +266,7 @@ export const emptyConnectionDraft = (name = ""): ConnectionDraft => ({
   closeCode: defaultCloseCode,
   secretKeys: [],
   mapping: emptyMapping(),
+  socketio: null,
 });
 
 export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): boolean =>
@@ -200,6 +280,7 @@ export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): b
   a.closeCode === b.closeCode &&
   JSON.stringify(a.messages) === JSON.stringify(b.messages) &&
   JSON.stringify(a.participants) === JSON.stringify(b.participants) &&
+  JSON.stringify(a.socketio) === JSON.stringify(b.socketio) &&
   a.secretKeys.toSorted().join() === b.secretKeys.toSorted().join() &&
   mappingsEqual(a.mapping, b.mapping) &&
   draftsEqual(a.request, b.request);
@@ -239,7 +320,12 @@ export function secretFields(draft: ConnectionDraft): { key: string; value: stri
       .filter((row) => row.key.trim() !== "" && isSecretVariable(id, row.key, draft.secretKeys))
       .map((row) => ({ key: participantKey(id, row.key), value: row.value })),
   );
-  return [...(auth ? [auth] : []), ...headers, ...variables];
+  const payload = draft.socketio?.auth ?? "";
+  const io =
+    draft.socketio && (hasCredential(payload) || (payload === "" && draft.secretKeys.includes(authKey)))
+      ? [{ key: authKey, value: payload }]
+      : [];
+  return [...(auth ? [auth] : []), ...headers, ...variables, ...io];
 }
 
 /** The draft with `change` applied to the value of every secret field. */
@@ -256,6 +342,10 @@ export function mapSecrets(draft: ConnectionDraft, change: (key: string, value: 
   }
   return {
     ...draft,
+    socketio:
+      draft.socketio && keys.has(authKey)
+        ? { ...draft.socketio, auth: change(authKey, draft.socketio.auth) }
+        : draft.socketio,
     participants: draft.participants.map((participant) => ({
       ...participant,
       variables: participant.variables.map((row) => {
@@ -314,13 +404,14 @@ export function toConnection(row: Row): StreamConnection {
       closeCode: optNumber(settings, "closeCode") ?? defaultCloseCode,
       secretKeys: secretKeys.filter((k): k is string => typeof k === "string"),
       mapping: mappingFromJson(row["preview"]),
+      socketio: socketIoFromJson(settings["socketio"]),
     },
   };
 }
 
 /** The columns a draft is stored in. Literal secrets are emptied here, whatever the caller passes. */
 export function toRow(draft: ConnectionDraft): Row {
-  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, ...socket } =
+  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, socketio, ...socket } =
     placeholders(draft);
   const { participants, pingSeconds, pingText, maxMessageMb, closeCode } = socket;
   return {
@@ -341,6 +432,7 @@ export function toRow(draft: ConnectionDraft): Row {
       pingText,
       maxMessageMb,
       closeCode,
+      ...(socketio ? { socketio } : {}),
     },
     messages,
     secret_keys: secretKeys,
