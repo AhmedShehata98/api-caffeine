@@ -8,6 +8,7 @@ use super::model::{
 };
 use super::path;
 use super::project::Projector;
+use super::socketio::packet;
 use super::{MAX_LOG_BYTES, MAX_ROWS};
 
 const EXTRACT_CHARS: usize = 200;
@@ -63,8 +64,18 @@ pub struct Log {
     received: u64,
     sent: u64,
     projector: Projector,
-    /// Messages are event-stream blocks, whose `data` lines are the content.
-    framed: bool,
+    framing: Framing,
+}
+
+/// How the content of a message sits in what is kept of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Framing {
+    /// It is the message.
+    Plain,
+    /// The `data` lines of an event-stream block.
+    EventStream,
+    /// The arguments of a Socket.IO packet.
+    SocketIo,
 }
 
 /// One line, cut to what a list row can show.
@@ -91,27 +102,31 @@ fn data_of(raw: &str) -> Option<String> {
 }
 
 /// The message's data as a client would get it.
-fn content(raw: &str, framed: bool) -> String {
-    framed
-        .then(|| data_of(raw))
-        .flatten()
-        .unwrap_or_else(|| raw.to_owned())
+fn content(raw: &str, framing: Framing) -> String {
+    match framing {
+        Framing::Plain => None,
+        Framing::EventStream => data_of(raw),
+        Framing::SocketIo => packet::content(raw),
+    }
+    .unwrap_or_else(|| raw.to_owned())
 }
 
-fn project(projector: &mut Projector, row: &mut StreamRow, raw: &str, framed: bool) {
-    row.item = match () {
-        () if row.kind != StreamRowKind::Message => None,
-        () if framed => data_of(raw)
+fn project(projector: &mut Projector, row: &mut StreamRow, raw: &str, framing: Framing) {
+    let sent = row.direction == StreamDirection::Sent;
+    row.item = match framing {
+        _ if row.kind != StreamRowKind::Message => None,
+        Framing::EventStream => data_of(raw)
             .and_then(|data| projector.item(row.event.as_deref().unwrap_or("message"), &data)),
-        () if row.format == StreamFormat::Text => {
-            projector.socket_item(row.direction == StreamDirection::Sent, raw)
+        _ if row.format != StreamFormat::Text => None,
+        Framing::Plain => projector.socket_item(sent, raw),
+        Framing::SocketIo => {
+            packet::content(raw).and_then(|data| projector.socket_item(sent, &data))
         }
-        () => None,
     };
 }
 
 impl Log {
-    pub fn new(mapping: StreamMapping, framed: bool) -> Log {
+    pub fn new(mapping: StreamMapping, framing: Framing) -> Log {
         Log {
             projector: Projector::new(mapping),
             began: Instant::now(),
@@ -120,7 +135,7 @@ impl Log {
             head: 0,
             received: 0,
             sent: 0,
-            framed,
+            framing,
         }
     }
 
@@ -146,7 +161,7 @@ impl Log {
             extract: one_line(&new.extract),
             item: None,
         };
-        project(&mut self.projector, &mut row, &new.raw, self.framed);
+        project(&mut self.projector, &mut row, &new.raw, self.framing);
         self.bytes += new.raw.len();
         self.entries.push_back(Entry { row, raw: new.raw });
         // The newest row always stays, however large.
@@ -163,7 +178,12 @@ impl Log {
     pub fn set_mapping(&mut self, mapping: StreamMapping) {
         self.projector = Projector::new(mapping);
         for entry in &mut self.entries {
-            project(&mut self.projector, &mut entry.row, &entry.raw, self.framed);
+            project(
+                &mut self.projector,
+                &mut entry.row,
+                &entry.raw,
+                self.framing,
+            );
         }
     }
 
@@ -177,7 +197,7 @@ impl Log {
             .filter(|e| e.row.kind == StreamRowKind::Message)
             .take(SUGGEST_FROM);
         for entry in messages {
-            let Ok(value) = serde_json::from_str(&content(&entry.raw, self.framed)) else {
+            let Ok(value) = serde_json::from_str(&content(&entry.raw, self.framing)) else {
                 continue;
             };
             for (path, sample) in path::leaves(&value) {
@@ -241,7 +261,7 @@ impl Log {
     /// Its data, laid out when it is JSON.
     pub fn pretty(&self, sequence: u64) -> Option<String> {
         let entry = self.entry(sequence)?;
-        let data = content(&entry.raw, self.framed);
+        let data = content(&entry.raw, self.framing);
         let json = serde_json::from_str::<serde_json::Value>(&data)
             .ok()
             .and_then(|value| serde_json::to_string_pretty(&value).ok());
@@ -276,7 +296,7 @@ mod tests {
 
     #[test]
     fn the_oldest_rows_are_dropped_and_paging_starts_at_the_first_kept() {
-        let mut log = Log::new(StreamMapping::default(), true);
+        let mut log = Log::new(StreamMapping::default(), Framing::EventStream);
         for i in 0..MAX_ROWS + 3 {
             log.push(message(&format!("data: {i}")));
         }
@@ -291,7 +311,7 @@ mod tests {
 
     #[test]
     fn large_messages_are_dropped_by_size_but_the_newest_stays() {
-        let mut log = Log::new(StreamMapping::default(), true);
+        let mut log = Log::new(StreamMapping::default(), Framing::EventStream);
         log.push(message(&"a".repeat(MAX_LOG_BYTES)));
         log.push(message(&"b".repeat(MAX_LOG_BYTES + 1)));
         let page = log.rows(0, 10);
@@ -302,7 +322,7 @@ mod tests {
 
     #[test]
     fn pretty_lays_out_json_data_and_search_reads_past_the_extract() {
-        let mut log = Log::new(StreamMapping::default(), true);
+        let mut log = Log::new(StreamMapping::default(), Framing::EventStream);
         log.push(message("event: a\ndata: {\"a\":\ndata: 1}"));
         log.push(message(&format!("data: {}Needle", "x".repeat(500))));
         assert_eq!(log.pretty(1).as_deref(), Some("{\n  \"a\": 1\n}"));

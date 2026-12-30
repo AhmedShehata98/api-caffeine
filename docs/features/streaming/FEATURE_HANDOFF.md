@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session) merged, slices 2 and 3 (WebSocket tab, saved messages, ping, options) merged, slice 4 (practice chat server) merged, slice 5 (participants and lanes) merged, slice 6 (chat preview and live values) merged, slice 7 (delivery marks) merged; spike SP-4 done: own Socket.IO codec (plan §15); not released
+- State: release 1, slices 0 to 9 on the `streaming` branch; release 2: engine and plan merged into `streaming`, slice 1 (one-socket session) merged, slices 2 and 3 (WebSocket tab, saved messages, ping, options) merged, slice 4 (practice chat server) merged, slice 5 (participants and lanes) merged, slice 6 (chat preview and live values) merged, slice 7 (delivery marks) merged; spike SP-4 done: own Socket.IO codec; slice 9 (Socket.IO engine) on `feat/streaming-socketio-engine`; not released
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-30
-- Next responsible role: developer, release 2 slice 9
+- Next responsible role: developer, release 2 slice 10
 
 ## Objective and scope
 
@@ -104,5 +104,5 @@
 
 1. The owner tries Streaming in a development build; a `CHANGELOG.md` entry is written when the gate is removed.
 2. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
-3. Release 2 slice 9: Socket.IO engine in `stream/socketio/` (see the plan, §15). GraphQL slices 2 to 5 come later.
+3. Release 2 slice 10: Socket.IO setup, events, acks, recovery; finish release 2 (see the plan, §15). GraphQL slices 2 to 5 come later.
 4. The owner looks at S14 and S15.

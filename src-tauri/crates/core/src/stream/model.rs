@@ -135,7 +135,38 @@ pub enum StreamKind {
         max_message_bytes: Option<u32>,
         /// Users tested side by side, each with a socket of its own. Empty: one socket.
         participants: Vec<StreamParticipant>,
+        /// Given: the server speaks Socket.IO, and the address is that of the server.
+        #[serde(default)]
+        #[ts(optional)]
+        socketio: Option<StreamSocketIo>,
     },
+}
+
+/// The options of a Socket.IO connection.
+#[derive(Clone, Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamSocketIo {
+    /// Empty: `/`.
+    pub namespace: String,
+    /// Empty: `/socket.io/`.
+    pub path: String,
+    pub transport: SocketIoTransport,
+    /// A JSON object sent as the namespace is joined. Empty: none.
+    pub auth: String,
+    /// How long to wait for an acknowledgement; 0 for the usual 5 s.
+    pub ack_timeout_ms: u32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum SocketIoTransport {
+    /// Long-polling first, then a WebSocket, as the official client does.
+    #[default]
+    Upgrade,
+    Websocket,
+    Polling,
 }
 
 /// A user of a WebSocket test. No `Debug`: the values may be secrets.
@@ -165,8 +196,18 @@ pub struct StreamPing {
 #[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export, export_to = "stream.ts")]
 pub enum StreamPayload {
-    Text { text: String },
-    Base64 { data: String },
+    Text {
+        text: String,
+    },
+    Base64 {
+        data: String,
+    },
+    /// Socket.IO only. Each argument is written as JSON.
+    Event {
+        name: String,
+        args: Vec<String>,
+        ack: bool,
+    },
 }
 
 /// The variables of the active environment, as for sending a request.
@@ -304,6 +345,10 @@ pub enum StreamProblemReason {
     Protocol,
     /// A message set to send on connect cannot be sent.
     InvalidMessage,
+    /// The connection worked, but Socket.IO would not let us into the namespace.
+    NamespaceRefused,
+    /// A Socket.IO version that is not supported.
+    UnsupportedVersion,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -331,6 +376,10 @@ pub enum StreamRowKind {
     Ping,
     /// The answer to our ping.
     Pong,
+    /// The acknowledgement of a Socket.IO event.
+    Ack,
+    /// None came in time.
+    NoAck,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
