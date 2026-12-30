@@ -17,6 +17,11 @@ const meanings: Record<number, string> = {
   1015: "TLS handshake failed",
 };
 
+/** Whether an application may put this code in a close frame. */
+export const maySend = (code: number): boolean =>
+  Number.isInteger(code) &&
+  ((code >= 1000 && code <= 1003) || (code >= 1007 && code <= 1014) || (code >= 3000 && code <= 4999));
+
 export function closeMeaning(code: number): string {
   const known = meanings[code];
   if (known) return known;

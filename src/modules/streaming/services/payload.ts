@@ -1,7 +1,7 @@
 import { validationFailure } from "../../../lib/failure";
 import { fail, ok, type Result } from "../../../lib/ipc/result";
 import type { StreamPayload } from "../../../lib/ipc/stream";
-import type { SendFormat } from "../store/view";
+import type { MessageFormat } from "./models";
 
 const invalid = (message: string) => fail(validationFailure(message));
 
@@ -12,13 +12,14 @@ function hexBytes(text: string): number[] | null {
 }
 
 /** What is typed in the send bar as what Rust sends, or why it cannot be. */
-export function toPayload(format: SendFormat, text: string): Result<StreamPayload> {
+export function toPayload(format: MessageFormat, text: string): Result<StreamPayload> {
   switch (format) {
     case "text":
       return ok({ type: "text", text });
     case "json":
       try {
-        JSON.parse(text);
+        // A variable may stand for a value: it is filled in only when sent.
+        JSON.parse(text.replace(/\{\{[^{}]*\}\}/g, "0"));
       } catch {
         return invalid("This is not valid JSON.");
       }

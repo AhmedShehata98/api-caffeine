@@ -15,7 +15,15 @@ import { activeEnvironmentSnapshot } from "../../environments/environments";
 import { useStreamDrafts } from "../store/drafts";
 import { useStreamSessions, type Session } from "../store/sessions";
 import { dropTraffic } from "../store/traffic";
-import { isVariableReference, secretFields, subprotocolList, type ConnectionDraft } from "./models";
+import {
+  defaultCloseCode,
+  isVariableReference,
+  secretFields,
+  subprotocolList,
+  type ConnectionDraft,
+  type SavedMessage,
+} from "./models";
+import { toPayload } from "./payload";
 import { ensureStreamScope } from "./scope";
 
 let attempts = 0;
@@ -46,10 +54,40 @@ function secretKeysOf(draft: ConnectionDraft): string[] {
   return [...new Set([...draft.secretKeys, ...typed])];
 }
 
+/** The messages to send on connect, or `null` after saying which one cannot be sent. */
+function onConnectPayloads(messages: SavedMessage[]): StreamPayload[] | null {
+  const payloads: StreamPayload[] = [];
+  for (const { name, format, text } of messages.filter((m) => m.onConnect)) {
+    const payload = toPayload(format, text);
+    if (!payload.ok) {
+      showFailure({ ...payload.failure, message: `"${name}" cannot be sent on connect. ${payload.failure.message}` });
+      return null;
+    }
+    payloads.push(payload.value);
+  }
+  return payloads;
+}
+
+/** What only a WebSocket is told when it connects. */
+function webSocketKind(draft: ConnectionDraft, onConnect: StreamPayload[]) {
+  const { request, reconnect, pingSeconds, pingText, maxMessageMb } = draft;
+  return {
+    type: "webSocket" as const,
+    request,
+    reconnect,
+    subprotocols: subprotocolList(draft.subprotocols),
+    onConnect,
+    ping: pingSeconds > 0 ? { everyMs: pingSeconds * 1000, message: pingText.trim() === "" ? null : pingText } : null,
+    maxMessageBytes: maxMessageMb * 1024 * 1024,
+  };
+}
+
 export async function connect(id: string): Promise<void> {
   const open = useStreamDrafts.getState().open[id];
   if (!open) return;
   const { draft, projectId, protocol, saved } = open;
+  const onConnect = protocol === "websocket" ? onConnectPayloads(draft.messages) : [];
+  if (!onConnect) return;
   const attempt = ++attempts;
   const session: Session = {
     attempt,
@@ -79,12 +117,7 @@ export async function connect(id: string): Promise<void> {
     mapping: draft.mapping,
     kind:
       protocol === "websocket"
-        ? {
-            type: "webSocket" as const,
-            request: draft.request,
-            reconnect: draft.reconnect,
-            subprotocols: subprotocolList(draft.subprotocols),
-          }
+        ? webSocketKind(draft, onConnect)
         : { type: "sse" as const, request: draft.request, reconnect: draft.reconnect },
   };
   const result = await connectStream(target, activeEnvironmentSnapshot(projectId), (e) => onEvent(id, attempt, e));
@@ -105,6 +138,13 @@ export async function disconnect(id: string): Promise<void> {
     closeSession(id);
     return;
   }
+  const code = useStreamDrafts.getState().open[id]?.draft.closeCode ?? defaultCloseCode;
+  if (session.protocol === "websocket" && session.status.state === "live" && code !== defaultCloseCode) {
+    const closed = await closeStream(id, session.number, code, "");
+    // A code that cannot be sent still ends the connection, below.
+    if (closed.ok) return;
+    showFailure(closed.failure);
+  }
   const result = await disconnectStream(id);
   if (!result.ok) showFailure(result.failure);
 }
@@ -112,8 +152,11 @@ export async function disconnect(id: string): Promise<void> {
 /** The number Rust knows the open session by. */
 const numberOf = (id: string): number => useStreamSessions.getState().sessions[id]?.number ?? 0;
 
-export const sendMessage = (id: string, payload: StreamPayload): Promise<Result<void>> =>
-  sendStreamMessage(id, numberOf(id), payload);
+/** Variables in the message take their values of this moment. */
+export const sendMessage = (id: string, payload: StreamPayload): Promise<Result<void>> => {
+  const projectId = useStreamSessions.getState().sessions[id]?.projectId ?? "";
+  return sendStreamMessage(id, numberOf(id), payload, activeEnvironmentSnapshot(projectId));
+};
 
 /** Closes a WebSocket with this code; how the server answered shows in the status. */
 export const closeWith = (id: string, code: number, reason: string): Promise<Result<void>> =>

@@ -63,6 +63,7 @@ let connectArgs: Record<string, unknown>;
 let rows: Record<string, unknown>[];
 /** What the send bar handed to Rust. */
 let sent: unknown[];
+let closes: unknown[];
 
 beforeEach(() => {
   clearDialogs();
@@ -76,6 +77,7 @@ beforeEach(() => {
   scopes = [];
   rows = [];
   sent = [];
+  closes = [];
   const base = fakeBackend();
   core.invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
     if (cmd.startsWith("stream_")) calls.push(cmd);
@@ -97,6 +99,8 @@ beforeEach(() => {
       case "stream_set_mapping":
       case "stream_forget":
       case "stream_close":
+        closes.push(args?.["code"]);
+        return null;
       case "stream_drop":
         return null;
       case "stream_send":
@@ -518,5 +522,69 @@ describe("Streaming", () => {
     await screen.findByRole("heading", { name: "Ready to connect" });
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
     await screen.findByRole("heading", { name: "WebSocket" });
+  });
+
+  it("keeps messages with the connection, sends them on connect and with one click", async () => {
+    await openSocketHome();
+    await openPasted("wss://api.test/chat");
+    await userEvent.click(screen.getByRole("button", { name: /^Messages/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Add message" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Text of Message 1" }), "join {{{{room}}");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Send Message 1 on connect" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Options/ }));
+    const ping = screen.getByRole("spinbutton", { name: "Ping every (seconds)" });
+    await userEvent.type(ping, "20", { initialSelectionStart: 0, initialSelectionEnd: 1 });
+    const code = screen.getByRole("spinbutton", { name: "Close code of Disconnect" });
+    await userEvent.type(code, "4001", { initialSelectionStart: 0, initialSelectionEnd: 4 });
+    expect(await violations()).toEqual([]);
+
+    await save();
+    expect(world.rows[0]).toMatchObject({
+      messages: [{ name: "Message 1", format: "text", text: "join {{room}}", onConnect: true }],
+      settings: { pingSeconds: 20, closeCode: 4001, maxMessageMb: 16 },
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    expect(connectArgs["target"]).toMatchObject({
+      kind: {
+        onConnect: [{ type: "text", text: "join {{room}}" }],
+        ping: { everyMs: 20_000, message: null },
+        maxMessageBytes: 16 * 1024 * 1024,
+      },
+    });
+
+    await status(socketStatus);
+    await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Send Message 1" }));
+    await waitFor(() => expect(sent).toEqual([{ type: "text", text: "join {{room}}" }]));
+
+    await status({ ...socketStatus, unresponsive: true });
+    expect(screen.getAllByText("Live · 101 · chat.v2 · not answering pings")).not.toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    await waitFor(() => expect(closes).toEqual([4001]));
+    expect(calls).not.toContain("stream_disconnect");
+  });
+
+  it("saves a message of the traffic with a name", async () => {
+    await connectSocket();
+    rows = [frame(1, "sent", "hello")];
+    await status(socketStatus);
+    await send({ type: "tick", session: 1, head: 1, sent: 1, received: 0 });
+    await userEvent.click(await screen.findByRole("button", { name: /From you, message hello/ }));
+    const button = await screen.findByRole("button", { name: "Save message" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    const box = await dialog();
+    await userEvent.clear(box.getByRole("textbox", { name: "Name" }));
+    await userEvent.type(box.getByRole("textbox", { name: "Name" }), "Greeting");
+    await userEvent.click(box.getByRole("button", { name: "Save" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Saved messages" }));
+    expect(await screen.findByRole("menuitem", { name: "Send Greeting" })).toBeInTheDocument();
+    // A message that is only sent by hand asks for no reconnect.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: "Reconnect to apply" })).not.toBeInTheDocument();
   });
 });

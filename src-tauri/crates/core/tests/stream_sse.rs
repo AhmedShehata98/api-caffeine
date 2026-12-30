@@ -426,7 +426,7 @@ async fn a_redirect_is_followed() {
     let mut run = h.connect(to(format!("{base}/redirect")));
     assert_eq!(run.status().await, StreamStatus::Connecting);
     match run.status().await {
-        StreamStatus::Live { handshake } => assert_eq!(handshake.url, format!("{base}/events")),
+        StreamStatus::Live { handshake, .. } => assert_eq!(handshake.url, format!("{base}/events")),
         other => panic!("{other:?}"),
     }
 }

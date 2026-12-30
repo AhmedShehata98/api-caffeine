@@ -20,6 +20,7 @@ export type {
   StreamKind,
   StreamMapping,
   StreamPayload,
+  StreamPing,
   StreamPoint,
   StreamPreview,
   StreamPreviewItem,
@@ -109,8 +110,12 @@ export const suggestStreamFields = (connectionId: string, session: number): Prom
   call("stream_suggest_fields", { connectionId, session });
 
 /** Sends over an open WebSocket. */
-export const sendStreamMessage = (connectionId: string, session: number, payload: StreamPayload): Promise<Result<void>> =>
-  call("stream_send", { connectionId, session, payload });
+export const sendStreamMessage = (
+  connectionId: string,
+  session: number,
+  payload: StreamPayload,
+  variables: StreamVariables,
+): Promise<Result<void>> => call("stream_send", { connectionId, session, payload, ...variables });
 
 /** Closes an open WebSocket; the status tells how the server answered. */
 export const closeStream = (

@@ -27,8 +27,9 @@ import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
 import { applyMapping } from "../services/mapping";
-import { connectionDraftsEqual, emptyMapping, isAvailable, mappingsEqual } from "../services/models";
+import { connectionDraftsEqual, isAvailable, mappingsEqual } from "../services/models";
 import { openSaved } from "../services/openConnection";
+import { addMessage, connectedPart } from "../services/savedMessages";
 import { problemText, type ProblemAction } from "../services/problemText";
 import { saveConnection } from "../services/saveFlow";
 import { rowsAt } from "../services/timeline";
@@ -180,13 +181,7 @@ export function ConnectionScreen() {
   /** Messages are worth showing once there is a session, unless it never got anywhere. */
   const traffic =
     session && session.number !== null && (session.head > 0 || session.status.state === "live") ? session : null;
-  const changed =
-    running &&
-    !connectionDraftsEqual(
-      // Changes of the fields apply at once, so they never ask for a reconnect.
-      { ...open.draft, name: "", silenceSeconds: 0, mapping: emptyMapping() },
-      { ...session.applied, name: "", silenceSeconds: 0, mapping: emptyMapping() },
-    );
+  const changed = running && !connectionDraftsEqual(connectedPart(open.draft), connectedPart(session.applied));
 
   const act = (action: ProblemAction) => {
     if (action === "connect") void connect(id);
@@ -241,6 +236,7 @@ export function ConnectionScreen() {
       moment={moment}
       request={webSocket ? traffic.applied.request.url : `${traffic.applied.request.method} ${traffic.applied.request.url}`}
       noun={webSocket ? "messages" : "chunks"}
+      {...(webSocket ? { onSaveMessage: (format, text) => void addMessage(id, format, text) } : {})}
       tab={tab}
       onTab={setTab}
       selected={selected}
@@ -396,7 +392,7 @@ export function ConnectionScreen() {
           </Panel>
         ) : null}
       </Group>
-      {webSocket ? <SendBar key={id} connectionId={id} live={session?.status.state === "live"} /> : null}
+      {webSocket ? <SendBar key={id} connectionId={id} messages={open.draft.messages} live={session?.status.state === "live"} /> : null}
     </div>
   );
 }

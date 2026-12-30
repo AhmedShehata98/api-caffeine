@@ -20,7 +20,8 @@ export function statusLabel(session: Session | undefined): string {
       return "Connecting";
     case "live": {
       const { status: code, subprotocol } = status.handshake;
-      return `Live · ${code}${subprotocol ? ` · ${subprotocol}` : ""}`;
+      const silent = status.unresponsive ? " · not answering pings" : "";
+      return `Live · ${code}${subprotocol ? ` · ${subprotocol}` : ""}${silent}`;
     }
     case "reconnecting":
       return `Reconnecting, attempt ${status.attempt}`;

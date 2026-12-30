@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Plug, Unplug } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
 
 import { listRowSelectedClass } from "../../../../components/list";
@@ -6,6 +6,7 @@ import type { StreamRow } from "../../../../lib/ipc/stream";
 import { useFollowing } from "../../hooks/useFollowing";
 import { runSummary, seconds, toFlow, type FlowItem } from "../../services/flow";
 import { NewButton } from "./NewButton";
+import { NoteIcon } from "./NoteIcon";
 
 const rowHeight = 44;
 const chunkHeight = 24;
@@ -134,11 +135,7 @@ export function FlowList({ rows, request, noun, selected, onSelect }: Props) {
                   </p>
                 ) : (
                   <p className="flex items-center justify-center gap-2 px-3 text-xs" style={{ height: rowHeight }}>
-                    {item.row.kind === "open" ? (
-                      <Plug size={14} aria-hidden className="shrink-0 text-status-2xx" />
-                    ) : (
-                      <Unplug size={14} aria-hidden className="shrink-0 text-status-4xx" />
-                    )}
+                    <NoteIcon kind={item.row.kind} />
                     <span className="truncate">
                       {item.row.extract}
                       {item.row.retryMs === null ? "" : ` · ${(item.row.retryMs / 1000).toFixed(1)} s`}

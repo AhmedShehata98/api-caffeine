@@ -606,6 +606,20 @@ checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful
 - Subprotocols are saved as a list in `settings.subprotocols`.
 - The wave draws a received mark over a sent one at the same moment, so an echo shows no orange.
 
+**Slice 3 as built** (2026-12-30, `feat/streaming-ws-messages`):
+
+- Saved messages are in the `messages` column (`id`, `name`, `format`, `text`, `onConnect`); no migration. They are
+  shared with the project, and the Messages section says so.
+- Rust fills `{{variables}}` in every text message, typed or saved, when it is sent, and masks the secret ones.
+  `stream_send` takes the environment's values. Base64 and hex are sent as written.
+- Messages for connecting are checked before anything opens, and are sent again after each reconnect, with the values
+  of the moment Connect was pressed.
+- `StreamKind::WebSocket` also carries `onConnect`, `ping` (`everyMs`, `message`) and `maxMessageBytes` (up to 16 MB).
+- A ping lists a `Ping` and a `Pong` row. If the next ping is due and none was answered, `StreamStatus::Live` is sent
+  again with `unresponsive`; the next pong clears it. A ping message is sent as text and tracks no reply.
+- The close code is applied by the UI: Disconnect calls `stream_close` with it when it is not 1000. Leaving the
+  project, signing out and closing the app still end the socket as before.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.

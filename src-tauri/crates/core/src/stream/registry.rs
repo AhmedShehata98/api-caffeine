@@ -3,9 +3,8 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::time::Duration;
 
-use base64::Engine as _;
-use base64::engine::general_purpose::STANDARD;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
@@ -15,12 +14,12 @@ use super::model::{
     StreamTarget, StreamVariables,
 };
 use super::practice::{self, Practice};
-use super::prepare::{prepare, prepare_websocket};
+use super::prepare::{prepare, prepare_message, prepare_websocket};
 use super::problem::problem;
 pub use super::session::{Events, Timing};
 use super::session::{Session, Start, lock};
-use super::ws_client::{Command, Outgoing, Socket, WebSocketRun, send_command};
-use super::{MAX_LIVE, MAX_LOGS};
+use super::ws_client::{Command, Outgoing, Ping, Socket, WebSocketRun, send_command};
+use super::{MAX_LIVE, MAX_LOGS, MAX_MESSAGE_BYTES};
 use crate::failure::Failure;
 use crate::http::NetworkSettings;
 use crate::item_secrets::Kind;
@@ -128,7 +127,7 @@ impl Registry {
             CONNECTION.read(store, &user_id, &target.id)?
         };
         let mut server = None;
-        let (prepared, reconnect, subprotocols) = match &target.kind {
+        let (prepared, reconnect, socket_run) = match &target.kind {
             StreamKind::Sse { request, reconnect } => {
                 let mut request = request.clone();
                 let mut unknown = false;
@@ -157,11 +156,57 @@ impl Registry {
                 request,
                 reconnect,
                 subprotocols,
-            } => (
-                prepare_websocket(request, &target.secret_keys, &device, variables),
-                *reconnect,
-                Some(subprotocols.clone()),
-            ),
+                on_connect,
+                ping,
+                max_message_bytes,
+            } => {
+                let mut prepared =
+                    prepare_websocket(request, &target.secret_keys, &device, variables);
+                let mut run = WebSocketRun {
+                    subprotocols: subprotocols.clone(),
+                    reconnect: *reconnect,
+                    socket: Socket::default(),
+                    on_connect: Vec::new(),
+                    ping: None,
+                    max_message_bytes: max_message_bytes
+                        .map_or(MAX_MESSAGE_BYTES, |m| (m as usize).min(MAX_MESSAGE_BYTES))
+                        .max(1),
+                };
+                // Every message is checked before anything is opened.
+                let ping_message = ping
+                    .as_ref()
+                    .and_then(|p| p.message.clone())
+                    .filter(|text| !text.is_empty())
+                    .map(|text| StreamPayload::Text { text });
+                for (payload, is_ping) in on_connect
+                    .iter()
+                    .map(|p| (p, false))
+                    .chain(ping_message.iter().map(|p| (p, true)))
+                {
+                    match prepare_message(payload, variables) {
+                        Ok((message, secrets)) => {
+                            if let Ok(prepared) = &mut prepared {
+                                prepared.secrets.extend(secrets);
+                            }
+                            if !is_ping {
+                                run.on_connect.push(message);
+                            } else if let Outgoing::Text(text) = message {
+                                run.ping = Some(Ping {
+                                    every: Duration::ZERO,
+                                    message: Some(text),
+                                });
+                            }
+                        }
+                        Err(problem) => prepared = prepared.and(Err(problem)),
+                    }
+                }
+                if let Some(ping) = ping {
+                    let every = Duration::from_millis(u64::from(ping.every_ms.max(10)));
+                    let message = run.ping.take().and_then(|p| p.message);
+                    run.ping = Some(Ping { every, message });
+                }
+                (prepared, *reconnect, Some(run))
+            }
         };
 
         let mut state = self.state();
@@ -193,7 +238,7 @@ impl Registry {
         let number = state.last_number;
         let entry = Entry {
             number,
-            log: Arc::new(Mutex::new(Log::new(target.mapping, subprotocols.is_none()))),
+            log: Arc::new(Mutex::new(Log::new(target.mapping, socket_run.is_none()))),
             cancel: CancellationToken::new(),
             done: Arc::new(AtomicBool::new(false)),
             socket: Socket::default(),
@@ -206,19 +251,15 @@ impl Registry {
             events,
             timing: self.timing,
         });
-        match subprotocols {
+        match socket_run {
             None => {
                 tokio::spawn(async move {
                     session.run(prepared, settings, reconnect).await;
                     drop(server);
                 });
             }
-            Some(subprotocols) => {
-                let run = WebSocketRun {
-                    subprotocols,
-                    reconnect,
-                    socket: Arc::clone(&entry.socket),
-                };
+            Some(mut run) => {
+                run.socket = Arc::clone(&entry.socket);
                 tokio::spawn(session.run_websocket(prepared, settings, run));
             }
         }
@@ -270,17 +311,17 @@ impl Registry {
         connection_id: &str,
         session: u64,
         payload: StreamPayload,
+        variables: &StreamVariables,
     ) -> Result<(), Failure> {
-        let message = match payload {
-            StreamPayload::Text { text } => Outgoing::Text(text),
-            StreamPayload::Base64 { data } => Outgoing::Binary(
-                STANDARD
-                    .decode(data.trim())
-                    .map_err(|_| Failure::Validation("The data is not valid Base64.".to_owned()))?,
-            ),
-        };
+        let (message, secrets) = prepare_message(&payload, variables)
+            .map_err(|problem| Failure::Validation(problem.message))?;
         let (done, answer) = oneshot::channel();
-        self.command(connection_id, session, Command::Send { message, done })?;
+        let send = Command::Send {
+            message,
+            secrets,
+            done,
+        };
+        self.command(connection_id, session, send)?;
         answer.await.unwrap_or_else(|_| Err(not_connected()))
     }
 

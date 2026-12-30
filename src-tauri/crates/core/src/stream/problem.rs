@@ -1,6 +1,5 @@
 //! Why a stream could not be opened or ended, in the app's words.
 
-use super::MAX_MESSAGE_BYTES;
 use super::model::{StreamProblem, StreamProblemReason as Reason, StreamReply};
 use crate::http::NetworkProblem;
 
@@ -112,12 +111,19 @@ pub fn ended() -> StreamProblem {
     problem(Reason::ConnectionLost, "The server ended the stream.")
 }
 
-pub fn too_large() -> StreamProblem {
+fn size(bytes: usize) -> String {
+    match bytes {
+        b if b >= 1024 * 1024 => format!("{} MB", b / (1024 * 1024)),
+        b => format!("{} KB", b.div_ceil(1024)),
+    }
+}
+
+pub fn too_large(limit: usize) -> StreamProblem {
     problem(
         Reason::MessageTooLarge,
         format!(
-            "A message was larger than {} MB, so the connection was closed.",
-            MAX_MESSAGE_BYTES / (1024 * 1024)
+            "A message was larger than {}, so the connection was closed.",
+            size(limit)
         ),
     )
 }

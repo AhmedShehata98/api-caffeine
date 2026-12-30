@@ -11,8 +11,10 @@ import {
   type HttpRequestDraft,
   type SecretColumn,
 } from "../../../requests/requests";
-import { headerKey, isVariableReference, subprotocolList, type ConnectionDraft, type StreamProtocol } from "../../services/models";
+import { headerKey, isVariableReference, type ConnectionDraft, type StreamProtocol } from "../../services/models";
+import { MessagesEditor } from "./MessagesEditor";
 import { SetupSection } from "./SetupSection";
+import { SocketOptions, socketSummary } from "./SocketOptions";
 
 interface Props {
   protocol: StreamProtocol;
@@ -41,10 +43,15 @@ function names(rows: HttpRequestDraft["headers"]): string {
   return list.length === 0 ? "None" : list.join(", ");
 }
 
+function messagesValue(messages: ConnectionDraft["messages"]): string {
+  if (messages.length === 0) return "None";
+  const first = messages.filter((m) => m.onConnect).length;
+  return `${messages.length} saved${first > 0 ? ` · ${first} on connect` : ""}`;
+}
+
 export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: Props) {
   const { request } = draft;
   const webSocket = protocol === "websocket";
-  const subprotocols = subprotocolList(draft.subprotocols);
   const patch = (change: Partial<HttpRequestDraft>) =>
     onChange((d) => ({ ...d, request: { ...d.request, ...change } }));
 
@@ -122,24 +129,24 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange }: P
             </div>
           </SetupSection>
         )}
+        {webSocket ? (
+          <SetupSection title="Messages" value={messagesValue(draft.messages)}>
+            <MessagesEditor
+              messages={draft.messages}
+              onChange={(change) => onChange((d) => ({ ...d, messages: change(d.messages) }))}
+            />
+          </SetupSection>
+        ) : null}
         <SetupSection
           title="Options"
           value={[
-            ...(webSocket && subprotocols.length > 0 ? [subprotocols.join(", ")] : []),
+            ...(webSocket ? socketSummary(draft) : []),
             `Reconnect ${draft.reconnect ? "on" : "off"}`,
             `notice after ${draft.silenceSeconds} s of silence`,
           ].join(" · ")}
         >
           <div className="flex flex-col gap-2 p-3">
-            {webSocket ? (
-              <TextField
-                label="Subprotocols"
-                helper="Names offered to the server, separated by commas."
-                placeholder="Example: chat.v2, json"
-                value={draft.subprotocols}
-                onChange={(e) => onChange((d) => ({ ...d, subprotocols: e.target.value }))}
-              />
-            ) : null}
+            {webSocket ? <SocketOptions draft={draft} onChange={onChange} /> : null}
             <Switch
               label="Reconnect when the connection is lost"
               description={

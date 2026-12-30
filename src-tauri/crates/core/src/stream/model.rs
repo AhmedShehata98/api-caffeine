@@ -93,7 +93,11 @@ pub struct StreamField {
 }
 
 #[derive(Clone, Deserialize, TS)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 #[ts(export, export_to = "stream.ts")]
 pub enum StreamKind {
     Sse {
@@ -106,7 +110,23 @@ pub enum StreamKind {
         reconnect: bool,
         /// Offered to the server, in order of preference.
         subprotocols: Vec<String>,
+        /// Sent after each connect, in order.
+        on_connect: Vec<StreamPayload>,
+        /// `None`: the app sends no pings of its own.
+        ping: Option<StreamPing>,
+        /// The largest message either side may send; never more than the app's own limit.
+        max_message_bytes: Option<u32>,
     },
+}
+
+/// What keeps a WebSocket busy, so a dead connection is noticed.
+#[derive(Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamPing {
+    pub every_ms: u32,
+    /// Sent as a text message instead of a ping frame, for servers that need one.
+    pub message: Option<String>,
 }
 
 /// What to send over an open WebSocket.
@@ -162,6 +182,8 @@ pub enum StreamStatus {
     Connecting,
     Live {
         handshake: StreamHandshake,
+        /// A WebSocket ping has not been answered in time.
+        unresponsive: bool,
     },
     Reconnecting {
         attempt: u32,
@@ -247,6 +269,8 @@ pub enum StreamProblemReason {
     Refused,
     /// The server broke the WebSocket protocol.
     Protocol,
+    /// A message set to send on connect cannot be sent.
+    InvalidMessage,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -270,6 +294,10 @@ pub enum StreamRowKind {
     Open,
     /// A WebSocket closed with a close frame, or was dropped by the user.
     Close,
+    /// A ping, sent or received.
+    Ping,
+    /// The answer to our ping.
+    Pong,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

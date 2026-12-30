@@ -92,7 +92,9 @@ async fn live(receiver: &mut UnboundedReceiver<StreamStatus>) -> url::Url {
     loop {
         match next(receiver).await {
             StreamStatus::Connecting => {}
-            StreamStatus::Live { handshake } => return url::Url::parse(&handshake.url).unwrap(),
+            StreamStatus::Live { handshake, .. } => {
+                return url::Url::parse(&handshake.url).unwrap();
+            }
             other => panic!("not live: {other:?}"),
         }
     }
