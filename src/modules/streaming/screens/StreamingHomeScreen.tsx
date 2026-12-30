@@ -1,7 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
 
-import { outlinedButtonClass } from "../../../components/buttons";
 import { askConfirm, askName } from "../../../components/dialog/dialogs";
 import { ErrorView, LoadingView } from "../../../components/StateView";
 import { showFailure } from "../../../components/toast/toast";
@@ -11,7 +9,9 @@ import { useCanEdit, useCurrentProject } from "../../project/project";
 import { AddressField } from "../components/home/AddressField";
 import { ConnectionList } from "../components/home/ConnectionList";
 import { PracticeCards } from "../components/home/PracticeCards";
+import { statusLabel } from "../components/connection-bar/SessionStatus";
 import { ProtocolTabs } from "../components/ProtocolTabs";
+import { paneClass } from "../components/styles";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { streamController } from "../services/controller";
@@ -52,8 +52,14 @@ async function remove(connection: StreamConnection) {
 }
 
 const homes = {
-  sse: { title: "Server-sent events", about: "Connect to an event stream and see every message as it came." },
-  websocket: { title: "WebSocket", about: "Open a socket, send messages and see everything that goes both ways." },
+  sse: {
+    title: "Read a stream",
+    about: "One request, many events. Watch an AI answer grow, or see events the way your app would.",
+  },
+  websocket: {
+    title: "Talk both ways",
+    about: "Open a WebSocket or a Socket.IO connection as several users at once, and see who gets what.",
+  },
 };
 
 /** The home of a protocol: open an address, or one of the saved connections. */
@@ -72,55 +78,50 @@ export function StreamingHomeScreen() {
     void navigate({ to: connectionPath, params: { protocol: under, connectionId } });
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col bg-stream-page">
       <ProtocolTabs current={protocol} />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
-        <header className="flex items-start gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-headline text-headline-s">{homes[protocol].title}</h1>
-            <p className="text-sm text-on-surface-variant">{homes[protocol].about}</p>
+      <div className="min-h-0 flex-1 px-2 pt-1 pb-2">
+        <div className={`${paneClass} @container h-full overflow-y-auto`}>
+          <div className="mx-auto flex w-full max-w-[55rem] flex-col gap-3 px-8 pt-9 pb-10 @max-[700px]:px-4 @max-[700px]:py-6">
+            <header>
+              <h1 className="font-headline text-[2.8125rem] leading-[3.25rem] tracking-tight text-balance @max-[700px]:text-headline-l">
+                {homes[protocol].title}
+              </h1>
+              <p className="mt-2 max-w-[60ch] text-base text-on-surface-variant">{homes[protocol].about}</p>
+            </header>
+            <AddressField
+              protocol={protocol}
+              onOpen={(read) => projectId !== undefined && show(openNew(projectId, read.draft, read.protocol), read.protocol)}
+            />
+            <PracticeCards
+              protocol={protocol}
+              onStart={(example) => {
+                if (projectId === undefined) return;
+                const id = openPractice(projectId, protocol, example);
+                void connect(id);
+                show(id);
+              }}
+            />
+            {query.isPending ? <LoadingView label="Loading connections…" /> : null}
+            {query.isError ? <ErrorView message={failureMessage(query.error)} onRetry={() => void query.refetch()} /> : null}
+            {query.isSuccess ? (
+              <ConnectionList
+                connections={connections}
+                canEdit={canEdit}
+                markOf={(id) => markOfSession(sessions[id])}
+                stateOf={(id) => statusLabel(sessions[id])}
+                onOpen={(c) => show(c.id)}
+                onRename={(c) => void rename(c)}
+                onDuplicate={(c) =>
+                  void streamController
+                    .duplicate(c, all.map((x) => x.draft.name))
+                    .then(report)
+                }
+                onDelete={(c) => void remove(c)}
+              />
+            ) : null}
           </div>
-          <button
-            type="button"
-            className={outlinedButtonClass}
-            disabled={projectId === undefined}
-            onClick={() => projectId !== undefined && show(openNew(projectId, undefined, protocol))}
-          >
-            <Plus size={18} aria-hidden /> New connection
-          </button>
-        </header>
-        <AddressField
-          protocol={protocol}
-          onOpen={(read) => projectId !== undefined && show(openNew(projectId, read.draft, read.protocol), read.protocol)}
-        />
-        <PracticeCards
-          protocol={protocol}
-          onStart={(example) => {
-            if (projectId === undefined) return;
-            const id = openPractice(projectId, protocol, example);
-            void connect(id);
-            show(id);
-          }}
-        />
-        {query.isPending ? <LoadingView label="Loading connections…" /> : null}
-        {query.isError ? <ErrorView message={failureMessage(query.error)} onRetry={() => void query.refetch()} /> : null}
-        {query.isSuccess ? (
-          <ConnectionList
-            connections={connections}
-            canEdit={canEdit}
-            markOf={(id) => markOfSession(sessions[id])}
-            onOpen={(c) => show(c.id)}
-            onRename={(c) => void rename(c)}
-            onDuplicate={(c) =>
-              void streamController
-                .duplicate(c, all.map((x) => x.draft.name))
-                .then(report)
-            }
-            onDelete={(c) => void remove(c)}
-          />
-        ) : null}
-      </div>
+        </div>
       </div>
     </div>
   );

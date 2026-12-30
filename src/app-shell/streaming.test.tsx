@@ -163,7 +163,7 @@ const address = () => screen.getByRole("textbox", { name: "Address or cURL comma
 
 async function openHome() {
   render(<App router={createAppRouter("/streaming")} />);
-  await screen.findByRole("heading", { name: "Server-sent events" });
+  await screen.findByRole("heading", { name: "Read a stream" });
   await screen.findByRole("heading", { name: "Your connections" });
 }
 
@@ -396,7 +396,7 @@ describe("Streaming", () => {
   async function openSocketHome() {
     await openHome();
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
-    await screen.findByRole("heading", { name: "WebSocket" });
+    await screen.findByRole("heading", { name: "Talk both ways" });
   }
 
   const socketStatus = { state: "live", handshake: { ...handshake, status: 101, subprotocol: "chat.v2" } };
@@ -520,11 +520,11 @@ describe("Streaming", () => {
     await openSocketHome();
     await openPasted("wss://api.test/chat");
     await userEvent.click(screen.getByRole("button", { name: "SSE" }));
-    await screen.findByRole("heading", { name: "Server-sent events" });
+    await screen.findByRole("heading", { name: "Read a stream" });
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
     await screen.findByRole("heading", { name: "Ready to connect" });
     await userEvent.click(screen.getByRole("button", { name: "WebSocket" }));
-    await screen.findByRole("heading", { name: "WebSocket" });
+    await screen.findByRole("heading", { name: "Talk both ways" });
   });
 
   it("keeps messages with the connection, sends them on connect and with one click", async () => {
