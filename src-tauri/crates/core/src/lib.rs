@@ -27,3 +27,4 @@ pub mod settings;
 pub mod sse;
 pub mod stream;
 pub mod variables;
+pub mod websocket;
