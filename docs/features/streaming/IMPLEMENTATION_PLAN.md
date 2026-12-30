@@ -737,3 +737,57 @@ forked. Our own codec covers Engine.IO 4 and Socket.IO 5 packets, and reuses the
 - **GraphQL.** Slice 5 of GraphQL now only adds subscriptions on the built engine.
 - **Module size.** `streaming` grows by about a third. Keep the `kebab-case` subfolders.
 
+
+## 16. Release 3: checks and failure tests
+
+_Status: proposed (2026-12-30), written when the owner asked to continue the releases._
+
+Stories ST-19 to ST-22; requirements FR-16, FR-38, FR-40, FR-68, FR-90 to FR-94 and FR-102; screens S12 and S13.
+
+### 16.1 Decisions
+
+| # | Decision | Why |
+| --- | --- | --- |
+| C1 | Checks on messages are worked out in Rust, on the log, as rows arrive | Only the core has whole messages, and a result must not change when old rows are dropped |
+| C2 | One command, `stream_check(id, session, checks)`, returns the results. Other definitions than last time replay the kept rows | No second copy of the definitions to keep in step |
+| C3 | "Delivery within" is worked out in the UI, from `services/delivery.ts` | The matching by ID is there already (§15, slice 7) |
+| C4 | A check is `passed`, `failed` or `waiting`, with one sentence of what was measured. A failure stays | A late success must not hide a failure |
+| C5 | Checks are saved in the `checks` column; no migration. A kind the app does not know is kept and listed as not supported | Older builds must not delete newer checks |
+| C6 | A new connection starts with the checks of its preview. A saved one with none keeps none | S12; no surprise failures on existing connections |
+| C7 | A script (FR-94) is the sent messages with their gaps, saved in `settings.script` | Shared with the project like saved messages |
+| C8 | Failure tests ask first when the active environment is marked production (`isProduction`) | FR-93 |
+
+### 16.2 Slices
+
+One branch for each, `feat/streaming-checks-<name>`, started from `streaming` and merged back into it.
+
+| # | Slice | Covers | Tests |
+| --- | --- | --- | --- |
+| 1 | Check engine: `stream/checks.rs`, types, command, wrapper | ST-19 (core), FR-90 | Each kind: passed, failed, waiting; replay; dropped rows |
+| 2 | Checks tab: results, badge, add, edit, remove, defaults, save; delivery check; "Check this" on a message | ST-19, FR-91, S12 | Component tests for each state, viewer, axe |
+| 3 | Test a failure: drop, invalid JSON, unknown event, burst, stop reading, ignore pings; production question | ST-20, FR-92, FR-93, S13 | Each action against a test server |
+| 4 | Drop and resume for SSE with lost and repeated IDs; practice server misbehaves on request | ST-20, FR-38, FR-102 | Skipped and repeated IDs |
+| 5 | Export a session as JSON Lines through a Rust save dialog | ST-22, FR-16 | Secrets masked; one line for each row |
+| 6 | Run a session again | ST-21, FR-94 | Same messages, same gaps, checks run |
+| 7 | Newline-delimited JSON streams; binary Socket.IO arguments | FR-40, FR-68 | Fixtures and the Node test server |
+| 8 | Finish: both themes, 1024 × 640, keyboard, `a11y-e2e.mjs`, hand-off | | |
+
+### 16.3 Acceptance criteria
+
+**ST-19 Checks**
+
+- Given the check "`$.type` is `ready` within 2 s", then it says Waiting until a match or 2 s pass, then Passed with the time or Failed.
+- Given "Never silent for more than 3 s", when 4 s pass without a received message on a live connection, then it says Failed with the longest silence.
+- Given "Every message is JSON" and one received message that is not, then it says Failed and names how many.
+- Given "Closes with 1000" while connected, then it says Waiting.
+- Given I am a viewer, then I can add checks for this session, and Save is missing.
+
+**ST-20 Break the connection on purpose**
+
+- Failure tests are offered only while live, and each says what it will do and what to look for.
+- Given "Drop and resume" on a stream with event IDs, then it lists every lost or repeated ID, or says there are none.
+- Given a production environment, then a test asks first.
+
+**ST-21 Run again:** the same messages go out with the same gaps (each gap at most 10 s), and the checks start over.
+
+**ST-22 Export:** the file has every kept row with its whole message, secrets are masked, and the app says that message contents are included.
