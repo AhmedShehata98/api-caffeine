@@ -335,6 +335,32 @@ impl Log {
         Some(json.unwrap_or(data))
     }
 
+    /// Every kept row with its whole content, one JSON object per line. Secrets were
+    /// masked before the rows were kept. `names` are the participants, in their order.
+    pub fn export(&self, names: &[&str]) -> String {
+        let mut lines = String::new();
+        for Entry { row, raw } in &self.entries {
+            let line = serde_json::json!({
+                "sequence": row.sequence,
+                "atMs": row.at_ms,
+                "direction": row.direction,
+                "kind": row.kind,
+                "format": row.format,
+                "participant": row.participant,
+                "name": names.get(usize::from(row.participant)).filter(|n| !n.is_empty()),
+                "event": row.event,
+                "eventId": row.event_id,
+                "retryMs": row.retry_ms,
+                "size": row.size,
+                // A row about the connection has only its sentence.
+                "data": if raw.is_empty() { &row.extract } else { raw },
+            });
+            lines.push_str(&line.to_string());
+            lines.push('\n');
+        }
+        lines
+    }
+
     /// Sequence numbers of the rows that contain `text`, ignoring case.
     pub fn search(&self, text: &str) -> Vec<u64> {
         let needle = text.to_lowercase();
@@ -360,6 +386,26 @@ mod tests {
             extract: raw.to_owned(),
             ..NewRow::new(StreamRowKind::Message)
         }
+    }
+
+    #[test]
+    fn an_export_has_one_line_for_each_kept_row_with_its_whole_content() {
+        let mut log = Log::new(StreamMapping::default(), Framing::Plain);
+        log.push(message("{\"text\":\"two\nlines\"}"));
+        log.push(NewRow {
+            extract: "Reconnected".to_owned(),
+            ..NewRow::new(StreamRowKind::Resume)
+        });
+        let export = log.export(&["Ali"]);
+        let lines: Vec<serde_json::Value> = export
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0]["data"], "{\"text\":\"two\nlines\"}");
+        assert_eq!(lines[0]["name"], "Ali");
+        assert_eq!(lines[1]["data"], "Reconnected");
+        assert_eq!(lines[1]["kind"], "resume");
     }
 
     #[test]

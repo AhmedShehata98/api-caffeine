@@ -68,6 +68,7 @@
     "allow-stream-close",
     "allow-stream-drop",
     "allow-stream-fault",
+    "allow-stream-export",
     "allow-stream-join",
     "allow-mcp-set-scope",
     "allow-mcp-validate-server",

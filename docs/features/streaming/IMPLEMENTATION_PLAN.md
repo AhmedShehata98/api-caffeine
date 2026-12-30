@@ -838,3 +838,14 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
 - "Lose next" of the prototype (a WebSocket chat) is not built; FR-102 does not ask for it.
 - Tried in the running app (2026-12-30, Windows) on the notifications example: drop and resume, skip an ID, go silent
   and refuse the reconnect behaved; close early ended the stream with reconnecting off.
+
+**Slice 5 as built** (2026-12-30, `feat/streaming-checks-export`):
+
+- "Export session…" is in the connection's "More" menu, also for a viewer, and is off until the session has a row.
+- It first says that the file holds every kept message and that secrets are masked. `stream_export` then opens the
+  system's save dialog and writes the file; the webview never sees a path.
+- One JSON object per row: `sequence`, `atMs`, `direction`, `kind`, `format`, `participant`, `name`, `event`,
+  `eventId`, `retryMs`, `size` and `data` (the message as it came, already masked; the sentence for a connection row).
+  Rows the log has dropped are not in it.
+- Tried in the running app (2026-12-30, Windows) on the notifications example: 39 rows written and parsed. A session
+  with a secret was not exported in the app.

@@ -35,6 +35,7 @@ import { largeTonalButtonClass, paneClass } from "../components/styles";
 import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
+import { exportSession } from "../services/exportSession";
 import { eventStreamTests, failureTests } from "../services/failureTests";
 import { applyMapping } from "../services/mapping";
 import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName, toSocketIo } from "../services/models";
@@ -421,6 +422,11 @@ export function ConnectionScreen() {
           onChange={edit}
           onSave={() => void saveConnection(id)}
           onBack={home}
+          onExport={
+            session && session.number !== null && session.head > 0
+              ? () => void exportSession(id, sessionNumber, open.draft.name)
+              : null
+          }
           switcher={
             <ConnectionSwitcher
               name={open.draft.name}

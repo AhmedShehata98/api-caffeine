@@ -92,6 +92,24 @@ struct Entry {
     practice: Option<Weak<Practice>>,
 }
 
+/// A file name for the export, from the connection's name.
+pub fn export_name(connection: &str) -> String {
+    let safe: String = connection
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || " -_.".contains(c) {
+                c
+            } else {
+                '-'
+            }
+        })
+        .take(60)
+        .collect();
+    let safe = safe.trim_matches([' ', '.', '-']);
+    let safe = if safe.is_empty() { "session" } else { safe };
+    format!("{safe}.jsonl")
+}
+
 impl Entry {
     fn live(&self) -> bool {
         self.members.iter().any(Member::running)
@@ -846,6 +864,22 @@ impl Registry {
     }
 
     /// Uses other field paths for the messages already kept and those to come.
+    /// The session as JSON Lines (FR-16).
+    pub fn export(&self, connection_id: &str, session: u64) -> Result<String, Failure> {
+        let log = self.log_of(connection_id, session)?;
+        let names: Vec<String> = self
+            .state()
+            .sessions
+            .get(connection_id)
+            .map(|entry| {
+                let members = entry.members.iter();
+                members.map(|m| m.participant.name.clone()).collect()
+            })
+            .unwrap_or_default();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        Ok(lock(&log).export(&names))
+    }
+
     pub fn set_mapping(
         &self,
         connection_id: &str,
@@ -921,6 +955,13 @@ mod tests {
             self.0.lock().unwrap().remove(key);
             Ok(())
         }
+    }
+
+    #[test]
+    fn an_export_is_named_after_the_connection_without_path_characters() {
+        assert_eq!(export_name("Orders: live"), "Orders- live.jsonl");
+        assert_eq!(export_name("../a\\b:c"), "a-b-c.jsonl");
+        assert_eq!(export_name(" ... "), "session.jsonl");
     }
 
     fn values() -> BTreeMap<String, String> {
