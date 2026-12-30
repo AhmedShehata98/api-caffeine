@@ -20,7 +20,7 @@ use super::super::problem;
 use super::super::session::{Session, lock};
 use super::super::ws_client::LONGEST_STALL;
 use super::super::ws_client::{
-    Command, Outgoing, WebSocketRun, by_user, close_text, closed, connect_problem, hex, set,
+    Command, Outgoing, WebSocketRun, by_user, close_text, closed, connect_problem, hex, masked, set,
 };
 use super::packet::{self, Engine, Kind, Packet};
 use super::transport::{self, Frame, Link, OpenError, Request};
@@ -61,7 +61,17 @@ pub struct Recovery {
 struct Acks {
     next: u64,
     waiting: BTreeMap<u64, (String, Instant)>,
+    /// A binary event whose frames are still coming.
+    partial: Option<Partial>,
 }
+
+struct Partial {
+    packet: Packet,
+    bytes: Vec<Vec<u8>>,
+}
+
+/// More than this is not joined; each frame is then listed by itself.
+const MAX_ATTACHMENTS: usize = 32;
 
 enum End {
     /// Closed or dropped by the user.
@@ -79,7 +89,7 @@ struct Joined {
     ping_wait: Duration,
     handshake: StreamHandshake,
     /// Events sent to us while we were away, which come before the answer.
-    missed: Vec<String>,
+    missed: Vec<Frame>,
     pid: Option<String>,
 }
 
@@ -152,12 +162,28 @@ impl Session {
         };
         let mut data = vec![Value::from(name.as_str())];
         data.extend(args.iter().cloned());
-        let mut packet = Packet::new(Kind::Event, namespace, Some(Value::Array(data)));
+        let mut data = Value::Array(data);
+        let mut packet = Packet::new(Kind::Event, namespace, Some(data.clone()));
         if *ack {
             packet.id = Some(acks.next);
         }
+        // What is shown: the arguments as written, bytes included.
         let text = packet.encode();
-        link.send(text.clone()).await?;
+        let mut attachments = Vec::new();
+        packet::detach(&mut data, &mut attachments).ok_or_else(|| {
+            Failure::Validation("A \"$binary\" value must be Base64 text.".into())
+        })?;
+        if attachments.is_empty() {
+            link.send(text.clone()).await?;
+        } else {
+            packet.kind = Kind::BinaryEvent;
+            packet.attachments = attachments.len();
+            packet.data = Some(data);
+            link.send(packet.encode()).await?;
+            for bytes in attachments {
+                link.send_binary(bytes).await?;
+            }
+        }
         if let Some(id) = packet.id {
             acks.next += 1;
             acks.waiting.insert(id, (name.clone(), Instant::now()));
@@ -270,8 +296,14 @@ impl Session {
             let mut missed = Vec::new();
             loop {
                 let frame = link.next().await.ok_or(JoinError::Cancelled)?;
-                let Frame::Packet(text) = frame else {
-                    return Err(JoinError::Problem(problem::lost()));
+                let text = match frame {
+                    Frame::Packet(text) => text,
+                    // Belongs to an event that came before the join was answered.
+                    Frame::Binary(data) => {
+                        missed.push(Frame::Binary(data));
+                        continue;
+                    }
+                    _ => return Err(JoinError::Problem(problem::lost())),
                 };
                 match packet::engine(&text) {
                     Some(Engine::Ping(data)) => {
@@ -297,7 +329,9 @@ impl Session {
                                     .map(str::to_owned);
                                 return Ok((std::mem::take(&mut missed), pid));
                             }
-                            Kind::Event | Kind::BinaryEvent => missed.push(text.clone()),
+                            Kind::Event | Kind::BinaryEvent => {
+                                missed.push(Frame::Packet(text.clone()));
+                            }
                             Kind::ConnectError => {
                                 return Err(JoinError::Problem(refusal(
                                     namespace,
@@ -350,7 +384,11 @@ impl Session {
             None,
         );
         if recovered {
-            let count = joined.missed.len();
+            let count = joined
+                .missed
+                .iter()
+                .filter(|frame| matches!(frame, Frame::Packet(_)))
+                .count();
             let events = if count == 1 { "event" } else { "events" };
             let said = format!("Recovered the session, {count} missed {events}");
             self.note(StreamRowKind::Resume, &said, None);
@@ -380,9 +418,17 @@ impl Session {
             handshake,
             unresponsive: false,
         });
-        for text in &missed {
-            if let Some(message) = text.strip_prefix('4') {
-                self.received(text, message, options, &mut acks);
+        for frame in missed {
+            match frame {
+                Frame::Packet(text) => {
+                    if let Some(message) = text.strip_prefix('4') {
+                        self.received(&text, message, options, &mut acks);
+                    }
+                }
+                Frame::Binary(data) => {
+                    self.attached(data, options, &mut acks);
+                }
+                _ => {}
             }
         }
         for message in &run.on_connect {
@@ -473,7 +519,11 @@ impl Session {
                             _ => {}
                         }
                     }
-                    Some(Frame::Binary(data)) => self.record_binary(&data),
+                    Some(Frame::Binary(data)) => {
+                        if let Some(end) = self.attached(data, options, &mut acks) {
+                            return end;
+                        }
+                    }
                     Some(Frame::Closed { code, reason }) => {
                         let reason = self.sanitizer.known(&reason);
                         self.record_close(StreamDirection::Received, close_text(code, &reason));
@@ -499,6 +549,31 @@ impl Session {
         }
     }
 
+    /// A binary frame: part of the event before it, which is read once all are in.
+    fn attached(&mut self, data: Vec<u8>, options: &SocketIoRun, acks: &mut Acks) -> Option<End> {
+        let Some(mut partial) = acks.partial.take() else {
+            self.record_binary(&data);
+            return None;
+        };
+        partial.bytes.push(masked(&data, &self.sanitizer));
+        let mut packet = partial.packet;
+        if partial.bytes.len() < packet.attachments {
+            partial.packet = packet;
+            acks.partial = Some(partial);
+            return None;
+        }
+        if let Some(data) = &mut packet.data {
+            packet::attach(data, &partial.bytes);
+        }
+        packet.kind = match packet.kind {
+            Kind::BinaryAck => Kind::Ack,
+            _ => Kind::Event,
+        };
+        packet.attachments = 0;
+        let text = packet.encode();
+        self.received(&text, &text[1..], options, acks)
+    }
+
     /// One Socket.IO packet of the namespace.
     fn received(
         &mut self,
@@ -517,6 +592,14 @@ impl Session {
             );
             return None;
         };
+        // Held even for another namespace, so that its frames are not taken for ours.
+        if (1..=MAX_ATTACHMENTS).contains(&packet.attachments) {
+            acks.partial = Some(Partial {
+                packet,
+                bytes: Vec::new(),
+            });
+            return None;
+        }
         if packet.namespace != options.namespace {
             return None;
         }

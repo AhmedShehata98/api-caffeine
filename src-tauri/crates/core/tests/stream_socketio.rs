@@ -14,9 +14,9 @@ use api_caffeine_core::request::{
 };
 use api_caffeine_core::secrets::SecretStore;
 use api_caffeine_core::stream::model::{
-    SocketIoTransport, StreamClosedBy, StreamDirection, StreamEvent, StreamFault, StreamFormat,
-    StreamKind, StreamParticipant, StreamPayload, StreamProblemReason as Reason, StreamRow,
-    StreamRowKind, StreamSocketIo, StreamStatus, StreamTarget, StreamVariables,
+    SocketIoTransport, StreamClosedBy, StreamDirection, StreamEvent, StreamFault, StreamKind,
+    StreamParticipant, StreamPayload, StreamProblemReason as Reason, StreamRow, StreamRowKind,
+    StreamSocketIo, StreamStatus, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, Timing};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -306,6 +306,26 @@ async fn each_transport_joins_and_passes_events_both_ways() {
 }
 
 #[tokio::test]
+async fn binary_arguments_are_sent_and_read_as_base64() {
+    let peer = Peer::start();
+    for transport in [SocketIoTransport::Websocket, SocketIoTransport::Polling] {
+        let mut h = Harness::connect(&peer.url, joined("support", transport));
+        h.live().await;
+        h.emit("upload", &[r#"{"$binary":"AAH/"}"#], false)
+            .await
+            .unwrap();
+        let back = h.event("uploaded").await;
+        assert_eq!(
+            back.extract, r#"{"size":3,"body":{"$binary":"AAH/"}}"#,
+            "{transport:?}"
+        );
+        let bad = h.emit("upload", &[r#"{"$binary":"?"}"#], false).await;
+        assert!(bad.is_err());
+        h.registry.disconnect("c1");
+    }
+}
+
+#[tokio::test]
 async fn an_acknowledgement_or_its_absence_is_recorded() {
     let peer = Peer::start();
     let mut socketio = joined("/support", SocketIoTransport::Upgrade);
@@ -331,8 +351,8 @@ async fn an_acknowledgement_or_its_absence_is_recorded() {
     assert!(h.event("question").await.event_id.is_some());
 
     h.emit("bytes", &[], false).await.unwrap();
-    let bytes = h.row(|r| r.format == StreamFormat::Binary).await;
-    assert_eq!(bytes.extract, "00 ff 07");
+    let bytes = h.event("file").await;
+    assert_eq!(bytes.extract, r#"{"$binary":"AP8H"}"#);
 
     let wrong = h.emit("message", &["not json"], false).await;
     assert!(matches!(wrong, Err(Failure::Validation(_))));

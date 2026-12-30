@@ -19,10 +19,25 @@ use super::sse_client::{self, Attempt, Opened};
 use crate::http::{NetworkSettings, build_client};
 use crate::mcp::sanitizer::Sanitizer;
 use crate::request::PreparedRequest;
-use crate::sse::{SseItem, SseParser};
+use crate::sse::{LineParser, Malformed, SseItem, SseParser};
 
 /// Where events go. Called from the session's task.
 pub type Events = Arc<dyn Fn(StreamEvent) + Send + Sync>;
+
+/// How a stream is cut into messages.
+enum Parser {
+    Events(SseParser),
+    Lines(LineParser),
+}
+
+impl Parser {
+    fn next_item(&mut self, input: &mut &[u8]) -> Result<Option<SseItem>, Malformed> {
+        match self {
+            Parser::Events(parser) => parser.next_item(input),
+            Parser::Lines(parser) => parser.next_item(input),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct Timing {
@@ -209,8 +224,12 @@ impl Session {
         }
     }
 
-    async fn read(&mut self, mut response: Response) -> End {
-        let mut parser = SseParser::recording(MAX_MESSAGE_BYTES);
+    async fn read(&mut self, mut response: Response, lines: bool) -> End {
+        let mut parser = if lines {
+            Parser::Lines(LineParser::new(MAX_MESSAGE_BYTES))
+        } else {
+            Parser::Events(SseParser::recording(MAX_MESSAGE_BYTES))
+        };
         // Registered now, so a drop asked while a chunk is being read is not missed.
         let dropped = Arc::clone(&self.dropped);
         let dropped = dropped.notified();
@@ -237,7 +256,14 @@ impl Session {
                             self.tick();
                         }
                     }
-                    Ok(None) => return End::Finished,
+                    Ok(None) => {
+                        if let Parser::Lines(lines) = &mut parser
+                            && let Some(item) = lines.finish()
+                        {
+                            self.record(item);
+                        }
+                        return End::Finished;
+                    }
                     Err(_) => return End::Broken,
                 },
                 () = tokio::time::sleep_until(due), if self.dirty => self.tick(),
@@ -282,7 +308,7 @@ impl Session {
             };
             let problem: StreamProblem = match opened {
                 Ok(Opened::Stop) => return closed(StreamClosedBy::ServerAskedToStop),
-                Ok(Opened::Stream(response, handshake)) => {
+                Ok(Opened::Stream(response, handshake, lines)) => {
                     if was_live {
                         self.note(StreamRowKind::Resume, "Reconnected", None);
                     }
@@ -293,7 +319,7 @@ impl Session {
                         handshake,
                         unresponsive: false,
                     });
-                    match self.read(response).await {
+                    match self.read(response, lines).await {
                         End::Cancelled => return closed(StreamClosedBy::User),
                         End::TooLarge => {
                             return StreamStatus::Lost {

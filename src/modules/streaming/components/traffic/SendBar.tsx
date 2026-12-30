@@ -174,7 +174,7 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
           rows={1}
           spellCheck={false}
           value={text}
-          placeholder={live ? (socketIo ? 'Example: {"text":"hello"}, 2' : placeholders[format]) : "Connect to send"}
+          placeholder={live ? (socketIo ? 'Example: {"text":"hello"}, 2, {"$binary":"AAH/"}' : placeholders[format]) : "Connect to send"}
           onChange={(e) => change({ text: e.target.value })}
           onKeyDown={(e) => {
             if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key === "Enter") {
