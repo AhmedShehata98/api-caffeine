@@ -49,7 +49,7 @@ export function ConnectionList({ connections, canEdit, markOf, stateOf, onOpen, 
               value={filter}
               placeholder="Filter connections"
               onChange={(e) => setFilter(e.target.value)}
-              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant"
+              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none! placeholder:text-on-surface-variant"
             />
           </label>
           <ul className={segmentedListClass}>

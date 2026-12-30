@@ -55,7 +55,7 @@ export function AddressField({ protocol, onOpen }: { protocol: StreamProtocol; o
               submit();
             }
           }}
-          className="min-w-0 flex-1 resize-none bg-transparent font-mono text-sm outline-none placeholder:font-sans placeholder:text-on-surface-variant"
+          className="min-w-0 flex-1 resize-none bg-transparent font-mono text-sm outline-none! placeholder:font-sans placeholder:text-on-surface-variant"
         />
         <button type="submit" className={`${filledButtonClass} h-12! shrink-0 self-end px-6!`} disabled={!value}>
           Open

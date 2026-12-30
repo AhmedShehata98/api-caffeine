@@ -9,13 +9,21 @@ export const defaultChatSend = '{"type":"message","text":"{{text}}","id":"{{$id}
 
 export interface Bubble {
   sequence: number;
+  atMs: number;
   own: boolean;
   sender: string;
   text: string;
 }
 
+/** The participant got or lost its connection. */
+export interface ConnectionLine {
+  sequence: number;
+  connected: boolean;
+}
+
 export interface Chat {
   bubbles: Bubble[];
+  lines: ConnectionLine[];
   /** The last typing notice that no message has followed. */
   typing: { sequence: number; sender: string } | null;
 }
@@ -24,10 +32,17 @@ export interface Chat {
 export function chatOf(rows: StreamRow[], participant: number): Chat {
   const bubbles: Bubble[] = [];
   const sent = new Set<string>();
+  const lines: ConnectionLine[] = [];
   let typing: Chat["typing"] = null;
   for (const row of rows) {
     const item = row.item;
-    if (row.participant !== participant || !item) continue;
+    if (row.participant !== participant) continue;
+    if (row.kind === "open" || row.kind === "resume" || row.kind === "close" || row.kind === "drop") {
+      const connected = row.kind === "open" || row.kind === "resume";
+      // Several notes of one step say the same; only a change is a line.
+      if (lines.at(-1)?.connected !== connected) lines.push({ sequence: row.sequence, connected });
+    }
+    if (!item) continue;
     const own = row.direction === "sent";
     if (item.type === "typing") {
       typing = { sequence: row.sequence, sender: item.sender ?? "Someone" };
@@ -40,9 +55,9 @@ export function chatOf(rows: StreamRow[], participant: number): Chat {
     }
     const sender = own ? "You" : (item.sender ?? "Server");
     if (typing?.sender === sender) typing = null;
-    bubbles.push({ sequence: row.sequence, own, sender, text: item.text });
+    bubbles.push({ sequence: row.sequence, atMs: row.atMs, own, sender, text: item.text });
   }
-  return { bubbles, typing };
+  return { bubbles, lines, typing };
 }
 
 /** Puts what was written in the server's own message format. */

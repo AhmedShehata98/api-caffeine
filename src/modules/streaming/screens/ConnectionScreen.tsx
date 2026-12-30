@@ -270,6 +270,8 @@ export function ConnectionScreen() {
       mapping={open.draft.mapping}
       selected={selected}
       over={over}
+      live={moment === null && session.status.state === "live"}
+      fieldsShown={fieldsShown}
       {...(webSocket
         ? {
             chat: (
@@ -288,9 +290,9 @@ export function ConnectionScreen() {
       onKind={(kind) => edit((d) => ({ ...d, mapping: { ...d.mapping, preview: kind } }))}
       onSelect={select}
       onFields={() => {
-        setFieldsShown(true);
+        setFieldsShown(!fieldsShown);
         setSetupShown(false);
-        setPane("traffic");
+        setPane(fieldsShown ? "preview" : "traffic");
       }}
       onShowRaw={() => {
         setTab("raw");

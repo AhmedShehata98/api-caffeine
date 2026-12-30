@@ -1,21 +1,20 @@
 import { SendHorizontal } from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "../Avatar";
-import { errorTextClass, fieldClass } from "../../../../components/forms";
+import { errorTextClass } from "../../../../components/forms";
 import { IconButton } from "../../../../components/IconButton";
 import type { StreamRow } from "../../../../lib/ipc/stream";
 import { chatOf, sendChat } from "../../services/chat";
 import { deliveriesOf, deliveryLimitMs, type Delivery } from "../../services/delivery";
 import { isOpen, type Session } from "../../store/sessions";
 import { ParticipantButton } from "../connection-bar/ParticipantButton";
-import { DeliveryLine } from "./DeliveryLine";
+import { pillClass } from "../styles";
+import { ChatBubbles } from "./ChatBubbles";
 
 const typingFor = 5000;
 /** Bubbles drawn in one window; drawing thousands stalls the app. Raw has them all. */
 const bubbleLimit = 200;
-/** Characters shown in a bubble; the details have the whole message. */
-const bubbleText = 1000;
 
 interface Props {
   connectionId: string;
@@ -68,7 +67,7 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
   const name = several ? (names[index] ?? `User ${index + 1}`) : "You";
   const status = session.statuses[index] ?? session.status;
   const live = status.state === "live";
-  const { bubbles: all, typing } = chatOf(rows, index);
+  const { bubbles: all, lines, typing } = chatOf(rows, index);
   const bubbles = all.slice(-bubbleLimit);
   const isTyping = useTyping(typing?.sequence ?? null) && live;
   const [text, setText] = useState("");
@@ -95,22 +94,22 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
   };
 
   return (
-    <section aria-label={`Chat of ${name}`} className="flex min-w-56 flex-1 flex-col rounded-card bg-surface-container">
-      <header className="flex min-w-0 items-center gap-2 border-b border-outline-variant px-3 py-1 text-xs whitespace-nowrap">
-        <Avatar name={name} index={index} size={20} />
-        <h2 className="min-w-0 truncate text-sm font-semibold">{name}</h2>
-        <span className="text-on-surface-variant">{live ? "Online" : "Offline"}</span>
+    <section aria-label={`Chat of ${name}`} className="flex min-w-55 flex-1 flex-col overflow-hidden rounded-[1.25rem] bg-stream-well">
+      <header className="flex min-w-0 items-center gap-2.5 pt-3 pr-2.5 pb-2 pl-3.5 whitespace-nowrap">
+        <Avatar name={name} index={index} size={36} className={live ? "" : "grayscale"} />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold">{name}</h2>
+          <p className="text-xs text-on-surface-variant">{live ? "Online" : "Offline"}</p>
+        </div>
         {several ? (
-          <span className="ml-auto shrink-0">
-            <ParticipantButton
-              compact
-              connectionId={connectionId}
-              index={index}
-              name={name}
-              status={status}
-              running={isOpen(session.status)}
-            />
-          </span>
+          <ParticipantButton
+            compact
+            connectionId={connectionId}
+            index={index}
+            name={name}
+            status={status}
+            running={isOpen(session.status)}
+          />
         ) : null}
       </header>
       <div
@@ -118,41 +117,44 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
         role="group"
         tabIndex={0}
         aria-label={`Messages of ${name}`}
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 focus-visible:-outline-offset-2"
+        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3.5 pt-1.5 pb-2.5 focus-visible:-outline-offset-2 [&>:first-child]:mt-auto"
       >
         {bubbles.length === 0 ? <p className="text-center text-sm text-on-surface-variant">No messages yet.</p> : null}
         {all.length > bubbles.length ? (
           <p className="text-center text-xs text-on-surface-variant">{all.length - bubbles.length} earlier messages are in Raw</p>
         ) : null}
-        {bubbles.map((bubble) => (
-          <Fragment key={bubble.sequence}>
-          <button
-            type="button"
-            aria-pressed={selected === bubble.sequence}
-            onClick={() => onSelect(bubble.sequence)}
-            className={`max-w-[85%] shrink-0 rounded-card px-3 py-1 text-left text-sm break-words whitespace-pre-wrap aria-pressed:outline-2 aria-pressed:outline-primary ${
-              bubble.own
-                ? "self-end bg-primary-container text-on-primary-container"
-                : "self-start bg-surface-highest"
-            }`}
-          >
-            <span className="block text-xs font-medium">{bubble.sender}</span>
-            {bubble.text.length > bubbleText ? `${bubble.text.slice(0, bubbleText)}…` : bubble.text}
-          </button>
-          {bubble.own && deliveries.has(bubble.sequence) ? (
-            <DeliveryLine deliveries={deliveries.get(bubble.sequence) ?? []} names={names} />
-          ) : null}
-          </Fragment>
-        ))}
-        {isTyping && typing ? <p className="text-xs text-on-surface-variant">{typing.sender} is typing…</p> : null}
+        <ChatBubbles
+          bubbles={bubbles}
+          // Lines from before the oldest bubble shown would pile up without their messages.
+          lines={all.length > bubbles.length ? lines.filter((line) => line.sequence >= (bubbles[0]?.sequence ?? 0)) : lines}
+          index={index}
+          names={names}
+          startedAt={session.startedAt}
+          selected={selected}
+          deliveries={deliveries}
+          onSelect={onSelect}
+        />
+        {isTyping && typing ? (
+          <p className="flex shrink-0 items-center gap-1 self-start rounded-[1.125rem] bg-stream-raise px-3.5 py-3">
+            <span className="sr-only">{typing.sender} is typing…</span>
+            {[0, 150, 300].map((delay) => (
+              <span
+                key={delay}
+                aria-hidden
+                className="size-1.75 rounded-full bg-on-surface-variant motion-safe:animate-stream-typing"
+                style={{ animationDelay: `${delay}ms` }}
+              />
+            ))}
+          </p>
+        ) : null}
       </div>
       {error ? (
-        <p role="alert" className={`px-2 text-xs ${errorTextClass}`}>
+        <p role="alert" className={`px-3 text-xs ${errorTextClass}`}>
           {error}
         </p>
       ) : null}
       <form
-        className="flex items-center gap-1 p-2"
+        className={`${pillClass} mx-2.5 mb-2.5 h-11 shrink-0 bg-stream-raise! pr-1 pl-4`}
         onSubmit={(event) => {
           event.preventDefault();
           void send();
@@ -171,7 +173,7 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
               void send();
             }
           }}
-          className={`min-w-0 flex-1 ${fieldClass}`}
+          className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none! placeholder:text-on-surface-variant"
         />
         <IconButton type="submit" icon={SendHorizontal} label={`Send as ${name}`} disabled={!live || text === ""} />
       </form>
@@ -183,7 +185,7 @@ function ChatWindow({ connectionId, rows, session, names, selected, onSelect, in
 export function ChatPreview(props: Props) {
   const deliveries = useDeliveries(props.rows, props.session, props.names.length);
   return (
-    <div className="flex h-full min-h-0 gap-2 overflow-x-auto p-2">
+    <div className="flex h-full min-h-0 gap-2 overflow-x-auto px-3 pb-2">
       {(props.names.length > 1 ? props.names : ["You"]).map((_, index) => (
         // Told apart by place, as their sockets are.
         // oxlint-disable-next-line react/no-array-index-key
