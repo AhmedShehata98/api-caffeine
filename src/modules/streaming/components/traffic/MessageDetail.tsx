@@ -1,4 +1,4 @@
-import { BookmarkPlus, Copy, X } from "lucide-react";
+import { BookmarkPlus, Copy, ListChecks, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CodeView } from "../../../../components/CodeView";
@@ -6,6 +6,7 @@ import { copyText } from "../../../../components/copy";
 import { IconButton } from "../../../../components/IconButton";
 import { SegmentedControl } from "../../../../components/SegmentedControl";
 import { readStreamMessage, type StreamRow } from "../../../../lib/ipc/stream";
+import { checkFromMessage, type CheckRule } from "../../services/checks";
 import { formatOf } from "../../services/savedMessages";
 import type { MessageFormat } from "../../services/models";
 
@@ -17,10 +18,11 @@ interface Props {
   onSave?: (format: MessageFormat, text: string) => void;
   /** The acknowledgement of this event. */
   answer?: StreamRow | undefined;
+  onCheck: (rule: CheckRule) => void;
 }
 
 /** The selected message: its fields, then its text as it came or laid out. */
-export function MessageDetail({ connectionId, session, row, onClose, onSave, answer }: Props) {
+export function MessageDetail({ connectionId, session, row, onClose, onSave, answer, onCheck }: Props) {
   const [view, setView] = useState<"raw" | "pretty">("raw");
   const [loaded, setLoaded] = useState<{ key: string; text: string } | null>(null);
   const key = `${session}/${row.sequence}/${view}`;
@@ -72,6 +74,16 @@ export function MessageDetail({ connectionId, session, row, onClose, onSave, ans
             size="dense"
             disabled={text === ""}
             onClick={() => onSave(formatOf(row, text), text)}
+          />
+        ) : null}
+        {row.kind === "message" && row.direction === "received" && row.format === "text" ? (
+          <IconButton
+            icon={ListChecks}
+            label="Check this"
+            tooltip="Check for this message"
+            size="dense"
+            disabled={text === ""}
+            onClick={() => onCheck(checkFromMessage(row, text))}
           />
         ) : null}
         <IconButton icon={Copy} label="Copy message" size="dense" onClick={() => void copyText(text, "Message copied")} />

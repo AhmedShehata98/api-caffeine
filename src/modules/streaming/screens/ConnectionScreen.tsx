@@ -325,6 +325,9 @@ export function ConnectionScreen() {
       onTab={setTab}
       selected={selected}
       onSelect={select}
+      checks={open.draft.checks}
+      onChecks={(change) => edit((d) => ({ ...d, checks: change(d.checks) }))}
+      webSocket={webSocket}
     />
   ) : null;
   // Before anything arrives the setup is beside the preview; a narrow window shows one.

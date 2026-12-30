@@ -9,9 +9,12 @@ import { searchStream } from "../../../../lib/ipc/stream";
 import { useStreamTraffic } from "../../store/traffic";
 import { useStreamSessions } from "../../store/sessions";
 import { useDeliveries } from "../../hooks/useDeliveries";
+import { useChecks } from "../../hooks/useChecks";
+import type { ConnectionCheck } from "../../services/checks";
 import { acknowledgements, typeOf } from "../../services/flow";
 import type { MessageFormat } from "../../services/models";
 import { rowsAt } from "../../services/timeline";
+import { ChecksPanel } from "./ChecksPanel";
 import { FlowList } from "./FlowList";
 import { MessageDetail } from "./MessageDetail";
 import { TrafficList } from "./TrafficList";
@@ -36,9 +39,12 @@ interface Props {
   onSelect: (sequence: number | null) => void;
   /** Rows after this moment are left out; `null` is now. */
   moment: number | null;
+  checks: ConnectionCheck[];
+  onChecks: (change: (checks: ConnectionCheck[]) => ConnectionCheck[]) => void;
+  webSocket: boolean;
 }
 
-export type TrafficTab = "flow" | "raw";
+export type TrafficTab = "flow" | "raw" | "checks";
 
 const chipClass =
   "state-layer inline-flex h-8 max-w-44 shrink-0 items-center gap-1 rounded-lg border border-input-border px-3 text-[13px] font-medium focus-visible:-outline-offset-2 aria-pressed:border-transparent aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container";
@@ -53,7 +59,7 @@ function Chip({ label, pressed, onClick }: { label: string; pressed: boolean; on
 }
 
 /** The traffic as a flow between the two sides, or every message as it came. */
-export function TrafficView({ connectionId, session, head, request, noun, people = [], onSaveMessage, tab, onTab, selected, onSelect, moment }: Props) {
+export function TrafficView({ connectionId, session, head, request, noun, people = [], onSaveMessage, tab, onTab, selected, onSelect, moment, checks, onChecks, webSocket }: Props) {
   const entry = useStreamTraffic((s) => s.traffic[connectionId]);
   const traffic = entry?.session === session ? entry : undefined;
   const [type, setType] = useState<string | null>(null);
@@ -123,9 +129,12 @@ export function TrafficView({ connectionId, session, head, request, noun, people
   const dropped = traffic && traffic.first > 1 ? traffic.first - 1 : 0;
   const live = useStreamSessions((s) => s.sessions[connectionId]);
   const deliveries = useDeliveries(rows ?? [], live, people.length);
+  const outcomes = useChecks(connectionId, session, checks, live, deliveries);
+  const failed = checks.filter((c) => outcomes.get(c.id)?.state === "failed").length;
+  const passed = checks.filter((c) => outcomes.get(c.id)?.state === "passed").length;
 
   return (
-    <Tabs.Root value={tab} onValueChange={(value) => onTab(value === "raw" ? "raw" : "flow")} className="flex h-full min-h-0 flex-col">
+    <Tabs.Root value={tab} onValueChange={(value) => onTab(value === "raw" || value === "checks" ? value : "flow")} className="flex h-full min-h-0 flex-col">
       <Tabs.List aria-label="Traffic view" className={`${tabListClass} shrink-0 px-2`}>
         <Tabs.Trigger value="flow" className={`${tabClass} h-11 flex-1 justify-center`}>
           Flow
@@ -133,7 +142,21 @@ export function TrafficView({ connectionId, session, head, request, noun, people
         <Tabs.Trigger value="raw" className={`${tabClass} h-11 flex-1 justify-center`}>
           Raw
         </Tabs.Trigger>
+        <Tabs.Trigger value="checks" className={`${tabClass} h-11 flex-1 justify-center gap-1.5`}>
+          Checks
+          {checks.length > 0 ? (
+            <span className={`text-xs tabular-nums ${failed > 0 ? "text-error" : "text-on-surface-variant"}`}>
+              {failed > 0 ? `${failed} failed` : `${passed}/${checks.length}`}
+            </span>
+          ) : null}
+        </Tabs.Trigger>
       </Tabs.List>
+      {tab === "checks" ? (
+        <Tabs.Content value="checks" className="min-h-0 flex-1 focus-visible:-outline-offset-2">
+          <ChecksPanel checks={checks} outcomes={outcomes} webSocket={webSocket} onChange={onChecks} />
+        </Tabs.Content>
+      ) : (
+      <>
       <div className="flex shrink-0 gap-1.5 overflow-x-auto px-3 pt-2.5 pb-1.5 [scrollbar-width:none]" role="group" aria-label="Filter by type">
         <Chip label={`All ${rows?.length ?? 0}`} pressed={type === null} onClick={() => setType(null)} />
         {counts.map(([name, count]) => (
@@ -183,11 +206,17 @@ export function TrafficView({ connectionId, session, head, request, noun, people
                 answer={answers.get(current.sequence)}
                 onClose={() => onSelect(null)}
                 {...(onSaveMessage ? { onSave: onSaveMessage } : {})}
+                onCheck={(rule) => {
+                  onChecks((list) => [...list, { id: crypto.randomUUID(), rule }]);
+                  onTab("checks");
+                }}
               />
             </Panel>
           </>
         ) : null}
       </Group>
+      </>
+      )}
     </Tabs.Root>
   );
 }

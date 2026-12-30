@@ -46,4 +46,5 @@ export const connectedPart = (draft: ConnectionDraft): ConnectionDraft => ({
   mapping: emptyMapping(),
   closeCode: defaultCloseCode,
   messages: draft.messages.filter((m) => m.onConnect).map((m) => ({ ...m, id: "", name: "" })),
+  checks: [],
 });
