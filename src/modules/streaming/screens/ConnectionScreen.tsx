@@ -11,6 +11,7 @@ import { failureMessage } from "../../../lib/query";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
 import { CloseMenu } from "../components/connection-bar/CloseMenu";
 import { ConnectionBar } from "../components/connection-bar/ConnectionBar";
+import { ParticipantBar } from "../components/connection-bar/ParticipantBar";
 import { ConnectionSwitcher } from "../components/connection-bar/ConnectionSwitcher";
 import { Rewind } from "../components/connection-bar/Rewind";
 import { SessionStatus, statusLabel } from "../components/connection-bar/SessionStatus";
@@ -27,7 +28,7 @@ import { connectionPath } from "../constants/paths";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
 import { applyMapping } from "../services/mapping";
-import { connectionDraftsEqual, isAvailable, mappingsEqual } from "../services/models";
+import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName } from "../services/models";
 import { openSaved } from "../services/openConnection";
 import { addMessage, connectedPart } from "../services/savedMessages";
 import { problemText, type ProblemAction } from "../services/problemText";
@@ -197,6 +198,14 @@ export function ConnectionScreen() {
     <SetupPanel key={id} protocol={protocol} draft={open.draft} missing={open.missing} revealAuth={revealAuth} onChange={edit} />
   );
   const sessionNumber = traffic?.number ?? 0;
+  /** Those of the session, which the draft may no longer match. */
+  const participants = (session?.applied ?? open.draft).participants;
+  const names = participants.map(participantName);
+  const people = names.length > 1 ? names : [];
+  const senders = (names.length > 1 ? names : ["You"]).map((name, i) => ({
+    name,
+    live: session?.statuses[i]?.state === "live",
+  }));
   const allRows = rows?.session === sessionNumber ? rows.rows : [];
   const moment = rewind?.session === sessionNumber ? rewind.moment : null;
   // The preview and the lists take the cut rows, so none of them knows about rewind.
@@ -236,6 +245,7 @@ export function ConnectionScreen() {
       moment={moment}
       request={webSocket ? traffic.applied.request.url : `${traffic.applied.request.method} ${traffic.applied.request.url}`}
       noun={webSocket ? "messages" : "chunks"}
+      people={webSocket ? people : []}
       {...(webSocket ? { onSaveMessage: (format, text) => void addMessage(id, format, text) } : {})}
       tab={tab}
       onTab={setTab}
@@ -375,6 +385,9 @@ export function ConnectionScreen() {
         {webSocket && session?.status.state === "live" ? <CloseMenu connectionId={id} /> : null}
         </div>
       </ConnectionBar>
+      {webSocket && session && session.number !== null && people.length > 0 ? (
+        <ParticipantBar connectionId={id} names={names} session={session} />
+      ) : null}
       {/* Only changes of state are read out, never messages. */}
       <p role="status" className="sr-only">
         {session ? statusLabel(session) : ""}
@@ -392,7 +405,7 @@ export function ConnectionScreen() {
           </Panel>
         ) : null}
       </Group>
-      {webSocket ? <SendBar key={id} connectionId={id} messages={open.draft.messages} live={session?.status.state === "live"} /> : null}
+      {webSocket ? <SendBar key={id} connectionId={id} messages={open.draft.messages} people={senders} /> : null}
     </div>
   );
 }

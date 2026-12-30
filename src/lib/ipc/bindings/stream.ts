@@ -5,7 +5,11 @@ export type StreamClosedBy = "user" | "server" | "serverAskedToStop";
 
 export type StreamDirection = "sent" | "received";
 
-export type StreamEvent = { "type": "status", session: number, status: StreamStatus, } | { "type": "tick", session: number, 
+export type StreamEvent = { "type": "status", session: number, 
+/**
+ * Which participant it is about; 0 when there is one socket.
+ */
+participant: number, status: StreamStatus, } | { "type": "tick", session: number, 
 /**
  * The last row's sequence number.
  */
@@ -40,7 +44,11 @@ ping: StreamPing | null,
 /**
  * The largest message either side may send; never more than the app's own limit.
  */
-maxMessageBytes: number | null, };
+maxMessageBytes: number | null, 
+/**
+ * Users tested side by side, each with a socket of its own. Empty: one socket.
+ */
+participants: Array<StreamParticipant>, };
 
 /**
  * Where a preview finds its fields. An empty path means: the usual ones.
@@ -50,6 +58,19 @@ export type StreamMapping = {
  * `None`: decided by the first message.
  */
 preview: StreamPreview | null, text: string, title: string, level: string, values: Array<string>, };
+
+/**
+ * A user of a WebSocket test. No `Debug`: the values may be secrets.
+ */
+export type StreamParticipant = { name: string, 
+/**
+ * Used instead of the environment's variables of the same names.
+ */
+variables: { [key in string]: string }, 
+/**
+ * Which of them are secret; an empty one has no value on this device.
+ */
+secretNames: Array<string>, };
 
 /**
  * What to send over an open WebSocket.
@@ -94,7 +115,11 @@ export type StreamRow = { sequence: number,
 /**
  * Since the session began.
  */
-atMs: number, direction: StreamDirection, kind: StreamRowKind, format: StreamFormat, event: string | null, eventId: string | null, retryMs: number | null, size: number, 
+atMs: number, direction: StreamDirection, kind: StreamRowKind, format: StreamFormat, 
+/**
+ * Whose socket it went over.
+ */
+participant: number, event: string | null, eventId: string | null, retryMs: number | null, size: number, 
 /**
  * One line of the content.
  */

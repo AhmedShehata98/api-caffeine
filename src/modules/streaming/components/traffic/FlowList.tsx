@@ -7,6 +7,7 @@ import { useFollowing } from "../../hooks/useFollowing";
 import { runSummary, seconds, toFlow, type FlowItem } from "../../services/flow";
 import { NewButton } from "./NewButton";
 import { NoteIcon } from "./NoteIcon";
+import { PersonMark } from "./PersonMark";
 
 const rowHeight = 44;
 const chunkHeight = 24;
@@ -21,8 +22,33 @@ interface Props {
   request: string;
   /** What several messages in a row are called. */
   noun: string;
+  /** Names of the participants, when there are several: each has a lane. */
+  people: string[];
   selected: number | null;
   onSelect: (sequence: number | null) => void;
+}
+
+/** The server's lane is second, after the first participant's. */
+const serverLane = 1;
+const laneOf = (participant: number): number => (participant === 0 ? 0 : participant + 1);
+
+/** An arrow between a participant's lane and the server's. */
+function LaneArrow({ sent, lane, lanes }: { sent: boolean; lane: number; lanes: number }) {
+  const [from, to] = sent ? [lane, serverLane] : [serverLane, lane];
+  const left = ((Math.min(from, to) + 0.5) * 100) / lanes;
+  const width = (Math.abs(from - to) * 100) / lanes;
+  return (
+    <span aria-hidden className="relative h-3.5 min-w-0 flex-1">
+      <span
+        className={`absolute inset-y-0 flex items-center ${sent ? "text-primary" : "text-outline"}`}
+        style={{ left: `${left}%`, width: `${width}%` }}
+      >
+        {to < from ? <ArrowLeft size={14} className="-mr-1 shrink-0" /> : null}
+        <span className="h-px flex-1 bg-current" />
+        {to > from ? <ArrowRight size={14} className="-ml-1 shrink-0" /> : null}
+      </span>
+    </span>
+  );
 }
 
 type Run = Extract<FlowItem, { kind: "run" }>;
@@ -38,12 +64,22 @@ function Arrow({ sent }: { sent: boolean }) {
   );
 }
 
-function RunRow({ run, noun, open, onToggle }: { run: Run; noun: string; open: boolean; onToggle: () => void }) {
+interface RunProps {
+  run: Run;
+  noun: string;
+  people: string[];
+  open: boolean;
+  onToggle: () => void;
+}
+
+function RunRow({ run, noun, people, open, onToggle }: RunProps) {
   const [first] = run.rows;
   if (!first) return null;
   const many = run.rows.length > 1;
   const text = many ? runSummary(run.type, run.rows, noun) : first.extract;
   const sent = first.direction === "sent";
+  const name = people[first.participant];
+  const from = name === undefined ? (sent ? "From you," : "From server,") : `${sent ? "From" : "To"} ${name},`;
   return (
     <button
       type="button"
@@ -55,20 +91,32 @@ function RunRow({ run, noun, open, onToggle }: { run: Run; noun: string; open: b
     >
       <span className="flex w-full min-w-0 items-center gap-2">
         {/* The name is what is on screen, after who sent it. */}
-        <span className="sr-only">{sent ? "From you," : "From server,"}</span>{" "}
+        <span className="sr-only">{from}</span>{" "}
+        {name === undefined ? null : (
+          <span aria-hidden className="flex max-w-24 shrink-0 items-center gap-1 font-medium">
+            <PersonMark index={first.participant} />
+            <span className="truncate">{name}</span>
+          </span>
+        )}
         <span className="max-w-32 shrink-0 truncate text-on-surface-variant">{run.type}</span>{" "}
         <span className="min-w-0 flex-1 truncate font-mono">{text}</span>{" "}
       </span>
       <span className="flex w-full items-center gap-2">
-        <Arrow sent={sent} />
-        <span className="shrink-0 font-mono text-on-surface-variant tabular-nums">{seconds(first.atMs)}</span>
+        {name === undefined ? (
+          <Arrow sent={sent} />
+        ) : (
+          <LaneArrow sent={sent} lane={laneOf(first.participant)} lanes={people.length + 1} />
+        )}
+        <span className="w-16 shrink-0 text-right font-mono text-on-surface-variant tabular-nums">
+          {seconds(first.atMs)}
+        </span>
       </span>
     </button>
   );
 }
 
 /** One row for each exchange between you and the server, oldest first. */
-export function FlowList({ rows, request, noun, selected, onSelect }: Props) {
+export function FlowList({ rows, request, noun, people, selected, onSelect }: Props) {
   const items = toFlow(rows);
   const openAt = items.findIndex((item) => item.kind === "run" && item.rows.some((r) => r.sequence === selected));
   const openItem = items[openAt];
@@ -95,8 +143,28 @@ export function FlowList({ rows, request, noun, selected, onSelect }: Props) {
     onSelect(sequence);
   };
 
+  const [alice, ...others] = people;
+  const lanes = alice === undefined ? null : [alice, null, ...others];
+
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {lanes ? (
+        <div className="flex items-center gap-2 border-b border-outline-variant px-3 py-1 text-xs">
+          <div className="flex min-w-0 flex-1">
+            {lanes.map((name, lane) => (
+              <span
+                key={lane}
+                className="flex min-w-0 flex-1 items-center justify-center gap-1 font-medium"
+                title={name ?? request}
+              >
+                {name === null ? null : <PersonMark index={lane === 0 ? 0 : lane - 1} />}
+                <span className="truncate">{name ?? "Server"}</span>
+              </span>
+            ))}
+          </div>
+          <span className="w-16 shrink-0" />
+        </div>
+      ) : (
       <div className="flex items-center gap-2 border-b border-outline-variant px-3 py-1 text-xs">
         <span className="shrink-0 font-medium">You</span>
         <span className="flex min-w-0 flex-1 items-center gap-1 text-on-surface-variant">
@@ -107,6 +175,7 @@ export function FlowList({ rows, request, noun, selected, onSelect }: Props) {
         </span>
         <span className="shrink-0 font-medium">Server</span>
       </div>
+      )}
       <div className="relative min-h-0 flex-1">
         <div
           ref={scroller}
@@ -126,6 +195,7 @@ export function FlowList({ rows, request, noun, selected, onSelect }: Props) {
                   <RunRow
                     run={item}
                     noun={noun}
+                    people={people}
                     open={first + index === openAt}
                     onToggle={() => select(first + index === openAt ? null : (item.rows[0]?.sequence ?? null))}
                   />
@@ -137,6 +207,7 @@ export function FlowList({ rows, request, noun, selected, onSelect }: Props) {
                   <p className="flex items-center justify-center gap-2 px-3 text-xs" style={{ height: rowHeight }}>
                     <NoteIcon kind={item.row.kind} />
                     <span className="truncate">
+                      {people[item.row.participant] === undefined ? "" : `${people[item.row.participant]} · `}
                       {item.row.extract}
                       {item.row.retryMs === null ? "" : ` · ${(item.row.retryMs / 1000).toFixed(1)} s`}
                       {item.row.eventId === null ? "" : ` · after ID ${item.row.eventId}`}

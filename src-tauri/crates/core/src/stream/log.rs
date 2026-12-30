@@ -20,6 +20,7 @@ pub struct NewRow {
     pub kind: StreamRowKind,
     pub direction: StreamDirection,
     pub format: StreamFormat,
+    pub participant: u8,
     /// Bytes on the wire, when `raw` is not the message itself.
     pub size: Option<u64>,
     pub event: Option<String>,
@@ -38,6 +39,7 @@ impl NewRow {
             kind,
             direction: StreamDirection::Received,
             format: StreamFormat::Text,
+            participant: 0,
             size: None,
             event: None,
             event_id: None,
@@ -132,6 +134,7 @@ impl Log {
             direction: new.direction,
             kind: new.kind,
             format: new.format,
+            participant: new.participant,
             event: new.event,
             event_id: new.event_id,
             retry_ms: new.retry_ms,

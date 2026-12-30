@@ -236,7 +236,10 @@ impl Running {
                 .await
                 .expect("no event in time")
                 .expect("events ended");
-            if let StreamEvent::Status { session, status } = event {
+            if let StreamEvent::Status {
+                session, status, ..
+            } = event
+            {
                 assert_eq!(session, self.session);
                 return status;
             }

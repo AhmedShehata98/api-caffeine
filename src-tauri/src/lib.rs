@@ -102,6 +102,7 @@ pub fn run() {
             commands::streaming::stream_send,
             commands::streaming::stream_close,
             commands::streaming::stream_drop,
+            commands::streaming::stream_join,
             commands::connectivity::check_internet,
             commands::auth::auth_storage_get,
             commands::auth::auth_storage_set,

@@ -30,7 +30,7 @@ export function toFlow(rows: StreamRow[]): FlowItem[] {
     if (gap > quietMs && previous?.kind !== "wait") items.push({ kind: "quiet", key: `quiet-${row.sequence}`, ms: gap });
     const last = items.at(-1);
     if (type === null) items.push({ kind: "note", key: `row-${row.sequence}`, row });
-    else if (last?.kind === "run" && last.type === type && last.rows[0]?.direction === row.direction && gap < runGapMs) {
+    else if (last?.kind === "run" && last.type === type && last.rows[0]?.direction === row.direction && last.rows[0].participant === row.participant && gap < runGapMs) {
       last.rows.push(row);
     }
     else items.push({ kind: "run", key: `row-${row.sequence}`, type, rows: [row] });

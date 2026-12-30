@@ -19,6 +19,7 @@ export type {
   StreamHandshake,
   StreamKind,
   StreamMapping,
+  StreamParticipant,
   StreamPayload,
   StreamPing,
   StreamPoint,
@@ -113,18 +114,24 @@ export const suggestStreamFields = (connectionId: string, session: number): Prom
 export const sendStreamMessage = (
   connectionId: string,
   session: number,
+  participant: number,
   payload: StreamPayload,
   variables: StreamVariables,
-): Promise<Result<void>> => call("stream_send", { connectionId, session, payload, ...variables });
+): Promise<Result<void>> => call("stream_send", { connectionId, session, participant, payload, ...variables });
 
 /** Closes an open WebSocket; the status tells how the server answered. */
 export const closeStream = (
   connectionId: string,
   session: number,
+  participant: number,
   code: number | null,
   reason: string,
-): Promise<Result<void>> => call("stream_close", { connectionId, session, code, reason });
+): Promise<Result<void>> => call("stream_close", { connectionId, session, participant, code, reason });
 
 /** Cuts an open WebSocket without a close frame. */
-export const dropStream = (connectionId: string, session: number): Promise<Result<void>> =>
-  call("stream_drop", { connectionId, session });
+export const dropStream = (connectionId: string, session: number, participant: number): Promise<Result<void>> =>
+  call("stream_drop", { connectionId, session, participant });
+
+/** Connects one participant again, while others stay connected. */
+export const joinStream = (connectionId: string, session: number, participant: number): Promise<Result<void>> =>
+  call("stream_join", { connectionId, session, participant });

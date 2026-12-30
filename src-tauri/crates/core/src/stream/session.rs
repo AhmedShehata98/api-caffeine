@@ -64,9 +64,10 @@ enum End {
 
 pub struct Session {
     number: u64,
+    participant: u8,
     log: Arc<Mutex<Log>>,
     pub(super) cancel: CancellationToken,
-    done: Arc<AtomicBool>,
+    running: Arc<AtomicBool>,
     events: Events,
     pub(super) timing: Timing,
     pub(super) sanitizer: Sanitizer,
@@ -80,7 +81,9 @@ pub struct Start {
     pub number: u64,
     pub log: Arc<Mutex<Log>>,
     pub cancel: CancellationToken,
-    pub done: Arc<AtomicBool>,
+    pub participant: u8,
+    /// Cleared when the session has ended.
+    pub running: Arc<AtomicBool>,
     pub events: Events,
     pub timing: Timing,
 }
@@ -105,9 +108,10 @@ impl Session {
     pub fn new(start: Start) -> Session {
         Session {
             number: start.number,
+            participant: start.participant,
             log: start.log,
             cancel: start.cancel,
-            done: start.done,
+            running: start.running,
             events: start.events,
             timing: start.timing,
             sanitizer: Sanitizer::default(),
@@ -140,11 +144,13 @@ impl Session {
         }
         (self.events)(StreamEvent::Status {
             session: self.number,
+            participant: self.participant,
             status,
         });
     }
 
-    pub(super) fn push(&mut self, row: NewRow) {
+    pub(super) fn push(&mut self, mut row: NewRow) {
+        row.participant = self.participant;
         lock(&self.log).push(row);
         self.dirty = true;
     }
@@ -349,7 +355,7 @@ impl Session {
     /// The last status of the session.
     pub(super) fn finish(&mut self, end: StreamStatus) {
         // Before the event, so a new connection made on hearing it is counted right.
-        self.done.store(true, Ordering::SeqCst);
+        self.running.store(false, Ordering::SeqCst);
         self.status(end);
     }
 }

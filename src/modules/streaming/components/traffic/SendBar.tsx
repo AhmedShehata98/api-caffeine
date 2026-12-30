@@ -3,7 +3,7 @@ import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 
 import { filledButtonClass } from "../../../../components/buttons";
-import { errorTextClass, textAreaClass } from "../../../../components/forms";
+import { errorTextClass, fieldClass, textAreaClass } from "../../../../components/forms";
 import { IconButton } from "../../../../components/IconButton";
 import { menuContentClass, menuItemClass } from "../../../../components/menu";
 import { SegmentedControl } from "../../../../components/SegmentedControl";
@@ -21,20 +21,26 @@ const placeholders: Record<MessageFormat, string> = {
 
 interface Props {
   connectionId: string;
-  live: boolean;
+  /** Who can send: one, or several participants. */
+  people: { name: string; live: boolean }[];
   messages: SavedMessage[];
 }
 
 const empty: Composer = { text: "", format: "text" };
 
 /** Writes a message and sends it, or sends a saved one. What is written stays, to send again. */
-export function SendBar({ connectionId, live, messages }: Props) {
-  const { text, format } = useStreamView((s) => s.composers[connectionId] ?? empty);
+export function SendBar({ connectionId, people, messages }: Props) {
+  const { text, format, participant = 0 } = useStreamView((s) => s.composers[connectionId] ?? empty);
+  // The list may have shrunk since the choice was made.
+  const sender = participant < people.length ? participant : 0;
+  const live = people[sender]?.live ?? false;
   const [error, setError] = useState<string | null>(null);
 
   const change = (next: Partial<Composer>) => {
     setError(null);
-    useStreamView.setState((s) => ({ composers: { ...s.composers, [connectionId]: { text, format, ...next } } }));
+    useStreamView.setState((s) => ({
+      composers: { ...s.composers, [connectionId]: { text, format, participant, ...next } },
+    }));
   };
 
   const send = async (as: MessageFormat = format, message: string = text) => {
@@ -44,7 +50,7 @@ export function SendBar({ connectionId, live, messages }: Props) {
       setError(payload.failure.message);
       return;
     }
-    const result = await sendMessage(connectionId, payload.value);
+    const result = await sendMessage(connectionId, sender, payload.value);
     setError(result.ok ? null : result.failure.message);
   };
 
@@ -63,6 +69,24 @@ export function SendBar({ connectionId, live, messages }: Props) {
         </p>
       ) : null}
       <div className="flex items-end gap-2">
+        {people.length > 1 ? (
+          <div className="w-32 shrink-0">
+          <select
+            aria-label="Send as"
+            value={sender}
+            onChange={(e) => change({ participant: Number(e.target.value) })}
+            className={fieldClass}
+          >
+            {people.map((person, i) => (
+              // Told apart by place, as their sockets are.
+              // oxlint-disable-next-line react/no-array-index-key
+              <option key={i} value={i}>
+                {person.name}
+              </option>
+            ))}
+          </select>
+          </div>
+        ) : null}
         <SegmentedControl label="Message format" value={format} options={messageFormats} onChange={(next) => change({ format: next })} />
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>

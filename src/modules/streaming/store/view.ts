@@ -8,6 +8,8 @@ type Tab = "sse" | "websocket";
 export interface Composer {
   text: string;
   format: MessageFormat;
+  /** Who sends it, among several participants. */
+  participant?: number;
 }
 
 /** What was last opened, so the section returns to it, and unsent messages. Memory only. */

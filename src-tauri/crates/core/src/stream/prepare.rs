@@ -13,6 +13,7 @@ use crate::request::{self, HttpRequestDraft, PreparedRequest, RequestAuth, Reque
 use crate::variables::VariableResolver;
 
 /// No `Debug`: both fields hold secrets.
+#[derive(Clone)]
 pub struct Prepared {
     pub request: PreparedRequest,
     /// Values that must not be shown.
@@ -179,7 +180,7 @@ pub fn prepare(
 }
 
 /// The values of the secret variables, which must not be shown.
-fn secret_variables(variables: &StreamVariables) -> Vec<String> {
+pub fn secret_variables(variables: &StreamVariables) -> Vec<String> {
     let resolver = VariableResolver::new(&variables.values);
     let mut secrets = Vec::new();
     for name in &variables.secret_names {

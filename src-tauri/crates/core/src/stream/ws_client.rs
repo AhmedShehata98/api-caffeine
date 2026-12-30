@@ -42,6 +42,8 @@ pub enum Command {
     },
     /// Cut the connection without a close frame.
     Drop,
+    /// Another participant is about to send these, which this one may hear back.
+    Mask(Vec<String>),
 }
 
 /// Where commands go while a WebSocket is open.
@@ -60,12 +62,14 @@ fn set(socket: &Socket, sender: Option<mpsc::UnboundedSender<Command>>) {
     *socket.lock().unwrap_or_else(|e| e.into_inner()) = sender;
 }
 
+#[derive(Clone)]
 pub struct Ping {
     pub every: Duration,
     /// Sent as a text message instead of a ping frame.
     pub message: Option<String>,
 }
 
+#[derive(Clone)]
 pub struct WebSocketRun {
     pub subprotocols: Vec<String>,
     pub reconnect: bool,
@@ -340,6 +344,7 @@ impl Session {
                         }
                         let _ = done.send(asked);
                     }
+                    Command::Mask(secrets) => self.sanitizer.add_secrets(&secrets),
                     Command::Drop => {
                         self.record_close(
                             StreamDirection::Sent,

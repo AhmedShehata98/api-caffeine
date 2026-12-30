@@ -5,6 +5,7 @@ import {
   disconnectStream,
   dropStream,
   forgetStream,
+  joinStream,
   sendStreamMessage,
   type StreamEvent,
   type StreamPayload,
@@ -13,11 +14,13 @@ import type { Result } from "../../../lib/ipc/result";
 import { getSessionStore } from "../../auth/auth";
 import { activeEnvironmentSnapshot } from "../../environments/environments";
 import { useStreamDrafts } from "../store/drafts";
-import { useStreamSessions, type Session } from "../store/sessions";
+import { isOpen, overallStatus, useStreamSessions, type Session } from "../store/sessions";
 import { dropTraffic } from "../store/traffic";
 import {
   defaultCloseCode,
+  isSecretVariable,
   isVariableReference,
+  participantName,
   secretFields,
   subprotocolList,
   type ConnectionDraft,
@@ -39,7 +42,11 @@ function update(id: string, attempt: number, change: (session: Session) => Parti
 function onEvent(id: string, attempt: number, event: StreamEvent): void {
   const lastAt = Date.now();
   if (event.type === "status") {
-    update(id, attempt, () => ({ number: event.session, status: event.status, lastAt }));
+    update(id, attempt, (current) => {
+      const statuses = current.statuses.slice();
+      statuses[event.participant] = event.status;
+      return { number: event.session, statuses, status: overallStatus(statuses), lastAt };
+    });
   } else {
     const { session: number, head, sent, received } = event;
     update(id, attempt, () => ({ number, head, sent, received, lastAt }));
@@ -68,6 +75,18 @@ function onConnectPayloads(messages: SavedMessage[]): StreamPayload[] | null {
   return payloads;
 }
 
+/** Each participant's name and own variables, with which of them are secret. */
+function participantsOf({ participants, secretKeys }: ConnectionDraft) {
+  return participants.map((participant, index) => {
+    const rows = participant.variables.filter((r) => r.enabled && r.key.trim() !== "");
+    return {
+      name: participantName(participant, index),
+      variables: Object.fromEntries(rows.map((r) => [r.key.trim(), r.value])),
+      secretNames: rows.map((r) => r.key.trim()).filter((name) => isSecretVariable(participant.id, name, secretKeys)),
+    };
+  });
+}
+
 /** What only a WebSocket is told when it connects. */
 function webSocketKind(draft: ConnectionDraft, onConnect: StreamPayload[]) {
   const { request, reconnect, pingSeconds, pingText, maxMessageMb } = draft;
@@ -77,6 +96,7 @@ function webSocketKind(draft: ConnectionDraft, onConnect: StreamPayload[]) {
     reconnect,
     subprotocols: subprotocolList(draft.subprotocols),
     onConnect,
+    participants: participantsOf(draft),
     ping: pingSeconds > 0 ? { everyMs: pingSeconds * 1000, message: pingText.trim() === "" ? null : pingText } : null,
     maxMessageBytes: maxMessageMb * 1024 * 1024,
   };
@@ -96,6 +116,10 @@ export async function connect(id: string): Promise<void> {
     name: draft.name,
     number: null,
     status: { state: "connecting" },
+    statuses: Array.from(
+      { length: protocol === "websocket" ? Math.max(1, draft.participants.length) : 1 },
+      () => ({ state: "connecting" as const }),
+    ),
     head: 0,
     sent: 0,
     received: 0,
@@ -138,9 +162,9 @@ export async function disconnect(id: string): Promise<void> {
     closeSession(id);
     return;
   }
-  const code = useStreamDrafts.getState().open[id]?.draft.closeCode ?? defaultCloseCode;
+  const code = closeCodeOf(id);
   if (session.protocol === "websocket" && session.status.state === "live" && code !== defaultCloseCode) {
-    const closed = await closeStream(id, session.number, code, "");
+    const closed = await closeWith(id, code, "");
     // A code that cannot be sent still ends the connection, below.
     if (closed.ok) return;
     showFailure(closed.failure);
@@ -149,22 +173,44 @@ export async function disconnect(id: string): Promise<void> {
   if (!result.ok) showFailure(result.failure);
 }
 
+const closeCodeOf = (id: string): number => useStreamDrafts.getState().open[id]?.draft.closeCode ?? defaultCloseCode;
+
 /** The number Rust knows the open session by. */
 const numberOf = (id: string): number => useStreamSessions.getState().sessions[id]?.number ?? 0;
 
+/** The participants that are connected, or trying to be. */
+const openParticipants = (id: string): number[] =>
+  (useStreamSessions.getState().sessions[id]?.statuses ?? []).flatMap((status, i) => (isOpen(status) ? [i] : []));
+
 /** Variables in the message take their values of this moment. */
-export const sendMessage = (id: string, payload: StreamPayload): Promise<Result<void>> => {
+export const sendMessage = (id: string, participant: number, payload: StreamPayload): Promise<Result<void>> => {
   const projectId = useStreamSessions.getState().sessions[id]?.projectId ?? "";
-  return sendStreamMessage(id, numberOf(id), payload, activeEnvironmentSnapshot(projectId));
+  return sendStreamMessage(id, numberOf(id), participant, payload, activeEnvironmentSnapshot(projectId));
 };
 
-/** Closes a WebSocket with this code; how the server answered shows in the status. */
-export const closeWith = (id: string, code: number, reason: string): Promise<Result<void>> =>
-  closeStream(id, numberOf(id), code, reason);
+/** Closes every open socket with this code; how the server answered shows in the status. */
+export async function closeWith(id: string, code: number, reason: string): Promise<Result<void>> {
+  const results = await Promise.all(
+    openParticipants(id).map((participant) => closeStream(id, numberOf(id), participant, code, reason)),
+  );
+  return results.find((r) => !r.ok) ?? { ok: true, value: undefined };
+}
 
-/** Cuts a WebSocket without a close frame. */
+/** Cuts every open socket without a close frame. */
 export async function drop(id: string): Promise<void> {
-  const result = await dropStream(id, numberOf(id));
+  const results = await Promise.all(openParticipants(id).map((participant) => dropStream(id, numberOf(id), participant)));
+  const failed = results.find((r) => !r.ok);
+  if (failed && !failed.ok) showFailure(failed.failure);
+}
+
+/** Ends one participant's socket; the others stay. */
+export async function leave(id: string, participant: number): Promise<void> {
+  const result = await closeStream(id, numberOf(id), participant, closeCodeOf(id), "");
+  if (!result.ok) showFailure(result.failure);
+}
+
+export async function join(id: string, participant: number): Promise<void> {
+  const result = await joinStream(id, numberOf(id), participant);
   if (!result.ok) showFailure(result.failure);
 }
 

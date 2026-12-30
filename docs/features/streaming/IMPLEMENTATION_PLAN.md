@@ -630,6 +630,21 @@ checks in [agents.md](../../../agents.md#commands). WebSocket (1 to 7) is useful
 - Live prices start after `{"type":"subscribe"}` and stop on `unsubscribe`, two a second.
 - The WebSocket home has a card for each. They start with saved messages; Live prices sends its subscribe on connect.
 
+**Slice 5 as built** (2026-12-30, `feat/streaming-ws-participants`):
+
+- `StreamKind::WebSocket` carries `participants` (`name`, `variables`, `secretNames`), at most four; none is one socket.
+  Instead of the UI sending merged values (R3), Rust lays them over the environment's, and resolves a value such as
+  `{{saraToken}}` there, so a secret variable stays masked.
+- Each socket masks the secrets of all participants, also those sent later.
+- `StreamEvent::Status` and `StreamRow` carry `participant`; `stream_send`, `stream_close` and `stream_drop` take it.
+  `stream_join` works while another participant is still connected; otherwise Connect starts over.
+- Participants are saved in `settings.participants`. A variable named like a credential, or locked by hand, is a secret
+  under `participant.<id>.<name>`.
+- Disconnect and the close menu act on everyone; each participant has its own Disconnect and "connect again" in a bar
+  above the traffic. "Send as" picks the sender. Flow has a lane for each and one for the server.
+- The practice room names members after their participants.
+- The speed run with four sockets (15.4) has not been repeated.
+
 ### 15.4 Watch
 
 - **Speed.** Four sockets write to one log. Repeat SP-1's run with four in slice 5.

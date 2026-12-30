@@ -10,11 +10,11 @@ use tokio_util::sync::CancellationToken;
 
 use super::log::Log;
 use super::model::{
-    StreamField, StreamKind, StreamMapping, StreamPayload, StreamProblem, StreamProblemReason,
-    StreamRows, StreamTarget, StreamVariables,
+    StreamField, StreamKind, StreamMapping, StreamParticipant, StreamPayload, StreamPing,
+    StreamProblem, StreamProblemReason, StreamRows, StreamTarget, StreamVariables,
 };
 use super::practice::{self, Practice};
-use super::prepare::{prepare, prepare_message, prepare_websocket};
+use super::prepare::{Prepared, prepare, prepare_message, prepare_websocket, secret_variables};
 use super::problem::problem;
 pub use super::session::{Events, Timing};
 use super::session::{Session, Start, lock};
@@ -25,6 +25,7 @@ use crate::http::NetworkSettings;
 use crate::item_secrets::Kind;
 use crate::request::HttpRequestDraft;
 use crate::secrets::SecretStore;
+use crate::variables::VariableResolver;
 
 /// Rows one call may return.
 const PAGE_LIMIT: usize = 1_000;
@@ -40,20 +41,155 @@ struct Scope {
     project_id: String,
 }
 
+/// Users one connection may test side by side.
+const MAX_PARTICIPANTS: usize = 4;
+
+/// What a WebSocket is opened with, kept so that one participant can connect again.
+struct Plan {
+    prepared: Result<Prepared, StreamProblem>,
+    settings: NetworkSettings,
+    run: WebSocketRun,
+    /// The practice server, while any socket still uses it.
+    practice: Option<Weak<Practice>>,
+}
+
+/// One socket of a session; an event stream has one too.
+struct Member {
+    /// Set while a WebSocket is open.
+    socket: Socket,
+    running: Arc<AtomicBool>,
+    cancel: CancellationToken,
+    /// `None` for an event stream.
+    plan: Option<Plan>,
+    participant: StreamParticipant,
+}
+
+impl Member {
+    fn running(&self) -> bool {
+        self.running.load(Ordering::SeqCst)
+    }
+}
+
 /// A connection's session, live or ended. Its log stays until it is dropped here.
 struct Entry {
     number: u64,
     log: Arc<Mutex<Log>>,
     cancel: CancellationToken,
-    done: Arc<AtomicBool>,
-    /// Set while a WebSocket is open.
-    socket: Socket,
+    events: Events,
+    /// One for each participant, in their order.
+    members: Vec<Member>,
 }
 
 impl Entry {
     fn live(&self) -> bool {
-        !self.done.load(Ordering::SeqCst)
+        self.members.iter().any(Member::running)
     }
+
+    /// Where a session for the member at `index` records and reports.
+    fn start(&self, index: usize, timing: Timing) -> Session {
+        let member = &self.members[index];
+        Session::new(Start {
+            number: self.number,
+            log: Arc::clone(&self.log),
+            cancel: member.cancel.clone(),
+            participant: u8::try_from(index).unwrap_or(u8::MAX),
+            running: Arc::clone(&member.running),
+            events: Arc::clone(&self.events),
+            timing,
+        })
+    }
+
+    /// Opens the WebSocket of the member at `index`.
+    fn open(&self, index: usize, timing: Timing, server: Option<Arc<Practice>>) {
+        let member = &self.members[index];
+        let Some(plan) = &member.plan else { return };
+        let mut run = plan.run.clone();
+        run.socket = Arc::clone(&member.socket);
+        let session = self.start(index, timing);
+        let (prepared, settings) = (plan.prepared.clone(), plan.settings.clone());
+        member.running.store(true, Ordering::SeqCst);
+        tokio::spawn(async move {
+            session.run_websocket(prepared, settings, run).await;
+            drop(server);
+        });
+    }
+}
+
+/// The variables as one participant sees them. A value may name a variable of the
+/// environment, such as `{{saraToken}}`.
+fn seen_by(variables: &StreamVariables, participant: &StreamParticipant) -> StreamVariables {
+    let mut seen = variables.clone();
+    let resolver = VariableResolver::new(&variables.values);
+    for (name, value) in &participant.variables {
+        let resolved = resolver.resolve(value);
+        let of_secret =
+            |used: &String| variables.secret_names.contains(used) && value.contains(used.as_str());
+        let secret =
+            participant.secret_names.contains(name) || variables.secret_names.iter().any(of_secret);
+        seen.secret_names.retain(|n| n != name);
+        seen.missing_secrets.remove(name);
+        seen.values.remove(name);
+        let missing = secret && value.is_empty()
+            || resolved
+                .unresolved
+                .iter()
+                .any(|used| variables.missing_secrets.contains(used));
+        if missing {
+            seen.missing_secrets.insert(name.clone());
+            continue;
+        }
+        // Left undefined, so that connecting says which name has no value.
+        if !resolved.unresolved.is_empty() {
+            continue;
+        }
+        seen.values.insert(name.clone(), resolved.text);
+        if secret {
+            seen.secret_names.push(name.clone());
+        }
+    }
+    seen
+}
+
+/// Every message of a socket is checked before anything is opened.
+fn socket_run(
+    run: &mut WebSocketRun,
+    prepared: &mut Result<Prepared, StreamProblem>,
+    on_connect: &[StreamPayload],
+    ping: Option<&StreamPing>,
+    variables: &StreamVariables,
+) {
+    let ping_message = ping
+        .and_then(|p| p.message.clone())
+        .filter(|text| !text.is_empty())
+        .map(|text| StreamPayload::Text { text });
+    let mut text_of_ping = None;
+    for (payload, is_ping) in on_connect
+        .iter()
+        .map(|p| (p, false))
+        .chain(ping_message.iter().map(|p| (p, true)))
+    {
+        match prepare_message(payload, variables) {
+            Ok((message, secrets)) => {
+                if let Ok(prepared) = prepared {
+                    prepared.secrets.extend(secrets);
+                }
+                if !is_ping {
+                    run.on_connect.push(message);
+                } else if let Outgoing::Text(text) = message {
+                    text_of_ping = Some(text);
+                }
+            }
+            Err(problem) => {
+                if prepared.is_ok() {
+                    *prepared = Err(problem);
+                }
+            }
+        }
+    }
+    run.ping = ping.map(|ping| Ping {
+        every: Duration::from_millis(u64::from(ping.every_ms.max(10))),
+        message: text_of_ping,
+    });
 }
 
 impl Drop for Entry {
@@ -76,6 +212,17 @@ struct State {
 pub struct Registry {
     state: Mutex<State>,
     timing: Timing,
+}
+
+/// The practice room shows each member by this name. The address is already filled in.
+fn name_member(request: &mut HttpRequestDraft, name: &str) {
+    if name.is_empty() {
+        return;
+    }
+    if let Ok(mut url) = url::Url::parse(&request.url) {
+        url.query_pairs_mut().append_pair("name", name);
+        request.url = url.into();
+    }
 }
 
 fn found(request: &HttpRequestDraft) -> Result<(), StreamProblem> {
@@ -138,13 +285,15 @@ impl Registry {
             CONNECTION.read(store, &user_id, &target.id)?
         };
         let server;
-        let (prepared, reconnect, socket_run) = match &target.kind {
+        let mut stream = None;
+        let mut plans = Vec::new();
+        match &target.kind {
             StreamKind::Sse { request, reconnect } => {
                 let mut request = request.clone();
                 server = self.aim_at_practice(&mut request, &mut settings)?;
                 let prepared = found(&request)
                     .and_then(|()| prepare(&request, &target.secret_keys, &device, variables));
-                (prepared, *reconnect, None)
+                stream = Some((prepared, *reconnect));
             }
             StreamKind::WebSocket {
                 request,
@@ -153,58 +302,62 @@ impl Registry {
                 on_connect,
                 ping,
                 max_message_bytes,
+                participants,
             } => {
+                if participants.len() > MAX_PARTICIPANTS {
+                    return Err(Failure::Validation(
+                        "Four participants is the limit.".to_owned(),
+                    ));
+                }
                 let mut request = request.clone();
                 server = self.aim_at_practice(&mut request, &mut settings)?;
-                let mut prepared = found(&request).and_then(|()| {
-                    prepare_websocket(&request, &target.secret_keys, &device, variables)
-                });
-                let mut run = WebSocketRun {
-                    subprotocols: subprotocols.clone(),
-                    reconnect: *reconnect,
-                    socket: Socket::default(),
-                    on_connect: Vec::new(),
-                    ping: None,
-                    max_message_bytes: max_message_bytes
-                        .map_or(MAX_MESSAGE_BYTES, |m| (m as usize).min(MAX_MESSAGE_BYTES))
-                        .max(1),
+                let alone = [StreamParticipant::default()];
+                let participants = if participants.is_empty() {
+                    &alone[..]
+                } else {
+                    participants
                 };
-                // Every message is checked before anything is opened.
-                let ping_message = ping
-                    .as_ref()
-                    .and_then(|p| p.message.clone())
-                    .filter(|text| !text.is_empty())
-                    .map(|text| StreamPayload::Text { text });
-                for (payload, is_ping) in on_connect
-                    .iter()
-                    .map(|p| (p, false))
-                    .chain(ping_message.iter().map(|p| (p, true)))
-                {
-                    match prepare_message(payload, variables) {
-                        Ok((message, secrets)) => {
-                            if let Ok(prepared) = &mut prepared {
-                                prepared.secrets.extend(secrets);
-                            }
-                            if !is_ping {
-                                run.on_connect.push(message);
-                            } else if let Outgoing::Text(text) = message {
-                                run.ping = Some(Ping {
-                                    every: Duration::ZERO,
-                                    message: Some(text),
-                                });
-                            }
-                        }
-                        Err(problem) => prepared = prepared.and(Err(problem)),
+                // One socket may hear what another sent, so each masks the secrets of all.
+                let mut secrets = Vec::new();
+                for participant in participants {
+                    let variables = seen_by(variables, participant);
+                    let mut request = request.clone();
+                    if server.is_some() {
+                        name_member(&mut request, &participant.name);
+                    }
+                    let mut prepared = found(&request).and_then(|()| {
+                        prepare_websocket(&request, &target.secret_keys, &device, &variables)
+                    });
+                    let mut run = WebSocketRun {
+                        subprotocols: subprotocols.clone(),
+                        reconnect: *reconnect,
+                        socket: Socket::default(),
+                        on_connect: Vec::new(),
+                        ping: None,
+                        max_message_bytes: max_message_bytes
+                            .map_or(MAX_MESSAGE_BYTES, |m| (m as usize).min(MAX_MESSAGE_BYTES))
+                            .max(1),
+                    };
+                    socket_run(
+                        &mut run,
+                        &mut prepared,
+                        on_connect,
+                        ping.as_ref(),
+                        &variables,
+                    );
+                    if let Ok(prepared) = &prepared {
+                        secrets.extend(prepared.secrets.iter().cloned());
+                    }
+                    secrets.extend(secret_variables(&variables));
+                    plans.push((participant.clone(), prepared, run));
+                }
+                for (_, prepared, _) in &mut plans {
+                    if let Ok(prepared) = prepared {
+                        prepared.secrets.clone_from(&secrets);
                     }
                 }
-                if let Some(ping) = ping {
-                    let every = Duration::from_millis(u64::from(ping.every_ms.max(10)));
-                    let message = run.ping.take().and_then(|p| p.message);
-                    run.ping = Some(Ping { every, message });
-                }
-                (prepared, *reconnect, Some(run))
             }
-        };
+        }
 
         let mut state = self.state();
         let others = |id: &String| *id != target.id;
@@ -233,34 +386,46 @@ impl Registry {
         }
         state.last_number += 1;
         let number = state.last_number;
+        let cancel = CancellationToken::new();
+        let member = |participant, plan| Member {
+            socket: Socket::default(),
+            running: Arc::new(AtomicBool::new(true)),
+            cancel: cancel.child_token(),
+            plan,
+            participant,
+        };
+        let members = if stream.is_some() {
+            vec![member(StreamParticipant::default(), None)]
+        } else {
+            plans
+                .into_iter()
+                .map(|(participant, prepared, run)| {
+                    let plan = Plan {
+                        prepared,
+                        settings: settings.clone(),
+                        run,
+                        practice: server.as_ref().map(Arc::downgrade),
+                    };
+                    member(participant, Some(plan))
+                })
+                .collect()
+        };
         let entry = Entry {
             number,
-            log: Arc::new(Mutex::new(Log::new(target.mapping, socket_run.is_none()))),
-            cancel: CancellationToken::new(),
-            done: Arc::new(AtomicBool::new(false)),
-            socket: Socket::default(),
-        };
-        let session = Session::new(Start {
-            number,
-            log: Arc::clone(&entry.log),
-            cancel: entry.cancel.clone(),
-            done: Arc::clone(&entry.done),
+            log: Arc::new(Mutex::new(Log::new(target.mapping, stream.is_some()))),
+            cancel,
             events,
-            timing: self.timing,
-        });
-        match socket_run {
-            None => {
-                tokio::spawn(async move {
-                    session.run(prepared, settings, reconnect).await;
-                    drop(server);
-                });
-            }
-            Some(mut run) => {
-                run.socket = Arc::clone(&entry.socket);
-                tokio::spawn(async move {
-                    session.run_websocket(prepared, settings, run).await;
-                    drop(server);
-                });
+            members,
+        };
+        if let Some((prepared, reconnect)) = stream {
+            let session = entry.start(0, self.timing);
+            tokio::spawn(async move {
+                session.run(prepared, settings, reconnect).await;
+                drop(server);
+            });
+        } else {
+            for index in 0..entry.members.len() {
+                entry.open(index, self.timing, server.clone());
             }
         }
         state.sessions.insert(target.id, entry);
@@ -297,31 +462,47 @@ impl Registry {
         Ok(server)
     }
 
-    /// Ends the session, an open WebSocket with a normal close. Its messages stay.
+    /// Ends the session, open WebSockets with a normal close. Its messages stay.
     pub fn disconnect(&self, connection_id: &str) {
         if let Some(entry) = self.state().sessions.get(connection_id) {
-            let (done, _) = oneshot::channel();
-            let close = Command::Close {
-                code: Some(1000),
-                reason: String::new(),
-                done,
-            };
-            if !send_command(&entry.socket, close) {
-                entry.cancel.cancel();
+            for member in &entry.members {
+                let (done, _) = oneshot::channel();
+                let close = Command::Close {
+                    code: Some(1000),
+                    reason: String::new(),
+                    done,
+                };
+                if !send_command(&member.socket, close) {
+                    member.cancel.cancel();
+                }
             }
         }
     }
 
-    /// Hands `command` to the open WebSocket of this session.
-    fn command(&self, connection_id: &str, session: u64, command: Command) -> Result<(), Failure> {
+    /// Hands `command` to the open WebSocket of this participant. One that is still
+    /// connecting is stopped instead, when `stops`.
+    fn command(
+        &self,
+        connection_id: &str,
+        session: u64,
+        participant: u8,
+        command: Command,
+        stops: bool,
+    ) -> Result<(), Failure> {
         let state = self.state();
-        let entry = state
+        let member = state
             .sessions
             .get(connection_id)
-            .filter(|entry| entry.number == session);
-        match entry {
-            Some(entry) if send_command(&entry.socket, command) => Ok(()),
-            _ => Err(not_connected()),
+            .filter(|entry| entry.number == session)
+            .and_then(|entry| entry.members.get(usize::from(participant)))
+            .ok_or_else(not_connected)?;
+        if send_command(&member.socket, command) {
+            Ok(())
+        } else if stops && member.running() {
+            member.cancel.cancel();
+            Ok(())
+        } else {
+            Err(not_connected())
         }
     }
 
@@ -329,38 +510,92 @@ impl Registry {
         &self,
         connection_id: &str,
         session: u64,
+        participant: u8,
         payload: StreamPayload,
         variables: &StreamVariables,
     ) -> Result<(), Failure> {
-        let (message, secrets) = prepare_message(&payload, variables)
+        let variables = {
+            let state = self.state();
+            let entry = state
+                .sessions
+                .get(connection_id)
+                .filter(|entry| entry.number == session);
+            match entry.and_then(|e| e.members.get(usize::from(participant))) {
+                Some(member) => seen_by(variables, &member.participant),
+                None => return Err(not_connected()),
+            }
+        };
+        let (message, secrets) = prepare_message(&payload, &variables)
             .map_err(|problem| Failure::Validation(problem.message))?;
+        // The others are told first, so they know the secrets before any echo.
+        if let Some(entry) = self.state().sessions.get(connection_id) {
+            for (index, member) in entry.members.iter().enumerate() {
+                if index != usize::from(participant) && !secrets.is_empty() {
+                    send_command(&member.socket, Command::Mask(secrets.clone()));
+                }
+            }
+        }
         let (done, answer) = oneshot::channel();
         let send = Command::Send {
             message,
             secrets,
             done,
         };
-        self.command(connection_id, session, send)?;
+        self.command(connection_id, session, participant, send, false)?;
         answer.await.unwrap_or_else(|_| Err(not_connected()))
     }
 
-    /// Closes the WebSocket with this code; the status tells how the server answered.
+    /// Closes one WebSocket with this code; the status tells how the server answered.
     pub async fn close(
         &self,
         connection_id: &str,
         session: u64,
+        participant: u8,
         code: Option<u16>,
         reason: String,
     ) -> Result<(), Failure> {
         let (done, answer) = oneshot::channel();
         let close = Command::Close { code, reason, done };
-        self.command(connection_id, session, close)?;
-        answer.await.unwrap_or_else(|_| Err(not_connected()))
+        self.command(connection_id, session, participant, close, true)?;
+        // A socket that was only connecting has no answer to give.
+        answer.await.unwrap_or(Ok(()))
     }
 
-    /// Cuts the WebSocket without a close frame.
-    pub fn drop_socket(&self, connection_id: &str, session: u64) -> Result<(), Failure> {
-        self.command(connection_id, session, Command::Drop)
+    /// Cuts one WebSocket without a close frame.
+    pub fn drop_socket(
+        &self,
+        connection_id: &str,
+        session: u64,
+        participant: u8,
+    ) -> Result<(), Failure> {
+        self.command(connection_id, session, participant, Command::Drop, true)
+    }
+
+    /// Connects one participant again, while the others stay connected.
+    pub fn join(&self, connection_id: &str, session: u64, participant: u8) -> Result<(), Failure> {
+        let mut state = self.state();
+        let entry = state
+            .sessions
+            .get_mut(connection_id)
+            .filter(|entry| entry.number == session && entry.live())
+            .ok_or_else(not_connected)?;
+        let index = usize::from(participant);
+        let cancel = entry.cancel.child_token();
+        let member = entry.members.get_mut(index).ok_or_else(not_connected)?;
+        if member.running() {
+            return Err(Failure::Validation("Already connected.".to_owned()));
+        }
+        let practice = match &member.plan {
+            Some(plan) => plan.practice.clone(),
+            None => return Err(not_connected()),
+        };
+        let server = match practice {
+            Some(server) => Some(server.upgrade().ok_or_else(not_connected)?),
+            None => None,
+        };
+        member.cancel = cancel;
+        entry.open(index, self.timing, server);
+        Ok(())
     }
 
     /// Ends the session and drops its messages.

@@ -58,6 +58,7 @@ fn main() {
             "stream_send",
             "stream_close",
             "stream_drop",
+            "stream_join",
             "mcp_set_scope",
             "mcp_validate_server",
             "mcp_read_secrets",

@@ -7,7 +7,7 @@ const row = (sequence: number, atMs: number, kind: StreamRowKind = "message"): S
   sequence,
   atMs,
   direction: "received",
-  format: "text",
+  format: "text", participant: 0,
   kind,
   event: null,
   eventId: null,
