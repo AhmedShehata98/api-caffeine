@@ -6,19 +6,22 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
 use tokio::sync::Notify;
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use super::checks::MAX_CHECKS;
 use super::log::{Framing, Log};
 use super::model::{
-    StreamCheck, StreamCheckResult, StreamFault, StreamField, StreamKind, StreamMapping,
-    StreamParticipant, StreamPayload, StreamPing, StreamProblem, StreamProblemReason, StreamRows,
-    StreamSocketIo, StreamTarget, StreamVariables,
+    StreamCheck, StreamCheckResult, StreamDataChannel, StreamFault, StreamField, StreamIceServer,
+    StreamKind, StreamMapping, StreamParticipant, StreamPayload, StreamPing, StreamProblem,
+    StreamProblemReason, StreamRows, StreamSignaling, StreamSocketIo, StreamTarget,
+    StreamVariables,
 };
+use super::peer::{PeerCommand, PeerPlan, Signaling};
 use super::practice::{self, Practice};
 use super::prepare::{
-    Prepared, filled, prepare, prepare_message, prepare_websocket, secret_variables,
+    Prepared, filled, prepare, prepare_ice_servers, prepare_message, prepare_signaling,
+    prepare_websocket, secret_variables,
 };
 use super::problem::problem;
 pub use super::session::{Events, Timing};
@@ -51,6 +54,8 @@ struct Scope {
 const MAX_PARTICIPANTS: usize = 4;
 /// How long an acknowledgement is waited for, when the connection says nothing.
 const ACK_TIMEOUT_MS: u32 = 5_000;
+/// Data channels one WebRTC connection may make.
+const MAX_CHANNELS: usize = 8;
 
 /// What a WebSocket is opened with, kept so that one participant can connect again.
 struct Plan {
@@ -90,6 +95,8 @@ struct Entry {
     members: Vec<Member>,
     /// The practice server this connection talks to.
     practice: Option<Weak<Practice>>,
+    /// A WebRTC session, which its one member runs.
+    peer: Option<mpsc::UnboundedSender<PeerCommand>>,
 }
 
 /// A file name for the export, from the connection's name.
@@ -320,6 +327,47 @@ fn socketio_run(
     })
 }
 
+/// What a WebRTC session is started with. A problem with a value is reported by the
+/// session; only too many channels are refused here.
+fn peer_plan(
+    signaling: &StreamSignaling,
+    ice_servers: &[StreamIceServer],
+    relay_only: bool,
+    channels: &[StreamDataChannel],
+    secret_keys: &[String],
+    device: &BTreeMap<String, String>,
+    variables: &StreamVariables,
+) -> Result<Result<PeerPlan, StreamProblem>, Failure> {
+    if channels.len() > MAX_CHANNELS {
+        return Err(Failure::Validation(format!(
+            "A connection can have {MAX_CHANNELS} channels."
+        )));
+    }
+    let plan = || {
+        let (ice_servers, mut secrets) = prepare_ice_servers(ice_servers, device, variables)?;
+        let signaling = match signaling {
+            StreamSignaling::Practice => Signaling::Practice,
+            StreamSignaling::Manual { offers } => Signaling::Manual { offers: *offers },
+            StreamSignaling::Http { request, json } => {
+                let prepared = prepare_signaling(request, secret_keys, device, variables)?;
+                secrets.extend(prepared.secrets.iter().cloned());
+                Signaling::Http {
+                    request: prepared.request,
+                    json: *json,
+                }
+            }
+        };
+        Ok(PeerPlan {
+            signaling,
+            ice_servers,
+            relay_only,
+            channels: channels.to_vec(),
+            secrets,
+        })
+    };
+    Ok(plan())
+}
+
 /// A field that holds a credential, by its name.
 fn credential(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
@@ -392,7 +440,25 @@ impl Registry {
         let server;
         let mut stream = None;
         let mut plans = Vec::new();
+        let mut webrtc = None;
         match &target.kind {
+            StreamKind::WebRtc {
+                signaling,
+                ice_servers,
+                relay_only,
+                channels,
+            } => {
+                server = None;
+                webrtc = Some(peer_plan(
+                    signaling,
+                    ice_servers,
+                    *relay_only,
+                    channels,
+                    &target.secret_keys,
+                    &device,
+                    variables,
+                )?);
+            }
             StreamKind::Sse { request, reconnect } => {
                 let mut request = request.clone();
                 server = self.aim_at_practice(&mut request, &mut settings)?;
@@ -483,7 +549,9 @@ impl Registry {
 
         let framing = match &target.kind {
             StreamKind::Sse { .. } => Framing::EventStream,
-            StreamKind::WebSocket { socketio: None, .. } => Framing::Plain,
+            StreamKind::WebSocket { socketio: None, .. } | StreamKind::WebRtc { .. } => {
+                Framing::Plain
+            }
             StreamKind::WebSocket { .. } => Framing::SocketIo,
         };
 
@@ -523,7 +591,7 @@ impl Registry {
             participant,
             dropped: Arc::default(),
         };
-        let members = if stream.is_some() {
+        let members = if stream.is_some() || webrtc.is_some() {
             vec![member(StreamParticipant::default(), None)]
         } else {
             plans
@@ -539,15 +607,21 @@ impl Registry {
                 })
                 .collect()
         };
-        let entry = Entry {
+        let mut entry = Entry {
             number,
             log: Arc::new(Mutex::new(Log::new(target.mapping, framing))),
             cancel,
             events,
             members,
             practice: server.as_ref().map(Arc::downgrade),
+            peer: None,
         };
-        if let Some((prepared, reconnect)) = stream {
+        if let Some(plan) = webrtc {
+            let (sender, commands) = mpsc::unbounded_channel();
+            entry.peer = Some(sender);
+            let session = entry.start(0, self.timing);
+            tokio::spawn(session.run_peer(plan, settings, commands));
+        } else if let Some((prepared, reconnect)) = stream {
             let session = entry.start(0, self.timing);
             tokio::spawn(async move {
                 session.run(prepared, settings, reconnect).await;
@@ -644,6 +718,20 @@ impl Registry {
         payload: StreamPayload,
         variables: &StreamVariables,
     ) -> Result<(), Failure> {
+        if let Some(peer) = self.peer_of(connection_id, session) {
+            // A data channel takes the place of a participant.
+            let (message, secrets) = prepare_message(&payload, variables)
+                .map_err(|problem| Failure::Validation(problem.message))?;
+            let (done, answer) = oneshot::channel();
+            let send = PeerCommand::Send {
+                channel: participant,
+                message,
+                secrets,
+                done,
+            };
+            peer.send(send).map_err(|_| not_connected())?;
+            return answer.await.unwrap_or_else(|_| Err(not_connected()));
+        }
         let variables = {
             let state = self.state();
             let entry = state
@@ -672,6 +760,34 @@ impl Registry {
             done,
         };
         self.command(connection_id, session, participant, send, false)?;
+        answer.await.unwrap_or_else(|_| Err(not_connected()))
+    }
+
+    fn peer_of(
+        &self,
+        connection_id: &str,
+        session: u64,
+    ) -> Option<mpsc::UnboundedSender<PeerCommand>> {
+        self.state()
+            .sessions
+            .get(connection_id)
+            .filter(|entry| entry.number == session)
+            .and_then(|entry| entry.peer.clone())
+    }
+
+    /// Takes the other side's pasted offer or answer.
+    pub async fn describe(
+        &self,
+        connection_id: &str,
+        session: u64,
+        text: String,
+    ) -> Result<(), Failure> {
+        let peer = self
+            .peer_of(connection_id, session)
+            .ok_or_else(not_connected)?;
+        let (done, answer) = oneshot::channel();
+        peer.send(PeerCommand::Describe { text, done })
+            .map_err(|_| not_connected())?;
         answer.await.unwrap_or_else(|_| Err(not_connected()))
     }
 
