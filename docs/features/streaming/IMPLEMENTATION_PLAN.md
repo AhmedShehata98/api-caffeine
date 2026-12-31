@@ -1017,3 +1017,23 @@ Differences from S15: the page has no "Use the test picture" action beside a ref
 
 Checked on Windows with `VITE_CALL_PAGE=1`, the page in a Chromium browser on the same computer: the practice peer and WHIP with the test picture, numbers in both windows, End call from the app, a closed tab, a used link, a request with no cookie; host and origin checks in a Rust test. Not checked: Linux (Firefox or Chromium), camera and microphone in the page, mute and stop camera from the app, HTTP, WebSocket and copy-and-paste signaling from the page, a release build's assets, the app closing while the page is open.
 
+### 18.8 Slice 7: what was done on Windows
+
+2026-12-31. The macOS and Linux trials (SP-3) are **still open**.
+
+- `src-tauri/Info.plist` with the camera and microphone reasons, and `Entitlements.plist` with the two device entitlements of the hardened runtime.
+- The release workflow imports our own certificate when the `MACOS_CERTIFICATE` (base64 of a `.p12`) and `MACOS_CERTIFICATE_PASSWORD` secrets exist, and signs with it. Without them it only warns. **Never run**: it needs the secrets and a macOS runner.
+- Call preview and setup in the running app at 1024 × 640, dark and light: no axe (WCAG 2.2 AA) violations, nothing overflowing, the call controls take keyboard focus. Not checked: the browser call page, a screen reader, the copy and paste exchange at this size.
+
+To make the certificate (once; keep the files and password backed up and out of the repository, a new certificate makes users allow the camera again):
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -days 7300 -keyout key.pem -out cert.pem \
+  -subj "/CN=API Caffeine Signing" -addext "keyUsage=critical,digitalSignature" \
+  -addext "extendedKeyUsage=critical,codeSigning"
+openssl pkcs12 -export -legacy -inkey key.pem -in cert.pem -out signing.p12
+base64 -w0 signing.p12   # the value of MACOS_CERTIFICATE
+```
+
+Try the step with a `tauri-v*` test tag first: it builds the installers without publishing a release.
+
