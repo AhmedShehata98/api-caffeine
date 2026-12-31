@@ -1,5 +1,6 @@
 import { askConflict, askName } from "../../../components/dialog/dialogs";
 import { showFailure, useToasts } from "../../../components/toast/toast";
+import { keepChats } from "../../../lib/ipc/llm";
 import { getSessionStore } from "../../auth/auth";
 import { useStreamDrafts, type OpenConnection } from "../store/drafts";
 import { upsertCachedConnection } from "./cache";
@@ -38,7 +39,14 @@ export async function saveConnection(id: string): Promise<void> {
 
   if (!saved) {
     const name = await askName({ title: "Save connection", confirmLabel: "Save", initialValue: draft.name });
-    if (name !== null) done(open, draft, await streamController.create({ id, projectId, protocol, draft: { ...draft, name } }));
+    if (name === null) return;
+    const created = await streamController.create({ id, projectId, protocol, draft: { ...draft, name } });
+    done(open, draft, created);
+    // Chats of an unsaved connection would end with the run.
+    if (created.ok && protocol === "llm") {
+      const kept = await keepChats({ projectId, connectionId: id });
+      if (!kept.ok) showFailure(kept.failure);
+    }
     return;
   }
 

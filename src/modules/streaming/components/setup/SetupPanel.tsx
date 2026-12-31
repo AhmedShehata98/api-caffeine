@@ -2,18 +2,15 @@ import { TriangleAlert } from "lucide-react";
 
 import { Switch } from "../../../../components/Switch";
 import { TextField } from "../../../../components/TextField";
-import { isCredentialHeader } from "../../../../lib/headers";
 import {
   AuthTab,
   BodyTab,
   KeyValueTable,
   urlWithParams,
   type HttpRequestDraft,
-  type SecretColumn,
 } from "../../../requests/requests";
 import {
   emptySocketIo,
-  headerKey,
   isVariableReference,
   participantName,
   toSocketIo,
@@ -27,6 +24,7 @@ import { ConnectedButtonGroup } from "../ConnectedButtonGroup";
 import { usesAddress } from "../../services/peer";
 import { PeerSetup } from "../peer/PeerSetup";
 import { segmentedListClass, smallTonalButtonClass } from "../styles";
+import { headerSecrets } from "./headerSecrets";
 import { MessagesEditor } from "./MessagesEditor";
 import { ParticipantsEditor } from "./ParticipantsEditor";
 import { SetupSection } from "./SetupSection";
@@ -87,29 +85,7 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, sav
   const patch = (change: Partial<HttpRequestDraft>) =>
     onChange((d) => ({ ...d, request: { ...d.request, ...change } }));
 
-  const secrets: SecretColumn = {
-    isSecret: (row) => isCredentialHeader(row.key.trim()) || draft.secretKeys.includes(headerKey(row.key)),
-    isLocked: (row) => isCredentialHeader(row.key.trim()),
-    isMissing: (row) => row.value === "" && missing.includes(headerKey(row.key)),
-    onToggle: (row, secret) =>
-      onChange((d) => {
-        const key = headerKey(row.key);
-        const rest = d.secretKeys.filter((k) => k !== key);
-        return { ...d, secretKeys: secret ? [...rest, key] : rest };
-      }),
-  };
-
-  /** A renamed secret header stays secret. */
-  const setHeaders = (headers: HttpRequestDraft["headers"]) =>
-    onChange((d) => {
-      const before = d.request.headers;
-      const renamed = headers.length === before.length ? headers : [];
-      const carried = renamed.flatMap((row, i) => {
-        const old = before[i];
-        return old && old.key !== row.key && d.secretKeys.includes(headerKey(old.key)) ? [headerKey(row.key)] : [];
-      });
-      return { ...d, secretKeys: [...new Set([...d.secretKeys, ...carried])], request: { ...d.request, headers } };
-    });
+  const { secrets, setHeaders } = headerSecrets(draft, missing, onChange);
 
   const exposed = request.params.find(
     (p) => p.enabled && secretName.test(p.key) && p.value !== "" && !isVariableReference(p.value),

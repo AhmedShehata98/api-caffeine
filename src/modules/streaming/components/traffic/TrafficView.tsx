@@ -40,7 +40,8 @@ interface Props {
   /** Rows after this moment are left out; `null` is now. */
   moment: number | null;
   checks: ConnectionCheck[];
-  onChecks: (change: (checks: ConnectionCheck[]) => ConnectionCheck[]) => void;
+  /** Left out: there is no Checks tab. */
+  onChecks?: ((change: (checks: ConnectionCheck[]) => ConnectionCheck[]) => void) | undefined;
   webSocket: boolean;
   /** WebRTC only: the channels' names, and the Path tab. */
   peer?: { channels: string[]; path: React.ReactNode } | undefined;
@@ -159,20 +160,22 @@ export function TrafficView({ connectionId, session, head, request, noun, people
             Path
           </Tabs.Trigger>
         ) : null}
-        <Tabs.Trigger value="checks" className={`${tabClass} h-11 flex-1 justify-center gap-1.5`}>
-          Checks
-          {checks.length > 0 ? (
-            <span className={`text-xs tabular-nums ${failed > 0 ? "text-error" : "text-on-surface-variant"}`}>
-              {failed > 0 ? `${failed} failed` : `${passed}/${checks.length}`}
-            </span>
-          ) : null}
-        </Tabs.Trigger>
+        {onChecks ? (
+          <Tabs.Trigger value="checks" className={`${tabClass} h-11 flex-1 justify-center gap-1.5`}>
+            Checks
+            {checks.length > 0 ? (
+              <span className={`text-xs tabular-nums ${failed > 0 ? "text-error" : "text-on-surface-variant"}`}>
+                {failed > 0 ? `${failed} failed` : `${passed}/${checks.length}`}
+              </span>
+            ) : null}
+          </Tabs.Trigger>
+        ) : null}
       </Tabs.List>
       {tab === "path" && peer ? (
         <Tabs.Content value="path" className="min-h-0 flex-1 focus-visible:-outline-offset-2">
           {peer.path}
         </Tabs.Content>
-      ) : tab === "checks" ? (
+      ) : tab === "checks" && onChecks ? (
         <Tabs.Content value="checks" className="min-h-0 flex-1 focus-visible:-outline-offset-2">
           <ChecksPanel checks={checks} outcomes={outcomes} webSocket={webSocket} onChange={onChecks} />
         </Tabs.Content>
@@ -227,10 +230,14 @@ export function TrafficView({ connectionId, session, head, request, noun, people
                 answer={answers.get(current.sequence)}
                 onClose={() => onSelect(null)}
                 {...(onSaveMessage ? { onSave: onSaveMessage } : {})}
-                onCheck={(rule) => {
-                  onChecks((list) => [...list, { id: crypto.randomUUID(), rule }]);
-                  onTab("checks");
-                }}
+                {...(onChecks
+                  ? {
+                      onCheck: (rule) => {
+                        onChecks((list) => [...list, { id: crypto.randomUUID(), rule }]);
+                        onTab("checks");
+                      },
+                    }
+                  : {})}
               />
             </Panel>
           </>
