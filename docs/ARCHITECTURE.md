@@ -106,7 +106,7 @@ supabase/
 
 ## 3. Modules
 
-Current modules: `audit`, `auth`, `collections`, `environments`, `import`, `legacy_import`, `mcp_lab`, `organization`, `pipelines`, `project`, `requests`, `settings`, `team`, `updates`.
+Current modules: `audit`, `auth`, `collections`, `environments`, `import`, `legacy_import`, `mcp_lab`, `organization`, `pipelines`, `project`, `requests`, `settings`, `streaming`, `team`, `updates`.
 
 ### Folders in a module
 

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-forget"
+description = "Enables the stream_forget command without any pre-configured scope."
+commands.allow = ["stream_forget"]
+
+[[permission]]
+identifier = "deny-stream-forget"
+description = "Denies the stream_forget command without any pre-configured scope."
+commands.deny = ["stream_forget"]

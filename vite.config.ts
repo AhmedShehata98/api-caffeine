@@ -10,7 +10,12 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**", "**/flutter/**", "**/migration/**", "**/supabase/**"] } },
   optimizeDeps: { entries: ["index.html"] },
-  build: { target: "es2023", sourcemap: false },
+  build: {
+    target: "es2023",
+    sourcemap: false,
+    // `call.html` is the page the user's browser opens for a call on Linux.
+    rollupOptions: { input: ["index.html", "call.html"] },
+  },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],

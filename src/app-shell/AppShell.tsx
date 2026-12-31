@@ -5,6 +5,8 @@ import { DialogHost } from "../components/dialog/DialogHost";
 import { OrganizationDialogHost } from "../modules/organization/organization";
 import { LeaveDialogHost } from "../modules/pipelines/pipelines";
 import { McpLabHost } from "../modules/mcp_lab/mcp_lab";
+import { StreamingHost } from "../modules/streaming/streaming";
+import { streamingEnabled } from "../lib/features";
 import { ImportDialogHost } from "../modules/import/import";
 import { RequestDialogHost } from "../modules/requests/requests";
 import { ProjectLiveHost, ProjectRoleBanner } from "../modules/project/project";
@@ -67,6 +69,7 @@ export function AppShell() {
           <ProjectLiveHost />
           <WorkspaceLiveData />
           <McpLabHost />
+          {streamingEnabled ? <StreamingHost /> : null}
           <div className="flex min-h-0 flex-1 ">
             {showSidebar ? (
               <ViewTransition default="none" enter="page-side" exit="page-side">

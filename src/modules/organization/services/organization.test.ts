@@ -93,7 +93,9 @@ describe("audit text", () => {
       expect(describeAudit(entry), a.action).toBe(a.text);
       expect(changedFields(entry), a.action).toEqual(a.fields);
     }
-    expect(auditEntityTypes).toEqual(fixtures.auditEntityTypes);
+    // Streaming is newer than the ported fixture.
+    expect(auditEntityTypes.filter((type) => type !== "stream_connection")).toEqual(fixtures.auditEntityTypes);
+    expect(auditEntityTypes).toContain("stream_connection");
   });
 
   it("matches relativeTime", () => {

@@ -8,7 +8,7 @@
 use std::io::Read;
 use std::time::{Duration, Instant};
 
-use reqwest::header::{HeaderName, HeaderValue};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method, Proxy, Response};
 use tokio_util::sync::CancellationToken;
@@ -61,13 +61,20 @@ pub(crate) fn proxy_through(url: &Url) -> Option<Proxy> {
     ))
 }
 
-pub fn build_client(settings: &NetworkSettings) -> Result<Client, Failure> {
+/// `read_timeout` is the longest gap with no data while reading. `None` for a stream,
+/// which may be silent for as long as it likes.
+pub fn build_client(
+    settings: &NetworkSettings,
+    read_timeout: Option<Duration>,
+) -> Result<Client, Failure> {
     let mut builder = Client::builder()
         .connect_timeout(settings.timeout)
-        .read_timeout(settings.timeout)
         .redirect(Policy::none())
         .referer(false)
         .http1_only();
+    if let Some(gap) = read_timeout {
+        builder = builder.read_timeout(gap);
+    }
     let proxy = settings.proxy_url.as_deref().map(str::trim);
     if let Some(proxy) = proxy.filter(|p| !p.is_empty()) {
         // An older version may have stored an address that is refused today. Going direct
@@ -86,10 +93,35 @@ fn has(headers: &[(String, String)], name: &str) -> bool {
     headers.iter().any(|(k, _)| k.eq_ignore_ascii_case(name))
 }
 
-/// What `dio_failure_mapper.dart` does with each kind of error.
-fn map_error(error: &reqwest::Error) -> Failure {
+/// Why a request got no usable reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NetworkProblem {
+    TimedOut,
+    Certificate,
+    HostNotFound,
+    NoConnection,
+    Other,
+}
+
+impl NetworkProblem {
+    /// The sentences of `dio_failure_mapper.dart`.
+    pub fn failure(self) -> Failure {
+        let message = match self {
+            NetworkProblem::TimedOut => "The request timed out.",
+            NetworkProblem::Certificate => "The server certificate is not valid.",
+            NetworkProblem::HostNotFound => {
+                "Could not resolve the host. Check the URL and your connection."
+            }
+            NetworkProblem::NoConnection => "Could not connect to the server.",
+            NetworkProblem::Other => return unexpected(),
+        };
+        Failure::Network(message.into())
+    }
+}
+
+pub fn classify(error: &reqwest::Error) -> NetworkProblem {
     if error.is_timeout() {
-        return Failure::Network("The request timed out.".into());
+        return NetworkProblem::TimedOut;
     }
     let chain = {
         // Not the error's own text: it carries the URL, and a host named "localhost"
@@ -107,7 +139,7 @@ fn map_error(error: &reqwest::Error) -> Failure {
         || chain.contains("unknownissuer")
         || chain.contains("invalid peer")
     {
-        return Failure::Network("The server certificate is not valid.".into());
+        return NetworkProblem::Certificate;
     }
     if error.is_connect() {
         let dns = chain.contains("dns error")
@@ -116,19 +148,16 @@ fn map_error(error: &reqwest::Error) -> Failure {
             || chain.contains("nodename")
             || chain.contains("no such host")
             || chain.contains("no address associated");
-        return Failure::Network(
-            if dns {
-                "Could not resolve the host. Check the URL and your connection."
-            } else {
-                "Could not connect to the server."
-            }
-            .into(),
-        );
+        return if dns {
+            NetworkProblem::HostNotFound
+        } else {
+            NetworkProblem::NoConnection
+        };
     }
     if error.is_request() && chain.contains("connect") {
-        return Failure::Network("Could not connect to the server.".into());
+        return NetworkProblem::NoConnection;
     }
-    unexpected()
+    NetworkProblem::Other
 }
 
 fn gunzip(bytes: &[u8]) -> Vec<u8> {
@@ -146,9 +175,10 @@ fn is_gzip(headers: &[(String, Vec<String>)]) -> bool {
         .is_some_and(|(_, v)| v.iter().any(|v| v.trim().eq_ignore_ascii_case("gzip")))
 }
 
-fn collect_headers(response: &Response) -> Vec<(String, Vec<String>)> {
+/// Lower-case names, one entry per name, in the order first seen.
+pub(crate) fn header_list(all: &HeaderMap) -> Vec<(String, Vec<String>)> {
     let mut headers: Vec<(String, Vec<String>)> = Vec::new();
-    for (name, value) in response.headers() {
+    for (name, value) in all {
         let value = String::from_utf8_lossy(value.as_bytes()).into_owned();
         match headers.iter_mut().find(|(n, _)| n == name.as_str()) {
             Some((_, values)) => values.push(value),
@@ -195,11 +225,11 @@ async fn send_once(
     headers: &[(String, String)],
     body: Option<&str>,
     multipart: Option<&[(String, String)]>,
-) -> Result<Response, Failure> {
+) -> Result<Response, NetworkProblem> {
     let mut builder = client.request(method(verb), url.clone());
     for (k, v) in headers {
-        let name = HeaderName::from_bytes(k.as_bytes()).map_err(|_| unexpected())?;
-        let value = HeaderValue::from_str(v).map_err(|_| unexpected())?;
+        let name = HeaderName::from_bytes(k.as_bytes()).map_err(|_| NetworkProblem::Other)?;
+        let value = HeaderValue::from_str(v).map_err(|_| NetworkProblem::Other)?;
         builder = builder.header(name, value);
     }
     if let Some(fields) = multipart {
@@ -225,7 +255,7 @@ async fn send_once(
             None => {}
         }
     }
-    builder.send().await.map_err(|e| map_error(&e))
+    builder.send().await.map_err(|e| classify(&e))
 }
 
 /// Whether a redirect is followed, or shown as the response. A 307 or 308 repeats the
@@ -244,7 +274,7 @@ async fn send_following(
     client: &Client,
     request: &PreparedRequest,
     follow: bool,
-) -> Result<Response, Failure> {
+) -> Result<Response, NetworkProblem> {
     let mut headers = wire_headers(request);
     let mut verb = request.method;
     let mut body = request.body.clone();
@@ -274,9 +304,9 @@ async fn send_following(
             return Ok(response);
         };
         if hops >= MAX_REDIRECTS {
-            return Err(unexpected());
+            return Err(NetworkProblem::Other);
         }
-        let next = url.join(location).map_err(|_| unexpected())?;
+        let next = url.join(location).map_err(|_| NetworkProblem::Other)?;
         if next.host_str() != url.host_str() {
             headers.retain(|(k, _)| {
                 !k.eq_ignore_ascii_case("authorization") && !k.eq_ignore_ascii_case("cookie")
@@ -292,15 +322,25 @@ async fn send_following(
     }
 }
 
+/// Sends the request and returns the reply before its body, for a reply that is read as
+/// it arrives. The caller limits how long it waits and may drop the future to stop it.
+pub async fn open(
+    client: &Client,
+    request: &PreparedRequest,
+    follow_redirects: bool,
+) -> Result<Response, NetworkProblem> {
+    send_following(client, request, follow_redirects).await
+}
+
 async fn read_body(
     mut response: Response,
     limit: Option<usize>,
 ) -> Result<(u16, Option<String>, Vec<(String, Vec<String>)>, Vec<u8>), Failure> {
     let status = response.status().as_u16();
     let reason = response.status().canonical_reason().map(str::to_owned);
-    let headers = collect_headers(&response);
+    let headers = header_list(response.headers());
     let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|e| map_error(&e))? {
+    while let Some(chunk) = response.chunk().await.map_err(|e| classify(&e).failure())? {
         if limit.is_some_and(|max| body.len() + chunk.len() > max) {
             return Err(Failure::ResourceLimit(
                 "Response exceeds the configured size limit.".into(),
@@ -319,12 +359,33 @@ async fn read_body(
     Ok((status, reason, headers, body))
 }
 
+/// The reply is a stream of server-sent events, which may never end.
+fn is_event_stream(response: &Response) -> bool {
+    response.status().is_success()
+        && response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.to_ascii_lowercase().starts_with("text/event-stream"))
+}
+
 /// Sends the request. Dropping the future or cancelling the token stops it.
 pub async fn send(
     request: &PreparedRequest,
     settings: &NetworkSettings,
     cancel: &CancellationToken,
     max_response_bytes: Option<usize>,
+) -> Result<HttpResponse, Failure> {
+    send_watching(request, settings, cancel, max_response_bytes, &|| {}).await
+}
+
+/// Like [`send`], and says as soon as the headers arrive that the reply is an event stream.
+pub async fn send_watching(
+    request: &PreparedRequest,
+    settings: &NetworkSettings,
+    cancel: &CancellationToken,
+    max_response_bytes: Option<usize>,
+    on_event_stream: &(dyn Fn() + Sync),
 ) -> Result<HttpResponse, Failure> {
     if max_response_bytes == Some(0) {
         return Err(Failure::Validation(
@@ -334,10 +395,15 @@ pub async fn send(
     if cancel.is_cancelled() {
         return Err(cancelled());
     }
-    let client = build_client(settings)?;
+    let client = build_client(settings, Some(settings.timeout))?;
     let started = Instant::now();
     let work = async {
-        let response = send_following(&client, request, settings.follow_redirects).await?;
+        let response = send_following(&client, request, settings.follow_redirects)
+            .await
+            .map_err(NetworkProblem::failure)?;
+        if is_event_stream(&response) {
+            on_event_stream();
+        }
         read_body(response, max_response_bytes).await
     };
     let (status, reason, headers, body) = tokio::select! {

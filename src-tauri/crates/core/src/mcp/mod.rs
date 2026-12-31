@@ -18,7 +18,7 @@ pub mod sanitizer;
 pub mod schema;
 pub mod secrets;
 pub mod session;
-pub mod sse;
+pub(crate) use crate::sse;
 pub mod stdio;
 pub mod tools;
 pub mod trust;

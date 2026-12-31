@@ -39,6 +39,9 @@ pub fn run() {
             app.manage(secrets);
             app.manage(commands::auth::PendingLinks::default());
             app.manage(commands::requests::RequestsState::default());
+            app.manage(commands::streaming::StreamState::new(dir.join("llm_chats")));
+            app.manage(commands::streaming::CallPageState::default());
+            app.manage(commands::streaming::CallPageState::default());
             app.manage(commands::pipelines::PipelinesState::default());
             app.manage(commands::mcp::McpState::default());
             app.manage(commands::mcp::McpPreferenceState::new(
@@ -87,6 +90,41 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::settings::get_settings,
             commands::settings::update_settings,
+            commands::streaming::stream_set_scope,
+            commands::streaming::stream_read_secrets,
+            commands::streaming::stream_write_secrets,
+            commands::streaming::stream_connect,
+            commands::streaming::stream_llm_models,
+            commands::streaming::stream_chats_list,
+            commands::streaming::stream_chat_read,
+            commands::streaming::stream_chat_save,
+            commands::streaming::stream_chat_delete,
+            commands::streaming::stream_chat_add_image,
+            commands::streaming::stream_chat_image,
+            commands::streaming::stream_chats_keep,
+            commands::streaming::stream_chats_delete,
+            commands::streaming::stream_chats_clear,
+            commands::streaming::stream_disconnect,
+            commands::streaming::stream_forget,
+            commands::streaming::stream_rows,
+            commands::streaming::stream_message,
+            commands::streaming::stream_search,
+            commands::streaming::stream_check,
+            commands::streaming::stream_set_mapping,
+            commands::streaming::stream_suggest_fields,
+            commands::streaming::stream_send,
+            commands::streaming::stream_close,
+            commands::streaming::stream_drop,
+            commands::streaming::stream_fault,
+            commands::streaming::stream_describe,
+            commands::streaming::stream_call_servers,
+            commands::streaming::stream_call_offer,
+            commands::streaming::stream_call_close,
+            commands::streaming::stream_call_page_open,
+            commands::streaming::stream_call_page_send,
+            commands::streaming::stream_call_page_close,
+            commands::streaming::stream_export,
+            commands::streaming::stream_join,
             commands::connectivity::check_internet,
             commands::auth::auth_storage_get,
             commands::auth::auth_storage_set,
@@ -165,9 +203,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running API Caffeine")
         .run(|app, event| {
-            // Local MCP servers must not outlive the app.
+            // Local MCP servers and open streams must not outlive the app.
             if let tauri::RunEvent::Exit = event {
                 commands::mcp::shutdown(app);
+                commands::streaming::shutdown(app);
             }
         });
 }

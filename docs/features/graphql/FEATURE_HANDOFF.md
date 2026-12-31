@@ -33,6 +33,10 @@ Requirements, states and protocol rules: [feature-specification.md](feature-spec
 | Schema has two views, Docs and Build | confirmed | found while drawing G1 and G6; both need the same pane |
 | A Connection tab holds the subscription URL and payload, only for subscriptions | confirmed | mockup G7 |
 | `GQL` pill colour: `#F472B6` dark, `#A8177A` light | confirmed | mockups |
+| Slice 5 builds the WebSocket engine in `crates/core/src/websocket.rs`, to the contract in [the Streaming plan](../streaming/IMPLEMENTATION_PLAN.md) §9 | confirmed order, proposed contract | user reply, 2026-12-29 |
+
+Streaming release 1 (SSE) now goes before GraphQL slices 2 to 5 (owner, 2026-12-29). The WebSocket engine of
+slice 5 is already built, in `crates/core/src/websocket.rs` (owner, 2026-12-29); slice 5 adds subscriptions on it.
 
 ## Technical context
 

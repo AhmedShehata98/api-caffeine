@@ -36,7 +36,11 @@ export async function sendActiveRequest(projectId: string): Promise<void> {
     draft = { ...draft, body: { ...draft.body, graphql } };
   }
   const { values, missingSecrets } = activeEnvironmentSnapshot(projectId);
-  const result = await sendRequest(tabId, draft, values, missingSecrets);
+  let eventStream = false;
+  const result = await sendRequest(tabId, draft, values, missingSecrets, () => {
+    eventStream = true;
+    if (isInFlight(tabId)) tabs().setSendState(tabId, { kind: "loading", eventStream });
+  });
 
   // Cancelled, or the tab was closed meanwhile: the outcome is not wanted.
   if (!isInFlight(tabId)) {
@@ -49,7 +53,7 @@ export async function sendActiveRequest(projectId: string): Promise<void> {
     tabId,
     result.ok
       ? { kind: "success", response: result.value, schemaSource: tab.draft.responseSchemaSource }
-      : { kind: "failed", failure: result.failure },
+      : { kind: "failed", failure: result.failure, eventStream },
   );
 }
 

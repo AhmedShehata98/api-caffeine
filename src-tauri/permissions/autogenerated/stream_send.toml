@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-send"
+description = "Enables the stream_send command without any pre-configured scope."
+commands.allow = ["stream_send"]
+
+[[permission]]
+identifier = "deny-stream-send"
+description = "Denies the stream_send command without any pre-configured scope."
+commands.deny = ["stream_send"]

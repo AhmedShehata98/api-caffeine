@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-fault"
+description = "Enables the stream_fault command without any pre-configured scope."
+commands.allow = ["stream_fault"]
+
+[[permission]]
+identifier = "deny-stream-fault"
+description = "Denies the stream_fault command without any pre-configured scope."
+commands.deny = ["stream_fault"]

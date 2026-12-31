@@ -9,13 +9,22 @@ interface Props {
   variableNames: ReadonlySet<string>;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  label?: string;
+  placeholder?: string;
 }
 
 /**
  * The URL input. `{{variables}}` are drawn over it in orange (known) or amber (unknown), and typing
  * `{{` offers the names. Port of `UrlField` and `VariableHighlightController`.
  */
-export function UrlField({ value, variableNames, onChange, onSubmit }: Props) {
+export function UrlField({
+  value,
+  variableNames,
+  onChange,
+  onSubmit,
+  label = "Request URL",
+  placeholder = "Enter request URL",
+}: Props) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
@@ -76,7 +85,7 @@ export function UrlField({ value, variableNames, onChange, onSubmit }: Props) {
       </div>
       <input
         ref={input}
-        aria-label="Request URL"
+        aria-label={label}
         aria-autocomplete="list"
         aria-expanded={completions.length > 0}
         aria-controls={completions.length > 0 ? listId : undefined}
@@ -84,7 +93,7 @@ export function UrlField({ value, variableNames, onChange, onSubmit }: Props) {
         role="combobox"
         spellCheck={false}
         autoComplete="off"
-        placeholder="Enter request URL"
+        placeholder={placeholder}
         value={value}
         onChange={(e) => {
           setDismissed(false);

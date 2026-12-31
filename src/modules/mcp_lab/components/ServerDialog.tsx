@@ -11,7 +11,8 @@ import { IconButton } from "../../../components/IconButton";
 import { SelectField, TextField } from "../../../components/TextField";
 import { useConnections } from "../store/connections";
 import { mcpCatalog } from "../services/instance";
-import { isCredentialHeader, type McpServer } from "../services/models";
+import { isCredentialHeader } from "../../../lib/headers";
+import type { McpServer } from "../services/models";
 import { refreshMcpServers } from "../services/cache";
 import { draftOf, formErrors, formOf, newRow, renameRow, type ServerForm, type ValueRow } from "../services/serverForm";
 

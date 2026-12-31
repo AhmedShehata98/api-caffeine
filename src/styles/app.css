@@ -3,6 +3,7 @@
 @import "./fonts.css";
 @import "./tokens.css";
 @import "./material.css";
+@import "./streaming.css";
 
 @theme inline {
   --font-sans: "Inter", system-ui, sans-serif;
@@ -13,6 +14,8 @@
   --color-on-primary: var(--c-on-primary);
   --color-primary-container: var(--c-primary-container);
   --color-on-primary-container: var(--c-on-primary-container);
+  --color-secondary-container: var(--c-secondary-container);
+  --color-on-secondary-container: var(--c-on-secondary-container);
   --color-error: var(--c-error);
   --color-on-error: var(--c-on-error);
   --color-error-container: var(--c-error-container);

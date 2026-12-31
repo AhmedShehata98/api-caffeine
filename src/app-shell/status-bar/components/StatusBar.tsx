@@ -1,6 +1,7 @@
 import { LayoutToggleButton } from "../../LayoutToggleButton";
 import { useActiveBaseUrl, useActiveEnvironment } from "../../../modules/environments/environments";
 import { useSettingsStore } from "../../../modules/settings/settings";
+import { useCameraOn } from "../../../modules/streaming/streaming";
 import { connectionStatus, useConnectionStore, type ConnectionStatus } from "../../../store/connection";
 
 const connectionView: Record<ConnectionStatus, { label: string; dot: string }> = {
@@ -22,6 +23,7 @@ function proxyText(proxyUrl: string | null): string {
 
 /** 28 px status bar: state and environment on the left, proxy state on the right. */
 export function StatusBar() {
+  const cameraOn = useCameraOn((s) => s.on);
   const proxyUrl = useSettingsStore((s) => s.settings.proxyUrl);
   const status = useConnectionStore((s) => connectionStatus(s.networkOnline, s.supabaseUp));
   const connection = connectionView[status];
@@ -35,6 +37,7 @@ export function StatusBar() {
       <span aria-hidden className={`size-2 rounded-full ${connection.dot}`} />
       <span className={`${style} whitespace-nowrap`}>{connection.label}</span>
       <span className={`${style} min-w-0 flex-1 truncate`}>{environmentText}</span>
+      {cameraOn ? <span className={`${style} whitespace-nowrap`}>Camera or mic on</span> : null}
       <span className={`${style} max-w-[35vw] truncate`} title={proxy}>
         {proxy}
       </span>

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-search"
+description = "Enables the stream_search command without any pre-configured scope."
+commands.allow = ["stream_search"]
+
+[[permission]]
+identifier = "deny-stream-search"
+description = "Denies the stream_search command without any pre-configured scope."
+commands.deny = ["stream_search"]

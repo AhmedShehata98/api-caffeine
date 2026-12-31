@@ -651,6 +651,7 @@ async fn a_graphql_request_is_posted_and_its_reply_is_read() {
         &Default::default(),
         &settings(),
         &CancellationToken::new(),
+        &|| {},
     )
     .await
     .unwrap();
@@ -670,4 +671,51 @@ async fn a_graphql_request_is_posted_and_its_reply_is_read() {
         seen.bodies.lock().unwrap().last().unwrap().as_slice(),
         br#"{"query":"{ pet { name } }"}"#
     );
+}
+
+#[tokio::test]
+async fn an_event_stream_is_announced_and_still_returned_whole() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        for content_type in ["text/event-stream; charset=utf-8", "text/plain"] {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let _ = socket.read(&mut [0u8; 4096]).await.unwrap();
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: {content_type}\r\nconnection: close\r\n\r\ndata: 1\n\n"
+            );
+            socket.write_all(reply.as_bytes()).await.unwrap();
+        }
+    });
+    let request = api_caffeine_core::request::PreparedRequest {
+        method: api_caffeine_core::request::HttpMethod::Get,
+        url: format!("http://{address}/").parse().unwrap(),
+        headers: Vec::new(),
+        body: None,
+        multipart: None,
+    };
+    let settings = api_caffeine_core::http::NetworkSettings {
+        timeout: std::time::Duration::from_secs(5),
+        follow_redirects: true,
+        proxy_url: None,
+    };
+    let announced = AtomicUsize::new(0);
+    for expected in [1, 1] {
+        let response = api_caffeine_core::http::send_watching(
+            &request,
+            &settings,
+            &Default::default(),
+            None,
+            &|| {
+                announced.fetch_add(1, Ordering::SeqCst);
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(response.body, b"data: 1\n\n");
+        assert_eq!(announced.load(Ordering::SeqCst), expected);
+    }
 }

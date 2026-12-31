@@ -6,6 +6,7 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { CodeView } from "../../../components/CodeView";
 import { selectClass } from "../../../components/forms";
 import { separatorClass } from "../../../components/separator";
+import { jsonProblem } from "../../../lib/jsonText";
 import { listOperations, variablesProblem } from "../services/document";
 import { useQueryJump } from "../store/queryJump";
 
@@ -23,7 +24,8 @@ export function QueryEditor({ query, variables, operationName, onChange }: Props
   const [view, setView] = useState<EditorView | null>(null);
   const target = useQueryJump((s) => s.target);
   const named = useMemo(() => (listOperations(query) ?? []).filter((o) => o.name !== ""), [query]);
-  const problem = variablesProblem(variables);
+  // A syntax error is shown by the editor itself.
+  const problem = jsonProblem(variables) ? null : variablesProblem(variables);
 
   useEffect(() => {
     if (!view || !target) return;

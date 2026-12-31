@@ -18,7 +18,7 @@ pub async fn probe(url: &str, settings: &NetworkSettings) -> bool {
         timeout: settings.timeout.min(PROBE_TIMEOUT),
         ..settings.clone()
     };
-    let Ok(client) = build_client(&settings) else {
+    let Ok(client) = build_client(&settings, Some(settings.timeout)) else {
         return false;
     };
     match client.get(url).send().await {

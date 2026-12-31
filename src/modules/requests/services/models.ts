@@ -53,10 +53,11 @@ export interface SavedRequest {
 
 export type SendState =
   | { kind: "idle" }
-  | { kind: "loading" }
+  /** `eventStream`: the reply is a stream of events, which may never end. */
+  | { kind: "loading"; eventStream?: boolean }
   /** `schemaSource` is the schema the test ran with, to tell when the draft has changed since. */
   | { kind: "success"; response: ResponseMeta; schemaSource: string }
-  | { kind: "failed"; failure: Failure };
+  | { kind: "failed"; failure: Failure; eventStream?: boolean };
 
 /** An open request. Port of `RequestTab`. */
 export interface RequestTab {
@@ -110,7 +111,7 @@ const bodyTypes: readonly BodyType[] = ["none", "json", "formData", "urlEncoded"
 
 const isRecord = (value: unknown): value is Row => typeof value === "object" && value !== null && !Array.isArray(value);
 
-function keyValuesFromJson(json: unknown): KeyValue[] {
+export function keyValuesFromJson(json: unknown): KeyValue[] {
   if (!Array.isArray(json)) return [];
   const out: KeyValue[] = [];
   for (const item of json) {
@@ -125,7 +126,7 @@ function keyValuesFromJson(json: unknown): KeyValue[] {
   return out;
 }
 
-function authFromJson(json: unknown): RequestAuth {
+export function authFromJson(json: unknown): RequestAuth {
   if (!isRecord(json)) return { type: "none" };
   const r = json;
   const text = (key: string) => (typeof r[key] === "string" ? r[key] : "");
@@ -139,6 +140,16 @@ function authFromJson(json: unknown): RequestAuth {
     default:
       return { type: "none" };
   }
+}
+
+/** A body stored as one JSON object, for settings that keep it whole. Not for GraphQL. */
+export function bodyFromJson(json: unknown): RequestBody {
+  const r = isRecord(json) ? json : {};
+  return {
+    type: bodyTypes.find((t) => t === r["type"] && t !== "graphql") ?? "none",
+    text: typeof r["text"] === "string" ? r["text"] : "",
+    fields: keyValuesFromJson(r["fields"]),
+  };
 }
 
 function tryDecode(text: string): unknown {

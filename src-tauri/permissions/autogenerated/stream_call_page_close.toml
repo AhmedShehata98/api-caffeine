@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-call-page-close"
+description = "Enables the stream_call_page_close command without any pre-configured scope."
+commands.allow = ["stream_call_page_close"]
+
+[[permission]]
+identifier = "deny-stream-call-page-close"
+description = "Denies the stream_call_page_close command without any pre-configured scope."
+commands.deny = ["stream_call_page_close"]

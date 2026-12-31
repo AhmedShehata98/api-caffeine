@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-check"
+description = "Enables the stream_check command without any pre-configured scope."
+commands.allow = ["stream_check"]
+
+[[permission]]
+identifier = "deny-stream-check"
+description = "Denies the stream_check command without any pre-configured scope."
+commands.deny = ["stream_check"]

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { tintFor } from "../components/PersonAvatar";
+import { people } from "../modules/streaming/components/Avatar";
 
 /*
  * WCAG 2.2 AA contrast of the colour pairs the components really use, in both themes:
@@ -10,7 +11,7 @@ import { tintFor } from "../components/PersonAvatar";
 type Rgb = [number, number, number];
 
 const css = (name: string) => readFileSync(`src/styles/${name}.css`, "utf8").replaceAll("\r\n", "\n");
-const files = `${css("tokens")}\n${css("app")}`;
+const files = `${css("tokens")}\n${css("app")}\n${css("streaming")}`;
 
 function variables(theme: "dark" | "light"): Map<string, string> {
   const found = new Map<string, string>();
@@ -89,6 +90,15 @@ describe.each(["dark", "light"] as const)("%s theme contrast", (theme) => {
     expect(contrast(c("on-surface"), c("surface-container-highest"))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(surfaces)("connection state marks and notices on %s", (_, background) => {
+    const status = (name: string) => hex(vars.get(`--h-${name}`) ?? "");
+    for (const mark of ["status2xx", "status3xx", "status4xx", "status5xx"]) {
+      expect(contrast(status(mark), background), mark).toBeGreaterThanOrEqual(3);
+    }
+    // Small warning text, such as a long silence.
+    expect(contrast(status("status4xx"), background)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(surfaces)("field borders and the focus line on %s", (_, background) => {
     for (const line of ["input-border", "primary", "error"]) {
       expect(contrast(c(line), background), line).toBeGreaterThanOrEqual(3);
@@ -101,6 +111,49 @@ describe.each(["dark", "light"] as const)("%s theme contrast", (theme) => {
     for (const name of pills) {
       const color = hex(vars.get(name) ?? "");
       expect(contrast(color, mix(color, 15, c("surface"))), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  /** A Streaming surface: a token, or a mix of two, as `streaming.css` writes it. */
+  const stream = (name: string): Rgb => {
+    const value = vars.get(`--stream-${name}`) ?? "";
+    const mixed = /^color-mix\(in srgb, var\(--c-([\w-]+)\) (\d+)%, var\(--c-([\w-]+)\)\)$/.exec(value);
+    if (mixed) return mix(c(mixed[1] ?? ""), Number(mixed[2]), c(mixed[3] ?? ""));
+    return c(/^var\(--c-([\w-]+)\)$/.exec(value)?.[1] ?? "");
+  };
+  const streamSurfaces = ["page", "pane", "well", "raise", "top"].map((name) => [name, stream(name)] as const);
+
+  it.each(streamSurfaces)("Streaming text and control edges on the %s surface", (_, background) => {
+    for (const text of ["on-surface", "on-surface-variant"]) {
+      expect(contrast(c(text), background), text).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(c("input-border"), background)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("LLM chat bubbles, notes and marks", () => {
+    for (const role of ["secondary-container", "error-container"]) {
+      expect(contrast(c(`on-${role}`), c(role)), role).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(hex(vars.get("--h-status4xx") ?? ""), stream("raise"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(["pane", "well", "raise"])("Streaming accent text on the %s surface", (name) => {
+    for (const text of ["primary", "error"]) {
+      expect(contrast(c(text), stream(name)), text).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("the selected segment", () => {
+    const text = c("on-secondary-container");
+    const container = c("secondary-container");
+    expect(contrast(text, pressed(text, container))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("initials and own messages on every participant's tint", () => {
+    for (const { colour } of people) {
+      const person = hex(vars.get(colour.slice(4, -1)) ?? "");
+      expect(contrast(c("on-surface"), mix(person, 42, stream("pane"))), colour).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c("on-surface"), mix(person, 30, stream("well"))), colour).toBeGreaterThanOrEqual(4.5);
     }
   });
 

@@ -89,8 +89,68 @@ for (let pass = 0; pass < 2; pass++) {
     await scan(name, label);
     await escape();
   }
+  // Streaming shows only in development builds.
+  if (await evalJs(`[...document.querySelectorAll('nav[aria-label="Sections"] a')].some(a=>a.textContent.trim()==='Streaming')`)) {
+    await go("Streaming");
+    await scan(name, "Streaming");
+    await press("button", "AI answer");
+    await until(`[...document.querySelectorAll('button')].some(x=>x.textContent.trim()==='Connect again')`, "practice answer", 20000);
+    await scan(name, "stream answer");
+    for (const [button, label] of [["Set up", "stream setup"], ["Fields", "stream fields"]]) {
+      await press("button", button);
+      await sleep(400);
+      await scan(name, label);
+    }
+    for (const preview of ["Notifications", "Live values"]) {
+      await press("button", preview);
+      await sleep(400);
+      await scan(name, `stream ${preview}`);
+    }
+    await press("button", "All connections");
+    await press('nav[aria-label="Protocols"] button', "WebSocket");
+    await scan(name, "WebSocket home");
+    await press("main button", "New connection");
+    await scan(name, "WebSocket setup");
+    await press("button", "All connections");
+    // The composer and Flow are there once a connection has messages.
+    await press("main button", "Chat");
+    await until(`!![...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Send a raw message')`, "practice chat", 20000);
+    await press("button", "Send a raw message");
+    await scan(name, "WebSocket chat, Flow and composer");
+    await press("button", "Set up");
+    await press("button", "Participants");
+    await press("button", "Add participant");
+    await press("button", "Add participant");
+    await press("button", "Reconnect to apply");
+    await press("button", "Set up");
+    await sleep(1500);
+    await scan(name, "Flow with two participants");
+    // Release 3: checks, failure tests, and what the "More" menu does with a session.
+    await evalJs(`[...document.querySelectorAll('[role=tab]')].find(x=>x.textContent.startsWith('Checks'))?.focus()`);
+    await until(`!!document.querySelector('[aria-label="Add a check"]')`, "checks tab", 5000);
+    await scan(name, "checks");
+    // Radix menus open on a key, not on a synthetic click.
+    const menu = async (button, label) => {
+      await evalJs(`[...document.querySelectorAll('main button')].find(x=>(x.getAttribute('aria-label')||x.textContent).trim().startsWith(${JSON.stringify(button)}))?.focus()`);
+      for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: type === "keyDown" ? "\r" : undefined });
+      await until(`!!document.querySelector('[role=menu]')`, label, 5000);
+      await scan(name, label);
+    };
+    await menu("Test a failure", "failure tests menu");
+    await escape();
+    await menu("More for", "connection menu");
+    await press("[role=menuitem]", "Export session");
+    await until(`!!document.querySelector('[role=dialog], [role=alertdialog]')`, "export question", 5000);
+    await scan(name, "export question");
+    await escape();
+    await press("button", "Disconnect");
+    await press("button", "All connections");
+    await press('nav[aria-label="Protocols"] button', "SSE");
+  }
   await go("Collections");
   await press("main button", "New request");
+  // An empty workspace names its button for the kind of request.
+  await press("main button", "New HTTP request");
   await until(`!!document.querySelector('[aria-label="Request URL"]')`, "request screen", 5000);
   for (const tab of ["Params", "Headers", "Auth", "Body", "Test"]) {
     await evalJs(`[...document.querySelectorAll('[aria-label="Request sections"] [role=tab]')].find(x=>x.textContent.startsWith(${JSON.stringify(tab)}))?.focus()`);

@@ -22,6 +22,17 @@ hmac = "0.13"
 sha2 = "0.11"
 getrandom = "0.4"
 httpdate = "1"
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+hyper = { version = "1", default-features = false, features = ["client", "http1"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
+http-body-util = "0.1"
+# WebRTC data channels (Streaming). `rtc` is what `webrtc` is built on; it is named
+# for the one setting `webrtc` does not re-export.
+webrtc = "0.21.5"
+rtc = "0.21.5"
+bytes = "1"
+async-trait = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
@@ -31,4 +42,7 @@ keyring = "4"
 
 [dev-dependencies]
 tempfile = "3"
+# A real TURN server for the relay-only test.
+turn = "0.17"
+webrtc-util = "0.17"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util"] }

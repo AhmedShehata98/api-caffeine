@@ -1,5 +1,5 @@
 import type { McpServerDraft, ProtocolEra, Transport } from "../../../lib/ipc/mcp";
-import { isCredentialHeader } from "./models";
+import { isCredentialHeader } from "../../../lib/headers";
 
 export interface ValueRow {
   id: number;

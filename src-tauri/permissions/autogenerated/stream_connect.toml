@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-connect"
+description = "Enables the stream_connect command without any pre-configured scope."
+commands.allow = ["stream_connect"]
+
+[[permission]]
+identifier = "deny-stream-connect"
+description = "Denies the stream_connect command without any pre-configured scope."
+commands.deny = ["stream_connect"]

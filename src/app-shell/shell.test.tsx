@@ -50,15 +50,15 @@ function expectOnlyDisabledRail() {
   // The app stays mounted but hidden underneath: only the visible tree counts.
   expect(screen.getAllByRole("navigation")).toHaveLength(1);
   const rail = within(screen.getByRole("navigation", { name: "Sections" }));
-  for (const name of ["Collections", "Environments", "Pipelines", "MCP Lab", "Settings"]) {
+  for (const name of ["Collections", "Environments", "Pipelines", "MCP Lab", "Streaming", "Settings"]) {
     expect(rail.getByText(name).closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
   }
 }
 
 describe("shell", () => {
-  it("shows the five sections and the welcome screen", async () => {
+  it("shows the sections and the welcome screen", async () => {
     await open();
-    for (const name of ["Collections", "Environments", "Pipelines", "MCP Lab", "Settings"]) {
+    for (const name of ["Collections", "Environments", "Pipelines", "MCP Lab", "Streaming", "Settings"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("heading", { name: "Welcome to API Caffeine" })).toBeInTheDocument();

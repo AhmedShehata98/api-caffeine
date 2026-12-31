@@ -1,3 +1,5 @@
+import type { HttpRequestDraft } from "./ipc/bindings/request";
+
 /**
  * Hooks the app wires up so modules never import each other's internals
  * (the Dart app did this with provider overrides in `app/di`).
@@ -18,3 +20,9 @@ let confirmAccount: () => Promise<boolean> = () => Promise.resolve(true);
 /** Asked before signing out: unsaved work that lives in memory would be lost. */
 export const confirmAccountChange = () => confirmAccount();
 export const setConfirmAccountChange = (fn: () => Promise<boolean>) => void (confirmAccount = fn);
+
+let streamOpener: (projectId: string, request: HttpRequestDraft) => string | null = () => null;
+
+/** Opens a request as a new event stream connection; returns where to go, or `null`. */
+export const openInStreaming = (projectId: string, request: HttpRequestDraft) => streamOpener(projectId, request);
+export const setStreamOpener = (fn: typeof streamOpener) => void (streamOpener = fn);

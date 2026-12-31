@@ -10,3 +10,4 @@ pub mod requests;
 pub mod secrets;
 pub mod selection;
 pub mod settings;
+pub mod streaming;
