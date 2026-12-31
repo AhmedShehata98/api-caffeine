@@ -134,7 +134,7 @@ describe.each(["dark", "light"] as const)("%s theme contrast", (theme) => {
     for (const role of ["secondary-container", "error-container"]) {
       expect(contrast(c(`on-${role}`), c(role)), role).toBeGreaterThanOrEqual(4.5);
     }
-    expect(contrast(c("status-4xx"), stream("raise"))).toBeGreaterThanOrEqual(3);
+    expect(contrast(hex(vars.get("--h-status4xx") ?? ""), stream("raise"))).toBeGreaterThanOrEqual(3);
   });
 
   it.each(["pane", "well", "raise"])("Streaming accent text on the %s surface", (name) => {
