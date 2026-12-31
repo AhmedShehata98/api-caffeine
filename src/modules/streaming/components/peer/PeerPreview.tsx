@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { StreamPeer, StreamRow } from "../../../../lib/ipc/stream";
 import { useCall } from "../../hooks/useCall";
+import { callTarget } from "../../services/callTarget";
 import { isReliable } from "../../services/peer";
 import { isOpen, type Session } from "../../store/sessions";
 import { CallView } from "../call/CallView";
@@ -48,7 +49,13 @@ export function PeerPreview({ connectionId, session, peer, rows, selected, onSel
       </div>
       <div className="min-h-0 flex-1">
         {view === "call" ? (
-          <CallView call={call} state={state} live={live} practice={session.applied.peer?.signaling === "practice"} />
+          <CallView
+            call={call}
+            state={state}
+            live={live}
+            signaling={session.applied.peer?.signaling ?? "practice"}
+            onStart={() => void call.start(callTarget(connectionId, session))}
+          />
         ) : view === "messages" ? (
           <MessagesView
             connectionId={connectionId}

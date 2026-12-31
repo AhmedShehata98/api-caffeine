@@ -105,6 +105,8 @@ pub fn run() {
             commands::streaming::stream_drop,
             commands::streaming::stream_fault,
             commands::streaming::stream_describe,
+            commands::streaming::stream_call_servers,
+            commands::streaming::stream_call_offer,
             commands::streaming::stream_export,
             commands::streaming::stream_join,
             commands::connectivity::check_internet,

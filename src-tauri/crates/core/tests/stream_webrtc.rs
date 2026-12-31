@@ -507,3 +507,95 @@ async fn a_server_address_that_cannot_be_used_is_named() {
     assert_eq!(problem.reason, Reason::InvalidAddress);
     assert!(problem.message.contains("TLS"));
 }
+
+fn call_target(kind: StreamKind, secret_keys: Vec<String>) -> StreamTarget {
+    StreamTarget {
+        id: "a".into(),
+        project_id: "p".into(),
+        secret_keys,
+        kind,
+        mapping: Default::default(),
+    }
+}
+
+fn no_variables() -> StreamVariables {
+    StreamVariables {
+        values: HashMap::new(),
+        secret_names: Vec::new(),
+        missing_secrets: HashSet::new(),
+    }
+}
+
+fn direct() -> NetworkSettings {
+    NetworkSettings {
+        timeout: Duration::from_secs(20),
+        follow_redirects: true,
+        proxy_url: None,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_calls_offer_is_posted_and_the_answer_returned() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/call", listener.local_addr().unwrap());
+    let serving = tokio::spawn(async move {
+        let (mut tcp, _) = listener.accept().await.unwrap();
+        let (_, body) = read_request(&mut tcp).await;
+        let answer = serde_json::json!({ "type": "answer", "sdp": "v=0\n s=-\n" });
+        reply(&mut tcp, "200 OK", &answer.to_string()).await;
+        body
+    });
+
+    let target = call_target(webrtc(http(url, true), Vec::new(), false), Vec::new());
+    let answer = registry()
+        .call_offer(&NoSecrets, &target, &no_variables(), direct(), "v=0".into())
+        .unwrap()
+        .await
+        .unwrap();
+
+    assert_eq!(answer, "v=0\r\ns=-\r\n");
+    let sent: serde_json::Value = serde_json::from_str(&serving.await.unwrap()).unwrap();
+    assert_eq!(sent, serde_json::json!({ "type": "offer", "sdp": "v=0" }));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_calls_offer_that_is_refused_says_why() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/call", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        let (mut tcp, _) = listener.accept().await.unwrap();
+        read_request(&mut tcp).await;
+        reply(&mut tcp, "403 Forbidden", "no room").await;
+    });
+
+    let target = call_target(webrtc(http(url, false), Vec::new(), false), Vec::new());
+    let failure = registry()
+        .call_offer(&NoSecrets, &target, &no_variables(), direct(), "v=0".into())
+        .unwrap()
+        .await
+        .unwrap_err();
+
+    assert!(format!("{failure:?}").contains("status 403"), "{failure:?}");
+}
+
+#[test]
+fn a_call_is_told_the_servers_with_their_passwords() {
+    let kind = webrtc(
+        StreamSignaling::Practice,
+        vec![turn_at(3478, "typed")],
+        false,
+    );
+    let target = call_target(kind, Vec::new());
+    let registry = registry();
+
+    let servers = registry
+        .call_servers(&NoSecrets, &target, &no_variables())
+        .unwrap();
+    assert_eq!(servers[0].credential, "typed");
+
+    // A password that is on no device stops the call, as it stops Connect.
+    let kind = webrtc(StreamSignaling::Practice, vec![turn_at(3478, "")], false);
+    let missing =
+        registry.call_servers(&NoSecrets, &call_target(kind, Vec::new()), &no_variables());
+    assert!(missing.is_err());
+}

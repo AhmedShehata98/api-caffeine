@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Call, type CallSystem } from "./call";
+import { CallError, type PeerLinkPlan } from "./link";
 import type { MediaKind } from "./media";
 
 class FakeTrack {
@@ -46,8 +47,9 @@ function setUp(failures: Partial<Record<MediaKind, string>> = {}) {
     }),
     enumerateDevices: vi.fn(async () => []),
   };
-  const uses = { open: vi.fn(async () => link), testSource: () => test, media: () => media } as unknown as CallSystem;
-  return { call: new Call(uses), acquired, sent, test, link, media };
+  const openPeer = vi.fn(async (_plan: PeerLinkPlan, _onLost: () => void, _ended: AbortSignal) => link);
+  const uses = { open: vi.fn(async () => link), openPeer, testSource: () => test, media: () => media } as unknown as CallSystem;
+  return { call: new Call(uses), acquired, sent, test, link, media, openPeer };
 }
 
 describe("Call", () => {
@@ -158,5 +160,47 @@ describe("Call", () => {
     expect(call.getState().own?.getTracks()).toEqual([acquired[0]]);
     expect(call.getState().problems[0]).toContain("camera stopped");
     call.end();
+  });
+
+  it("hands a pasted text to the waiting exchange and says why it was refused", async () => {
+    const { call, openPeer, link } = setUp();
+    openPeer.mockImplementationOnce(async ({ signal }) => {
+      if (signal.type !== "manual") throw new Error("not copy and paste");
+      signal.show({ own: null, wanted: "offer" });
+      (await signal.take()).done("This is not an offer in SDP.");
+      (await signal.take()).done(null);
+      return link;
+    });
+    const starting = call.start({
+      type: "peer",
+      config: async () => ({}),
+      signal: { type: "manual", offers: false },
+    });
+    await vi.waitFor(() => expect(call.getState().exchange?.wanted).toBe("offer"));
+
+    await expect(call.paste("hello")).resolves.toBe("This is not an offer in SDP.");
+    await expect(call.paste("v=0")).resolves.toBeNull();
+    await starting;
+    expect(call.getState()).toMatchObject({ phase: "live", exchange: null });
+    call.end();
+  });
+
+  it("says why a call to a peer could not start, and ends the wait when cancelled", async () => {
+    const { call, openPeer, test } = setUp();
+    openPeer.mockRejectedValueOnce(new CallError("The server answered the offer with status 403."));
+    await call.start({ type: "peer", config: async () => ({}), signal: { type: "http", post: async () => "" } });
+    expect(call.getState().problems).toEqual(["The server answered the offer with status 403."]);
+    expect(test.stop).toHaveBeenCalled();
+
+    let ended: AbortSignal | undefined;
+    openPeer.mockImplementationOnce((_plan, _onLost, signal) => {
+      ended = signal;
+      return new Promise(() => undefined);
+    });
+    void call.start({ type: "peer", config: async () => ({}), signal: { type: "manual", offers: true } });
+    await vi.waitFor(() => expect(ended).toBeDefined());
+    call.end();
+    expect(ended?.aborted).toBe(true);
+    expect(call.getState().phase).toBe("idle");
   });
 });

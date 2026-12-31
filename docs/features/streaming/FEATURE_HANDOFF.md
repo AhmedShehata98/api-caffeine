@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 (calls) has slices 1 and 2 of 7 (test picture, own camera and microphone, practice peer only); all on the `streaming` branch; not released (development builds only)
+- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 (calls) has slices 1 to 3 of 7 (test picture, own camera and microphone, a real peer by copy and paste or HTTP); all on the `streaming` branch; not released (development builds only)
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-31
-- Next responsible role: the owner, to try a call with a real camera; then slice 3
+- Next responsible role: the owner, to try a call with a real camera; then slice 4
 - Pushed: `origin/streaming` was brought up to date on 2026-12-31; push again only when the owner asks
 
 ## Objective and scope
@@ -113,6 +113,7 @@
 - Release 4 (2026-12-31, Windows): what was built and checked: plan §17.
 - Release 5 slices 1 and 2 (2026-12-31, Windows): what was built, checked and left open: plan §18.3. The Linux facts in PRD §10.1
   were checked again the same day and D10 stands.
+- Release 5 slice 3 (2026-12-31, Windows): a real peer. What was checked and left open: plan §18.4.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -127,8 +128,7 @@
 
 1. The owner turns on a real camera in a call (WebRTC, Echo peer, Call). The fake camera often stops after a second
    (plan §18.3); this must be known to be fine with a real one.
-2. Release 5 slice 3: a real peer, by copy and paste and HTTP (plan §18, K6). Slices 6 and 7 need a Linux computer and
-   a Mac.
+2. Release 5 slice 4: camera and sound settings (FR-85). Slices 6 and 7 need a Linux computer and a Mac.
 3. The owner reads plan §16.1 and tries Checks and "Test a failure" in a development build. Left unchecked for
    release 3: a screen reader, macOS, Linux, a release build under load with checks on, and keyboard use of the run
    and script menu items after messages were sent.

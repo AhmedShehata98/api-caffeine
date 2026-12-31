@@ -17,7 +17,7 @@ use super::model::{
     StreamProblemReason, StreamRows, StreamSignaling, StreamSocketIo, StreamTarget,
     StreamVariables,
 };
-use super::peer::{PeerCommand, PeerPlan, Signaling};
+use super::peer::{PeerCommand, PeerPlan, Signaling, post_offer};
 use super::practice::{self, Practice};
 use super::prepare::{
     Prepared, filled, prepare, prepare_ice_servers, prepare_message, prepare_signaling,
@@ -386,6 +386,10 @@ fn found(request: &HttpRequestDraft) -> Result<(), StreamProblem> {
         ));
     }
     Ok(())
+}
+
+fn not_a_call() -> Failure {
+    Failure::Validation("This connection cannot make a call.".to_owned())
 }
 
 fn not_connected() -> Failure {
@@ -1027,6 +1031,69 @@ impl Registry {
             .ok_or_else(|| {
                 Failure::Validation("The account or project changed. Try again.".to_owned())
             })
+    }
+
+    /// The STUN and TURN servers of a call, which the webview makes itself, with the
+    /// device's passwords filled in.
+    pub fn call_servers(
+        &self,
+        store: &dyn SecretStore,
+        target: &StreamTarget,
+        variables: &StreamVariables,
+    ) -> Result<Vec<StreamIceServer>, Failure> {
+        let device = self.device_of(store, target)?;
+        let StreamKind::WebRtc { ice_servers, .. } = &target.kind else {
+            return Err(not_a_call());
+        };
+        prepare_ice_servers(ice_servers, &device, variables)
+            .map(|(servers, _)| servers)
+            .map_err(|problem| Failure::Validation(problem.message))
+    }
+
+    /// POSTs a call's offer as the connection's own is posted. Everything from the
+    /// device is read before the future is returned.
+    pub fn call_offer(
+        &self,
+        store: &dyn SecretStore,
+        target: &StreamTarget,
+        variables: &StreamVariables,
+        settings: NetworkSettings,
+        offer: String,
+    ) -> Result<impl Future<Output = Result<String, Failure>> + Send + use<>, Failure> {
+        let device = self.device_of(store, target)?;
+        let StreamKind::WebRtc {
+            signaling: StreamSignaling::Http { request, json },
+            ..
+        } = &target.kind
+        else {
+            return Err(not_a_call());
+        };
+        let prepared = prepare_signaling(request, &target.secret_keys, &device, variables)
+            .map_err(|problem| Failure::Validation(problem.message))?;
+        let json = *json;
+        Ok(async move {
+            post_offer(
+                &prepared.request,
+                json,
+                &offer,
+                &settings,
+                &prepared.secrets,
+            )
+            .await
+            .map_err(|problem| Failure::Validation(problem.message))
+        })
+    }
+
+    fn device_of(
+        &self,
+        store: &dyn SecretStore,
+        target: &StreamTarget,
+    ) -> Result<BTreeMap<String, String>, Failure> {
+        let user_id = self.user_of(&target.project_id)?;
+        if target.secret_keys.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        CONNECTION.read(store, &user_id, &target.id)
     }
 
     /// Only the setup sheet reads values back.

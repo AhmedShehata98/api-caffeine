@@ -5,6 +5,8 @@ mod echo;
 mod report;
 mod signaling;
 
+pub(super) use signaling::post_offer;
+
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 

@@ -6,6 +6,7 @@ import type {
   StreamEvent,
   StreamFault,
   StreamField,
+  StreamIceServer,
   StreamMapping,
   StreamPayload,
   StreamRows,
@@ -166,6 +167,17 @@ export const dropStream = (connectionId: string, session: number, participant: n
 /** Takes the other side's pasted offer or answer. */
 export const describeStreamPeer = (connectionId: string, session: number, text: string): Promise<Result<void>> =>
   call("stream_describe", { connectionId, session, text });
+
+/** The STUN and TURN servers of a call, with the device's passwords filled in. */
+export const callStreamServers = (target: StreamTarget, variables: StreamVariables): Promise<Result<StreamIceServer[]>> =>
+  call("stream_call_servers", { target, ...variables });
+
+/** POSTs a call's offer to the connection's address and returns the answer. */
+export const callStreamOffer = (
+  target: StreamTarget,
+  variables: StreamVariables,
+  offer: string,
+): Promise<Result<string>> => call("stream_call_offer", { target, ...variables, offer });
 
 /** Connects one participant again, while others stay connected. */
 export const joinStream = (connectionId: string, session: number, participant: number): Promise<Result<void>> =>

@@ -71,7 +71,7 @@ function onEvent(id: string, attempt: number, event: StreamEvent): void {
 }
 
 /** Listed secrets, and whatever else was typed into a secret field, so Rust masks it. */
-function secretKeysOf(draft: ConnectionDraft): string[] {
+export function secretKeysOf(draft: ConnectionDraft): string[] {
   const typed = secretFields(draft)
     .filter((f) => f.value !== "" && !isVariableReference(f.value))
     .map((f) => f.key);
