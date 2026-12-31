@@ -2,7 +2,7 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 (calls) has slices 1 to 6 of 7 (the Linux call page, not yet tried on Linux; test picture, own camera and microphone, a real peer by copy and paste, HTTP or WebSocket, camera and sound settings, WHIP and WHEP); all on the `streaming` branch; not released (development builds only)
+- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 (calls) has slices 1 to 6 of 7 (the Linux call page, not yet tried on Linux; test picture, own camera and microphone, a real peer by copy and paste, HTTP or WebSocket, camera and sound settings, WHIP and WHEP); all on the `streaming` branch; released in 3.3.0 (2026-12-31); the owner chose to release it before release 5 was finished, and the hosted database has both migrations
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-31
 - Next responsible role: the owner has tried a call with a real camera (2026-12-31, works); the owner tries WHIP or WHEP against a real media server; then the call page on a Linux computer (plan §18.7) and slice 7

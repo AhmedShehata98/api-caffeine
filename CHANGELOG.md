@@ -1,5 +1,18 @@
 # Change log
 
+## [v3.3.0](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.3.0) · 2026-12-31
+
+### New
+
+- Streaming, a new section for testing live connections: server-sent events, WebSocket, Socket.IO and WebRTC (data channels and calls), with previews, every message as it came, checks, failure tests and a practice server.
+- LLM chat inside Streaming. Pick OpenAI, Anthropic, Google Gemini, AWS Bedrock, another provider or your own server, add your key and chat, with the raw traffic beside the answer. A practice model needs no key.
+- JSON inputs now suggest, check as you type and format.
+
+### Good to know
+
+- Your API keys and chats stay on this device. Chats are not encrypted.
+- Calls on Linux and macOS have not been tried yet. On macOS, the app may ask for the camera and microphone again after an update.
+
 ## [v3.2.1](https://github.com/AhmedShehata98/api-caffeine/releases/tag/v3.2.1) · 2026-12-28
 
 ### New

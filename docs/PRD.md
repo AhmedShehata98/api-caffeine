@@ -179,9 +179,9 @@ Full checklist and proof: [features/collaboration/e2e-checklist.md](features/col
 
 ---
 
-### 5.11 Streaming (`modules/streaming`) — not released
+### 5.11 Streaming (`modules/streaming`)
 
-Full requirements: [features/streaming/PRD.md](features/streaming/PRD.md). Only development builds show it.
+Full requirements: [features/streaming/PRD.md](features/streaming/PRD.md). Released in 3.3.0.
 
 - A nav rail section for server-sent events: paste an address or a cURL command, set up headers, auth and body, and connect.
 - Every event, comment and drop is listed as it came, with filters by type, search and the message's own text.
@@ -191,7 +191,7 @@ Full requirements: [features/streaming/PRD.md](features/streaming/PRD.md). Only 
 - Previews, Flow, checks, failure tests and a practice server.
 - WebSocket and Socket.IO, as several users at once.
 - WebRTC data channels: signaling with a practice peer, by copy and paste or by HTTP; STUN and TURN with a relay-only test; the four steps to the peer with every way tried; messages and a shared pad.
-- Not yet: audio and video calls.
+- Audio and video calls (in the browser on Linux; not yet tried on Linux or macOS), WHIP and WHEP.
 
 ---
 
