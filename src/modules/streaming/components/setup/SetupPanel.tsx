@@ -24,6 +24,7 @@ import {
   type StreamProtocol,
 } from "../../services/models";
 import { ConnectedButtonGroup } from "../ConnectedButtonGroup";
+import { usesAddress } from "../../services/peer";
 import { PeerSetup } from "../peer/PeerSetup";
 import { segmentedListClass, smallTonalButtonClass } from "../styles";
 import { MessagesEditor } from "./MessagesEditor";
@@ -80,7 +81,7 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, sav
   const socketio = webSocket ? draft.socketio : null;
   const webRtc = protocol === "webrtc";
   /** Only a POSTed offer is an HTTP request. */
-  const http = !webRtc || draft.peer?.signaling === "http";
+  const http = !webRtc || usesAddress(draft.peer?.signaling ?? "practice");
   const patchSocketIo = (change: Partial<SocketIoOptions>) =>
     onChange((d) => ({ ...d, socketio: { ...(d.socketio ?? emptySocketIo()), ...change } }));
   const patch = (change: Partial<HttpRequestDraft>) =>

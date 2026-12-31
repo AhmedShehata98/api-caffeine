@@ -71,6 +71,7 @@
     "allow-stream-describe",
     "allow-stream-call-servers",
     "allow-stream-call-offer",
+    "allow-stream-call-close",
     "allow-stream-export",
     "allow-stream-join",
     "allow-mcp-set-scope",

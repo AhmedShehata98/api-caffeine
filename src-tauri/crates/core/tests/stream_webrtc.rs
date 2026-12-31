@@ -16,6 +16,7 @@ use api_caffeine_core::stream::model::{
     StreamVariables, StreamWaiting,
 };
 use api_caffeine_core::stream::registry::Registry;
+use futures_util::{SinkExt as _, StreamExt as _};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -553,7 +554,8 @@ async fn a_calls_offer_is_posted_and_the_answer_returned() {
         .await
         .unwrap();
 
-    assert_eq!(answer, "v=0\r\ns=-\r\n");
+    assert_eq!(answer.sdp, "v=0\r\ns=-\r\n");
+    assert_eq!(answer.resource, None);
     let sent: serde_json::Value = serde_json::from_str(&serving.await.unwrap()).unwrap();
     assert_eq!(sent, serde_json::json!({ "type": "offer", "sdp": "v=0" }));
 }
@@ -598,4 +600,163 @@ fn a_call_is_told_the_servers_with_their_passwords() {
     let missing =
         registry.call_servers(&NoSecrets, &call_target(kind, Vec::new()), &no_variables());
     assert!(missing.is_err());
+}
+
+fn websocket_signaling(url: String) -> StreamSignaling {
+    StreamSignaling::WebSocket {
+        request: Box::new(draft(url)),
+        offer_path: "data.offer".into(),
+        answer_path: "data.answer".into(),
+        candidate_path: String::new(),
+    }
+}
+
+fn draft(url: String) -> HttpRequestDraft {
+    let StreamSignaling::Http { request, .. } = http(url, false) else {
+        unreachable!();
+    };
+    *request
+}
+
+/// Accepts one WebSocket, sends the offer back as a server that tells everyone would,
+/// then answers with what `answer` makes of it.
+async fn signaling_server<F, Fut>(answer: F) -> String
+where
+    F: FnOnce(String) -> Fut + Send + 'static,
+    Fut: std::future::Future<Output = String> + Send,
+{
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("ws://{}/signal", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut socket = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        let offered = socket.next().await.unwrap().unwrap();
+        let offered = offered.into_text().unwrap().to_string();
+        socket.send(offered.clone().into()).await.unwrap();
+        let message: serde_json::Value = serde_json::from_str(&offered).unwrap();
+        assert_eq!(message["type"], "offer");
+        let sdp = message["data"]["offer"].as_str().unwrap().to_owned();
+        let answer = serde_json::json!({ "data": { "answer": answer(sdp).await } });
+        socket.send(answer.to_string().into()).await.unwrap();
+        let candidate =
+            serde_json::json!({ "candidate": "candidate:1 1 udp 1 127.0.0.1 9 typ host" });
+        socket.send(candidate.to_string().into()).await.unwrap();
+        while socket.next().await.is_some() {}
+    });
+    url
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_peer_is_reached_through_a_websocket() {
+    let registry = registry();
+    let manual = StreamSignaling::Manual { offers: false };
+    let mut answering = connect(&registry, "answer", webrtc(manual, Vec::new(), false));
+    answering.waiting(StreamWaiting::Offer).await;
+
+    let url = {
+        let registry = Arc::clone(&registry);
+        let (session, asked) = (answering.session, unbounded_channel::<String>());
+        let (ask, mut offers) = asked;
+        let (tell, mut answers) = unbounded_channel::<String>();
+        tokio::spawn(async move {
+            let offer = offers.recv().await.unwrap();
+            registry.describe("answer", session, offer).await.unwrap();
+        });
+        let url = signaling_server(move |offer| async move {
+            ask.send(offer).unwrap();
+            answers.recv().await.unwrap()
+        })
+        .await;
+        (url, tell)
+    };
+    let (url, tell) = url;
+    let kind = webrtc(websocket_signaling(url), Vec::new(), false);
+    let mut offering = connect(&registry, "offer", kind);
+    let answer = answering.waiting(StreamWaiting::Peer).await.answer.unwrap();
+    tell.send(answer).unwrap();
+
+    offering.live().await;
+    offering.send(0, text("over the socket")).await.unwrap();
+    answering.received("over the socket").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_calls_offer_goes_over_a_websocket_with_the_candidates_that_follow() {
+    let url = signaling_server(|_| async { "v=0\r\ns=peer\r\n".to_owned() }).await;
+    let kind = webrtc(websocket_signaling(url), Vec::new(), false);
+    let answer = registry()
+        .call_offer(
+            &NoSecrets,
+            &call_target(kind, Vec::new()),
+            &no_variables(),
+            direct(),
+            "v=0\r\ns=me\r\n".into(),
+        )
+        .unwrap()
+        .await
+        .unwrap();
+
+    assert_eq!(answer.sdp, "v=0\r\ns=peer\r\n");
+    assert_eq!(answer.candidates.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_whip_session_is_opened_with_the_offer_and_ended_with_delete() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/whip", listener.local_addr().unwrap());
+    let serving = tokio::spawn(async move {
+        let (mut tcp, _) = listener.accept().await.unwrap();
+        let (_, body) = read_request(&mut tcp).await;
+        tcp.write_all(
+            b"HTTP/1.1 201 Created\r\nLocation: /whip/7\r\nContent-Length: 5\r\nConnection: close\r\n\r\nv=0\r\n",
+        )
+        .await
+        .unwrap();
+        drop(tcp);
+        let (mut tcp, _) = listener.accept().await.unwrap();
+        let (head, _) = read_request(&mut tcp).await;
+        reply(&mut tcp, "200 OK", "").await;
+        (body, head)
+    });
+
+    let mut request = draft(url.clone());
+    request.auth = RequestAuth::Bearer {
+        token: "stream-key".into(),
+    };
+    let signaling = StreamSignaling::Whip {
+        request: Box::new(request),
+    };
+    let target = call_target(webrtc(signaling, Vec::new(), false), Vec::new());
+    let registry = registry();
+    let answer = registry
+        .call_offer(&NoSecrets, &target, &no_variables(), direct(), "v=0".into())
+        .unwrap()
+        .await
+        .unwrap();
+    let resource = answer.resource.unwrap();
+    assert_eq!(resource, format!("{url}/7"));
+
+    registry
+        .call_close(&NoSecrets, &target, &no_variables(), direct(), resource)
+        .unwrap()
+        .await
+        .unwrap();
+    let (body, head) = serving.await.unwrap();
+    assert_eq!(body, "v=0");
+    let head = format!("{head:?}");
+    assert!(head.contains("DELETE /whip/7"), "{head}");
+    assert!(head.contains("Bearer stream-key"), "{head}");
+
+    // The token never goes to another server than the one the offer went to.
+    let elsewhere = registry
+        .call_close(
+            &NoSecrets,
+            &target,
+            &no_variables(),
+            direct(),
+            "http://example.test/whip/7".into(),
+        )
+        .unwrap()
+        .await;
+    assert!(elsewhere.is_err());
 }

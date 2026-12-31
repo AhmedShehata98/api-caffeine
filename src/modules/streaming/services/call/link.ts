@@ -27,9 +27,17 @@ export interface Pasted {
   done: (problem: string | null) => void;
 }
 
+/** What a signaling server answered. */
+export interface SignalReply {
+  sdp: string;
+  candidates: RTCIceCandidateInit[];
+  /** Ends what the server opened for this call, or `null` when it opened nothing. */
+  close: (() => void) | null;
+}
+
 /** How this side's offer or answer reaches the peer, and the other's comes back. */
 export type Signal =
-  | { type: "http"; post: (offer: string) => Promise<string> }
+  | { type: "http"; post: (offer: string) => Promise<SignalReply> }
   | { type: "manual"; offers: boolean; show: (exchange: Exchange) => void; take: () => Promise<Pasted> };
 
 /** What is negotiated, so a change needs a new call. */
@@ -153,7 +161,13 @@ export async function openPeerLink(plan: PeerLinkPlan, onLost: () => void, ended
   } catch (error) {
     throw new CallError(`A STUN or TURN server cannot be used: ${error instanceof Error ? error.message : "unknown reason"}`);
   }
-  const close = () => connection.close();
+  /** Ends the server's session, where there is one. */
+  let release: (() => void) | null = null;
+  const close = () => {
+    connection.close();
+    release?.();
+    release = null;
+  };
   ended.addEventListener("abort", close, { once: true });
   const relayOnly = plan.config.iceTransportPolicy === "relay";
   const senders: Partial<Record<MediaKind, RTCRtpSender>> = {};
@@ -179,16 +193,28 @@ export async function openPeerLink(plan: PeerLinkPlan, onLost: () => void, ended
       signal.show({ own: { kind: "answer", sdp }, wanted: null });
       await unlessEnded(connected(connection, null), ended);
     } else {
+      // Media servers expect what is sent to belong to one stream.
+      const outgoing = new MediaStream();
       for (const kind of kinds) {
         const track = plan.direction === "recvonly" ? null : plan.tracks[kind];
-        const transceiver = connection.addTransceiver(track ?? kind, { direction: plan.direction });
+        const transceiver = connection.addTransceiver(track ?? kind, {
+          direction: plan.direction,
+          streams: plan.direction === "recvonly" ? [] : [outgoing],
+        });
         if (kind === "video") preferCodec(transceiver, plan.codec);
         senders[kind] = transceiver.sender;
         remote.addTrack(transceiver.receiver.track);
       }
       const offer = await described(connection, relayOnly, ended);
       if (signal.type === "http") {
-        await apply(connection, "answer", await unlessEnded(signal.post(offer), ended));
+        const posting = signal.post(offer);
+        // A session the server opened after the call was ended is ended too.
+        void posting.then((reply) => ended.aborted && reply.close?.()).catch(() => undefined);
+        const reply = await unlessEnded(posting, ended);
+        release = reply.close;
+        await apply(connection, "answer", reply.sdp);
+        // One that cannot be reached is no reason to give up.
+        for (const candidate of reply.candidates) void connection.addIceCandidate(candidate).catch(() => undefined);
       } else {
         signal.show({ own: { kind: "offer", sdp: offer }, wanted: "answer" });
         await pasted(connection, "answer", signal.take, ended);

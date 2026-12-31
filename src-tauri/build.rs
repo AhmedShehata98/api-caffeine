@@ -63,6 +63,7 @@ fn main() {
             "stream_describe",
             "stream_call_servers",
             "stream_call_offer",
+            "stream_call_close",
             "stream_export",
             "stream_join",
             "mcp_set_scope",

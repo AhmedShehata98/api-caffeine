@@ -991,3 +991,16 @@ Built 2026-12-31. A "Camera and sound" section in the WebRTC setup (`components/
 
 Checked on Windows in a development copy with a fake camera: 1280 × 720 and VP9 in use, send only, receive only, and the settings after a reload. Not checked: a real camera with these settings, other frame rates and codecs by eye, the sound switches, a real peer with a direction other than both, macOS, Linux.
 
+### 18.6 Slice 5 as built
+
+Built 2026-12-31: three more ways of signaling under Set up (FR-71, FR-72).
+
+- **WebSocket** (`stream/peer/websocket_signaling.rs`): the app offers. It sends `{"type":"offer","sdp":…}`, with the SDP at the chosen field, and takes the first answer at the answer field. Candidates that arrive before it, or within a second of quiet after it, are added; later ones are not. An echo of the offer is ignored. Works for data channels and for a call. The app cannot answer an offer that arrives over a WebSocket.
+- **WHIP and WHEP**: media only, so there is no Connect; the call starts from the preview (`components/peer/MediaCall.tsx`). WHIP sends only, WHEP receives only. Ending the call sends DELETE to the `Location` of the reply, and only when it is on the same server as the address, because the request carries the token. WHEP is labelled a draft.
+- The signaling runs in Rust (`stream_call_offer`, new `stream_call_close`), so auth, headers, variables and the proxy apply.
+- A send-only call now shows the rates of what is sent.
+
+Not built: ICE servers from the `Link` header, trickle or restart with PATCH, and a DELETE when the app is closed during a call. Leaving a media call ends it without asking.
+
+Checked on Windows in a development copy against a test peer in a browser on the same computer: WebSocket with data channels and a call; WHIP with picture and sound arriving; WHEP playing; DELETE after both. Token on DELETE and a foreign `Location`: Rust test. Not checked: a real media server (ST-28 asks for one open-source server), a real signaling server, a proxy, macOS, Linux.
+

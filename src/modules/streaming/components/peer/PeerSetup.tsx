@@ -10,6 +10,7 @@ import {
   channelSummary,
   credentialKey,
   emptyPeer,
+  isMediaOnly,
   maxChannels,
   maxIceServers,
   signalingKinds,
@@ -67,6 +68,35 @@ export function PeerSetup({ draft, missing, onChange }: Props) {
               checked={peer.json}
               onCheckedChange={(json) => patch({ json })}
             />
+          ) : null}
+          {peer.signaling === "websocket" ? (
+            <>
+              <TextField
+                label="Field of the offer"
+                helper='Sent as {"type":"offer","sdp":"…"} with the usual name.'
+                spellCheck={false}
+                value={peer.offerPath}
+                onChange={(e) => patch({ offerPath: e.target.value })}
+              />
+              <TextField
+                label="Field of the answer"
+                helper="A dot goes into an object, as in data.sdp."
+                spellCheck={false}
+                value={peer.answerPath}
+                onChange={(e) => patch({ answerPath: e.target.value })}
+              />
+              <TextField
+                label="Field of a candidate"
+                spellCheck={false}
+                value={peer.candidatePath}
+                onChange={(e) => patch({ candidatePath: e.target.value })}
+              />
+            </>
+          ) : null}
+          {isMediaOnly(peer.signaling) ? (
+            <p className="text-xs text-on-surface-variant">
+              A media server has no data channels, so there is no Connect: start the call. A token goes under Auth.
+            </p>
           ) : null}
         </div>
       </SetupSection>
@@ -131,7 +161,7 @@ export function PeerSetup({ draft, missing, onChange }: Props) {
           />
         </div>
       </SetupSection>
-      <SetupSection title="Channels" value={peer.channels.map((c) => c.label || "unnamed").join(", ") || "None"}>
+      {isMediaOnly(peer.signaling) ? null : <SetupSection title="Channels" value={peer.channels.map((c) => c.label || "unnamed").join(", ") || "None"}>
         <div className="flex flex-col gap-3 p-3">
           {peer.channels.map((c, index) => (
             <fieldset key={c.id} className="flex flex-col gap-2">
@@ -193,7 +223,7 @@ export function PeerSetup({ draft, missing, onChange }: Props) {
             <Plus size={16} aria-hidden /> Add channel
           </button>
         </div>
-      </SetupSection>
+      </SetupSection>}
       <CallSetup settings={peer.call} onChange={(change) => patch({ call: { ...peer.call, ...change } })} />
     </>
   );
