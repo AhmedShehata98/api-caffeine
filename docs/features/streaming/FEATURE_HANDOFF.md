@@ -129,7 +129,7 @@
 
 ## Next steps
 
-1. Try the call page on a Linux computer (plan §18.7). Release 5 slice 7: finish. It needs a Linux computer and a Mac.
+1. Release 5 slice 7 is done as far as Windows allows (plan §18.8). Open: the owner creates the macOS certificate and its two secrets; try the call page on Linux (§18.7) and calls, permissions and signing on a Mac.
 2. The owner reads plan §16.1 and tries Checks and "Test a failure" in a development build. Left unchecked for
    release 3: a screen reader, macOS, Linux, a release build under load with checks on, and keyboard use of the run
    and script menu items after messages were sent.
