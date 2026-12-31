@@ -11,15 +11,16 @@ import {
   keyValuesFromJson,
 } from "../../requests/requests";
 import { checksFromJson, checksToJson, type ConnectionCheck } from "./checks";
+import { llmFromJson, type LlmOptions } from "./llm/options";
 import { credentialKey, peerFromJson, type PeerOptions } from "./peer";
 import { scriptFromJson, type ScriptStep } from "./script";
 
-export type StreamProtocol = "sse" | "websocket" | "webrtc";
+export type StreamProtocol = "sse" | "websocket" | "webrtc" | "llm";
 
 /** The protocols this version opens and edits, in the order of their tabs. */
-export const availableProtocols = ["sse", "websocket", "webrtc"] as const satisfies readonly StreamProtocol[];
+export const availableProtocols = ["sse", "websocket", "webrtc", "llm"] as const satisfies readonly StreamProtocol[];
 
-export const protocolLabels: Record<StreamProtocol, string> = { sse: "SSE", websocket: "WebSocket", webrtc: "WebRTC" };
+export const protocolLabels: Record<StreamProtocol, string> = { sse: "SSE", websocket: "WebSocket", webrtc: "WebRTC", llm: "LLM" };
 
 export const isAvailable = (value: unknown): value is (typeof availableProtocols)[number] =>
   availableProtocols.some((p) => p === value);
@@ -167,6 +168,8 @@ export interface ConnectionDraft {
   socketio: SocketIoOptions | null;
   /** WebRTC only. */
   peer: PeerOptions | null;
+  /** LLM only. */
+  llm: LlmOptions | null;
 }
 
 export const emptyMapping = (preview: StreamPreview | null = null): StreamMapping => ({
@@ -278,6 +281,7 @@ export const emptyConnectionDraft = (name = ""): ConnectionDraft => ({
   mapping: emptyMapping(),
   socketio: null,
   peer: null,
+  llm: null,
 });
 
 export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): boolean =>
@@ -295,6 +299,7 @@ export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): b
   JSON.stringify(a.participants) === JSON.stringify(b.participants) &&
   JSON.stringify(a.socketio) === JSON.stringify(b.socketio) &&
   JSON.stringify(a.peer) === JSON.stringify(b.peer) &&
+  JSON.stringify(a.llm) === JSON.stringify(b.llm) &&
   a.secretKeys.toSorted().join() === b.secretKeys.toSorted().join() &&
   mappingsEqual(a.mapping, b.mapping) &&
   draftsEqual(a.request, b.request);
@@ -393,7 +398,7 @@ export function mapSecrets(draft: ConnectionDraft, change: (key: string, value: 
 export const placeholders = (draft: ConnectionDraft): ConnectionDraft =>
   mapSecrets(draft, (_, value) => (isVariableReference(value) ? value : ""));
 
-const protocols: StreamProtocol[] = ["sse", "websocket", "webrtc"];
+const protocols: StreamProtocol[] = ["sse", "websocket", "webrtc", "llm"];
 
 export function toConnection(row: Row): StreamConnection {
   const protocol = protocols.find((p) => p === row["protocol"]);
@@ -433,13 +438,14 @@ export function toConnection(row: Row): StreamConnection {
       mapping: mappingFromJson(row["preview"]),
       socketio: socketIoFromJson(settings["socketio"]),
       peer: protocol === "webrtc" ? peerFromJson(settings["webrtc"]) : null,
+      llm: protocol === "llm" ? llmFromJson(settings["llm"]) : null,
     },
   };
 }
 
 /** The columns a draft is stored in. Literal secrets are emptied here, whatever the caller passes. */
 export function toRow(draft: ConnectionDraft): Row {
-  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, checks, script, socketio, peer, ...socket } =
+  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, checks, script, socketio, peer, llm, ...socket } =
     placeholders(draft);
   const { participants, pingSeconds, pingText, maxMessageMb, closeCode } = socket;
   return {
@@ -462,6 +468,7 @@ export function toRow(draft: ConnectionDraft): Row {
       closeCode,
       ...(socketio ? { socketio } : {}),
       ...(peer ? { webrtc: peer } : {}),
+      ...(llm ? { llm } : {}),
       ...(script.length > 0 ? { script } : {}),
     },
     messages,

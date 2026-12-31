@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Cable, Plus, Radio, Waypoints } from "lucide-react";
+import { BotMessageSquare, Cable, Plus, Radio, Waypoints } from "lucide-react";
 
 import { useCurrentProject } from "../../project/project";
 import { connectionPath } from "../constants/paths";
@@ -11,7 +11,7 @@ import { smallTonalButtonClass } from "./styles";
 
 type Protocol = (typeof availableProtocols)[number];
 
-const icons: Record<Protocol, typeof Radio> = { sse: Radio, websocket: Cable, webrtc: Waypoints };
+const icons: Record<Protocol, typeof Radio> = { sse: Radio, websocket: Cable, webrtc: Waypoints, llm: BotMessageSquare };
 
 /**
  * The protocols of the section, and a way to a blank connection. Another tab returns to what was

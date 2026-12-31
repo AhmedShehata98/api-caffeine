@@ -1,6 +1,7 @@
 import { storageFailure, validationFailure } from "../../../lib/failure";
 import { fail, ok, type Result } from "../../../lib/ipc/result";
 import { nextCopyName, validateName } from "../../../lib/names";
+import { originKey, originOf } from "./llm/origin";
 import {
   isVariableReference,
   placeholders,
@@ -55,6 +56,13 @@ export function prepareSave(
       keys.push(key);
       if (kept !== undefined) local[key] = kept;
     }
+  }
+  // The key of a chat belongs to the address it was typed for.
+  if (input.llm && keys.length > 0) {
+    const typed = fields.some((field) => field.value !== "" && !isVariableReference(field.value));
+    // A key that was only carried over keeps the address it came with.
+    const origin = typed ? originOf(url) : old[originKey];
+    if (origin !== undefined && Object.keys(local).length > 0) local[originKey] = origin;
   }
   const draft = placeholders({ ...input, name: name.name, request: { ...input.request, url }, secretKeys: keys });
   return ok({ draft, local });

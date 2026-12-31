@@ -19,7 +19,7 @@ export interface PracticeExample {
   messages?: readonly PracticeMessage[];
 }
 
-export const practiceExamples: Record<"sse" | "websocket" | "webrtc", readonly PracticeExample[]> = {
+export const practiceExamples: Record<"sse" | "websocket" | "webrtc" | "llm", readonly PracticeExample[]> = {
   sse: [
     { id: "ai", name: "AI answer", description: "Reasoning and text, joined as they arrive", preview: "answer" },
     {
@@ -50,4 +50,5 @@ export const practiceExamples: Record<"sse" | "websocket" | "webrtc", readonly P
     },
   ],
   webrtc: [{ id: "echo", name: "Echo peer", description: "Data channels on this computer. Every message comes back" }],
+  llm: [{ id: "llm", name: "Practice model", description: "No key needed. It answers on this computer, as a real API would" }],
 };

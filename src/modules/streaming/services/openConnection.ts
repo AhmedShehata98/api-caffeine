@@ -6,6 +6,8 @@ import { streamingPath } from "../constants/paths";
 import { useStreamDrafts, type OpenConnection } from "../store/drafts";
 import { nameFromAddress } from "./address";
 import { defaultChecks } from "./checks";
+import { newLlmDraft } from "./llm/draft";
+import { originKey, originOf } from "./llm/origin";
 import {
   emptyConnectionDraft,
   emptyMapping,
@@ -24,7 +26,9 @@ export async function openSaved(connection: StreamConnection): Promise<void> {
   if (draft.secretKeys.length > 0) {
     await ensureStreamScope(getSessionStore().getState().session.user?.id ?? null, projectId);
     const read = await readStreamSecrets(projectId, id);
-    if (read.ok) device = read.value;
+    // A key kept for another address is not used at this one.
+    const moved = read.ok && draft.llm !== null && read.value[originKey] !== originOf(draft.request.url);
+    if (read.ok) device = moved ? {} : read.value;
     else showFailure(read.failure);
   }
   const missing: string[] = [];
@@ -43,7 +47,8 @@ export function openNew(
   draft: ConnectionDraft = emptyConnectionDraft("New stream"),
   protocol: StreamProtocol = "sse",
 ): string {
-  const checked = draft.checks.length > 0 ? draft : { ...draft, checks: defaultChecks(protocol) };
+  const aimed = protocol === "llm" && !draft.llm ? newLlmDraft(draft, "openai") : draft;
+  const checked = aimed.checks.length > 0 ? aimed : { ...aimed, checks: defaultChecks(protocol) };
   // An address that was pasted is where the offer goes.
   const peer = protocol === "webrtc" ? (checked.peer ?? emptyPeer(checked.request.url ? "http" : "practice")) : null;
   const started = { ...checked, peer };
@@ -71,7 +76,8 @@ export function openPractice(projectId: string, protocol: StreamProtocol, exampl
   const checks = defaultChecks(protocol);
   // An answer is complete only with its end marker.
   if (example.preview === "answer") checks.push({ id: "default-done", rule: { type: "match", path: "", equals: "[DONE]", withinMs: 30_000 } });
-  return openNew(projectId, { ...empty, request, messages, mapping, checks }, protocol);
+  const connection = { ...empty, request, messages, mapping, checks };
+  return openNew(projectId, protocol === "llm" ? newLlmDraft(connection, "practice") : connection, protocol);
 }
 
 /** A request as a new, unsaved connection; the request itself is not touched. Returns its path. */

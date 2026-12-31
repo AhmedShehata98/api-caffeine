@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
-import type { MessageFormat } from "../services/models";
+import type { MessageFormat, StreamProtocol } from "../services/models";
 
-type Tab = "sse" | "websocket" | "webrtc";
+type Tab = StreamProtocol;
 
 /** What is written in the send bar of a connection. */
 export interface Composer {

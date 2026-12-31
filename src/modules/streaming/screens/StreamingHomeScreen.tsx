@@ -64,6 +64,10 @@ const homes = {
     title: "Peer to peer",
     about: "Open WebRTC data channels, and see each step on the way to the other side when it does not work.",
   },
+  llm: {
+    title: "Chat with a model",
+    about: "Pick an API, add your key and ask. See the answer as your users would, and every event behind it.",
+  },
 };
 
 /** The home of a protocol: open an address, or one of the saved connections. */
@@ -94,7 +98,7 @@ export function StreamingHomeScreen() {
               <p className="mt-2 max-w-[60ch] text-base text-on-surface-variant">{homes[protocol].about}</p>
             </header>
             {/* An address alone does not say WebRTC; it is entered in the connection. */}
-            {protocol === "webrtc" ? null : (
+            {protocol === "webrtc" || protocol === "llm" ? null : (
               <AddressField
                 protocol={protocol}
                 onOpen={(read) => projectId !== undefined && show(openNew(projectId, read.draft, read.protocol), read.protocol)}
