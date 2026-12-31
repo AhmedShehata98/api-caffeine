@@ -1,4 +1,4 @@
-import { RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useId, useRef, useState } from "react";
 
@@ -7,11 +7,13 @@ import { smallTextButtonClass } from "../../../../components/buttons";
 import { menuContentClass } from "../../../../components/menu";
 import { failureMessage } from "../../../../lib/query";
 import type { LlmModel } from "../../../../lib/ipc/llm";
+import { llmProvider } from "../../constants/llmProviders";
 import { useModels } from "../../hooks/useModels";
 import { allowModels } from "../../store/chats";
 import { useStreamDrafts, type OpenConnection } from "../../store/drafts";
 import { Loader } from "../Loader";
 import { pillClass } from "../styles";
+import { ProviderLogo } from "./ProviderLogo";
 
 /** Lists such as OpenRouter's are far longer than anyone scrolls. */
 const shown = 100;
@@ -84,7 +86,7 @@ export function ModelPicker({ open, onKey }: Props) {
     <Popover.Root open={expanded}>
       <Popover.Anchor asChild>
         <div className={`${pillClass} h-12 w-full min-w-0 gap-2 pr-1 pl-4`}>
-          <Sparkles size={18} aria-hidden className="shrink-0 text-primary" />
+          <ProviderLogo provider={llmProvider(open.draft.llm?.provider ?? "other")} small />
           <input
             ref={input}
             role="combobox"
