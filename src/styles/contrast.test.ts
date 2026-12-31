@@ -130,6 +130,13 @@ describe.each(["dark", "light"] as const)("%s theme contrast", (theme) => {
     expect(contrast(c("input-border"), background)).toBeGreaterThanOrEqual(3);
   });
 
+  it("LLM chat bubbles, notes and marks", () => {
+    for (const role of ["secondary-container", "error-container"]) {
+      expect(contrast(c(`on-${role}`), c(role)), role).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(c("status-4xx"), stream("raise"))).toBeGreaterThanOrEqual(3);
+  });
+
   it.each(["pane", "well", "raise"])("Streaming accent text on the %s surface", (name) => {
     for (const text of ["primary", "error"]) {
       expect(contrast(c(text), stream(name)), text).toBeGreaterThanOrEqual(4.5);
