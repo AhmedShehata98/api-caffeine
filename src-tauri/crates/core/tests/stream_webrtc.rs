@@ -460,7 +460,12 @@ async fn relay_only_goes_through_the_turn_server() {
         .filter(|c| c.local)
         .map(|c| c.kind.as_str())
         .collect();
-    assert_eq!(local, ["relay"], "{:?}", peer.candidates);
+    // One per network interface, so a machine may offer several.
+    assert!(
+        !local.is_empty() && local.iter().all(|kind| *kind == "relay"),
+        "{:?}",
+        peer.candidates
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
