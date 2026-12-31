@@ -381,7 +381,7 @@ view is built first in any case.
 | # | Question | Needed before | Recommendation |
 | --- | --- | --- | --- |
 | Q1 | ~~Is the order SSE, WebSocket, WebRTC right?~~ **Resolved 2026-12-29:** yes | – | SSE carries the least risk and builds the shared parts |
-| Q2 | Data channels: Rust or webview? ~~Calls: is the plan in §10.1 accepted?~~ **Calls resolved 2026-12-29:** yes, see D10 | Release 4 | Spike SP-2 |
+| Q2 | ~~Data channels: Rust or webview?~~ **Resolved 2026-12-31:** Rust, the `webrtc` crate (plan §17) ~~Calls: is the plan in §10.1 accepted?~~ **Calls resolved 2026-12-29:** yes, see D10 | Release 4 | Spike SP-2 |
 | Q3 | ~~Does this go before the open GraphQL slices 2 to 5?~~ **Resolved 2026-12-29:** release 1 (SSE) goes before them; release 2 still waits for slice 5 | – | See D7 |
 | Q4 | ~~Is Socket.IO needed for the first WebSocket release?~~ **Resolved 2026-12-29:** yes | – | See D9 and §7.5.1 |
 | Q5 | Must Socket.IO version 2 servers work too? | Release 2 | No. Say clearly that the version is not supported |

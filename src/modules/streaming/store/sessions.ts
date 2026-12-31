@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import type { StreamStatus } from "../../../lib/ipc/stream";
+import type { StreamPeer, StreamStatus } from "../../../lib/ipc/stream";
 import type { ConnectionDraft, StreamMark, StreamProtocol } from "../services/models";
 import type { ScriptStep } from "../services/script";
 
@@ -31,6 +31,17 @@ export interface Session {
   steps: ScriptStep[];
   /** When the session was first live, or last sent; `null` before. */
   steppedAt: number | null;
+  /** WebRTC only: how the way to the other side stands. */
+  peer: StreamPeer | null;
+  /** Its numbers, one for each report. */
+  samples: PeerSample[];
+}
+
+export interface PeerSample {
+  at: number;
+  rttMs: number | null;
+  sent: number;
+  received: number;
 }
 
 export const useStreamSessions = create<{ sessions: Record<string, Session> }>(() => ({ sessions: {} }));

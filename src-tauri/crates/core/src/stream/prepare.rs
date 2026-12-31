@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 
-use super::model::{StreamPayload, StreamProblem, StreamProblemReason as Reason, StreamVariables};
+use super::model::{
+    StreamIceServer, StreamPayload, StreamProblem, StreamProblemReason as Reason, StreamVariables,
+};
 use super::problem::problem;
 use super::ws_client::Outgoing;
 use crate::mcp::model::is_credential_header;
@@ -242,6 +244,74 @@ pub(super) fn filled(text: &str, variables: &StreamVariables) -> Result<String, 
             format!("Undefined variable: {{{{{name}}}}}."),
         )
     })
+}
+
+/// The POST that carries an offer. Its body is added by the session.
+pub fn prepare_signaling(
+    draft: &HttpRequestDraft,
+    secret_keys: &[String],
+    device: &BTreeMap<String, String>,
+    variables: &StreamVariables,
+) -> Result<Prepared, StreamProblem> {
+    let mut draft = draft.clone();
+    draft.body = RequestBody::default();
+    draft.method = request::HttpMethod::Post;
+    let draft = checked(&draft, secret_keys, device, variables)?;
+    Ok(Prepared {
+        request: build(&draft, variables)?,
+        secrets: secret_values(&draft, secret_keys, variables),
+    })
+}
+
+/// The ICE servers with their variables and the device's credentials filled in, and
+/// the values to mask.
+pub fn prepare_ice_servers(
+    servers: &[StreamIceServer],
+    device: &BTreeMap<String, String>,
+    variables: &StreamVariables,
+) -> Result<(Vec<StreamIceServer>, Vec<String>), StreamProblem> {
+    let mut secrets = secret_variables(variables);
+    let mut ready = Vec::new();
+    for server in servers.iter().filter(|s| !s.url.trim().is_empty()) {
+        let url = filled(server.url.trim(), variables)?;
+        let scheme = url
+            .split(':')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if !matches!(scheme.as_str(), "stun" | "turn") {
+            let why = if scheme == "turns" || scheme == "stuns" {
+                "TURN over TLS is not supported yet. Use a turn: address."
+            } else {
+                "A server address starts with stun: or turn:."
+            };
+            return Err(problem(Reason::InvalidAddress, why));
+        }
+        let username = filled(&server.username, variables)?;
+        let mut credential = server.credential.clone();
+        if credential.is_empty() && !username.is_empty() {
+            let key = format!("ice.{}.credential", server.id);
+            credential = device.get(&key).cloned().ok_or_else(|| {
+                problem(
+                    Reason::MissingSecret,
+                    format!(
+                        "The password for {url} is not set on this device. Set it under Set up."
+                    ),
+                )
+            })?;
+        }
+        let credential = filled(&credential, variables)?;
+        if !credential.is_empty() {
+            secrets.push(credential.clone());
+        }
+        ready.push(StreamIceServer {
+            id: server.id.clone(),
+            url,
+            username,
+            credential,
+        });
+    }
+    Ok((ready, secrets))
 }
 
 /// `ws://` as `http://` and `wss://` as `https://`, which is how a request is built.

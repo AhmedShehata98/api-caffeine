@@ -1,7 +1,9 @@
+import { askConfirm } from "../../../components/dialog/dialogs";
 import { showFailure } from "../../../components/toast/toast";
 import {
   closeStream,
   connectStream,
+  describeStreamPeer,
   disconnectStream,
   dropStream,
   forgetStream,
@@ -13,6 +15,7 @@ import {
 import type { Result } from "../../../lib/ipc/result";
 import { getSessionStore } from "../../auth/auth";
 import { activeEnvironmentSnapshot } from "../../environments/environments";
+import { useSettingsStore } from "../../settings/settings";
 import { useStreamDrafts } from "../store/drafts";
 import { isOpen, overallStatus, useStreamSessions, type Session } from "../store/sessions";
 import { dropTraffic } from "../store/traffic";
@@ -27,6 +30,7 @@ import {
   type SavedMessage,
 } from "./models";
 import { toMessagePayload } from "./payload";
+import { emptyPeer, peerKind } from "./peer";
 import { ensureStreamScope } from "./scope";
 import { withStep } from "./script";
 
@@ -40,9 +44,20 @@ function update(id: string, attempt: number, change: (session: Session) => Parti
   });
 }
 
+/** How many seconds of the way's numbers are kept. */
+const keptSamples = 120;
+
 function onEvent(id: string, attempt: number, event: StreamEvent): void {
   const lastAt = Date.now();
-  if (event.type === "status") {
+  if (event.type === "peer") {
+    const { session: number, peer } = event;
+    const sample = { at: lastAt, rttMs: peer.rttMs, sent: peer.bytesSent, received: peer.bytesReceived };
+    update(id, attempt, (current) => ({
+      number,
+      peer,
+      samples: peer.rttMs === null ? current.samples : [...current.samples.slice(1 - keptSamples), sample],
+    }));
+  } else if (event.type === "status") {
     update(id, attempt, (current) => {
       const statuses = current.statuses.slice();
       statuses[event.participant] = event.status;
@@ -116,12 +131,24 @@ function webSocketKind(draft: ConnectionDraft, onConnect: StreamPayload[]) {
   };
 }
 
+/** WebRTC does not go through an HTTP proxy, which the user is told before it goes past one. */
+async function peerMayConnect(): Promise<boolean> {
+  if (!useSettingsStore.getState().settings.proxyUrl?.trim()) return true;
+  return askConfirm({
+    title: "Connect past the proxy?",
+    message:
+      "WebRTC sends data straight to the other side, not through the proxy set in Settings, and shows it this computer's network addresses.",
+    confirmLabel: "Connect",
+  });
+}
+
 export async function connect(id: string): Promise<void> {
   const open = useStreamDrafts.getState().open[id];
   if (!open) return;
   const { draft, projectId, protocol, saved } = open;
   const onConnect = protocol === "websocket" ? onConnectPayloads(draft.messages, draft.socketio !== null) : [];
   if (!onConnect) return;
+  if (protocol === "webrtc" && !(await peerMayConnect())) return;
   const attempt = ++attempts;
   const session: Session = {
     attempt,
@@ -143,6 +170,8 @@ export async function connect(id: string): Promise<void> {
     saved: saved !== null,
     steps: [],
     steppedAt: null,
+    peer: null,
+    samples: [],
   };
   dropTraffic(id);
   useStreamSessions.setState((s) => ({ sessions: { ...s.sessions, [id]: session } }));
@@ -156,9 +185,11 @@ export async function connect(id: string): Promise<void> {
     secretKeys: secretKeysOf(draft),
     mapping: draft.mapping,
     kind:
-      protocol === "websocket"
-        ? webSocketKind(draft, onConnect)
-        : { type: "sse" as const, request: draft.request, reconnect: draft.reconnect },
+      protocol === "webrtc"
+        ? peerKind(draft.peer ?? emptyPeer(), draft.request)
+        : protocol === "websocket"
+          ? webSocketKind(draft, onConnect)
+          : { type: "sse" as const, request: draft.request, reconnect: draft.reconnect },
   };
   const result = await connectStream(target, activeEnvironmentSnapshot(projectId), (e) => onEvent(id, attempt, e));
   if (result.ok) {
@@ -197,6 +228,10 @@ const numberOf = (id: string): number => useStreamSessions.getState().sessions[i
 /** The participants that are connected, or trying to be. */
 const openParticipants = (id: string): number[] =>
   (useStreamSessions.getState().sessions[id]?.statuses ?? []).flatMap((status, i) => (isOpen(status) ? [i] : []));
+
+/** The other side's pasted offer or answer. */
+export const describePeer = (id: string, text: string): Promise<Result<void>> =>
+  describeStreamPeer(id, numberOf(id), text);
 
 /** Variables in the message take their values of this moment. */
 export const sendMessage = async (id: string, participant: number, payload: StreamPayload): Promise<Result<void>> => {

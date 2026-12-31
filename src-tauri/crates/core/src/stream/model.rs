@@ -140,6 +140,161 @@ pub enum StreamKind {
         #[ts(optional)]
         socketio: Option<StreamSocketIo>,
     },
+    /// Data channels to one WebRTC peer.
+    #[serde(rename = "webrtc")]
+    WebRtc {
+        signaling: StreamSignaling,
+        ice_servers: Vec<StreamIceServer>,
+        /// Only through a TURN server, to prove that it works.
+        relay_only: bool,
+        /// Made by this side. A side that answers takes the other side's channels.
+        channels: Vec<StreamDataChannel>,
+    },
+}
+
+/// How offer and answer reach the other side.
+#[derive(Clone, Deserialize, TS)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamSignaling {
+    /// A peer of the app's own, which sends every message back.
+    Practice,
+    /// Copy and paste.
+    Manual {
+        /// This side makes the offer; else it answers a pasted one.
+        offers: bool,
+    },
+    /// The offer is POSTed to the address of `request`; the reply holds the answer.
+    Http {
+        request: Box<HttpRequestDraft>,
+        /// `{"type":"offer","sdp":…}` instead of the SDP alone.
+        json: bool,
+    },
+}
+
+/// A STUN or TURN server. No `Debug`: the credential is a secret.
+#[derive(Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamIceServer {
+    pub id: String,
+    pub url: String,
+    pub username: String,
+    /// Empty with a user name: read from the device.
+    pub credential: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamDataChannel {
+    pub label: String,
+    pub ordered: bool,
+    /// `None`: sent again until it arrives.
+    pub max_retransmits: Option<u16>,
+    pub protocol: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamStepState {
+    Pending,
+    Active,
+    Done,
+    Failed,
+}
+
+/// One of signaling, network path, encryption and channels.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamStep {
+    pub state: StreamStepState,
+    /// Since connecting began, once done or failed.
+    pub ms: Option<u32>,
+    /// What happened, or why it failed and what to try.
+    pub note: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamCandidate {
+    pub local: bool,
+    /// `host`, `srflx`, `prflx` or `relay`.
+    pub kind: String,
+    pub address: String,
+    pub protocol: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamPairState {
+    InUse,
+    Works,
+    Trying,
+    NoAnswer,
+    NotTried,
+}
+
+/// A way between the two sides that was considered.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamPair {
+    pub local: String,
+    pub remote: String,
+    pub state: StreamPairState,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamChannelState {
+    pub label: String,
+    pub open: bool,
+    pub ordered: bool,
+    pub max_retransmits: Option<u16>,
+}
+
+/// Everything known about the way to a WebRTC peer.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamPeer {
+    /// Signaling, network path, encryption, channels.
+    pub steps: Vec<StreamStep>,
+    pub candidates: Vec<StreamCandidate>,
+    pub pairs: Vec<StreamPair>,
+    pub offer: Option<String>,
+    pub answer: Option<String>,
+    /// With copy and paste: what the other side must be given, or is waited for.
+    pub waiting: Option<StreamWaiting>,
+    pub channels: Vec<StreamChannelState>,
+    /// Round-trip time of the way in use.
+    pub rtt_ms: Option<f64>,
+    #[ts(type = "number")]
+    pub bytes_sent: u64,
+    #[ts(type = "number")]
+    pub bytes_received: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub enum StreamWaiting {
+    /// Give the other side the offer and paste its answer.
+    Answer,
+    /// Paste the other side's offer.
+    Offer,
+    /// Give the other side the answer.
+    Peer,
 }
 
 /// The options of a Socket.IO connection.
@@ -250,7 +405,7 @@ pub struct StreamVariables {
     pub missing_secrets: HashSet<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export, export_to = "stream.ts")]
 pub enum StreamEvent {
@@ -260,6 +415,12 @@ pub enum StreamEvent {
         /// Which participant it is about; 0 when there is one socket.
         participant: u8,
         status: StreamStatus,
+    },
+    /// How the way to a WebRTC peer stands.
+    Peer {
+        #[ts(type = "number")]
+        session: u64,
+        peer: StreamPeer,
     },
     /// Something new to pull. At most one for each interval.
     Tick {
@@ -381,6 +542,10 @@ pub enum StreamProblemReason {
     SocketIoServer,
     /// A Socket.IO version that is not supported.
     UnsupportedVersion,
+    /// An offer, answer or ICE server that cannot be used.
+    InvalidDescription,
+    /// No way between the two sides worked.
+    NoPath,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -412,6 +577,8 @@ pub enum StreamRowKind {
     Ack,
     /// None came in time.
     NoAck,
+    /// An offer or an answer.
+    Signal,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

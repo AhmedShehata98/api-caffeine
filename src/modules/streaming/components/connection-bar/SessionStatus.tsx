@@ -5,8 +5,8 @@ import { isOpen, markOfSession, type Session } from "../../store/sessions";
 import { StatusMark } from "../StatusMark";
 import { stateTone } from "../stateTone";
 
-export function closedLabel({ by, code, reason }: Extract<StreamStatus, { state: "closed" }>): string {
-  const who = by === "user" ? "Closed" : "Closed by the server";
+export function closedLabel({ by, code, reason }: Extract<StreamStatus, { state: "closed" }>, other = "server"): string {
+  const who = by === "user" ? "Closed" : `Closed by the ${other}`;
   if (code === null) return who;
   return `${who}: ${code}, ${closeMeaning(code)}${reason === "" ? "" : ` · ${reason}`}`;
 }
@@ -18,6 +18,7 @@ export function statusLabel(session: Session | undefined): string {
     case "connecting":
       return "Connecting";
     case "live": {
+      if (session.protocol === "webrtc") return "Live";
       const { status: code, subprotocol } = status.handshake;
       const silent = status.unresponsive ? " · not answering pings" : "";
       return `Live · ${code}${subprotocol ? ` · ${subprotocol}` : ""}${silent}`;
@@ -25,7 +26,7 @@ export function statusLabel(session: Session | undefined): string {
     case "reconnecting":
       return `Reconnecting, attempt ${status.attempt}`;
     case "closed":
-      return closedLabel(status);
+      return closedLabel(status, session.protocol === "webrtc" ? "peer" : "server");
     case "lost":
       return "Connection lost";
     case "failed":

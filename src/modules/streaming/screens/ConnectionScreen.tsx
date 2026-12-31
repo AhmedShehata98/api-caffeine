@@ -22,6 +22,10 @@ import { SessionStatus, statusLabel } from "../components/connection-bar/Session
 import { ChatPreview } from "../components/previews/ChatPreview";
 import { ConnectingView } from "../components/previews/ConnectingView";
 import { FailureTests } from "../components/previews/FailureTests";
+import { ExchangeView } from "../components/peer/ExchangeView";
+import { PathPanel } from "../components/peer/PathPanel";
+import { PeerPreview } from "../components/peer/PeerPreview";
+import { PeerSteps } from "../components/peer/PeerSteps";
 import { PreviewPane, shownPreview } from "../components/previews/PreviewPane";
 import { ProblemView } from "../components/previews/ProblemView";
 import { ReadyView } from "../components/previews/ReadyView";
@@ -88,6 +92,7 @@ export function ConnectionScreen() {
   const known = open?.protocol ?? listed?.protocol ?? routeProtocol;
   const protocol = isAvailable(known) ? known : "sse";
   const webSocket = protocol === "websocket";
+  const webRtc = protocol === "webrtc";
   const { ref, narrow } = useNarrow();
   /** Setup beside the messages, or in place of the other pane when there is room for one. */
   const [setupShown, setSetupShown] = useState(false);
@@ -163,7 +168,9 @@ export function ConnectionScreen() {
   }, [stale, id, mapping]);
 
   const running = session !== undefined && isOpen(session.status);
-  const canConnect = open !== undefined && open.draft.request.url.trim() !== "";
+  // Only a POSTed offer needs an address.
+  const canConnect =
+    open !== undefined && (open.draft.request.url.trim() !== "" || (webRtc && open.draft.peer?.signaling !== "http"));
   const actionRef = useRef<HTMLButtonElement>(null);
   /** Connecting from the address removes that field, so the focus moves on to Disconnect. */
   const focusAction = useRef(false);
@@ -280,7 +287,29 @@ export function ConnectionScreen() {
   const select = (sequence: number | null) => setSelection(sequence === null ? null : { session: sessionNumber, sequence });
   const over = moment === null && session !== undefined && (session.status.state === "closed" || session.status.state === "lost");
 
-  const preview = traffic && session ? (
+  const applied = session?.applied ?? open.draft;
+  const target = showAddress
+    ? null
+    : webRtc && applied.peer?.signaling !== "http"
+      ? applied.peer?.signaling === "practice"
+        ? "Practice peer"
+        : "Copy and paste"
+      : applied.request.url.replace(/^\w+:\/\//, "");
+
+  const peer = session?.peer ?? null;
+  /** Set once both sides have met; until then the way is what there is to see. */
+  const met = peer !== null && peer.steps[3]?.state === "done";
+  const preview = traffic && session ? webRtc && peer ? (
+    <PeerPreview
+      key={`${id}/${sessionNumber}`}
+      connectionId={id}
+      session={session}
+      peer={peer}
+      rows={shownRows}
+      selected={selected}
+      onSelect={select}
+    />
+  ) : (
     <PreviewPane
       rows={shownRows}
       mapping={open.draft.mapping}
@@ -325,8 +354,16 @@ export function ConnectionScreen() {
       session={sessionNumber}
       head={traffic.head}
       moment={moment}
-      request={webSocket ? traffic.applied.request.url : `${traffic.applied.request.method} ${traffic.applied.request.url}`}
-      noun={webSocket ? "messages" : "chunks"}
+      request={webRtc ? (target ?? "") : webSocket ? traffic.applied.request.url : `${traffic.applied.request.method} ${traffic.applied.request.url}`}
+      noun={webSocket || webRtc ? "messages" : "chunks"}
+      {...(webRtc
+        ? {
+            peer: {
+              channels: (peer?.channels ?? []).map((c) => c.label),
+              path: <PathPanel peer={peer} samples={session?.samples ?? []} />,
+            },
+          }
+        : {})}
       people={webSocket ? people : []}
       {...(webSocket ? { onSaveMessage: (format, text) => void addMessage(id, format, text) } : {})}
       tab={tab}
@@ -344,19 +381,36 @@ export function ConnectionScreen() {
   const showSide = !narrow || pane === "traffic";
   // The chat windows carry each participant's status and buttons.
   const chatShown = webSocket && traffic !== null && showMain && shownPreview(open.draft.mapping, shownRows, true) === "chat";
-  const main = traffic && session ? (
+  const way =
+    !webRtc || !session || met ? null : peer?.waiting === "offer" || peer?.waiting === "answer" || peer?.waiting === "peer" ? (
+      <ExchangeView connectionId={id} peer={peer} />
+    ) : problem ? (
+      <div className="h-full overflow-y-auto">
+        <div className="mx-auto max-w-155 px-7 pt-6">
+          <PeerSteps peer={peer} />
+        </div>
+        <ProblemView problem={problem} onAction={act} />
+      </div>
+    ) : session.status.state === "connecting" ? (
+      <div className="flex h-full flex-col justify-center overflow-y-auto p-6">
+        <div className="mx-auto w-full max-w-155">
+          <PeerSteps peer={peer} />
+        </div>
+      </div>
+    ) : null;
+  const main = way ?? (traffic && session ? (
     <div className="flex h-full min-h-0 flex-col">
       <SessionBanners session={session} moment={moment} onLive={() => setRewind(null)} />
       {webSocket && people.length > 0 && !chatShown ? (
         <ParticipantBar connectionId={id} names={names} session={session} />
       ) : null}
       <div className="min-h-0 flex-1">{preview}</div>
-      {!webSocket && report ? (
+      {protocol === "sse" && report ? (
         <p role="status" className="shrink-0 px-4 pt-2 text-center text-sm text-on-surface-variant">
           {report}
         </p>
       ) : null}
-      {session.status.state === "live" ? (
+      {!webRtc && session.status.state === "live" ? (
         <FailureTests
           tests={
             webSocket
@@ -378,7 +432,7 @@ export function ConnectionScreen() {
     <ConnectingView protocol={protocol} socketIo={session.applied.socketio !== null} />
   ) : (
     <ReadyView protocol={protocol} draft={open.draft} />
-  );
+  ));
   const side = !traffic ? (
     setup
   ) : fieldsShown ? (
@@ -397,12 +451,15 @@ export function ConnectionScreen() {
   ) : (
     <div className="flex h-full min-h-0 flex-col">
       <div className="min-h-0 flex-1">{trafficView}</div>
-      {webSocket ? (
+      {webSocket || (webRtc && met && tab !== "path" && peer.channels.length > 0) ? (
         <SendBar
           key={id}
           connectionId={id}
           messages={open.draft.messages}
-          people={senders}
+          people={
+            webRtc ? (peer?.channels ?? []).map((c) => ({ name: c.label, live: running && c.open })) : senders
+          }
+          channels={webRtc}
           socketIo={(running ? session.applied : open.draft).socketio !== null}
         />
       ) : null}
@@ -410,8 +467,6 @@ export function ConnectionScreen() {
   );
   const sheetName = fieldsShown ? "Fields" : setupShown ? "Set up" : null;
   const connecting = session?.status.state === "connecting";
-  const target = showAddress ? null : (session?.applied ?? open.draft).request.url.replace(/^\w+:\/\//, "");
-
   return (
     <div ref={ref} className="@container flex h-full min-h-0 flex-col bg-stream-page">
       <ProtocolTabs current={protocol} />

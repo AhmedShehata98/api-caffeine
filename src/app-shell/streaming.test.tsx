@@ -362,6 +362,51 @@ describe("Streaming", () => {
     expect(unsavedStreamCount()).toBe(0);
   });
 
+  it("shows each step to a peer, then the channels and the way they took", async () => {
+    await openHome();
+    await userEvent.click(screen.getByRole("button", { name: "WebRTC" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Echo peer/ }));
+    await waitFor(() => expect(calls).toContain("stream_connect"));
+    const { kind } = connectArgs["target"] as { kind: Record<string, unknown> };
+    expect(kind).toMatchObject({ type: "webrtc", signaling: { type: "practice" } });
+
+    const step = (state: string, note = "") => ({ state, ms: state === "done" ? 4 : null, note });
+    const peer = (steps: unknown[], channels: unknown[]) => ({
+      type: "peer",
+      session: 1,
+      peer: {
+        steps,
+        candidates: [],
+        pairs: [{ local: "10.0.0.1:5", remote: "10.0.0.2:6", state: "inUse" }],
+        offer: "v=0\r\na=ice-pwd:canary\r\n",
+        answer: null,
+        waiting: null,
+        channels,
+        rttMs: 1.5,
+        bytesSent: 10,
+        bytesReceived: 10,
+      },
+    });
+    await send(peer([step("done"), step("active"), step("pending"), step("pending")], []));
+    expect(await screen.findByRole("list", { name: "Way to the peer" })).toHaveTextContent("Network path");
+
+    await status({ state: "live", handshake });
+    const open = { label: "chat", open: true, ordered: true, maxRetransmits: null };
+    await send(peer([step("done"), step("done"), step("done"), step("done")], [open]));
+    await userEvent.type(await screen.findByRole("textbox", { name: "Message on chat" }), "hi{Enter}");
+    await waitFor(() => expect(sent).toEqual([{ type: "text", text: "hi" }]));
+
+    await userEvent.click(screen.getByRole("tab", { name: "Path" }));
+    expect(screen.getByText("In use")).toBeInTheDocument();
+    expect(screen.getByText(/No relay way/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("canary");
+    expect(await violations()).toEqual([]);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Shared pad" }));
+    expect(screen.getByRole("button", { name: /Draw for me/ })).toBeEnabled();
+    expect(await violations()).toEqual([]);
+  });
+
   it("cuts an event stream to see it resume, and asks the practice server to misbehave", async () => {
     await openHome();
     await userEvent.click(screen.getByRole("button", { name: /^Notifications/ }));

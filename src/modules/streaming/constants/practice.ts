@@ -49,5 +49,5 @@ export const practiceExamples: Record<"sse" | "websocket" | "webrtc", readonly P
       ],
     },
   ],
-  webrtc: [],
+  webrtc: [{ id: "echo", name: "Echo peer", description: "Data channels on this computer. Every message comes back" }],
 };

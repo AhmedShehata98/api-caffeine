@@ -60,6 +60,7 @@ function Track({ segments, lanes, height }: { segments: Segment[]; lanes: number
 interface Props {
   run: Extract<FlowItem, { kind: "run" }>;
   noun: string;
+  remote: string;
   people: string[];
   startedAt: number;
   open: boolean;
@@ -69,13 +70,13 @@ interface Props {
   height: number;
 }
 
-export function FlowRow({ run, noun, people, startedAt, open, onToggle, answer, hops, height }: Props) {
+export function FlowRow({ run, noun, remote, people, startedAt, open, onToggle, answer, hops, height }: Props) {
   const [first] = run.rows;
   if (!first) return null;
   const many = run.rows.length > 1;
   const sent = first.direction === "sent";
   const name = people[first.participant];
-  const from = name === undefined ? (sent ? "From you," : "From server,") : `${sent ? "From" : "To"} ${name},`;
+  const from = name === undefined ? (sent ? "From you," : `From ${remote.toLowerCase()},`) : `${sent ? "From" : "To"} ${name},`;
   const lanes = people.length > 0 ? people.length + 1 : 2;
   const colourOf = (participant: number, outward: boolean) =>
     people.length > 0 ? personColour(participant) : outward ? "var(--c-primary)" : "var(--h-status3xx)";
@@ -116,7 +117,7 @@ export function FlowRow({ run, noun, people, startedAt, open, onToggle, answer, 
         <span className="sr-only">{from}</span>{" "}
         <span aria-hidden className="flex max-w-24 shrink-0 items-center gap-1 font-bold">
           {name === undefined ? null : <Avatar name={name} index={first.participant} size={16} />}
-          <span className="truncate">{name ?? (sent ? "You" : "Server")}</span>
+          <span className="truncate">{name ?? (sent ? "You" : remote)}</span>
         </span>
         <span className="max-w-28 shrink-0 truncate text-on-surface-variant">{run.type}</span>{" "}
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{first.extract}</span>{" "}

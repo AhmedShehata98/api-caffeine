@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useActiveEnvironment, useVariableValues } from "../../../environments/environments";
 import { MethodMenu, paramsFromUrl, UrlField } from "../../../requests/requests";
 import type { ConnectionDraft, StreamProtocol } from "../../services/models";
+import { signalingKinds } from "../../services/peer";
 import { pillClass } from "../styles";
 
 interface Props {
@@ -23,6 +24,20 @@ export function AddressInput({ protocol, draft, onChange, onSubmit }: Props) {
     return names;
   }, [values, environment]);
   const webSocket = protocol === "websocket";
+  const webRtc = protocol === "webrtc";
+  const signaling = webRtc ? (draft.peer?.signaling ?? "practice") : null;
+
+  // Only a POSTed offer has an address.
+  if (signaling !== null && signaling !== "http") {
+    return (
+      <div className={`${pillClass} h-12 min-w-0 flex-1 gap-2 pr-4 pl-2`}>
+        <span className="shrink-0 rounded-full bg-stream-top px-3 py-1.5 text-xs font-semibold">WebRTC</span>
+        <span className="truncate text-sm text-on-surface-variant">
+          {signalingKinds.find((k) => k.value === signaling)?.label}
+        </span>
+      </div>
+    );
+  }
 
   return (
     // The pill draws the border and the focus, so the field inside has none. Nothing clips the variable list.
@@ -30,7 +45,9 @@ export function AddressInput({ protocol, draft, onChange, onSubmit }: Props) {
       data-address
       className={`${pillClass} h-12 min-w-0 flex-1 gap-1 pr-4 pl-2 [&_input]:border-0! [&_input]:bg-transparent! [&_input]:outline-none!`}
     >
-      {webSocket ? (
+      {webRtc ? (
+        <span className="shrink-0 rounded-full bg-stream-top px-3 py-1.5 text-xs font-semibold">POST offer</span>
+      ) : webSocket ? (
         <span className="shrink-0 rounded-full bg-stream-top px-3 py-1.5 text-xs font-semibold">
           {draft.socketio ? "Socket.IO" : "WebSocket"}
         </span>
@@ -43,7 +60,13 @@ export function AddressInput({ protocol, draft, onChange, onSubmit }: Props) {
       <UrlField
         label="Stream address"
         placeholder={
-          draft.socketio ? "https://example.com" : webSocket ? "wss://example.com/socket" : "https://example.com/events"
+          webRtc
+            ? "https://example.com/offer"
+            : draft.socketio
+              ? "https://example.com"
+              : webSocket
+                ? "wss://example.com/socket"
+                : "https://example.com/events"
         }
         value={draft.request.url}
         variableNames={known}

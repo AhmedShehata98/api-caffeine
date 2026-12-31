@@ -264,6 +264,17 @@ pub async fn stream_export(
     Ok(true)
 }
 
+/// Takes the other side's pasted offer or answer.
+#[tauri::command]
+pub async fn stream_describe(
+    state: State<'_, StreamState>,
+    connection_id: String,
+    session: u64,
+    text: String,
+) -> Result<(), Failure> {
+    state.0.describe(&connection_id, session, text).await
+}
+
 /// Connects one participant again.
 #[tauri::command]
 pub async fn stream_join(

@@ -32,6 +32,8 @@ interface Props {
   /** What became of each sent message for the others. */
   deliveries: ReadonlyMap<number, Delivery[]>;
   startedAt: number;
+  /** What the other side is called. */
+  remote?: string;
 }
 
 /** A row about the connection itself, or a silence. */
@@ -60,7 +62,7 @@ function NoteRow({ item, people }: { item: Exclude<FlowItem, { kind: "run" }>; p
 }
 
 /** Who each lane belongs to, over the lane. */
-function LaneHeads({ people, request }: { people: string[]; request: string }) {
+function LaneHeads({ people, request, remote }: { people: string[]; request: string; remote: string }) {
   const [alice, ...others] = people;
   const lanes = [alice ?? "You", null, ...others];
   return (
@@ -75,7 +77,7 @@ function LaneHeads({ people, request }: { people: string[]; request: string }) {
             ) : (
               <Avatar name={name} index={lane === 0 ? 0 : lane - 1} size={24} />
             )}
-            <span className="max-w-full truncate">{name ?? "Server"}</span>
+            <span className="max-w-full truncate">{name ?? remote}</span>
           </span>
         ))}
       </div>
@@ -89,7 +91,7 @@ function LaneHeads({ people, request }: { people: string[]; request: string }) {
 }
 
 /** One row for each exchange between you and the server, oldest first. */
-export function FlowList({ rows, request, noun, people, selected, onSelect, answers, deliveries, startedAt }: Props) {
+export function FlowList({ rows, request, noun, remote = "Server", people, selected, onSelect, answers, deliveries, startedAt }: Props) {
   const exchanges = new Map(exchangesOf(rows).sent.map((one) => [one.row.sequence, one.copies]));
   /** Which row shows each copy. */
   const rowOf = new Map<number, number>();
@@ -137,7 +139,7 @@ export function FlowList({ rows, request, noun, people, selected, onSelect, answ
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <LaneHeads people={people} request={request} />
+      <LaneHeads people={people} request={request} remote={remote} />
       <div className="relative min-h-0 flex-1">
         <div
           ref={scroller}
@@ -176,6 +178,7 @@ export function FlowList({ rows, request, noun, people, selected, onSelect, answ
                       <FlowRow
                         run={item}
                         noun={noun}
+                        remote={remote}
                         people={people}
                         startedAt={startedAt}
                         answer={answers.get(item.rows[0]?.sequence ?? -1)}

@@ -3,6 +3,14 @@ import type { HeaderEntry, HttpRequestDraft } from "./request";
 
 export type SocketIoTransport = "upgrade" | "websocket" | "polling";
 
+export type StreamCandidate = { local: boolean, 
+/**
+ * `host`, `srflx`, `prflx` or `relay`.
+ */
+kind: string, address: string, protocol: string, };
+
+export type StreamChannelState = { label: string, open: boolean, ordered: boolean, maxRetransmits: number | null, };
+
 /**
  * A check the core works out from the received messages.
  */
@@ -20,13 +28,19 @@ export type StreamCheckState = "passed" | "failed" | "waiting";
 
 export type StreamClosedBy = "user" | "server" | "serverAskedToStop";
 
+export type StreamDataChannel = { label: string, ordered: boolean, 
+/**
+ * `None`: sent again until it arrives.
+ */
+maxRetransmits: number | null, protocol: string, };
+
 export type StreamDirection = "sent" | "received";
 
 export type StreamEvent = { "type": "status", session: number, 
 /**
  * Which participant it is about; 0 when there is one socket.
  */
-participant: number, status: StreamStatus, } | { "type": "tick", session: number, 
+participant: number, status: StreamStatus, } | { "type": "peer", session: number, peer: StreamPeer, } | { "type": "tick", session: number, 
 /**
  * The last row's sequence number.
  */
@@ -49,6 +63,15 @@ export type StreamHandshake = { status: number, headers: Array<HeaderEntry>, url
  * The WebSocket subprotocol the server chose.
  */
 subprotocol: string | null, };
+
+/**
+ * A STUN or TURN server. No `Debug`: the credential is a secret.
+ */
+export type StreamIceServer = { id: string, url: string, username: string, 
+/**
+ * Empty with a user name: read from the device.
+ */
+credential: string, };
 
 export type StreamKind = { "type": "sse", request: HttpRequestDraft, reconnect: boolean, } | { "type": "webSocket", request: HttpRequestDraft, reconnect: boolean, 
 /**
@@ -74,7 +97,15 @@ participants: Array<StreamParticipant>,
 /**
  * Given: the server speaks Socket.IO, and the address is that of the server.
  */
-socketio?: StreamSocketIo, };
+socketio?: StreamSocketIo, } | { "type": "webrtc", signaling: StreamSignaling, iceServers: Array<StreamIceServer>, 
+/**
+ * Only through a TURN server, to prove that it works.
+ */
+relayOnly: boolean, 
+/**
+ * Made by this side. A side that answers takes the other side's channels.
+ */
+channels: Array<StreamDataChannel>, };
 
 /**
  * Where a preview finds its fields. An empty path means: the usual ones.
@@ -98,6 +129,13 @@ when: string,
 send: string, };
 
 /**
+ * A way between the two sides that was considered.
+ */
+export type StreamPair = { local: string, remote: string, state: StreamPairState, };
+
+export type StreamPairState = "inUse" | "works" | "trying" | "noAnswer" | "notTried";
+
+/**
  * A user of a WebSocket test. No `Debug`: the values may be secrets.
  */
 export type StreamParticipant = { name: string, 
@@ -114,6 +152,23 @@ secretNames: Array<string>, };
  * What to send over an open WebSocket.
  */
 export type StreamPayload = { "type": "text", text: string, } | { "type": "base64", data: string, } | { "type": "event", name: string, args: Array<string>, ack: boolean, };
+
+/**
+ * Everything known about the way to a WebRTC peer.
+ */
+export type StreamPeer = { 
+/**
+ * Signaling, network path, encryption, channels.
+ */
+steps: Array<StreamStep>, candidates: Array<StreamCandidate>, pairs: Array<StreamPair>, offer: string | null, answer: string | null, 
+/**
+ * With copy and paste: what the other side must be given, or is waited for.
+ */
+waiting: StreamWaiting | null, channels: Array<StreamChannelState>, 
+/**
+ * Round-trip time of the way in use.
+ */
+rttMs: number | null, bytesSent: number, bytesReceived: number, };
 
 /**
  * What keeps a WebSocket busy, so a dead connection is noticed.
@@ -144,7 +199,7 @@ id: string | null, } | { "type": "typing", sender: string | null, };
 
 export type StreamProblem = { reason: StreamProblemReason, message: string, reply: StreamReply | null, };
 
-export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost" | "refused" | "protocol" | "invalidMessage" | "namespaceRefused" | "socketIoServer" | "unsupportedVersion";
+export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost" | "refused" | "protocol" | "invalidMessage" | "namespaceRefused" | "socketIoServer" | "unsupportedVersion" | "invalidDescription" | "noPath";
 
 /**
  * What a server answered instead of a stream.
@@ -176,13 +231,26 @@ extract: string,
  */
 item: StreamPreviewItem | null, };
 
-export type StreamRowKind = "message" | "comment" | "drop" | "wait" | "resume" | "open" | "close" | "ping" | "pong" | "ack" | "noAck";
+export type StreamRowKind = "message" | "comment" | "drop" | "wait" | "resume" | "open" | "close" | "ping" | "pong" | "ack" | "noAck" | "signal";
 
 export type StreamRows = { rows: Array<StreamRow>, 
 /**
  * The oldest row still kept; earlier ones were dropped.
  */
 first: number, head: number, };
+
+/**
+ * How offer and answer reach the other side.
+ */
+export type StreamSignaling = { "type": "practice" } | { "type": "manual", 
+/**
+ * This side makes the offer; else it answers a pasted one.
+ */
+offers: boolean, } | { "type": "http", request: HttpRequestDraft, 
+/**
+ * `{"type":"offer","sdp":…}` instead of the SDP alone.
+ */
+json: boolean, };
 
 /**
  * The options of a Socket.IO connection.
@@ -216,6 +284,21 @@ unresponsive: boolean, } | { "state": "reconnecting", attempt: number, delayMs: 
 code: number | null, reason: string, } | { "state": "lost", problem: StreamProblem, } | { "state": "failed", problem: StreamProblem, };
 
 /**
+ * One of signaling, network path, encryption and channels.
+ */
+export type StreamStep = { state: StreamStepState, 
+/**
+ * Since connecting began, once done or failed.
+ */
+ms: number | null, 
+/**
+ * What happened, or why it failed and what to try.
+ */
+note: string, };
+
+export type StreamStepState = "pending" | "active" | "done" | "failed";
+
+/**
  * What to connect to. Typed secret values are filled in; empty ones come from the device.
  * No `Debug`: it holds secrets.
  */
@@ -230,3 +313,5 @@ id: string, projectId: string,
 secretKeys: Array<string>, kind: StreamKind, mapping: StreamMapping, };
 
 export type StreamUsage = { input: number | null, output: number | null, };
+
+export type StreamWaiting = "answer" | "offer" | "peer";

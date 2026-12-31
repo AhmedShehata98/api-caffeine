@@ -14,6 +14,7 @@ import {
   type StreamConnection,
   type StreamProtocol,
 } from "./models";
+import { emptyPeer } from "./peer";
 import { ensureStreamScope } from "./scope";
 
 /** Opens a saved connection for editing, with the secret values this device holds. */
@@ -42,7 +43,10 @@ export function openNew(
   draft: ConnectionDraft = emptyConnectionDraft("New stream"),
   protocol: StreamProtocol = "sse",
 ): string {
-  const started = draft.checks.length > 0 ? draft : { ...draft, checks: defaultChecks(protocol) };
+  const checked = draft.checks.length > 0 ? draft : { ...draft, checks: defaultChecks(protocol) };
+  // An address that was pasted is where the offer goes.
+  const peer = protocol === "webrtc" ? (checked.peer ?? emptyPeer(checked.request.url ? "http" : "practice")) : null;
+  const started = { ...checked, peer };
   const open: OpenConnection = {
     id: crypto.randomUUID(),
     projectId,
@@ -59,7 +63,9 @@ export function openNew(
 /** A new connection to one of the practice examples. Returns its id. */
 export function openPractice(projectId: string, protocol: StreamProtocol, example: PracticeExample): string {
   const empty = emptyConnectionDraft(`Practice: ${example.name}`);
-  const request = { ...empty.request, url: `${practiceScheme}${example.id}` };
+  // The practice peer has no address.
+  const url = protocol === "webrtc" ? "" : `${practiceScheme}${example.id}`;
+  const request = { ...empty.request, url };
   const messages = (example.messages ?? []).map((m) => ({ ...m, id: crypto.randomUUID(), format: "json" as const }));
   const mapping = example.preview ? emptyMapping(example.preview) : empty.mapping;
   const checks = defaultChecks(protocol);

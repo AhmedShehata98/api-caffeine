@@ -60,6 +60,10 @@ const homes = {
     title: "Talk both ways",
     about: "Open a WebSocket or a Socket.IO connection as several users at once, and see who gets what.",
   },
+  webrtc: {
+    title: "Peer to peer",
+    about: "Open WebRTC data channels, and see each step on the way to the other side when it does not work.",
+  },
 };
 
 /** The home of a protocol: open an address, or one of the saved connections. */
@@ -89,10 +93,13 @@ export function StreamingHomeScreen() {
               </h1>
               <p className="mt-2 max-w-[60ch] text-base text-on-surface-variant">{homes[protocol].about}</p>
             </header>
-            <AddressField
-              protocol={protocol}
-              onOpen={(read) => projectId !== undefined && show(openNew(projectId, read.draft, read.protocol), read.protocol)}
-            />
+            {/* An address alone does not say WebRTC; it is entered in the connection. */}
+            {protocol === "webrtc" ? null : (
+              <AddressField
+                protocol={protocol}
+                onOpen={(read) => projectId !== undefined && show(openNew(projectId, read.draft, read.protocol), read.protocol)}
+              />
+            )}
             <PracticeCards
               protocol={protocol}
               onStart={(example) => {

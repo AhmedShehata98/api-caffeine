@@ -5,6 +5,7 @@ mod llm;
 mod log;
 pub mod model;
 mod path;
+mod peer;
 pub mod practice;
 mod prepare;
 mod problem;

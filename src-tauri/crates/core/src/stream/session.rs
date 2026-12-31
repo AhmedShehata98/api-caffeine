@@ -12,7 +12,9 @@ use tokio_util::sync::CancellationToken;
 
 use super::MAX_MESSAGE_BYTES;
 use super::log::{Log, NewRow};
-use super::model::{StreamClosedBy, StreamEvent, StreamProblem, StreamRowKind, StreamStatus};
+use super::model::{
+    StreamClosedBy, StreamEvent, StreamPeer, StreamProblem, StreamRowKind, StreamStatus,
+};
 use super::prepare::Prepared;
 use super::problem;
 use super::sse_client::{self, Attempt, Opened};
@@ -175,6 +177,23 @@ impl Session {
         row.participant = self.participant;
         lock(&self.log).push(row);
         self.dirty = true;
+    }
+
+    /// A row of one data channel.
+    pub(super) fn push_to(&mut self, channel: u8, mut row: NewRow) {
+        row.participant = channel;
+        lock(&self.log).push(row);
+        self.dirty = true;
+    }
+
+    pub(super) fn peer(&mut self, peer: StreamPeer) {
+        if self.dirty {
+            self.tick();
+        }
+        (self.events)(StreamEvent::Peer {
+            session: self.number,
+            peer,
+        });
     }
 
     /// A row about the connection itself.

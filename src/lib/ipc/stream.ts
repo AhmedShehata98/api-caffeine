@@ -16,8 +16,11 @@ import { fail, ok, toFailure, type Result } from "./result";
 export type {
   StreamCheck,
   StreamCheckResult,
+  StreamCandidate,
+  StreamChannelState,
   StreamCheckRule,
   StreamClosedBy,
+  StreamDataChannel,
   StreamDirection,
   StreamEvent,
   StreamFault,
@@ -25,10 +28,14 @@ export type {
   StreamField,
   StreamFormat,
   StreamHandshake,
+  StreamIceServer,
   StreamKind,
   StreamMapping,
+  StreamPair,
+  StreamPairState,
   StreamParticipant,
   StreamPayload,
+  StreamPeer,
   StreamPing,
   StreamPoint,
   StreamPreview,
@@ -39,9 +46,13 @@ export type {
   StreamRow,
   StreamRowKind,
   StreamRows,
+  StreamSignaling,
   StreamStatus,
+  StreamStep,
+  StreamStepState,
   StreamTarget,
   StreamUsage,
+  StreamWaiting,
 } from "./bindings/stream";
 
 async function call<T>(command: string, args: Record<string, unknown>): Promise<Result<T>> {
@@ -151,6 +162,10 @@ export const closeStream = (
 /** Cuts an open WebSocket without a close frame. */
 export const dropStream = (connectionId: string, session: number, participant: number): Promise<Result<void>> =>
   call("stream_drop", { connectionId, session, participant });
+
+/** Takes the other side's pasted offer or answer. */
+export const describeStreamPeer = (connectionId: string, session: number, text: string): Promise<Result<void>> =>
+  call("stream_describe", { connectionId, session, text });
 
 /** Connects one participant again, while others stay connected. */
 export const joinStream = (connectionId: string, session: number, participant: number): Promise<Result<void>> =>

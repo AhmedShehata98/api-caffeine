@@ -48,6 +48,10 @@ export function problemText({ reason, reply }: StreamProblem): { title: string; 
       return { title: "This is a Socket.IO server", action: "switchToSocketIo" };
     case "namespaceRefused":
       return { title: "The server refused the namespace", action: "openAuth" };
+    case "invalidDescription":
+      return { title: "The offer or answer cannot be used", action: "connect" };
+    case "noPath":
+      return { title: "No way to the other side worked", action: "connect" };
     case "unsupportedVersion":
       return { title: "This Socket.IO version is not supported", action: "editAddress" };
     case "protocol":

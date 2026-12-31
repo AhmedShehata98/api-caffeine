@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import type { MessageFormat } from "../services/models";
 
-type Tab = "sse" | "websocket";
+type Tab = "sse" | "websocket" | "webrtc";
 
 /** What is written in the send bar of a connection. */
 export interface Composer {

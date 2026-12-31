@@ -46,7 +46,7 @@ export const newRule = (kind: CheckKind): CheckRule => {
 
 /** What a new connection starts with (C6). The IDs are fixed, so two new drafts compare equal. */
 export const defaultChecks = (protocol: string): ConnectionCheck[] =>
-  (protocol === "websocket" ? (["json"] as const) : (["firstMessage", "silence"] as const)).map((kind) => ({
+  (protocol === "webrtc" ? [] : protocol === "websocket" ? (["json"] as const) : (["firstMessage", "silence"] as const)).map((kind) => ({
     id: `default-${kind}`,
     rule: newRule(kind),
   }));
