@@ -4,8 +4,9 @@
 - Stage: implementation
 - State: releases 1 (SSE) and 2 (WebSocket and Socket.IO) are built; release 3 (checks and failure tests) is built (8 of 8 slices); releases 4 and 5 are not started; all on the `streaming` branch; not released (development builds only)
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
-- Updated: 2026-12-30
-- Next responsible role: the owner, to try release 3 in a development build
+- Updated: 2026-12-31
+- Next responsible role: the owner, to try release 3 in a development build and to say whether release 4 starts
+- Not pushed: on 2026-12-31 the local `streaming` branch was ahead of `origin/streaming`; push only when the owner asks
 
 ## Objective and scope
 
@@ -69,7 +70,7 @@
 - Built (2026-12-29, `feat/streaming-practice`): practice server, Flow, previews (AI answer, notifications, live values) and Fields, wave and rewind, "Open in Streaming".
 - Checked for slices 4 to 8: Rust format, clippy and workspace tests; typecheck, lint and UI tests. The GraphQL editor test in `requests.test.tsx` times out in some full runs and passes alone.
 - Slice 9 (2026-12-29, Windows, local database): slices 4 to 8 tried in the real app; both themes, 1024 × 640 and 900 px; keyboard order and focus rings; `a11y-e2e.mjs`, now with the Streaming screens, no violations. Fixed what turned up: rows lost at the end of a stream, "Ended early" shown while rewound, slow notification cards, a Flow row name. `sse_load.mjs` on a release build: 60,000 messages of 10 KB at 1,000 a second, no long task, timer at most 62 ms late, memory up 210 MB (NFR-1, NFR-2). A development build does not meet them (freezes up to 444 ms). No `CHANGELOG.md` entry while the development gate (P15) hides the section. Not done: colour pairs in `contrast.test.ts` (axe covered text only), NFR-3 timestamps.
-- Restyle (2026-12-30, `feat/streaming-ui-match`, not merged): the SSE, WebSocket and Socket.IO screens now follow the prototype; Flow draws one row for a message and its copies. Differences: [UI_UX_SPEC.md](UI_UX_SPEC.md) §10.
+- Restyle (2026-12-30, `feat/streaming-ui-match`, since merged into `streaming`): the SSE, WebSocket and Socket.IO screens now follow the prototype; Flow draws one row for a message and its copies. Differences: [UI_UX_SPEC.md](UI_UX_SPEC.md) §10.
 - Differs from the spec or plan: the wave is SVG, not canvas; no new-question field under the AI answer; Flow rows have no "Save" or "Send again"; OpenAI Responses event names were not checked against the docs.
 - WebSocket engine (2026-12-29, Windows): `cargo fmt --check`, clippy with warnings as errors and the workspace tests pass, 17 of them for the engine. Not tested: `wss://` with a real certificate. New crates: `tokio-tungstenite`, `futures-util`, and `hyper`, `hyper-util`, `http-body-util` for the proxy tunnel.
 - Release 2 slice 1 (2026-12-30, Windows): Rust format, clippy and workspace tests, typecheck and UI tests pass; session tests in `tests/stream_websocket.rs`. Not tried in the running app: there is no screen yet. The race between a disconnect and a lost connection is handled but has no test.
@@ -121,8 +122,11 @@
 
 ## Next steps
 
-1. Release 3 is built. Releases 4 and 5 (WebRTC) are next in the plan.
-2. The owner reads plan §16.1 and tries Checks in a development build.
+1. Release 3 is built. Proposed next, not yet approved: release 4 (WebRTC data channels, plan §14 table), starting
+   with the SP-2 spike to choose the WebRTC engine (PRD Q2) and whether WebRTC becomes its own module.
+2. The owner reads plan §16.1 and tries Checks and "Test a failure" in a development build. Left unchecked for
+   release 3: a screen reader, macOS, Linux, a release build under load with checks on, and keyboard use of the run
+   and script menu items after messages were sent.
 3. Close what release 2 left open: NFR-1 with a production UI, a proxy, TLS (`wss://`), a screen reader, macOS and
    Linux (plan §15). A pull request runs CI on Linux and macOS; a push to `streaming` does not.
 4. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
