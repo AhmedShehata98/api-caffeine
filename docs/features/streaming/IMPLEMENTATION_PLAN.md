@@ -919,3 +919,52 @@ SP-2 results (Windows): echo over a data channel in 4 ms on one computer, and re
 Windows, 2026-12-31: typecheck, lint (warnings only), UI tests (649 passed, 14 skipped, before a last small change; streaming tests rerun after), build, Rust format, clippy and tests (489). In a development copy with the local database: the echo peer, a message, the shared pad with 30% loss, the Path tab, making an offer and pasting something wrong, "Relay only" without a TURN server, dark theme, light theme at 1024 × 640.
 
 Not checked: macOS, Linux, a screen reader, keyboard-only use, `a11y-e2e.mjs` with these screens, a browser or another computer as the peer, a public STUN or real TURN server, TURN over TCP, HTTP signaling in the app (covered by Rust tests), a proxy, saving a connection and reopening it in the app (covered by unit tests).
+
+## 18. Release 5: calls
+
+Planned 2026-12-31. Stories ST-27 to ST-29; FR-71, FR-72, FR-80 to FR-86. Screens S14 and S15.
+
+Before planning, PRD §10.1 was read again and its Linux facts checked (2026-12-31): WebKitGTK 2.56 is not out (planned for about March 2027) and the Tauri CEF runtime is still alpha. D10 stands.
+
+### 18.1 Decisions
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| K1 | A call is a connection of its own, made by the webview (`RTCPeerConnection`), beside the Rust data-channel connection | proposed |
+| K2 | The call code has no Tauri or React imports below `services/call/`, so the Linux call page can use it too | proposed |
+| K3 | The practice peer of a call is a second connection in the same page, which returns what it gets. No Rust media code | proposed |
+| K4 | Pictures and tracks are swapped with `replaceTrack`, so a change of source never renegotiates | proposed |
+| K5 | "Stop camera" ends the camera track, so that the camera light goes off; "Mute" only silences the track | proposed |
+| K6 | With a real peer, the call's offer and answer go the same way as the connection's (copy and paste, or HTTP through Rust). TURN passwords are then handed from the Rust secret store to the webview for that call only | proposed, slice 3 |
+
+### 18.2 Slices
+
+1. Test picture and tone against the practice peer, with round trip, loss, jitter and rates (FR-80).
+2. Own camera and microphone: check, send, mute, stop, change device, what is wrong and what to do (FR-81 to FR-84).
+3. A real peer: copy and paste, and HTTP (K6).
+4. Camera and sound settings (FR-85).
+5. Signaling over WebSocket (FR-71), WHIP and WHEP (FR-72).
+6. Linux: the call page on `127.0.0.1` (FR-86, BR-9).
+7. Finish: macOS `Info.plist` and signing (D11), SP-3 on macOS and Linux, accessibility, themes, 1024 × 640.
+
+SP-3 needs a Mac and a Linux computer. Neither has been tried.
+
+### 18.3 Slices 1 and 2 as built
+
+Built 2026-12-31: `services/call/`, `hooks/useCall.ts`, `components/call/` and a "Call" preview beside Messages and Shared pad.
+
+Differences from S14:
+
+- No step 1 text with three promises, no microphone level meter, no speaker test sound.
+- Mute and Stop camera are not split buttons; the devices are two lists below them.
+- No "Open system settings" or "Use the test picture" action beside a problem.
+- Rewind does not show the call numbers of that moment.
+- "Camera or mic on" in the connection bar does not lead to the call on click.
+- The practice peer only.
+
+Checked on Windows, in a development copy, with WebView2's **fake** camera and microphone: the test call both ways with its numbers; turning on, sending, mute, stop camera; tracks ended and the sign gone after leaving the section; an axe scan with no violations; dark, and light at 1024 × 640. WebView2 shows its own permission prompt, so no Tauri permission handler is needed for Windows; the prompt's answer was skipped with a flag.
+
+**Open:** the fake camera's track often ends about a second after it is drawn in a `<video>` element. It did so without any app code too, so it is put down to the fake device. It has not been tried with a real camera. At 1024 × 640, sending with a problem message shown needs a little scrolling.
+
+Not checked: a real camera or microphone, the permission prompt's "Block", unplugging, keyboard-only use, a screen reader, macOS, Linux.
+

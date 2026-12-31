@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 is not started; all on the `streaming` branch; not released (development builds only)
+- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 (calls) has slices 1 and 2 of 7 (test picture, own camera and microphone, practice peer only); all on the `streaming` branch; not released (development builds only)
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-31
-- Next responsible role: the owner, to try releases 3 and 4 in a development build
+- Next responsible role: the owner, to try a call with a real camera; then slice 3
 - Pushed: `origin/streaming` was brought up to date on 2026-12-31; push again only when the owner asks
 
 ## Objective and scope
@@ -111,6 +111,8 @@
 - Release 3 slice 8 (2026-12-30, Windows): accessibility, 1024 × 640, both themes and keyboard. Results and what was
   not checked: plan §16.
 - Release 4 (2026-12-31, Windows): what was built and checked: plan §17.
+- Release 5 slices 1 and 2 (2026-12-31, Windows): what was built, checked and left open: plan §18.3. The Linux facts in PRD §10.1
+  were checked again the same day and D10 stands.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -123,12 +125,14 @@
 
 ## Next steps
 
-1. Release 4 is built. Proposed next, not yet approved: release 5 (calls), after the Linux call decision is looked at again
-   (PRD §10.1) and spike SP-3.
-2. The owner reads plan §16.1 and tries Checks and "Test a failure" in a development build. Left unchecked for
+1. The owner turns on a real camera in a call (WebRTC, Echo peer, Call). The fake camera often stops after a second
+   (plan §18.3); this must be known to be fine with a real one.
+2. Release 5 slice 3: a real peer, by copy and paste and HTTP (plan §18, K6). Slices 6 and 7 need a Linux computer and
+   a Mac.
+3. The owner reads plan §16.1 and tries Checks and "Test a failure" in a development build. Left unchecked for
    release 3: a screen reader, macOS, Linux, a release build under load with checks on, and keyboard use of the run
    and script menu items after messages were sent.
-3. Close what release 2 left open: NFR-1 with a production UI, a proxy, TLS (`wss://`), a screen reader, macOS and
+4. Close what release 2 left open: NFR-1 with a production UI, a proxy, TLS (`wss://`), a screen reader, macOS and
    Linux (plan §15). A pull request runs CI on Linux and macOS; a push to `streaming` does not.
-4. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
-5. The owner looks at S14 and S15.
+5. No merge into `main` before releases 1 to 5 are done. The hosted migration comes before any release.
+6. The owner looks at S14 and S15.
