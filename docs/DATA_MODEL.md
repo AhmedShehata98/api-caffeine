@@ -83,10 +83,11 @@ Saved streaming connections of a project (`project_id`, cascading), from `202612
 Traffic is never stored.
 
 - `id`: UUID, made by the app so a connection can be used before it is saved.
-- `protocol`: `sse`, `websocket` or `webrtc`. `name`: nonblank, up to 255 characters.
+- `protocol`: `sse`, `websocket`, `webrtc` or `llm` (`20261231181338_stream_connections_llm.sql`). `name`: nonblank, up to 255 characters.
 - `url`: the address. A login in it (`user:password@host`) is rejected.
 - `settings`: JSON object with its format version `v`. For SSE also `method`, `params`, `headers`, `auth`, `body`,
-  `reconnect` and `silenceSeconds`. An app that does not know `v` shows the connection and does not change it.
+  `reconnect` and `silenceSeconds`. For LLM, `url` is the base URL and `llm` holds provider, API format, region, model,
+  instructions and answer settings; chats are not stored here. An app that does not know `v` shows the connection and does not change it.
 - `messages`, `checks`: JSON arrays; `preview`: JSON object. Reserved for later releases.
 - `secret_keys`: JSON string array (`auth.token`, `header.x-api-key`). Their literal values stay on the device, the
   row holds empty strings; a value that is only a `{{variable}}` is kept.

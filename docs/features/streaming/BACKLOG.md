@@ -89,6 +89,13 @@ SP-4 Socket.IO library ─► E7
 | 35 | ST-27 | Call preview with a test picture | E6 | 5 | M | L | SP-3 |
 | 36 | ST-29 | Real camera and microphone | E6 | 5 | M | L | ST-27 |
 | 37 | ST-28 | WHIP, WHEP and WebSocket signaling | E6 | 5 | S | M | ST-23 |
+| 38 | ST-35 | Choose a provider and a model | E8 | 6 | M | M | ST-3 |
+| 39 | ST-36 | Chat with streamed answers and see the traffic | E8 | 6 | M | L | ST-35 |
+| 40 | ST-37 | Keep chats on this device | E8 | 6 | M | M | ST-36 |
+| 41 | ST-38 | Images and Markdown | E8 | 6 | S | M | ST-36 |
+
+Release 6 (epic E8, LLM) is built; its requirements are [PRD](PRD.md) §7.10. **Left out:** tools, PDF and audio, the Gemini
+Interactions API, Bedrock ConverseStream and SigV4, Cohere's own format, cost, comparing models side by side, sharing chats.
 
 **Important, come back to it:** ST-34, move Linux calls from the browser into the app. Not in a release yet, because it waits for
 WebKitGTK 2.56. When to look again: [PRD](PRD.md) §10.1. The same section says when to

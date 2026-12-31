@@ -113,12 +113,13 @@ calls, a TURN or media server, running in a browser.
 | D3 | Saved connections live in the section, per project, not inside collections. An HTTP request whose response is a stream offers "Open in Streaming" | Proposed, follows from D1 |
 | D4 | Order: SSE, then WebSocket, then WebRTC | Proposed; see [Backlog](BACKLOG.md) §2 |
 | D5 | Nothing connects or reconnects by itself unless the user turns that on for a connection | Proposed; matches GraphQL FR-24 |
-| D6 | Traffic stays in memory on this device. Only settings and saved messages are stored in the project | Proposed |
+| D6 | Traffic stays in memory on this device. Only settings and saved messages are stored in the project. Chats with a model are the exception: they are kept on the device (D12) | Proposed |
 | D7 | GraphQL slice 5 builds the WebSocket client in the Rust core, and Streaming release 2 reuses it | **Confirmed** by the order chosen on 2026-12-29; one engine, not two |
 | D8 | WebRTC starts with data channels and connection diagnosis (release 4). Real camera and microphone are a **must** in the call release (release 5) | Second part **confirmed**; order proposed, see §10, R1 |
 | D9 | Socket.IO is part of the first WebSocket release. It is a kind of WebSocket connection, not a fourth sub-section | First part **confirmed**; second part proposed, because D1 names three protocols |
 | D10 | Calls run **inside the app on Windows and macOS**. On **Linux** they open as a **call page in the user's own browser**, served by the app on `127.0.0.1`. Reasons and options: §10.1 | **Confirmed** 2026-12-29, **to be looked at again**: see the note in §10.1 |
 | D11 | macOS releases are signed with **our own certificate, the same one every time** (free), so that the camera permission can survive an update. No Apple Developer ID for now | **Confirmed** 2026-12-29, **to be looked at again**: see the note in §10.1 |
+| D12 | **LLM** is a fourth sub-section: a chat with a model over SSE. History stays on the device; answers are Markdown with a plain-text switch; messages hold text and images, no tools; AWS Bedrock through its SSE endpoint only | **Confirmed** 2026-12-31 |
 
 ## 7. Functional requirements
 
@@ -129,7 +130,7 @@ Release numbers are explained in the [Backlog](BACKLOG.md).
 
 | ID | Requirement | Pri | Rel |
 | --- | --- | --- | --- |
-| FR-1 | "Streaming" is a nav rail section with sub-sections SSE, WebSocket and WebRTC. Each shows how many of its connections are live | M | 1 |
+| FR-1 | "Streaming" is a nav rail section with sub-sections SSE, WebSocket, WebRTC and LLM. Each shows how many of its connections are live | M | 1 |
 | FR-2 | Create, rename, duplicate, delete and filter saved connections. Deleting a live one says that it will be closed | M | 1 |
 | FR-3 | A new connection starts from the practice server, a URL, or a pasted cURL command | M | 1 |
 | FR-4 | `{{variables}}` work in the URL, params, headers, auth, body and messages. A missing variable or secret blocks connecting and names the variable | M | 1 |
@@ -254,6 +255,21 @@ as for WebSocket.
 | FR-101 | It covers AI answer, notifications and live values (SSE); chat and live values (WebSocket); chat (Socket.IO); and a peer that echoes (WebRTC) | M | 1, 2, 4 |
 | FR-102 | It can misbehave on request: refuse, close early, delay, skip an ID | S | 3 |
 
+### 7.10 LLM
+
+| ID | Requirement | Pri | Rel |
+| --- | --- | --- | --- |
+| FR-110 | Choose a provider from a list with its logo (initial when there is none), or any other server: OpenAI, Anthropic, Google Gemini, AWS Bedrock, Azure OpenAI, OpenRouter, Groq, DeepSeek, xAI, Mistral, Ollama, LM Studio | M | 6 |
+| FR-111 | Four API formats: OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, Gemini `generateContent`. Enter a base URL and API key; the address the question goes to is shown | M | 6 |
+| FR-112 | The model is picked from the server's list or typed. Typing always works | M | 6 |
+| FR-113 | Chat with streamed answers, Stop, Retry, editing the last question, reasoning, and figures (first text, speed, time, tokens) | M | 6 |
+| FR-114 | Instructions, temperature, output limit, effort, reasoning, extra headers and extra body fields | M | 6 |
+| FR-115 | Up to 10 PNG, JPEG or WebP images per question, by button, paste or drop; large ones are made smaller | S | 6 |
+| FR-116 | Several chats per connection, kept on this device, with rename, delete and delete all | M | 6 |
+| FR-117 | The request and every event of the latest answer show beside the chat, as in SSE | M | 6 |
+| FR-118 | Each failure says what happened and offers one next step | M | 6 |
+| FR-119 | A practice model answers without a key or a network | M | 6 |
+
 ## 8. Rules and quality
 
 ### 8.1 Business rules
@@ -261,6 +277,8 @@ as for WebSocket.
 | ID | Rule |
 | --- | --- |
 | BR-1 | Opening the app, a project or a connection never connects |
+| BR-10 | A typed API key is used only for the origin it was entered for. If a connection's base URL moves to another host, the key must be entered again. LLM requests follow no redirects |
+| BR-11 | Chats and their images are files on this device, not encrypted, never sent to Supabase. Those of an unsaved connection are deleted when the app starts again |
 | BR-2 | Automatic reconnection is off until turned on for a connection |
 | BR-3 | A proxy in Settings is used for SSE, WebSocket and HTTP signaling. If it cannot be used, connecting fails; it is never bypassed |
 | BR-4 | WebRTC sends data straight to the other peer, not through an HTTP proxy, and shows it this computer's network addresses. With a proxy on, connecting asks first and says this |

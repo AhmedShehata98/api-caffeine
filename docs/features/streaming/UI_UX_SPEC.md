@@ -299,6 +299,24 @@ messages and the shared pad. The peer then sees two connections, and signaling b
 | Connection lost | square, red | Connect again | The same, with the reason in a notice |
 | Could not connect | square, red | Connect again | Failure (S9) |
 
+### S16 to S21: LLM
+
+Added with release 6, after the prototype; these screens are not in it.
+
+- **S16 Home:** "Chat with a model" and providers as cards in three groups (Cloud, On this computer, Any other server),
+  each with its logo or initial. One click opens a new chat. Then the practice model and "Your connections".
+- **S17 Chat:** connection bar with the model field; a 66-character column; the question in a secondary bubble, the answer
+  without one; under it the figures, Plain text, Copy and Retry. A floating toolbar holds the message field, Attach and
+  the one filled button, Send, which changes shape and becomes Stop. `Enter` sends, `Shift+Enter` is a new line, `Esc` stops.
+  Side pane "Set up | Traffic | Chats"; one pane at a time under 860 px.
+- **S18 Set up:** provider, API format, region (Bedrock), base URL with "Sends to …", API key, model; then Instructions,
+  Answer, Headers, Extra fields.
+- **S19 Model field:** a combobox that filters the server's list and always offers "Use “typed”".
+- **S20 Traffic and Chats:** Flow and Raw without Checks. Chats by date with rename, delete and "New chat".
+- **S21 Failures**, shown under the answer: "The key was refused" · Check the key; "The address or the model was not found" ·
+  Open Set up; other refusals in the provider's words · Retry; "Cut off at the output limit" · Answer settings; "The model
+  refused"; "The answer ended early" · Retry; "Stopped"; "Is Ollama running?".
+
 ## 6. Components
 
 | Need | Use |
