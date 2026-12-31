@@ -11,6 +11,7 @@ import { failureMessage } from "../../../lib/query";
 import { useActiveEnvironment } from "../../environments/environments";
 import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
 import { AddressInput } from "../components/connection-bar/AddressInput";
+import { CameraSign } from "../components/connection-bar/CameraSign";
 import { CloseMenu } from "../components/connection-bar/CloseMenu";
 import { ConnectionBar } from "../components/connection-bar/ConnectionBar";
 import { ParticipantBar } from "../components/connection-bar/ParticipantBar";
@@ -505,7 +506,12 @@ export function ConnectionScreen() {
               }}
             />
           }
-          status={<SessionStatus session={session} target={target} />}
+          status={
+            <>
+              <SessionStatus session={session} target={target} />
+              <CameraSign />
+            </>
+          }
           setup={
             traffic === null ? null : (
               <span className="relative shrink-0">

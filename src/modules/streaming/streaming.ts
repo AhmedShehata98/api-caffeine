@@ -7,3 +7,4 @@ export { discardStreamWork } from "./services/discard";
 export { StreamingHost } from "./components/StreamingHost";
 export { streamingRoutes } from "./screens/routes";
 export { streamingPath } from "./constants/paths";
+export { useCameraOn } from "./store/call";

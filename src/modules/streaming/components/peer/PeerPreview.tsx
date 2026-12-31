@@ -1,8 +1,10 @@
 import { useState } from "react";
 
 import type { StreamPeer, StreamRow } from "../../../../lib/ipc/stream";
+import { useCall } from "../../hooks/useCall";
 import { isReliable } from "../../services/peer";
 import { isOpen, type Session } from "../../store/sessions";
+import { CallView } from "../call/CallView";
 import { ConnectedButtonGroup } from "../ConnectedButtonGroup";
 import { MessagesView } from "./MessagesView";
 import { PadView } from "./PadView";
@@ -18,8 +20,11 @@ interface Props {
 
 /** What the channels carry: a conversation, or a drawing that may lose points. */
 export function PeerPreview({ connectionId, session, peer, rows, selected, onSelect }: Props) {
-  const [view, setView] = useState<"messages" | "pad">("messages");
+  const [view, setView] = useState<"messages" | "pad" | "call">("messages");
   const running = isOpen(session.status);
+  const live = session.status.state === "live";
+  // Above the tabs, so a call goes on while the channels are looked at.
+  const { call, state } = useCall(connectionId, live);
   const channels = peer.channels.map((c) => ({ label: c.label, live: running && c.open }));
   // The first of each kind; with one kind only, the first channel serves both.
   const reliable = Math.max(0, peer.channels.findIndex(isReliable));
@@ -36,12 +41,15 @@ export function PeerPreview({ connectionId, session, peer, rows, selected, onSel
           options={[
             { value: "messages", label: "Messages" },
             { value: "pad", label: "Shared pad" },
+            { value: "call", label: "Call" },
           ]}
           onChange={setView}
         />
       </div>
       <div className="min-h-0 flex-1">
-        {view === "messages" ? (
+        {view === "call" ? (
+          <CallView call={call} state={state} live={live} practice={session.applied.peer?.signaling === "practice"} />
+        ) : view === "messages" ? (
           <MessagesView
             connectionId={connectionId}
             channels={channels}
