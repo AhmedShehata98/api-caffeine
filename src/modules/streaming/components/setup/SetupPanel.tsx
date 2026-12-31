@@ -24,6 +24,7 @@ import {
   type StreamProtocol,
 } from "../../services/models";
 import { ConnectedButtonGroup } from "../ConnectedButtonGroup";
+import { PeerSetup } from "../peer/PeerSetup";
 import { segmentedListClass, smallTonalButtonClass } from "../styles";
 import { MessagesEditor } from "./MessagesEditor";
 import { ParticipantsEditor } from "./ParticipantsEditor";
@@ -77,6 +78,9 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, sav
   const { request } = draft;
   const webSocket = protocol === "websocket";
   const socketio = webSocket ? draft.socketio : null;
+  const webRtc = protocol === "webrtc";
+  /** Only a POSTed offer is an HTTP request. */
+  const http = !webRtc || draft.peer?.signaling === "http";
   const patchSocketIo = (change: Partial<SocketIoOptions>) =>
     onChange((d) => ({ ...d, socketio: { ...(d.socketio ?? emptySocketIo()), ...change } }));
   const patch = (change: Partial<HttpRequestDraft>) =>
@@ -142,6 +146,7 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, sav
           />
         ) : null}
         <ul className={segmentedListClass}>
+          {webRtc ? <PeerSetup draft={draft} missing={missing} onChange={onChange} /> : null}
           {webSocket ? (
             <SetupSection
               title="Participants"
@@ -158,6 +163,8 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, sav
               <SocketIoServer options={socketio} onChange={patchSocketIo} />
             </SetupSection>
           ) : null}
+          {http ? (
+          <>
           <SetupSection title="Params" value={names(request.params)}>
             {exposed ? (
               <p className="flex gap-2 px-3 py-2 text-xs text-status-4xx">
@@ -202,7 +209,9 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, sav
               <AuthPayload options={socketio} missing={missing.includes("io.auth")} onChange={patchSocketIo} />
             </SetupSection>
           ) : null}
-          {webSocket ? null : (
+          </>
+          ) : null}
+          {webSocket || webRtc ? null : (
             <SetupSection title="Body" value={bodyLabels[request.body.type]}>
               <div className="h-64">
                 <BodyTab body={request.body} onChange={(body) => patch({ body })} noneText="This connection sends no body." />
@@ -218,6 +227,7 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, sav
               />
             </SetupSection>
           ) : null}
+          {webRtc ? null : (
           <SetupSection
             title="Options"
             value={[
@@ -253,6 +263,7 @@ export function SetupPanel({ draft, missing, revealAuth, protocol, onChange, sav
               </div>
             </div>
           </SetupSection>
+          )}
         </ul>
       </div>
     </Sheet>

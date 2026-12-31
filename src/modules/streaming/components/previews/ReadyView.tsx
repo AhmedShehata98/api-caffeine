@@ -1,7 +1,8 @@
-import { Cable, FlaskConical, KeyRound, ListPlus, RefreshCw, Send, type LucideIcon } from "lucide-react";
+import { Cable, ClipboardPaste, FlaskConical, KeyRound, ListPlus, RefreshCw, Route, Send, type LucideIcon } from "lucide-react";
 
 import { isPractice, practiceScheme } from "../../constants/practice";
 import { subprotocolList, type ConnectionDraft, type StreamProtocol } from "../../services/models";
+import { channelSummary, emptyPeer } from "../../services/peer";
 import { Art, practiceArt, type ArtKind } from "../Art";
 import { segmentedListClass } from "../styles";
 
@@ -13,7 +14,35 @@ interface Line {
 
 const authLines = { none: null, bearer: "Sends a Bearer token", basic: "Signs in with Basic auth", apiKey: "Sends an API key" };
 
+function peerLines(draft: ConnectionDraft): Line[] {
+  const peer = draft.peer ?? emptyPeer();
+  const first: Line =
+    peer.signaling === "practice"
+      ? { icon: FlaskConical, title: "Connects to a practice peer on this computer" }
+      : peer.signaling === "http"
+        ? { icon: Send, title: `POSTs an offer to ${draft.request.url.trim()}` }
+        : {
+            icon: ClipboardPaste,
+            title: peer.signaling === "offer" ? "Makes an offer for you to hand over" : "Waits for an offer you paste",
+          };
+  const servers = peer.iceServers.map((s) => s.url.trim()).filter(Boolean);
+  return [
+    first,
+    {
+      icon: Cable,
+      title: `Opens ${peer.channels.length} data ${peer.channels.length === 1 ? "channel" : "channels"}`,
+      detail: peer.channels.map((c) => `${c.label}: ${channelSummary(c)}`).join(" · "),
+    },
+    {
+      icon: Route,
+      title: servers.length === 0 ? "Uses no STUN or TURN server" : peer.relayOnly ? "Goes only through the TURN server" : "Asks the servers for more ways",
+      detail: servers.length === 0 ? "Works on this computer and on networks that allow direct traffic" : servers.join(", "),
+    },
+  ];
+}
+
 function linesOf(protocol: StreamProtocol, draft: ConnectionDraft): Line[] {
+  if (protocol === "webrtc") return peerLines(draft);
   const { request } = draft;
   const webSocket = protocol === "websocket";
   const socketio = webSocket ? draft.socketio : null;
@@ -54,6 +83,7 @@ function linesOf(protocol: StreamProtocol, draft: ConnectionDraft): Line[] {
 
 function drawingFor(protocol: StreamProtocol, draft: ConnectionDraft): ArtKind {
   const url = draft.request.url.trim();
+  if (protocol === "webrtc") return "chat";
   if (isPractice(url)) return practiceArt(url.slice(practiceScheme.length));
   if (protocol !== "websocket") return "orders";
   return draft.socketio ? "iochat" : "chat";
@@ -61,13 +91,13 @@ function drawingFor(protocol: StreamProtocol, draft: ConnectionDraft): ArtKind {
 
 /** What Connect will do. */
 export function ReadyView({ protocol, draft }: { protocol: StreamProtocol; draft: ConnectionDraft }) {
-  const empty = draft.request.url.trim() === "";
+  const empty = draft.request.url.trim() === "" && (protocol !== "webrtc" || draft.peer?.signaling === "http");
   return (
     <div className="flex h-full flex-col items-center gap-2.5 overflow-y-auto p-6 text-center text-on-surface-variant">
       <Art kind={drawingFor(protocol, draft)} className="mt-auto w-65! shrink-0 [@media(max-height:719px)]:h-22" />
       {empty ? (
         <p className="mb-auto max-w-sm text-sm">
-          Enter the address of {protocol === "websocket" ? "a WebSocket" : "an event stream"} above.
+          Enter the address {protocol === "websocket" ? "of a WebSocket" : protocol === "webrtc" ? "to POST the offer to" : "of an event stream"} above.
         </p>
       ) : (
         <>

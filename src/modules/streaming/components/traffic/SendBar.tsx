@@ -28,13 +28,15 @@ interface Props {
   messages: SavedMessage[];
   /** Sends events by name, with JSON arguments. */
   socketIo: boolean;
+  /** `people` are data channels, not users, and nothing is saved. */
+  channels?: boolean;
 }
 
 const empty: Composer = { text: "", format: "text" };
 
 /** Writes a message and sends it, or sends a saved one. What is written stays, to send again. */
-export function SendBar({ connectionId, people, messages, socketIo }: Props) {
-  const { text, format, participant = 0, event = defaultEvent, ack = false, open = socketIo } = useStreamView(
+export function SendBar({ connectionId, people, messages, socketIo, channels = false }: Props) {
+  const { text, format, participant = 0, event = defaultEvent, ack = false, open = socketIo || channels } = useStreamView(
     (s) => s.composers[connectionId] ?? empty,
   );
   const messageField = useRef<HTMLTextAreaElement>(null);
@@ -107,7 +109,7 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
         {people.length > 1 ? (
           <div className="w-28 shrink-0">
             <select
-              aria-label="Send as"
+              aria-label={channels ? "Channel" : "Send as"}
               value={sender}
               onChange={(e) => change({ participant: Number(e.target.value) })}
               className={fieldClass}
@@ -147,6 +149,7 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
         </span>
       </div>
       <div className="flex items-end gap-1.5">
+        {channels ? null : (
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <IconButton icon={Bookmark} label="Saved messages" />
@@ -166,6 +169,7 @@ export function SendBar({ connectionId, people, messages, socketIo }: Props) {
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
+        )}
         {/* One line until more is written, so the messages above keep their room. */}
         <textarea
           ref={messageField}

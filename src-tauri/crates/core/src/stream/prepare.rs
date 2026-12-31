@@ -294,7 +294,9 @@ pub fn prepare_ice_servers(
             credential = device.get(&key).cloned().ok_or_else(|| {
                 problem(
                     Reason::MissingSecret,
-                    format!("The password for {url} is not set on this device. Set it in Setup."),
+                    format!(
+                        "The password for {url} is not set on this device. Set it under Set up."
+                    ),
                 )
             })?;
         }

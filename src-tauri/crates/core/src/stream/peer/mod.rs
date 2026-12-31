@@ -270,7 +270,7 @@ impl Peer {
     /// Why no way was found, and what to try.
     fn no_path(&self, relay_only: bool, has_turn: bool) -> StreamProblem {
         let mut message = if relay_only && !has_turn {
-            "Relay only needs a TURN server. Add one in Setup.".to_owned()
+            "Relay only needs a TURN server. Add one under Set up.".to_owned()
         } else if relay_only {
             "No way through the TURN server worked. Check its address, user name and password."
                 .to_owned()

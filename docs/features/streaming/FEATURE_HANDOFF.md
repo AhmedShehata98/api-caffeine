@@ -2,11 +2,11 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: releases 1 (SSE) and 2 (WebSocket and Socket.IO) are built; release 3 (checks and failure tests) is built (8 of 8 slices); releases 4 and 5 are not started; all on the `streaming` branch; not released (development builds only)
+- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 is not started; all on the `streaming` branch; not released (development builds only)
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-31
-- Next responsible role: the owner, to try release 3 in a development build and to say whether release 4 starts
-- Not pushed: on 2026-12-31 the local `streaming` branch was ahead of `origin/streaming`; push only when the owner asks
+- Next responsible role: the owner, to try releases 3 and 4 in a development build
+- Not pushed: the local `streaming` branch is ahead of `origin/streaming`; push only when the owner asks
 
 ## Objective and scope
 
@@ -40,7 +40,7 @@
 | Socket.IO is a kind of WebSocket connection, not a fourth sub-section | proposed | PRD D9 |
 | Connected button groups, secondary container for selection, separate rounded panes: in Streaming only | confirmed | user reply, 2026-12-29; UI_UX_SPEC.md §2 |
 | Order SSE, WebSocket, WebRTC | proposed | PRD Q1 |
-| WebRTC engine for data channels | pending | PRD Q2, spike SP-2 |
+| WebRTC engine for data channels: the `webrtc` Rust crate | decided | spike SP-2, plan §17 (W1) |
 | Streaming SSE (release 1) goes now; release 2 (WebSocket) still waits for the engine from GraphQL slice 5 | confirmed | user answer, 2026-12-29; replaces "after GraphQL slices 2 to 5"; PRD Q3 |
 | This round builds slices 0 to 3: speed spike, table and catalog, SSE engine, section with setup and Raw | confirmed | user answer, 2026-12-29 |
 | The prototype test with three to five developers is skipped; the risk is accepted | confirmed | user answer, 2026-12-29 |
@@ -110,6 +110,7 @@
   format, clippy and tests, typecheck, lint, UI tests (642 passed, 14 skipped) and build pass. Tried in the app: plan §16.
 - Release 3 slice 8 (2026-12-30, Windows): accessibility, 1024 × 640, both themes and keyboard. Results and what was
   not checked: plan §16.
+- Release 4 (2026-12-31, Windows): what was built and checked: plan §17.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -122,8 +123,8 @@
 
 ## Next steps
 
-1. Release 3 is built. Proposed next, not yet approved: release 4 (WebRTC data channels, plan §14 table), starting
-   with the SP-2 spike to choose the WebRTC engine (PRD Q2) and whether WebRTC becomes its own module.
+1. Release 4 is built. Proposed next, not yet approved: release 5 (calls), after the Linux call decision is looked at again
+   (PRD §10.1) and spike SP-3.
 2. The owner reads plan §16.1 and tries Checks and "Test a failure" in a development build. Left unchecked for
    release 3: a screen reader, macOS, Linux, a release build under load with checks on, and keyboard use of the run
    and script menu items after messages were sent.

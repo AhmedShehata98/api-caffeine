@@ -109,7 +109,7 @@ impl Peer {
             self.watch(handle).await;
         }
         if plan.channels.is_empty() {
-            return Err(description_problem("Add a data channel in Setup."));
+            return Err(description_problem("Add a data channel under Set up."));
         }
         let offer = self.connection.create_offer(None).await.map_err(refused)?;
         self.connection

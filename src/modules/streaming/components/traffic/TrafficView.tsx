@@ -42,9 +42,11 @@ interface Props {
   checks: ConnectionCheck[];
   onChecks: (change: (checks: ConnectionCheck[]) => ConnectionCheck[]) => void;
   webSocket: boolean;
+  /** WebRTC only: the channels' names, and the Path tab. */
+  peer?: { channels: string[]; path: React.ReactNode } | undefined;
 }
 
-export type TrafficTab = "flow" | "raw" | "checks";
+export type TrafficTab = "flow" | "raw" | "path" | "checks";
 
 const chipClass =
   "state-layer inline-flex h-8 max-w-44 shrink-0 items-center gap-1 rounded-lg border border-input-border px-3 text-[13px] font-medium focus-visible:-outline-offset-2 aria-pressed:border-transparent aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container";
@@ -59,7 +61,7 @@ function Chip({ label, pressed, onClick }: { label: string; pressed: boolean; on
 }
 
 /** The traffic as a flow between the two sides, or every message as it came. */
-export function TrafficView({ connectionId, session, head, request, noun, people = [], onSaveMessage, tab, onTab, selected, onSelect, moment, checks, onChecks, webSocket }: Props) {
+export function TrafficView({ connectionId, session, head, request, noun, people = [], onSaveMessage, tab, onTab, selected, onSelect, moment, checks, onChecks, webSocket, peer }: Props) {
   const entry = useStreamTraffic((s) => s.traffic[connectionId]);
   const traffic = entry?.session === session ? entry : undefined;
   const [type, setType] = useState<string | null>(null);
@@ -102,7 +104,17 @@ export function TrafficView({ connectionId, session, head, request, noun, people
     };
   }, [connectionId, session, head, text]);
 
-  const all = traffic?.rows;
+  const channels = peer?.channels.join("\n");
+  // A channel is not a user: its rows are all this side's, and its name is their type.
+  const all = useMemo(() => {
+    if (channels === undefined) return traffic?.rows;
+    const names = channels.split("\n");
+    return traffic?.rows.map((row) => ({
+      ...row,
+      participant: 0,
+      event: row.kind === "message" ? (names[row.participant] ?? row.event) : row.event,
+    }));
+  }, [traffic?.rows, channels]);
   const rows = useMemo(() => all && rowsAt(all, moment), [all, moment]);
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -134,7 +146,7 @@ export function TrafficView({ connectionId, session, head, request, noun, people
   const passed = checks.filter((c) => outcomes.get(c.id)?.state === "passed").length;
 
   return (
-    <Tabs.Root value={tab} onValueChange={(value) => onTab(value === "raw" || value === "checks" ? value : "flow")} className="flex h-full min-h-0 flex-col">
+    <Tabs.Root value={tab} onValueChange={(value) => onTab(value === "raw" || value === "checks" || value === "path" ? value : "flow")} className="flex h-full min-h-0 flex-col">
       <Tabs.List aria-label="Traffic view" className={`${tabListClass} shrink-0 px-2`}>
         <Tabs.Trigger value="flow" className={`${tabClass} h-11 flex-1 justify-center`}>
           Flow
@@ -142,6 +154,11 @@ export function TrafficView({ connectionId, session, head, request, noun, people
         <Tabs.Trigger value="raw" className={`${tabClass} h-11 flex-1 justify-center`}>
           Raw
         </Tabs.Trigger>
+        {peer ? (
+          <Tabs.Trigger value="path" className={`${tabClass} h-11 flex-1 justify-center`}>
+            Path
+          </Tabs.Trigger>
+        ) : null}
         <Tabs.Trigger value="checks" className={`${tabClass} h-11 flex-1 justify-center gap-1.5`}>
           Checks
           {checks.length > 0 ? (
@@ -151,7 +168,11 @@ export function TrafficView({ connectionId, session, head, request, noun, people
           ) : null}
         </Tabs.Trigger>
       </Tabs.List>
-      {tab === "checks" ? (
+      {tab === "path" && peer ? (
+        <Tabs.Content value="path" className="min-h-0 flex-1 focus-visible:-outline-offset-2">
+          {peer.path}
+        </Tabs.Content>
+      ) : tab === "checks" ? (
         <Tabs.Content value="checks" className="min-h-0 flex-1 focus-visible:-outline-offset-2">
           <ChecksPanel checks={checks} outcomes={outcomes} webSocket={webSocket} onChange={onChecks} />
         </Tabs.Content>
@@ -189,7 +210,7 @@ export function TrafficView({ connectionId, session, head, request, noun, people
                 {(rows?.length ?? 0) === 0 ? "No messages yet." : "No matching messages."}
               </p>
             ) : tab === "flow" ? (
-              <FlowList key={type} rows={shown} noun={noun} people={people} request={request} selected={selected} onSelect={onSelect} answers={answers} deliveries={deliveries} startedAt={live?.startedAt ?? 0} />
+              <FlowList key={type} rows={shown} noun={noun} {...(peer ? { remote: "Peer" } : {})} people={people} request={request} selected={selected} onSelect={onSelect} answers={answers} deliveries={deliveries} startedAt={live?.startedAt ?? 0} />
             ) : (
               <TrafficList key={`${type}/${text}`} rows={shown} people={people} selected={selected} onSelect={onSelect} />
             )}

@@ -1,0 +1,67 @@
+import { useState } from "react";
+
+import type { StreamPeer, StreamRow } from "../../../../lib/ipc/stream";
+import { isReliable } from "../../services/peer";
+import { isOpen, type Session } from "../../store/sessions";
+import { ConnectedButtonGroup } from "../ConnectedButtonGroup";
+import { MessagesView } from "./MessagesView";
+import { PadView } from "./PadView";
+
+interface Props {
+  connectionId: string;
+  session: Session;
+  peer: StreamPeer;
+  rows: StreamRow[];
+  selected: number | null;
+  onSelect: (sequence: number) => void;
+}
+
+/** What the channels carry: a conversation, or a drawing that may lose points. */
+export function PeerPreview({ connectionId, session, peer, rows, selected, onSelect }: Props) {
+  const [view, setView] = useState<"messages" | "pad">("messages");
+  const running = isOpen(session.status);
+  const channels = peer.channels.map((c) => ({ label: c.label, live: running && c.open }));
+  // The first of each kind; with one kind only, the first channel serves both.
+  const reliable = Math.max(0, peer.channels.findIndex(isReliable));
+  const lossy = peer.channels.findIndex((c) => !isReliable(c));
+  const pad = lossy === -1 ? reliable : lossy;
+  const chosen = peer.channels[pad];
+
+  return (
+    <section aria-label="Preview" className="flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 px-3 pt-3 pb-2">
+        <ConnectedButtonGroup
+          label="Preview"
+          value={view}
+          options={[
+            { value: "messages", label: "Messages" },
+            { value: "pad", label: "Shared pad" },
+          ]}
+          onChange={setView}
+        />
+      </div>
+      <div className="min-h-0 flex-1">
+        {view === "messages" ? (
+          <MessagesView
+            connectionId={connectionId}
+            channels={channels}
+            channel={reliable}
+            rows={rows}
+            startedAt={session.startedAt}
+            selected={selected}
+            onSelect={onSelect}
+          />
+        ) : (
+          <PadView
+            connectionId={connectionId}
+            channel={pad}
+            name={chosen?.label ?? "channel"}
+            reliable={chosen !== undefined && isReliable(chosen)}
+            rows={rows.filter((row) => row.participant === pad)}
+            live={channels[pad]?.live ?? false}
+          />
+        )}
+      </div>
+    </section>
+  );
+}

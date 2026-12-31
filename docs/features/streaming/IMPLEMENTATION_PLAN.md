@@ -884,3 +884,38 @@ One branch for each, `feat/streaming-checks-<name>`, started from `streaming` an
   was, the Checks tab and its controls.
 - Not checked: the menu items of a live session with sent messages by keyboard, a screen reader, a release build
   under load with checks on, macOS and Linux.
+
+## 17. Release 4: WebRTC data channels
+
+Built 2026-12-31 from the user's request to implement the next release. Stories ST-23 to ST-26; FR-70, FR-73 to FR-79.
+
+### 17.1 Decisions
+
+| ID | Decision | Why |
+| --- | --- | --- |
+| W1 | SP-2: the `webrtc` crate 0.21.5 in the Rust core, not the webview | WebKitGTK has no WebRTC and data channels must work on Linux (NFR-8). `str0m` leaves STUN and TURN to the caller, and FR-73 needs TURN |
+| W2 | Part of the `streaming` module, not its own module | It shares the catalog, sessions, traffic and checks (plan P1) |
+| W3 | No migration: `protocol = 'webrtc'` was already allowed; options are `settings.webrtc` | settingsVersion stays 1 |
+| W4 | TURN passwords are device secrets under `ice.<id>.credential` | BR-5 |
+| W5 | A channel travels in a row's `participant` field | No new field in traffic rows |
+| W6 | `turns:` and `stuns:` are refused with a clear message | The library's support was not tried |
+| W7 | A proxy in Settings makes Connect ask first | BR-4 |
+
+SP-2 results (Windows): echo over a data channel in 4 ms on one computer, and relay-only through a local TURN server. A standalone release binary of the spike was 3.8 MB, an upper bound for what the app grows by; the app's own growth was not measured.
+
+### 17.2 Slices as built
+
+1. Engine: `stream/peer/` (session, signaling, practice echo peer, statistics), command `stream_describe`, event `peer`. Seven tests in `tests/stream_webrtc.rs`, with a real TURN server in-process.
+2. Screens: the WebRTC tab, setup (signaling, servers, relay only, channels), the four steps, copy and paste, Messages and Shared pad previews, and the Path tab (steps, ways, channels, offer and answer, round trip and data rate).
+
+### 17.3 Differences from the specification
+
+- Flow has two lanes, You and Peer. Signaling shows as rows between them, not as a third lane.
+- Lost positions on the shared pad are known only for points this side sent and got back, or simulated as lost. With another application on the other side, its loss shows only as gaps in what arrives.
+- Offer and answer are compared by a one-line summary each, not side by side text.
+
+### 17.4 Checked
+
+Windows, 2026-12-31: typecheck, lint (warnings only), UI tests (649 passed, 14 skipped, before a last small change; streaming tests rerun after), build, Rust format, clippy and tests (489). In a development copy with the local database: the echo peer, a message, the shared pad with 30% loss, the Path tab, making an offer and pasting something wrong, "Relay only" without a TURN server, dark theme, light theme at 1024 × 640.
+
+Not checked: macOS, Linux, a screen reader, keyboard-only use, `a11y-e2e.mjs` with these screens, a browser or another computer as the peer, a public STUN or real TURN server, TURN over TCP, HTTP signaling in the app (covered by Rust tests), a proxy, saving a connection and reopening it in the app (covered by unit tests).

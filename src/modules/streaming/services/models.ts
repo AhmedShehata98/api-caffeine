@@ -11,12 +11,13 @@ import {
   keyValuesFromJson,
 } from "../../requests/requests";
 import { checksFromJson, checksToJson, type ConnectionCheck } from "./checks";
+import { credentialKey, peerFromJson, type PeerOptions } from "./peer";
 import { scriptFromJson, type ScriptStep } from "./script";
 
 export type StreamProtocol = "sse" | "websocket" | "webrtc";
 
 /** The protocols this version opens and edits, in the order of their tabs. */
-export const availableProtocols = ["sse", "websocket"] as const satisfies readonly StreamProtocol[];
+export const availableProtocols = ["sse", "websocket", "webrtc"] as const satisfies readonly StreamProtocol[];
 
 export const protocolLabels: Record<StreamProtocol, string> = { sse: "SSE", websocket: "WebSocket", webrtc: "WebRTC" };
 
@@ -164,6 +165,8 @@ export interface ConnectionDraft {
   mapping: StreamMapping;
   /** WebSocket only. Given: the server speaks Socket.IO. */
   socketio: SocketIoOptions | null;
+  /** WebRTC only. */
+  peer: PeerOptions | null;
 }
 
 export const emptyMapping = (preview: StreamPreview | null = null): StreamMapping => ({
@@ -274,6 +277,7 @@ export const emptyConnectionDraft = (name = ""): ConnectionDraft => ({
   secretKeys: [],
   mapping: emptyMapping(),
   socketio: null,
+  peer: null,
 });
 
 export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): boolean =>
@@ -290,6 +294,7 @@ export const connectionDraftsEqual = (a: ConnectionDraft, b: ConnectionDraft): b
   JSON.stringify(checksToJson(a.checks)) === JSON.stringify(checksToJson(b.checks)) &&
   JSON.stringify(a.participants) === JSON.stringify(b.participants) &&
   JSON.stringify(a.socketio) === JSON.stringify(b.socketio) &&
+  JSON.stringify(a.peer) === JSON.stringify(b.peer) &&
   a.secretKeys.toSorted().join() === b.secretKeys.toSorted().join() &&
   mappingsEqual(a.mapping, b.mapping) &&
   draftsEqual(a.request, b.request);
@@ -334,7 +339,11 @@ export function secretFields(draft: ConnectionDraft): { key: string; value: stri
     draft.socketio && (hasCredential(payload) || (payload === "" && draft.secretKeys.includes(authKey)))
       ? [{ key: authKey, value: payload }]
       : [];
-  return [...(auth ? [auth] : []), ...headers, ...variables, ...io];
+  const servers = (draft.peer?.iceServers ?? []).flatMap(({ id, username, credential }) => {
+    const key = credentialKey(id);
+    return username !== "" || credential !== "" || draft.secretKeys.includes(key) ? [{ key, value: credential }] : [];
+  });
+  return [...(auth ? [auth] : []), ...headers, ...variables, ...io, ...servers];
 }
 
 /** The draft with `change` applied to the value of every secret field. */
@@ -355,6 +364,13 @@ export function mapSecrets(draft: ConnectionDraft, change: (key: string, value: 
       draft.socketio && keys.has(authKey)
         ? { ...draft.socketio, auth: change(authKey, draft.socketio.auth) }
         : draft.socketio,
+    peer: draft.peer && {
+      ...draft.peer,
+      iceServers: draft.peer.iceServers.map((server) => {
+        const key = credentialKey(server.id);
+        return keys.has(key) ? { ...server, credential: change(key, server.credential) } : server;
+      }),
+    },
     participants: draft.participants.map((participant) => ({
       ...participant,
       variables: participant.variables.map((row) => {
@@ -416,13 +432,14 @@ export function toConnection(row: Row): StreamConnection {
       secretKeys: secretKeys.filter((k): k is string => typeof k === "string"),
       mapping: mappingFromJson(row["preview"]),
       socketio: socketIoFromJson(settings["socketio"]),
+      peer: protocol === "webrtc" ? peerFromJson(settings["webrtc"]) : null,
     },
   };
 }
 
 /** The columns a draft is stored in. Literal secrets are emptied here, whatever the caller passes. */
 export function toRow(draft: ConnectionDraft): Row {
-  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, checks, script, socketio, ...socket } =
+  const { request, name, reconnect, silenceSeconds, subprotocols, secretKeys, mapping, messages, checks, script, socketio, peer, ...socket } =
     placeholders(draft);
   const { participants, pingSeconds, pingText, maxMessageMb, closeCode } = socket;
   return {
@@ -444,6 +461,7 @@ export function toRow(draft: ConnectionDraft): Row {
       maxMessageMb,
       closeCode,
       ...(socketio ? { socketio } : {}),
+      ...(peer ? { webrtc: peer } : {}),
       ...(script.length > 0 ? { script } : {}),
     },
     messages,

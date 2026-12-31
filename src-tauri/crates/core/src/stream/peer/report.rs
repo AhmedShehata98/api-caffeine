@@ -29,10 +29,7 @@ pub async fn fill(shown: &mut StreamPeer, connection: &dyn PeerConnection) {
             address: format!("{address}:{}", stats.port),
             protocol: stats.protocol.clone(),
         };
-        names.insert(
-            entry.id().to_owned(),
-            format!("{} {}", candidate.kind, candidate.address),
-        );
+        names.insert(entry.id().to_owned(), candidate.address.clone());
         candidates.push(candidate);
     }
     candidates

@@ -186,7 +186,10 @@ Full requirements: [features/streaming/PRD.md](features/streaming/PRD.md). Only 
 - Every event, comment and drop is listed as it came, with filters by type, search and the message's own text.
 - Connections are saved in the project; typed secrets stay on the device.
 - Reconnect with `Last-Event-ID` is optional. Leaving the project, signing out or closing the app asks first and ends live connections.
-- Not yet: previews, Flow, the practice server, WebSocket, Socket.IO and WebRTC.
+- Previews, Flow, checks, failure tests and a practice server.
+- WebSocket and Socket.IO, as several users at once.
+- WebRTC data channels: signaling with a practice peer, by copy and paste or by HTTP; STUN and TURN with a relay-only test; the four steps to the peer with every way tried; messages and a shared pad.
+- Not yet: audio and video calls.
 
 ---
 

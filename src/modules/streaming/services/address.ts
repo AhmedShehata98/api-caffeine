@@ -44,7 +44,7 @@ export async function readAddress(text: string, fallback: StreamProtocol = "sse"
       return ok({ draft: toSocketIo(draft), protocol: "websocket", summary: "Socket.IO", skipped: [] });
     }
     const protocol = protocolOf(input, fallback);
-    const summary = protocol === "sse" ? "SSE · GET" : "WebSocket";
+    const summary = protocol === "sse" ? "SSE · GET" : protocol === "webrtc" ? "WebRTC · the offer is POSTed here" : "WebSocket";
     return ok({ draft, protocol, summary, skipped: [] });
   }
   const parsed = await parseCurlCommand(input);

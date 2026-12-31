@@ -19,7 +19,7 @@ export function SessionBanners({ session, moment, onLive }: Props) {
   const problem =
     status.state === "failed" || status.state === "lost" || status.state === "reconnecting" ? status.problem : null;
   const unresponsive = status.state === "live" && status.unresponsive;
-  const closed = status.state === "closed" && status.by !== "user" && status.code !== null ? closedLabel(status) : null;
+  const closed = status.state === "closed" && status.by !== "user" && status.code !== null ? closedLabel(status, session.protocol === "webrtc" ? "peer" : "server") : null;
   if (moment === null && silence === null && !problem && !unresponsive && closed === null) return null;
   return (
     <div className="flex shrink-0 flex-col gap-2 px-3 pt-3">
