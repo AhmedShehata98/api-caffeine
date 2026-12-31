@@ -9,11 +9,12 @@ use api_caffeine_core::failure::Failure;
 use api_caffeine_core::http::NetworkSettings;
 use api_caffeine_core::request::{HttpMethod, HttpRequestDraft, RequestAuth, RequestBody};
 use api_caffeine_core::secrets::SecretStore;
+use api_caffeine_core::stream::call_page::{Answer, CallHost, CallPage, CallPageEvent};
 use api_caffeine_core::stream::model::{
-    StreamClosedBy, StreamDataChannel, StreamDirection, StreamEvent, StreamFormat, StreamIceServer,
-    StreamKind, StreamPairState, StreamPayload, StreamPeer, StreamProblemReason as Reason,
-    StreamRow, StreamRowKind, StreamSignaling, StreamStatus, StreamStepState, StreamTarget,
-    StreamVariables, StreamWaiting,
+    StreamCallAnswer, StreamClosedBy, StreamDataChannel, StreamDirection, StreamEvent,
+    StreamFormat, StreamIceServer, StreamKind, StreamPairState, StreamPayload, StreamPeer,
+    StreamProblemReason as Reason, StreamRow, StreamRowKind, StreamSignaling, StreamStatus,
+    StreamStepState, StreamTarget, StreamVariables, StreamWaiting,
 };
 use api_caffeine_core::stream::registry::Registry;
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -759,4 +760,98 @@ async fn a_whip_session_is_opened_with_the_offer_and_ended_with_delete() {
         .unwrap()
         .await;
     assert!(elsewhere.is_err());
+}
+
+struct Host {
+    events: tokio::sync::mpsc::UnboundedSender<CallPageEvent>,
+}
+
+impl CallHost for Host {
+    fn asset(&self, path: &str) -> Option<(Vec<u8>, String)> {
+        (path == "/call.html").then(|| (b"<html>".to_vec(), "text/html".to_owned()))
+    }
+    fn servers(&self) -> Result<Vec<StreamIceServer>, Failure> {
+        Ok(Vec::new())
+    }
+    fn offer(&self, _: String) -> Answer<StreamCallAnswer> {
+        Box::pin(async { Err(Failure::Validation("no room".into())) })
+    }
+    fn end(&self, _: String) -> Answer<()> {
+        Box::pin(async { Ok(()) })
+    }
+    fn event(&self, event: CallPageEvent) {
+        let _ = self.events.send(event);
+    }
+}
+
+/// One request; returns the whole reply.
+async fn ask(address: &str, head: &str, body: &str) -> String {
+    let mut tcp = TcpStream::connect(address).await.unwrap();
+    let request = format!("{head}\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+    tcp.write_all(request.as_bytes()).await.unwrap();
+    let mut reply = String::new();
+    tcp.read_to_string(&mut reply).await.unwrap();
+    reply
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_call_page_answers_only_the_browser_that_used_its_link() {
+    let (events, mut heard) = unbounded_channel();
+    let page = CallPage::start("{\"name\":\"n\"}".into(), Box::new(Host { events })).unwrap();
+    let url = page.url();
+    let (address, path) = url
+        .strip_prefix("http://")
+        .unwrap()
+        .split_once('/')
+        .unwrap();
+    let get = |path: &str, extra: &str| format!("GET {path} HTTP/1.1\r\nHost: {address}{extra}");
+
+    // Another website has neither the host nor the cookie.
+    let foreign = format!("GET /{path} HTTP/1.1\r\nHost: evil.test");
+    assert!(ask(address, &foreign, "").await.starts_with("HTTP/1.1 403"));
+    assert!(
+        ask(address, &get("/", ""), "")
+            .await
+            .starts_with("HTTP/1.1 403")
+    );
+
+    let opened = ask(address, &get(&format!("/{path}"), ""), "").await;
+    assert!(opened.starts_with("HTTP/1.1 303"), "{opened}");
+    assert_eq!(heard.recv().await, Some(CallPageEvent::Opened));
+    let again = ask(address, &get(&format!("/{path}"), ""), "").await;
+    assert!(again.contains("already used"), "{again}");
+
+    let cookie = opened.split("set-cookie: ").nth(1).unwrap();
+    let cookie = format!("\r\nCookie: {}", cookie.split(';').next().unwrap());
+    let html = ask(address, &get("/", &cookie), "").await;
+    assert!(html.ends_with("<html>"), "{html}");
+    assert!(
+        ask(address, &get("/assets/../x", &cookie), "")
+            .await
+            .starts_with("HTTP/1.1 404")
+    );
+    let setup = ask(address, &get("/api/setup", &cookie), "").await;
+    assert!(setup.ends_with("{\"name\":\"n\"}"), "{setup}");
+
+    let post = |path: &str, origin: &str| {
+        format!("POST {path} HTTP/1.1\r\nHost: {address}\r\nOrigin: {origin}{cookie}")
+    };
+    let own = format!("http://{address}");
+    let other = ask(address, &post("/api/state", "http://evil.test"), "{}").await;
+    assert!(other.starts_with("HTTP/1.1 403"), "{other}");
+    ask(address, &post("/api/state", &own), "{}").await;
+    assert_eq!(
+        heard.recv().await,
+        Some(CallPageEvent::State { json: "{}".into() })
+    );
+    let refused = ask(address, &post("/api/offer", &own), "v=0").await;
+    assert!(refused.ends_with("no room"), "{refused}");
+
+    page.send("{\"type\":\"end\"}".into());
+    let next = ask(address, &get("/api/commands", &cookie), "").await;
+    assert!(next.contains("end"), "{next}");
+
+    // Nothing waits for a command any more, so the page is taken to be closed.
+    let closed = tokio::time::timeout(Duration::from_secs(15), heard.recv()).await;
+    assert_eq!(closed.unwrap(), Some(CallPageEvent::Closed));
 }

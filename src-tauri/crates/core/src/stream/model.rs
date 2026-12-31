@@ -152,6 +152,16 @@ pub enum StreamKind {
     },
 }
 
+/// The one-time link of a call page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct CallPageLink {
+    pub url: String,
+    /// The user's browser was asked to open it.
+    pub opened: bool,
+}
+
 /// What a signaling server answered to the offer of a call.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

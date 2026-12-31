@@ -1004,3 +1004,16 @@ Not built: ICE servers from the `Link` header, trickle or restart with PATCH, an
 
 Checked on Windows in a development copy against a test peer in a browser on the same computer: WebSocket with data channels and a call; WHIP with picture and sound arriving; WHEP playing; DELETE after both. Token on DELETE and a foreign `Location`: Rust test. Not checked: a real media server (ST-28 asks for one open-source server), a real signaling server, a proxy, macOS, Linux.
 
+### 18.7 Slice 6 as built
+
+Built 2026-12-31 (FR-86, BR-9, S15), **not tried on Linux**.
+
+- **When:** a webview with no `RTCPeerConnection` on Linux, or a build with `VITE_CALL_PAGE=1` (to try it elsewhere). Windows and macOS keep the call in the app.
+- **Server** (`stream/call_page.rs`): loopback, random port, one page at a time. The link works once and sets an `HttpOnly`, `SameSite=Strict` cookie, so the address holds no token. `Host` is checked on every request and `Origin` on every POST. It serves `call.html` and its `/assets/` from the app's own build.
+- **Page:** `call.html`, a second entry of the build (`screens/CallPage.tsx`), with the same `Call` and `CallView` as the app. Signaling goes through the server to Rust, so auth, variables and the proxy apply. It receives the TURN passwords of this call only.
+- **App** (`components/call/BrowserCallView.tsx`, `hooks/useCallPage.ts`): open, copy link, state, numbers, mute, stop camera, end. A closed tab is noticed within about ten seconds.
+
+Differences from S15: the page has no "Use the test picture" action beside a refused permission; a reloaded tab shows in the app as an ended call, not a closed page; no "Test a failure" entries.
+
+Checked on Windows with `VITE_CALL_PAGE=1`, the page in a Chromium browser on the same computer: the practice peer and WHIP with the test picture, numbers in both windows, End call from the app, a closed tab, a used link, a request with no cookie; host and origin checks in a Rust test. Not checked: Linux (Firefox or Chromium), camera and microphone in the page, mute and stop camera from the app, HTTP, WebSocket and copy-and-paste signaling from the page, a release build's assets, the app closing while the page is open.
+

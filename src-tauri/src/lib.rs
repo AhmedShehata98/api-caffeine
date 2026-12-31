@@ -40,6 +40,8 @@ pub fn run() {
             app.manage(commands::auth::PendingLinks::default());
             app.manage(commands::requests::RequestsState::default());
             app.manage(commands::streaming::StreamState::default());
+            app.manage(commands::streaming::CallPageState::default());
+            app.manage(commands::streaming::CallPageState::default());
             app.manage(commands::pipelines::PipelinesState::default());
             app.manage(commands::mcp::McpState::default());
             app.manage(commands::mcp::McpPreferenceState::new(
@@ -108,6 +110,9 @@ pub fn run() {
             commands::streaming::stream_call_servers,
             commands::streaming::stream_call_offer,
             commands::streaming::stream_call_close,
+            commands::streaming::stream_call_page_open,
+            commands::streaming::stream_call_page_send,
+            commands::streaming::stream_call_page_close,
             commands::streaming::stream_export,
             commands::streaming::stream_join,
             commands::connectivity::check_internet,

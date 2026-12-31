@@ -2,10 +2,10 @@
 
 - Feature ID: not assigned
 - Stage: implementation
-- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 (calls) has slices 1 to 5 of 7 (test picture, own camera and microphone, a real peer by copy and paste, HTTP or WebSocket, camera and sound settings, WHIP and WHEP); all on the `streaming` branch; not released (development builds only)
+- State: releases 1 (SSE), 2 (WebSocket and Socket.IO), 3 (checks and failure tests) and 4 (WebRTC data channels) are built; release 5 (calls) has slices 1 to 6 of 7 (the Linux call page, not yet tried on Linux; test picture, own camera and microphone, a real peer by copy and paste, HTTP or WebSocket, camera and sound settings, WHIP and WHEP); all on the `streaming` branch; not released (development builds only)
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-31
-- Next responsible role: the owner has tried a call with a real camera (2026-12-31, works); the owner tries WHIP or WHEP against a real media server; then slice 6
+- Next responsible role: the owner has tried a call with a real camera (2026-12-31, works); the owner tries WHIP or WHEP against a real media server; then the call page on a Linux computer (plan §18.7) and slice 7
 - Pushed: `origin/streaming` was brought up to date on 2026-12-31; push again only when the owner asks
 
 ## Objective and scope
@@ -116,6 +116,7 @@
 - Release 5 slice 3 (2026-12-31, Windows): a real peer. What was checked and left open: plan §18.4.
 - Release 5 slice 4 (2026-12-31, Windows): camera and sound settings. What was checked and left open: plan §18.5.
 - Release 5 slice 5 (2026-12-31, Windows): WebSocket signaling, WHIP and WHEP. What was checked and left open: plan §18.6.
+- Release 5 slice 6 (2026-12-31, Windows only): the browser call page for Linux. What was checked and left open: plan §18.7.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
 
 ## Risks and blockers
@@ -128,7 +129,7 @@
 
 ## Next steps
 
-1. Release 5 slice 6: the Linux call page. Slices 6 and 7 need a Linux computer and a Mac.
+1. Try the call page on a Linux computer (plan §18.7). Release 5 slice 7: finish. It needs a Linux computer and a Mac.
 2. The owner reads plan §16.1 and tries Checks and "Test a failure" in a development build. Left unchecked for
    release 3: a screen reader, macOS, Linux, a release build under load with checks on, and keyboard use of the run
    and script menu items after messages were sent.
