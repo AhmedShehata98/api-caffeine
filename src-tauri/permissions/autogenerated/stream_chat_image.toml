@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-chat-image"
+description = "Enables the stream_chat_image command without any pre-configured scope."
+commands.allow = ["stream_chat_image"]
+
+[[permission]]
+identifier = "deny-stream-chat-image"
+description = "Denies the stream_chat_image command without any pre-configured scope."
+commands.deny = ["stream_chat_image"]

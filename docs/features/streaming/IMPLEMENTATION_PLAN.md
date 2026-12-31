@@ -1037,3 +1037,27 @@ base64 -w0 signing.p12   # the value of MACOS_CERTIFICATE
 
 Try the step with a `tauri-v*` test tag first: it builds the installers without publishing a release.
 
+## 19. Release 6: LLM
+
+Built on `feat/streaming-llm`. Decisions:
+
+| # | Decision | Why |
+| --- | --- | --- |
+| L1 | `llm` is a fourth protocol in `stream_connections`; `settings.llm` holds what is not the request | Reuses saving, roles, realtime and device secrets |
+| L2 | Its own screen (`LlmScreen`) | No Connect button; each question is one request |
+| L3 | Each question is one session under the connection's id | Reuses SSE reading, masking, proxy, limits and Stop |
+| L4 | Rust builds the body and reads the answer; TypeScript builds only the address (`services/llm/endpoint.ts`) | The formats are tested against a local server |
+| L5 | Answer text comes as `StreamEvent::Answer`, not from log rows | The log keeps 5,000 rows |
+| L6 | `{{variables}}` work in URL, key, headers and model, **not** in messages or instructions | Prompts often contain `{{ }}` |
+| L7 | No redirects are followed | `x-api-key` and the like would go to the other host |
+| L8 | A stored key is tied to its origin (BR-10) | A shared connection could be pointed at another server |
+| L9 | Models are asked for only after the user acts | Nothing connects by itself |
+| L10 | OpenAI Responses is sent `store: false` | The conversation stays off their servers |
+| L11 | "Extra fields" merges into the body; `null` removes; `stream`, `model` and messages are protected | Covers server differences |
+| L12 | Provider logos are bundled in `src/assets/providers`, with the initial as fallback | Owner's request; their brand rules are to be checked before release |
+
+Code: `crates/core/src/stream/llm/` (bodies, reader, model list, errors), `stream/chats.rs` (files under
+`llm_chats/kept|unsaved/<user>/<project>/<connection>/<chat>/`), `services/llm/`, `store/chats.ts`, `components/llm/`.
+The formats were checked against the providers' documentation on 2026-12-31 and tested against local servers and the
+practice model only, **not against real providers**. Unconfirmed: Mistral's address, xAI's Chat Completions path,
+Gemini's `inlineData` spelling, and whether `anthropic-version: 2023-06-01` accepts adaptive thinking.

@@ -53,6 +53,9 @@
 | Release 3 follows release 2; GraphQL slices 2 to 5 wait | confirmed | user request "continue releases", 2026-12-30 |
 | Release 3 decisions C1 to C8 and slices: plan §16 | proposed | written 2026-12-30 |
 
+| A fourth sub-section, LLM; chats on the device; Bedrock's SSE endpoint only; Markdown; text and images | confirmed | user answers, 2026-12-31; PRD D12 |
+| Providers show their real logos, the initial as fallback | confirmed | user request, 2026-12-31; replaces "no logos" |
+
 ## Technical context
 
 - An SSE reader exists in `src-tauri/crates/core/src/mcp/sse.rs`. It belongs to the MCP module and does not report comments, which FR-31 needs.
@@ -118,6 +121,7 @@
 - Release 5 slice 5 (2026-12-31, Windows): WebSocket signaling, WHIP and WHEP. What was checked and left open: plan §18.6.
 - Release 5 slice 6 (2026-12-31, Windows only): the browser call page for Linux. What was checked and left open: plan §18.7.
 - Not done: user interviews, test with developers. Not checked: macOS, Linux, a screen reader, painting smoothness under load. The hosted database does not have the migration.
+- LLM, release 6 (2026-12-31, `feat/streaming-llm`): built as plan §19. Migration applied to the local database with `supabase migration up`; **no hosted `db push`**. Tried in the real app with the practice model, dark and light, 1440 × 900. Not tested: any real provider, images and failures in the real app, 1024 × 640, a screen reader. The owner types their own keys for the real-provider test (OpenAI both APIs, Anthropic, Gemini, Bedrock: model list, answer, reasoning, image). Before release: check the logo brand rules, and Mistral's and xAI's addresses.
 
 ## Risks and blockers
 

@@ -11,12 +11,14 @@ import {
   sendStreamMessage,
   type StreamEvent,
   type StreamPayload,
+  type StreamTarget,
 } from "../../../lib/ipc/stream";
+import type { Failure } from "../../../lib/failure";
 import type { Result } from "../../../lib/ipc/result";
 import { getSessionStore } from "../../auth/auth";
 import { activeEnvironmentSnapshot } from "../../environments/environments";
 import { useSettingsStore } from "../../settings/settings";
-import { useStreamDrafts } from "../store/drafts";
+import { useStreamDrafts, type OpenConnection } from "../store/drafts";
 import { isOpen, overallStatus, useStreamSessions, type Session } from "../store/sessions";
 import { dropTraffic } from "../store/traffic";
 import {
@@ -64,7 +66,7 @@ function onEvent(id: string, attempt: number, event: StreamEvent): void {
       const steppedAt = current.steppedAt ?? (event.status.state === "live" ? lastAt : null);
       return { number: event.session, statuses, status: overallStatus(statuses), lastAt, steppedAt };
     });
-  } else {
+  } else if (event.type === "tick") {
     const { session: number, head, sent, received } = event;
     update(id, attempt, () => ({ number, head, sent, received, lastAt }));
   }
@@ -142,13 +144,28 @@ async function peerMayConnect(): Promise<boolean> {
   });
 }
 
-export async function connect(id: string): Promise<void> {
-  const open = useStreamDrafts.getState().open[id];
-  if (!open) return;
+type Kind = StreamTarget["kind"];
+
+/** What Rust is given to connect, or to ask a model server with. */
+export const streamTarget = (id: string, open: OpenConnection, kind: Kind): StreamTarget => ({
+  id,
+  projectId: open.projectId,
+  secretKeys: secretKeysOf(open.draft),
+  mapping: open.draft.mapping,
+  kind,
+});
+
+/**
+ * Starts the connection's session, in place of the one before. `listen` hears its events
+ * for as long as it is the current one. Returns why nothing was tried, if so.
+ */
+export async function openSession(
+  id: string,
+  open: OpenConnection,
+  kind: Kind,
+  listen?: (event: StreamEvent) => void,
+): Promise<Failure | null> {
   const { draft, projectId, protocol, saved } = open;
-  const onConnect = protocol === "websocket" ? onConnectPayloads(draft.messages, draft.socketio !== null) : [];
-  if (!onConnect) return;
-  if (protocol === "webrtc" && !(await peerMayConnect())) return;
   const attempt = ++attempts;
   const session: Session = {
     attempt,
@@ -176,28 +193,39 @@ export async function connect(id: string): Promise<void> {
   dropTraffic(id);
   useStreamSessions.setState((s) => ({ sessions: { ...s.sessions, [id]: session } }));
 
+  const isCurrent = () => useStreamSessions.getState().sessions[id]?.attempt === attempt;
   await ensureStreamScope(getSessionStore().getState().session.user?.id ?? null, projectId);
   // Cancelled, or connected again, while waiting.
-  if (useStreamSessions.getState().sessions[id]?.attempt !== attempt) return;
-  const target = {
-    id,
-    projectId,
-    secretKeys: secretKeysOf(draft),
-    mapping: draft.mapping,
-    kind:
-      protocol === "webrtc"
-        ? peerKind(draft.peer ?? emptyPeer(), draft.request)
-        : protocol === "websocket"
-          ? webSocketKind(draft, onConnect)
-          : { type: "sse" as const, request: draft.request, reconnect: draft.reconnect },
-  };
-  const result = await connectStream(target, activeEnvironmentSnapshot(projectId), (e) => onEvent(id, attempt, e));
+  if (!isCurrent()) return null;
+  const target = streamTarget(id, open, kind);
+  const result = await connectStream(target, activeEnvironmentSnapshot(projectId), (event) => {
+    if (!isCurrent()) return;
+    onEvent(id, attempt, event);
+    listen?.(event);
+  });
   if (result.ok) {
     update(id, attempt, () => ({ number: result.value }));
-  } else {
-    closeSession(id);
-    showFailure(result.failure);
+    return null;
   }
+  closeSession(id);
+  return result.failure;
+}
+
+export async function connect(id: string): Promise<void> {
+  const open = useStreamDrafts.getState().open[id];
+  if (!open) return;
+  const { draft, protocol } = open;
+  const onConnect = protocol === "websocket" ? onConnectPayloads(draft.messages, draft.socketio !== null) : [];
+  if (!onConnect) return;
+  if (protocol === "webrtc" && !(await peerMayConnect())) return;
+  const kind =
+    protocol === "webrtc"
+      ? peerKind(draft.peer ?? emptyPeer(), draft.request)
+      : protocol === "websocket"
+        ? webSocketKind(draft, onConnect)
+        : { type: "sse" as const, request: draft.request, reconnect: draft.reconnect };
+  const failure = await openSession(id, open, kind);
+  if (failure) showFailure(failure);
 }
 
 /** Ends the connection and keeps its messages. */

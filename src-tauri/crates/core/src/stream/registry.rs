@@ -5,11 +5,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use tokio::sync::Notify;
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
+use super::chats::{ChatPlace, ChatStore};
 use super::checks::MAX_CHECKS;
+use super::llm::types::{LlmApi, LlmModelList, LlmOptions, LlmTurn};
+use super::llm::{self, Image, Turn, models};
 use super::log::{Framing, Log};
 use super::model::{
     StreamCallAnswer, StreamCheck, StreamCheckResult, StreamDataChannel, StreamFault, StreamField,
@@ -20,8 +25,8 @@ use super::model::{
 use super::peer::{Paths, PeerCommand, PeerPlan, Signaling, call_answer, delete_resource};
 use super::practice::{self, Practice};
 use super::prepare::{
-    Prepared, filled, prepare, prepare_ice_servers, prepare_message, prepare_signaling,
-    prepare_websocket, secret_variables,
+    Prepared, filled, prepare, prepare_ice_servers, prepare_llm, prepare_message,
+    prepare_signaling, prepare_websocket, secret_variables,
 };
 use super::problem::problem;
 pub use super::session::{Events, Timing};
@@ -32,7 +37,7 @@ use super::{MAX_LIVE, MAX_LOGS, MAX_MESSAGE_BYTES};
 use crate::failure::Failure;
 use crate::http::NetworkSettings;
 use crate::item_secrets::Kind;
-use crate::request::HttpRequestDraft;
+use crate::request::{HttpMethod, HttpRequestDraft};
 use crate::secrets::SecretStore;
 use crate::variables::VariableResolver;
 
@@ -54,6 +59,8 @@ struct Scope {
 const MAX_PARTICIPANTS: usize = 4;
 /// How long an acknowledgement is waited for, when the connection says nothing.
 const ACK_TIMEOUT_MS: u32 = 5_000;
+/// The least a model server is waited for.
+const MODEL_WAIT: Duration = Duration::from_secs(120);
 /// Data channels one WebRTC connection may make.
 const MAX_CHANNELS: usize = 8;
 
@@ -255,6 +262,8 @@ struct State {
 pub struct Registry {
     state: Mutex<State>,
     timing: Timing,
+    /// Where chats with models are kept.
+    chats: Option<Arc<ChatStore>>,
 }
 
 /// The practice room shows each member by this name. The address is already filled in.
@@ -407,6 +416,52 @@ fn found(request: &HttpRequestDraft) -> Result<(), StreamProblem> {
     Ok(())
 }
 
+/// The body to send, and the same with the images left out, for the log.
+fn bodies(
+    chats: &ChatStore,
+    place: &ChatPlace,
+    options: &LlmOptions,
+    chat_id: &str,
+    messages: &[LlmTurn],
+) -> Result<(String, String), Failure> {
+    let mut sent = Vec::new();
+    let mut shown = Vec::new();
+    for message in messages {
+        let turn = |images| Turn {
+            role: message.role,
+            text: message.text.clone(),
+            images,
+        };
+        let mut full = Vec::new();
+        let mut short = Vec::new();
+        for image in &message.images {
+            let bytes = chats.image(place, chat_id, image)?;
+            short.push(Image {
+                media_type: image.media_type.clone(),
+                base64: format!("<{} KB>", bytes.len().div_ceil(1024)),
+            });
+            full.push(Image {
+                media_type: image.media_type.clone(),
+                base64: STANDARD.encode(bytes),
+            });
+        }
+        sent.push(turn(full));
+        shown.push(turn(short));
+    }
+    let body = llm::build(options, &sent)?.to_string();
+    let limit_mb: usize = if options.api == LlmApi::Gemini {
+        20
+    } else {
+        32
+    };
+    if body.len() > limit_mb * 1024 * 1024 {
+        return Err(Failure::ResourceLimit(format!(
+            "This chat is larger than the {limit_mb} MB the API takes. Start a new chat."
+        )));
+    }
+    Ok((body, llm::build(options, &shown)?.to_string()))
+}
+
 fn not_a_call() -> Failure {
     Failure::Validation("This connection cannot make a call.".to_owned())
 }
@@ -433,9 +488,83 @@ impl Registry {
         }
     }
 
+    /// Keeps chats in `chats`.
+    pub fn keeping_chats(mut self, chats: ChatStore) -> Registry {
+        self.chats = Some(Arc::new(chats));
+        self
+    }
+
+    /// The chats of one connection, if it belongs to the open project.
+    pub fn chats(
+        &self,
+        project_id: &str,
+        connection_id: &str,
+    ) -> Result<(Arc<ChatStore>, ChatPlace), Failure> {
+        let place = ChatPlace {
+            user_id: self.user_of(project_id)?,
+            project_id: project_id.to_owned(),
+            connection_id: connection_id.to_owned(),
+        };
+        let chats = self
+            .chats
+            .clone()
+            .ok_or_else(|| Failure::Storage("Chats cannot be kept on this device.".to_owned()))?;
+        Ok((chats, place))
+    }
+
+    /// Deletes every chat of the signed-in account.
+    pub fn clear_chats(&self, project_id: &str) -> Result<(), Failure> {
+        let user_id = self.user_of(project_id)?;
+        self.chats.as_ref().map_or(Ok(()), |c| c.clear(&user_id))
+    }
+
+    /// The models the server of a chat connection offers.
+    pub async fn llm_models(
+        &self,
+        store: &dyn SecretStore,
+        target: StreamTarget,
+        variables: &StreamVariables,
+        mut settings: NetworkSettings,
+    ) -> Result<LlmModelList, Failure> {
+        let StreamKind::Llm {
+            request, options, ..
+        } = &target.kind
+        else {
+            return Err(Failure::Validation(
+                "This connection has no models.".to_owned(),
+            ));
+        };
+        let device = self.device_of(store, &target)?;
+        let mut request = request.clone();
+        let server = self.aim_at_practice(&mut request, &mut settings)?;
+        let prepared = found(&request).and_then(|()| {
+            prepare_llm(
+                &request,
+                HttpMethod::Get,
+                options.api,
+                &target.secret_keys,
+                &device,
+                variables,
+            )
+        });
+        let list = match prepared {
+            Ok(prepared) => models::list(prepared, options.api, &settings).await,
+            Err(problem) => LlmModelList {
+                models: Vec::new(),
+                problem: Some(problem),
+            },
+        };
+        drop(server);
+        Ok(list)
+    }
+
     /// Ends every session and drops every log, then opens the new account and project
     /// (`None`: signed out or no project).
     pub fn set_scope(&self, scope: Option<(String, String)>) {
+        // Chats of connections that were never saved belong to what is being left.
+        if let Some(chats) = &self.chats {
+            chats.clear_unsaved();
+        }
         let mut state = self.state();
         state.sessions.clear();
         state.scope = scope.map(|(user_id, project_id)| Scope {
@@ -464,7 +593,53 @@ impl Registry {
         let mut stream = None;
         let mut plans = Vec::new();
         let mut webrtc = None;
+        let mut question = None;
         match &target.kind {
+            StreamKind::Llm {
+                request,
+                options,
+                chat_id,
+                messages,
+            } => {
+                let mut request = request.clone();
+                server = self.aim_at_practice(&mut request, &mut settings)?;
+                // A redirect would take the key header along to another host.
+                settings.follow_redirects = false;
+                // A local server loads the model before it answers.
+                settings.timeout = settings.timeout.max(MODEL_WAIT);
+                let (chats, place) = self.chats(&target.project_id, &target.id)?;
+                let resolver = VariableResolver::new(&variables.values);
+                let model = resolver.resolve(&options.model);
+                let mut options = options.clone();
+                options.model = model.text;
+                let (body, shown) = bodies(&chats, &place, &options, chat_id, messages)?;
+                let prepared = found(&request)
+                    .and_then(|()| {
+                        if let Some(name) = model.unresolved.first() {
+                            return Err(problem(
+                                StreamProblemReason::MissingVariable,
+                                format!("Undefined variable: {{{{{name}}}}}."),
+                            ));
+                        }
+                        prepare_llm(
+                            &request,
+                            HttpMethod::Post,
+                            options.api,
+                            &target.secret_keys,
+                            &device,
+                            variables,
+                        )
+                    })
+                    .map(|mut prepared| {
+                        let headers = &mut prepared.request.headers;
+                        headers.retain(|(name, _)| !name.eq_ignore_ascii_case("content-type"));
+                        headers.push(("Content-Type".to_owned(), "application/json".to_owned()));
+                        prepared.request.body = Some(body);
+                        prepared
+                    });
+                stream = Some((prepared, false));
+                question = Some((options.api, shown));
+            }
             StreamKind::WebRtc {
                 signaling,
                 ice_servers,
@@ -571,7 +746,7 @@ impl Registry {
         }
 
         let framing = match &target.kind {
-            StreamKind::Sse { .. } => Framing::EventStream,
+            StreamKind::Sse { .. } | StreamKind::Llm { .. } => Framing::EventStream,
             StreamKind::WebSocket { socketio: None, .. } | StreamKind::WebRtc { .. } => {
                 Framing::Plain
             }
@@ -645,7 +820,10 @@ impl Registry {
             let session = entry.start(0, self.timing);
             tokio::spawn(session.run_peer(plan, settings, commands));
         } else if let Some((prepared, reconnect)) = stream {
-            let session = entry.start(0, self.timing);
+            let mut session = entry.start(0, self.timing);
+            if let Some((api, shown)) = question {
+                session = session.answering(api, shown);
+            }
             tokio::spawn(async move {
                 session.run(prepared, settings, reconnect).await;
                 drop(server);

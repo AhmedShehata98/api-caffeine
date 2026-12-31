@@ -6,10 +6,8 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { filledButtonClass } from "../../../components/buttons";
 import { IconButton } from "../../../components/IconButton";
 import { ErrorView, LoadingView } from "../../../components/StateView";
-import { useToasts } from "../../../components/toast/toast";
 import { failureMessage } from "../../../lib/query";
 import { useActiveEnvironment } from "../../environments/environments";
-import { useCanEdit, useCurrentProject, viewerTooltip } from "../../project/project";
 import { AddressInput } from "../components/connection-bar/AddressInput";
 import { CameraSign } from "../components/connection-bar/CameraSign";
 import { CloseMenu } from "../components/connection-bar/CloseMenu";
@@ -40,41 +38,23 @@ import { SendBar } from "../components/traffic/SendBar";
 import { TrafficView, type TrafficTab } from "../components/traffic/TrafficView";
 import { largeTonalButtonClass, paneClass } from "../components/styles";
 import { connectionPath } from "../constants/paths";
+import { useConnection } from "../hooks/useConnection";
+import { useNarrow } from "../hooks/useNarrow";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { connect, disconnect } from "../services/connect";
 import { exportSession } from "../services/exportSession";
 import { eventStreamTests, failureTests } from "../services/failureTests";
 import { applyMapping } from "../services/mapping";
 import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName, toSocketIo } from "../services/models";
-import { openSaved } from "../services/openConnection";
 import { emptyPeer, isMediaOnly, usesAddress } from "../services/peer";
 import { addMessage, connectedPart } from "../services/savedMessages";
 import type { ProblemAction } from "../services/problemText";
 import { saveConnection } from "../services/saveFlow";
 import { resumeReport } from "../services/resume";
 import { rowsAt } from "../services/timeline";
-import { isUnsaved, useStreamDrafts } from "../store/drafts";
+import { useStreamDrafts } from "../store/drafts";
 import { isOpen, useStreamSessions } from "../store/sessions";
 import { pullRows, useStreamTraffic } from "../store/traffic";
-import { showTab } from "../store/view";
-
-/** Below this width the screen shows one pane. */
-const twoPanes = 860;
-
-function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
-  const observer = useRef<ResizeObserver | null>(null);
-  const ref = useCallback((element: HTMLDivElement | null) => {
-    observer.current?.disconnect();
-    if (!element || typeof ResizeObserver === "undefined") return;
-    observer.current = new ResizeObserver(([entry]) => {
-      const width = entry?.contentRect.width ?? 0;
-      if (width > 0) setNarrow(width < twoPanes);
-    });
-    observer.current.observe(element);
-  }, []);
-  return { ref, narrow };
-}
 
 /** One connection: its address, what it will do or what arrived, and its setup. */
 export function ConnectionScreen() {
@@ -84,19 +64,16 @@ export function ConnectionScreen() {
   const [id, setId] = useState(routeId ?? "");
   if (routeId !== undefined && routeId !== id) setId(routeId);
 
-  const projectId = useCurrentProject().data?.id;
-  const canEdit = useCanEdit();
   const environment = useActiveEnvironment();
-  const query = useStreamConnections();
-  const entry = useStreamDrafts((s) => s.open[id]);
-  const open = entry?.projectId === projectId ? entry : undefined;
-  const listed = query.data?.find((c) => c.id === id);
+  const listed = useStreamConnections().data?.find((c) => c.id === id);
+  const draftProtocol = useStreamDrafts((s) => s.open[id]?.protocol);
   const session = useStreamSessions((s) => s.sessions[id]);
-  const known = open?.protocol ?? listed?.protocol ?? routeProtocol;
+  const known = draftProtocol ?? listed?.protocol ?? routeProtocol;
   const protocol = isAvailable(known) ? known : "sse";
   const webSocket = protocol === "websocket";
   const webRtc = protocol === "webrtc";
   const { ref, narrow } = useNarrow();
+  const { open, query, unsaved, saveBlocked, home } = useConnection(id, protocol, routeId !== undefined);
   /** Setup beside the messages, or in place of the other pane when there is room for one. */
   const [setupShown, setSetupShown] = useState(false);
   const [revealAuth, setRevealAuth] = useState(0);
@@ -111,53 +88,6 @@ export function ConnectionScreen() {
   const rows = useStreamTraffic((s) => s.traffic[id]);
   const number = session?.number ?? null;
   const head = session?.head ?? 0;
-  const loaded = query.isSuccess;
-
-  const home = () => {
-    showTab(protocol, null);
-    void navigate({ to: "/streaming/$protocol", params: { protocol } });
-  };
-
-  useEffect(() => {
-    if (open) showTab(protocol, id);
-  }, [open, id, protocol]);
-
-  const unsaved = open ? isUnsaved(open) : false;
-  // Opens a saved connection, and takes a teammate's newer version while nothing was edited.
-  const outdated = listed && (!open || (!unsaved && open.saved !== null && listed.version > open.saved.version));
-  useEffect(() => {
-    if (outdated && listed) void openSaved(listed);
-  }, [outdated, listed]);
-
-  const gone = loaded && !listed && (!open || open.saved !== null);
-  useEffect(() => {
-    if (!gone || routeId === undefined) return;
-    if (open) {
-      useStreamDrafts.getState().discard(id);
-      useToasts.getState().show("This connection was deleted");
-    }
-    showTab(protocol, null);
-    void navigate({ to: "/streaming/$protocol", params: { protocol } });
-  }, [gone, routeId, open, id, protocol, navigate]);
-
-  const editable = open?.saved?.editable ?? true;
-  const saveBlocked = !canEdit
-    ? viewerTooltip
-    : editable
-      ? null
-      : "Saved by a newer version of the app. Update to change it.";
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        if (saveBlocked === null) void saveConnection(id);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [id, saveBlocked]);
-
   // Rows are pulled here, so the preview has them when the traffic is hidden.
   useEffect(() => {
     if (number !== null) void pullRows(id, number);

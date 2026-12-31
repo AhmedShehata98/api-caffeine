@@ -29,7 +29,8 @@ export const isUnsaved = ({ saved, baseline, draft }: OpenConnection): boolean =
   !connectionDraftsEqual(
     draft,
     // The checks a new connection starts with are not the user's own work.
-    saved || isPractice(baseline.request.url) ? baseline : { ...emptyConnectionDraft(draft.name), checks: baseline.checks },
+    // Choosing a provider is how a chat starts, not work to lose.
+    saved || isPractice(baseline.request.url) || baseline.llm ? baseline : { ...emptyConnectionDraft(draft.name), checks: baseline.checks },
   );
 
 interface DraftsState {

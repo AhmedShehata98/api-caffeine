@@ -1,8 +1,9 @@
 //! Streaming connections (SSE, later WebSocket and WebRTC). See docs/features/streaming/.
 
 pub mod call_page;
+pub mod chats;
 mod checks;
-mod llm;
+pub mod llm;
 mod log;
 pub mod model;
 mod path;

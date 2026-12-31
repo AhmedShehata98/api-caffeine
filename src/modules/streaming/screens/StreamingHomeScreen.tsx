@@ -1,8 +1,10 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 
+import { smallTextButtonClass } from "../../../components/buttons";
 import { askConfirm, askName } from "../../../components/dialog/dialogs";
 import { ErrorView, LoadingView } from "../../../components/StateView";
-import { showFailure } from "../../../components/toast/toast";
+import { showFailure, useToasts } from "../../../components/toast/toast";
+import { clearChats, deleteChats } from "../../../lib/ipc/llm";
 import { failureMessage } from "../../../lib/query";
 import type { Result } from "../../../lib/ipc/result";
 import { useCanEdit, useCurrentProject } from "../../project/project";
@@ -10,15 +12,19 @@ import { AddressField } from "../components/home/AddressField";
 import { ConnectionList } from "../components/home/ConnectionList";
 import { PracticeCards } from "../components/home/PracticeCards";
 import { statusLabel } from "../components/connection-bar/SessionStatus";
+import { ProviderPicker } from "../components/llm/ProviderPicker";
 import { ProtocolTabs } from "../components/ProtocolTabs";
 import { paneClass } from "../components/styles";
 import { connectionPath } from "../constants/paths";
+import { llmProvider } from "../constants/llmProviders";
 import { useStreamConnections } from "../hooks/useStreamConnections";
 import { streamController } from "../services/controller";
-import { isAvailable, type StreamConnection, type StreamProtocol } from "../services/models";
+import { newLlmDraft } from "../services/llm/draft";
+import { emptyConnectionDraft, isAvailable, type StreamConnection, type StreamProtocol } from "../services/models";
 import { openNew, openPractice } from "../services/openConnection";
 import { closeSession, connect } from "../services/connect";
 import { useStreamDrafts } from "../store/drafts";
+import { allowModels, discardLlmChats } from "../store/chats";
 import { isOpen, markOfSession, useStreamSessions } from "../store/sessions";
 
 const report = (result: Result<unknown>) => {
@@ -37,9 +43,10 @@ async function rename(connection: StreamConnection) {
 async function remove(connection: StreamConnection) {
   const session = useStreamSessions.getState().sessions[connection.id];
   const closing = session && isOpen(session.status) ? " The open connection will be closed." : "";
+  const chats = connection.protocol === "llm" ? " Its chats on this device are deleted too." : "";
   const confirmed = await askConfirm({
     title: "Delete connection",
-    message: `Delete "${connection.draft.name}" from this project?${closing}`,
+    message: `Delete "${connection.draft.name}" from this project?${closing}${chats}`,
     confirmLabel: "Delete",
     destructive: true,
   });
@@ -49,6 +56,23 @@ async function remove(connection: StreamConnection) {
   if (!result.ok) return;
   closeSession(connection.id);
   useStreamDrafts.getState().discard(connection.id);
+  if (connection.protocol !== "llm") return;
+  report(await deleteChats({ projectId: connection.projectId, connectionId: connection.id }));
+}
+
+async function removeAllChats(projectId: string) {
+  const confirmed = await askConfirm({
+    title: "Delete all chats",
+    message: "Delete every chat of your account on this device? Connections stay.",
+    confirmLabel: "Delete all",
+    destructive: true,
+  });
+  if (!confirmed) return;
+  const result = await clearChats(projectId);
+  report(result);
+  if (!result.ok) return;
+  discardLlmChats();
+  useToasts.getState().show("Chats deleted");
 }
 
 const homes = {
@@ -63,6 +87,10 @@ const homes = {
   webrtc: {
     title: "Peer to peer",
     about: "Open WebRTC data channels, and see each step on the way to the other side when it does not work.",
+  },
+  llm: {
+    title: "Chat with a model",
+    about: "Pick an API, add your key and ask. See the answer as your users would, and every event behind it.",
   },
 };
 
@@ -94,18 +122,32 @@ export function StreamingHomeScreen() {
               <p className="mt-2 max-w-[60ch] text-base text-on-surface-variant">{homes[protocol].about}</p>
             </header>
             {/* An address alone does not say WebRTC; it is entered in the connection. */}
-            {protocol === "webrtc" ? null : (
+            {protocol === "webrtc" || protocol === "llm" ? null : (
               <AddressField
                 protocol={protocol}
                 onOpen={(read) => projectId !== undefined && show(openNew(projectId, read.draft, read.protocol), read.protocol)}
               />
             )}
+            {protocol === "llm" ? (
+              <ProviderPicker
+                disabled={projectId === undefined}
+                onPick={(provider) => {
+                  if (projectId === undefined) return;
+                  const draft = newLlmDraft(emptyConnectionDraft(llmProvider(provider).name), provider);
+                  const id = openNew(projectId, draft, "llm");
+                  // Picking a provider is asking for its models, once there is a key.
+                  if (draft.request.auth.type === "none") allowModels(id);
+                  show(id);
+                }}
+              />
+            ) : null}
             <PracticeCards
               protocol={protocol}
               onStart={(example) => {
                 if (projectId === undefined) return;
                 const id = openPractice(projectId, protocol, example);
-                void connect(id);
+                // A chat connects with each question, not once.
+                if (protocol !== "llm") void connect(id);
                 show(id);
               }}
             />
@@ -126,6 +168,11 @@ export function StreamingHomeScreen() {
                 }
                 onDelete={(c) => void remove(c)}
               />
+            ) : null}
+            {protocol === "llm" && projectId !== undefined ? (
+              <button type="button" className={`${smallTextButtonClass} self-start`} onClick={() => void removeAllChats(projectId)}>
+                Delete all chats on this device
+              </button>
             ) : null}
           </div>
         </div>

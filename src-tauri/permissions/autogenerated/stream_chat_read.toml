@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-chat-read"
+description = "Enables the stream_chat_read command without any pre-configured scope."
+commands.allow = ["stream_chat_read"]
+
+[[permission]]
+identifier = "deny-stream-chat-read"
+description = "Denies the stream_chat_read command without any pre-configured scope."
+commands.deny = ["stream_chat_read"]

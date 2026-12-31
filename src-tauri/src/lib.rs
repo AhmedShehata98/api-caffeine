@@ -39,7 +39,7 @@ pub fn run() {
             app.manage(secrets);
             app.manage(commands::auth::PendingLinks::default());
             app.manage(commands::requests::RequestsState::default());
-            app.manage(commands::streaming::StreamState::default());
+            app.manage(commands::streaming::StreamState::new(dir.join("llm_chats")));
             app.manage(commands::streaming::CallPageState::default());
             app.manage(commands::streaming::CallPageState::default());
             app.manage(commands::pipelines::PipelinesState::default());
@@ -94,6 +94,16 @@ pub fn run() {
             commands::streaming::stream_read_secrets,
             commands::streaming::stream_write_secrets,
             commands::streaming::stream_connect,
+            commands::streaming::stream_llm_models,
+            commands::streaming::stream_chats_list,
+            commands::streaming::stream_chat_read,
+            commands::streaming::stream_chat_save,
+            commands::streaming::stream_chat_delete,
+            commands::streaming::stream_chat_add_image,
+            commands::streaming::stream_chat_image,
+            commands::streaming::stream_chats_keep,
+            commands::streaming::stream_chats_delete,
+            commands::streaming::stream_chats_clear,
             commands::streaming::stream_disconnect,
             commands::streaming::stream_forget,
             commands::streaming::stream_rows,

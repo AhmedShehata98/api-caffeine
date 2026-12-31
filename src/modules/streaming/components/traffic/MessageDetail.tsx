@@ -18,7 +18,7 @@ interface Props {
   onSave?: (format: MessageFormat, text: string) => void;
   /** The acknowledgement of this event. */
   answer?: StreamRow | undefined;
-  onCheck: (rule: CheckRule) => void;
+  onCheck?: (rule: CheckRule) => void;
 }
 
 /** The selected message: its fields, then its text as it came or laid out. */
@@ -76,7 +76,7 @@ export function MessageDetail({ connectionId, session, row, onClose, onSave, ans
             onClick={() => onSave(formatOf(row, text), text)}
           />
         ) : null}
-        {row.kind === "message" && row.direction === "received" && row.format === "text" ? (
+        {onCheck && row.kind === "message" && row.direction === "received" && row.format === "text" ? (
           <IconButton
             icon={ListChecks}
             label="Check this"

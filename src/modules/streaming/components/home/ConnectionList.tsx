@@ -5,6 +5,7 @@ import { useState } from "react";
 import { IconButton } from "../../../../components/IconButton";
 import { menuContentClass, menuDangerClass, menuItemClass } from "../../../../components/menu";
 import { viewerTooltip } from "../../../project/project";
+import { llmProvider } from "../../constants/llmProviders";
 import { protocolLabels, type StreamConnection, type StreamMark } from "../../services/models";
 import { StatusMark } from "../StatusMark";
 import { stateTone } from "../stateTone";
@@ -25,6 +26,7 @@ interface Props {
 /** What kind of connection it is: the method for SSE, else the protocol it speaks. */
 const kindOf = (connection: StreamConnection): string => {
   if (connection.protocol === "sse") return connection.draft.request.method;
+  if (connection.draft.llm) return llmProvider(connection.draft.llm.provider).name;
   return connection.draft.socketio ? "Socket.IO" : protocolLabels[connection.protocol];
 };
 

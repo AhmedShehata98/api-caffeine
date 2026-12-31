@@ -186,6 +186,7 @@ Full requirements: [features/streaming/PRD.md](features/streaming/PRD.md). Only 
 - A nav rail section for server-sent events: paste an address or a cURL command, set up headers, auth and body, and connect.
 - Every event, comment and drop is listed as it came, with filters by type, search and the message's own text.
 - Connections are saved in the project; typed secrets stay on the device.
+- An **LLM** tab chats with a model over SSE: a provider or any server, API key, model list or typed name, Markdown answers, images, the raw traffic beside it, and chats kept on the device.
 - Reconnect with `Last-Event-ID` is optional. Leaving the project, signing out or closing the app asks first and ends live connections.
 - Previews, Flow, checks, failure tests and a practice server.
 - WebSocket and Socket.IO, as several users at once.

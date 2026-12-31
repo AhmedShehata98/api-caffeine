@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(16);
+select plan(18);
 
 select ok((select relrowsecurity from pg_class where oid = 'public.stream_connections'::regclass),
     'Streaming connections have RLS enabled');
@@ -53,6 +53,12 @@ select lives_ok($$update public.stream_connections set name = 'Feed 2', secret_k
     where id = 'd3000000-0000-0000-0000-000000000001'$$, 'An editor can change a connection');
 select is((select version from public.stream_connections where id = 'd3000000-0000-0000-0000-000000000001'),
     2, 'Every update raises the version');
+
+select lives_ok($$insert into public.stream_connections (project_id, protocol, name, url)
+    values ('c3000000-0000-0000-0000-000000000002', 'llm', 'Model', 'https://api.example.test/v1')$$,
+    'A chat with a model is a connection too');
+select throws_ok($$insert into public.stream_connections (project_id, protocol, name)
+    values ('c3000000-0000-0000-0000-000000000001', 'grpc', 'x')$$, '23514', null, 'An unknown protocol is refused');
 
 select set_config('request.jwt.claims', '{"sub":"a3000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
 select is((select count(*) from public.stream_connections), 1::bigint, 'A viewer can read');
