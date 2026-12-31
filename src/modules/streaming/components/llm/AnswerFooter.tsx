@@ -1,4 +1,4 @@
-import { CircleAlert, Copy, RotateCcw, TriangleAlert } from "lucide-react";
+import { CircleAlert, Copy, RemoveFormatting, RotateCcw, TriangleAlert } from "lucide-react";
 
 import { smallTextButtonClass } from "../../../../components/buttons";
 import { copyText } from "../../../../components/copy";
@@ -34,10 +34,12 @@ interface Props {
   /** Given on the last answer only. */
   onRetry: (() => void) | null;
   onAction: (action: AnswerAction) => void;
+  plain: boolean;
+  onPlain: (plain: boolean) => void;
 }
 
 /** Under a finished answer: what went wrong, the figures and what can be done. */
-export function AnswerFooter({ message, note, onRetry, onAction }: Props) {
+export function AnswerFooter({ message, note, onRetry, onAction, plain, onPlain }: Props) {
   const info = message.answer;
   // Only the last answer's question can be asked again.
   const action = note?.action === "retry" && onRetry === null ? null : (note?.action ?? null);
@@ -72,7 +74,17 @@ export function AnswerFooter({ message, note, onRetry, onAction }: Props) {
         <span className="min-w-0 truncate tabular-nums">{info ? figures(info) : ""}</span>
         <span className="flex-1" />
         {message.text === "" ? null : (
-          <IconButton icon={Copy} label="Copy answer" tooltip="Copy" size="dense" onClick={() => void copyText(message.text, "Answer copied")} />
+          <>
+            <IconButton
+              icon={RemoveFormatting}
+              label="Plain text"
+              size="dense"
+              aria-pressed={plain}
+              className={plain ? "bg-secondary-container text-on-secondary-container" : ""}
+              onClick={() => onPlain(!plain)}
+            />
+            <IconButton icon={Copy} label="Copy answer" tooltip="Copy" size="dense" onClick={() => void copyText(message.text, "Answer copied")} />
+          </>
         )}
         {onRetry ? <IconButton icon={RotateCcw} label="Ask again" tooltip="Retry" size="dense" onClick={onRetry} /> : null}
       </div>

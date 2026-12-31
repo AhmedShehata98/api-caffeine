@@ -25,7 +25,7 @@ import { connectionPath } from "../constants/paths";
 import { useConnection } from "../hooks/useConnection";
 import { useNarrow } from "../hooks/useNarrow";
 import { exportSession } from "../services/exportSession";
-import { editLast, loadLatest, newChat, retry, send, stop } from "../services/llm/chat";
+import { attach, detach, editLast, loadLatest, newChat, retry, send, stop } from "../services/llm/chat";
 import type { AnswerAction } from "../services/llm/answerNote";
 import { saveConnection } from "../services/saveFlow";
 import { emptyConversation, patchConversation, useLlmChats } from "../store/chats";
@@ -47,7 +47,7 @@ export function LlmScreen() {
   const projectId = useCurrentProject().data?.id;
   const session = useStreamSessions((s) => s.sessions[id]);
   const conversation = useLlmChats((s) => s.byId[id]) ?? emptyConversation;
-  const { chat, text, answering, problem } = conversation;
+  const { chat, text, images, answering, problem } = conversation;
   const { ref, narrow } = useNarrow();
   const [side, setSide] = useState<Side>("setup");
   /** Which side a narrow window shows. */
@@ -217,7 +217,14 @@ export function LlmScreen() {
         <Group orientation="horizontal" className="min-h-0 flex-1">
           {showMain ? (
             <Panel id="chat" minSize={320}>
-              <div className={`${paneClass} flex h-full min-h-0 flex-col overflow-hidden`}>
+              <div
+                className={`${paneClass} flex h-full min-h-0 flex-col overflow-hidden`}
+                onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  void attach(id, [...event.dataTransfer.files]);
+                }}
+              >
                 <div className="min-h-0 flex-1">
                   {messages.length === 0 ? (
                     <div className="h-full overflow-y-auto">
@@ -231,15 +238,14 @@ export function LlmScreen() {
                   ) : (
                     <Messages
                       key={chat?.id}
+                      connectionId={id}
+                      chatId={chat?.id ?? ""}
                       messages={messages}
                       answering={answering}
                       problem={problem}
                       local={provider.group === "local" ? provider.name : null}
                       onRetry={() => void retry(id)}
-                      onEdit={() => {
-                        editLast(id);
-                        input.current?.focus();
-                      }}
+                      onEdit={() => void editLast(id).then(() => input.current?.focus())}
                       onAction={act}
                     />
                   )}
@@ -247,6 +253,9 @@ export function LlmScreen() {
                 <Composer
                   ref={input}
                   text={text}
+                  images={images}
+                  onAttach={(files) => void attach(id, files)}
+                  onDetach={(key) => detach(id, key)}
                   answering={answering !== null}
                   blocked={blocked}
                   onText={(next) => patchConversation(id, { text: next })}

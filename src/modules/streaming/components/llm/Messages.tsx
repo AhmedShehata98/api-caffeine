@@ -8,8 +8,11 @@ import type { StreamProblem } from "../../../../lib/ipc/stream";
 import { noteFor, type AnswerAction } from "../../services/llm/answerNote";
 import { AnswerFooter } from "./AnswerFooter";
 import { AnswerMessage } from "./AnswerMessage";
+import { Thumbnail } from "./Thumbnail";
 
 interface Props {
+  connectionId: string;
+  chatId: string;
   messages: LlmMessage[];
   /** The id of the answer being written. */
   answering: string | null;
@@ -22,8 +25,9 @@ interface Props {
 }
 
 /** The chat. It follows the newest text until the reader scrolls up. */
-export function Messages({ messages, answering, problem, local, onRetry, onEdit, onAction }: Props) {
+export function Messages({ connectionId, chatId, messages, answering, problem, local, onRetry, onEdit, onAction }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
+  const [plain, setPlain] = useState(false);
   const [following, setFollowing] = useState(true);
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -64,20 +68,29 @@ export function Messages({ messages, answering, problem, local, onRetry, onEdit,
                       onClick={onEdit}
                     />
                   ) : null}
-                  <p className="max-w-[85%] rounded-3xl rounded-tr-md bg-secondary-container px-4 py-2.5 text-base whitespace-pre-wrap text-on-secondary-container wrap-break-word">
-                    <span className="sr-only">You: </span>
-                    {message.text}
-                  </p>
+                  <div className="flex max-w-[85%] flex-col items-end gap-1">
+                    {message.images.map((image) => (
+                      <Thumbnail key={image.id} connectionId={connectionId} chatId={chatId} image={image} />
+                    ))}
+                    {message.text === "" ? null : (
+                      <p className="rounded-3xl rounded-tr-md bg-secondary-container px-4 py-2.5 text-base whitespace-pre-wrap text-on-secondary-container wrap-break-word">
+                        <span className="sr-only">You: </span>
+                        {message.text}
+                      </p>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <>
-                  <AnswerMessage message={message} writing={message.id === answering} />
+                  <AnswerMessage message={message} writing={message.id === answering} plain={plain} />
                   {message.id === answering || !message.answer ? null : (
                     <AnswerFooter
                       message={message}
                       note={noteFor(message.answer, index === messages.length - 1 ? problem : null, local)}
                       onRetry={index === messages.length - 1 && answering === null ? onRetry : null}
                       onAction={onAction}
+                      plain={plain}
+                      onPlain={setPlain}
                     />
                   )}
                 </>

@@ -1,13 +1,16 @@
 import { showFailure } from "../../../../components/toast/toast";
 import {
+  addChatImage,
   deleteChat,
   listChats,
   readChat,
+  readChatImage,
   saveChat,
   type ChatPlace,
   type LlmAnswerInfo,
   type LlmChat,
   type LlmChatSummary,
+  type LlmImage,
   type LlmMessage,
 } from "../../../../lib/ipc/llm";
 import type { StreamEvent } from "../../../../lib/ipc/stream";
@@ -20,6 +23,7 @@ import { closeSession, disconnect, openSession } from "../connect";
 import { ensureStreamScope } from "../scope";
 import { emptyAnswer, titleOf, turnsOf } from "./conversation";
 import { chatUrl } from "./endpoint";
+import { maxImages, prepareImage, toBase64, type PendingImage } from "./image";
 
 /*
  * Lives here, not in a component, so an answer finishes and is kept while another screen
@@ -124,6 +128,42 @@ async function ask(id: string, chat: LlmChat): Promise<void> {
   if (failure) finish(id, answerId, started, { error: failure.message });
 }
 
+/** Adds chosen, pasted or dropped files to the question being written. */
+export async function attach(id: string, files: File[]): Promise<void> {
+  for (const file of files) {
+    if (conversationOf(id).images.length >= maxImages) {
+      showFailure({ kind: "validation", message: `A message can have ${maxImages} images.` });
+      return;
+    }
+    try {
+      const image = await prepareImage(file);
+      patchConversation(id, { images: [...conversationOf(id).images, image] });
+    } catch (error) {
+      showFailure({ kind: "validation", message: error instanceof Error ? error.message : "The image could not be read." });
+    }
+  }
+}
+
+export const detach = (id: string, key: string): void =>
+  patchConversation(id, { images: conversationOf(id).images.filter((i) => i.key !== key) });
+
+/** Stores the images of a question, or says why it could not. */
+async function storeImages(id: string, chatId: string, images: PendingImage[]): Promise<LlmImage[] | null> {
+  const place = await placeOf(id);
+  if (!place) return null;
+  const saved = useStreamDrafts.getState().open[id]?.saved != null;
+  const stored: LlmImage[] = [];
+  for (const { name, data, resized } of images) {
+    const result = await addChatImage(place, { saved, chatId, name, data, resized });
+    if (!result.ok) {
+      showFailure(result.failure);
+      return null;
+    }
+    stored.push(result.value);
+  }
+  return stored;
+}
+
 /** Sends what is written. Does nothing without a model, or while an answer is coming. */
 export async function send(id: string): Promise<void> {
   const open = useStreamDrafts.getState().open[id];
@@ -131,11 +171,18 @@ export async function send(id: string): Promise<void> {
   if (!open?.draft.llm?.model.trim() || answering !== null) return;
   if (text.trim() === "" && images.length === 0) return;
   const now = Date.now();
-  const question: LlmMessage = { id: crypto.randomUUID(), role: "user", text, images };
+  const chatId = chat?.id ?? crypto.randomUUID();
+  patchConversation(id, { text: "", images: [], loaded: true });
+  const stored = images.length === 0 ? [] : await storeImages(id, chatId, images);
+  if (stored === null) {
+    patchConversation(id, { text, images });
+    return;
+  }
+  const question: LlmMessage = { id: crypto.randomUUID(), role: "user", text, images: stored };
   const next: LlmChat = chat
     ? { ...chat, updatedAt: now, messages: [...chat.messages, question] }
-    : { v: 1, id: crypto.randomUUID(), title: titleOf(text), createdAt: now, updatedAt: now, messages: [question] };
-  patchConversation(id, { chat: next, text: "", images: [], loaded: true });
+    : { v: 1, id: chatId, title: titleOf(text), createdAt: now, updatedAt: now, messages: [question] };
+  patchConversation(id, { chat: next });
   await ask(id, next);
 }
 
@@ -161,16 +208,27 @@ export async function retry(id: string): Promise<void> {
 }
 
 /** Takes the last question back to be changed. It is kept until the next is sent. */
-export function editLast(id: string): void {
+export async function editLast(id: string): Promise<void> {
   const { chat, answering } = conversationOf(id);
   if (!chat || answering !== null) return;
   const last = chat.messages.findLastIndex((m) => m.role === "user");
   const question = chat.messages[last];
   if (!question) return;
+  const place = await placeOf(id);
+  // Read back, so that they stay whatever happens to the chat before it is sent again.
+  const images: PendingImage[] = [];
+  for (const image of place ? question.images : []) {
+    const read = await readChatImage(place!, chat.id, image);
+    if (!read.ok) showFailure(read.failure);
+    else {
+      const { name, mediaType, size, resized } = image;
+      images.push({ key: image.id, name, mediaType, size, resized, data: toBase64(read.value) });
+    }
+  }
   patchConversation(id, {
     chat: { ...chat, messages: chat.messages.slice(0, last) },
     text: question.text,
-    images: question.images,
+    images,
     problem: null,
   });
 }

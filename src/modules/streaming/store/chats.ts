@@ -1,7 +1,8 @@
 import { create } from "zustand";
 
-import type { LlmChat, LlmImage } from "../../../lib/ipc/llm";
+import type { LlmChat } from "../../../lib/ipc/llm";
 import type { StreamProblem } from "../../../lib/ipc/stream";
+import type { PendingImage } from "../services/llm/image";
 
 /** What one chat connection shows: the open chat and what is being written. */
 export interface Conversation {
@@ -9,7 +10,7 @@ export interface Conversation {
   /** The newest chat kept on this device was looked for. */
   loaded: boolean;
   text: string;
-  images: LlmImage[];
+  images: PendingImage[];
   /** The id of the answer being written. */
   answering: string | null;
   /** Why the last question failed, for the action beside it. */

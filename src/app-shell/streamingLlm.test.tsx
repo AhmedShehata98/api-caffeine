@@ -55,6 +55,7 @@ let events: { onmessage: (message: unknown) => void };
 let asked: { url: string; messages: { role: string; text: string }[] }[];
 let saved: { messages: { role: string; text: string }[] }[];
 let listed: unknown;
+let opened: unknown[];
 
 beforeEach(() => {
   clearDialogs();
@@ -66,6 +67,7 @@ beforeEach(() => {
   world = new FakeStreamWorld();
   asked = [];
   saved = [];
+  opened = [];
   listed = { models: [{ id: "gpt-test", name: "gpt-test", contextTokens: 128000, outputTokens: null }], problem: null };
   const base = fakeBackend();
   core.invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
@@ -87,6 +89,13 @@ beforeEach(() => {
         return [];
       case "stream_chat_save":
         saved.push(args?.["chat"] as (typeof saved)[number]);
+        return null;
+      case "stream_chat_add_image":
+        return { id: "img1", name: args?.["name"], mediaType: "image/png", size: 3, resized: false };
+      case "stream_chat_image":
+        return new TextEncoder().encode("abc").buffer;
+      case "open_external":
+        opened.push(args?.["url"]);
         return null;
       case "stream_llm_models":
         return listed;
@@ -202,5 +211,71 @@ describe("chat with a model", () => {
     expect(screen.getByText("Stopped")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Edit this question" }));
     expect(message()).toHaveValue("Count");
+  });
+
+  it("attaches an image and sends it with the question", async () => {
+    await openProvider(/Ollama/);
+    await userEvent.type(model(), "llama-test{Enter}");
+    await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File(["abc"], "cup.png", { type: "image/png" }));
+    expect(await screen.findByRole("list", { name: "Attached images" })).toHaveTextContent("cup.png");
+
+    await ask("What is this?");
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(await screen.findByRole("img", { name: "cup.png" })).toHaveAttribute("src", "data:image/png;base64,YWJj");
+  });
+
+  it("lays out Markdown without running or loading anything", async () => {
+    await openProvider(/Ollama/);
+    await userEvent.type(model(), "llama-test{Enter}");
+    await ask("Show me");
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await answer({
+      text: "**bold** [docs](https://a.test/x) [bad](javascript:alert(1)) ![pic](https://a.test/p.png)\n\n<script>x()</script>\n\n| a |\n| - |\n| 1 |",
+      ended: true,
+    });
+    await status({ state: "closed", by: "server", code: null, reason: null });
+
+    const chat = screen.getByRole("list", { name: "Chat" });
+    expect(await within(chat).findByRole("table")).toBeInTheDocument();
+    expect(within(chat).getByText("bold").tagName).toBe("STRONG");
+    expect(chat.querySelector("script, img")).toBeNull();
+    expect(chat.querySelector('a[href^="javascript:"]')).toBeNull();
+    await userEvent.click(within(chat).getByRole("link", { name: "docs" }));
+    expect(opened).toEqual(["https://a.test/x"]);
+    expect(await violations()).toEqual([]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Plain text" }));
+    expect(within(chat).queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ reason: "unauthorized", status: 401 }, "The key was refused", "Check the key"],
+    [{ reason: "rejected", status: 404 }, "The address or the model was not found", "Open Set up"],
+    [{ reason: "rejected", status: 429 }, "No answer", "Retry"],
+  ])("says what to do when the server refuses (%o)", async ({ reason, status: code }, title, action) => {
+    await openProvider(/Ollama/);
+    await userEvent.type(model(), "llama-test{Enter}");
+    await ask("Hi");
+    await waitFor(() => expect(asked).toHaveLength(1));
+    const reply = { status: code, statusText: "", headers: [], body: "", truncated: false };
+    await status({ state: "failed", problem: { message: "Provider's words", reason, reply } });
+
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.getByText("Provider's words")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ type: "length" }, "Cut off at the output limit"],
+    [{ type: "refused", reason: "Not allowed" }, "The model refused"],
+    [null, "The answer ended early"],
+  ])("says why an answer is not complete (%o)", async (stop, title) => {
+    await openProvider(/Ollama/);
+    await userEvent.type(model(), "llama-test{Enter}");
+    await ask("Hi");
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await answer({ text: "Part", stop, ended: stop !== null });
+    await status({ state: "closed", by: "server", code: null, reason: null });
+    expect(screen.getByText(title)).toBeInTheDocument();
   });
 });

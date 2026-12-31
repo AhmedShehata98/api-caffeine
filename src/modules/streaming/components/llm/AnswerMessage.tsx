@@ -1,8 +1,11 @@
 import { ChevronRight } from "lucide-react";
-import { memo, useId, useState } from "react";
+import { lazy, memo, Suspense, useDeferredValue, useId, useState } from "react";
 
 import type { LlmMessage } from "../../../../lib/ipc/llm";
 import { Loader } from "../Loader";
+
+/** Loaded with the first answer: the parser is large and only chats need it. */
+const Markdown = lazy(() => import("./Markdown"));
 
 /** Open while the model is still only thinking, unless the reader closed it. */
 function Reasoning({ text, thinking }: { text: string; thinking: boolean }) {
@@ -40,8 +43,18 @@ function Waiting({ model }: { model: string }) {
   );
 }
 
-export const AnswerMessage = memo(function AnswerMessage({ message, writing }: { message: LlmMessage; writing: boolean }) {
+interface Props {
+  message: LlmMessage;
+  writing: boolean;
+  /** As it came, without layout. */
+  plain: boolean;
+}
+
+export const AnswerMessage = memo(function AnswerMessage({ message, writing, plain }: Props) {
   const reasoning = message.answer?.reasoning ?? "";
+  // Laying out a long answer must not hold up typing.
+  const text = useDeferredValue(message.text);
+  const asIs = <p className="text-base leading-7 whitespace-pre-wrap wrap-break-word">{text}</p>;
   return (
     <div className="flex flex-col gap-2">
       {reasoning === "" ? null : <Reasoning text={reasoning} thinking={writing && message.text === ""} />}
@@ -50,10 +63,16 @@ export const AnswerMessage = memo(function AnswerMessage({ message, writing }: {
           <Waiting model={message.answer?.model ?? "the model"} />
         ) : null
       ) : (
-        <p className="text-base leading-7 whitespace-pre-wrap wrap-break-word">
-          {message.text}
-          {writing ? <span aria-hidden className="ml-0.5 inline-block h-4.5 w-2 rounded-xs bg-primary align-middle motion-safe:animate-stream-caret" /> : null}
-        </p>
+        <>
+          {plain ? (
+            asIs
+          ) : (
+            <Suspense fallback={asIs}>
+              <Markdown text={text} />
+            </Suspense>
+          )}
+          {writing ? <span aria-hidden className="inline-block h-4.5 w-2 rounded-xs bg-primary motion-safe:animate-stream-caret" /> : null}
+        </>
       )}
     </div>
   );
