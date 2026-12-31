@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-chats-delete"
+description = "Enables the stream_chats_delete command without any pre-configured scope."
+commands.allow = ["stream_chats_delete"]
+
+[[permission]]
+identifier = "deny-stream-chats-delete"
+description = "Denies the stream_chats_delete command without any pre-configured scope."
+commands.deny = ["stream_chats_delete"]

@@ -72,7 +72,7 @@ participant: number, status: StreamStatus, } | { "type": "peer", session: number
 /**
  * The format's end marker arrived.
  */
-ended: boolean, first_text_ms: number | null, } | { "type": "tick", session: number, 
+ended: boolean, firstTextMs: number | null, } | { "type": "tick", session: number, 
 /**
  * The last row's sequence number.
  */

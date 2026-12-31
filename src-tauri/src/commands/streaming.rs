@@ -1,10 +1,13 @@
 //! Streaming connections. Sessions and secrets live in Rust; the webview names a connection.
 
 use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use api_caffeine_core::failure::Failure;
 use api_caffeine_core::stream::call_page::{Answer, CallHost, CallPage, CallPageEvent};
+use api_caffeine_core::stream::chats::{ChatPlace, ChatStore, decode_image};
+use api_caffeine_core::stream::llm::types::{LlmChat, LlmChatSummary, LlmImage, LlmModelList};
 use api_caffeine_core::stream::model::{
     CallPageLink, StreamCallAnswer, StreamCheck, StreamCheckResult, StreamEvent, StreamFault,
     StreamField, StreamIceServer, StreamMapping, StreamPayload, StreamRows, StreamTarget,
@@ -19,8 +22,14 @@ use tauri_plugin_opener::OpenerExt as _;
 use super::auth::SecretState;
 use super::settings::SettingsState;
 
-#[derive(Default)]
 pub struct StreamState(Registry);
+
+impl StreamState {
+    /// `chats` is the folder chats with models are kept in.
+    pub fn new(chats: PathBuf) -> StreamState {
+        StreamState(Registry::default().keeping_chats(ChatStore::new(chats)))
+    }
+}
 
 /// `None` for either id means signed out or no project.
 #[tauri::command]
@@ -483,4 +492,167 @@ pub fn stream_call_page_send(page: State<'_, CallPageState>, command: String) {
 #[tauri::command]
 pub fn stream_call_page_close(page: State<'_, CallPageState>) {
     page.page().take();
+}
+
+/// The models the server of a chat connection offers.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn stream_llm_models(
+    state: State<'_, StreamState>,
+    settings: State<'_, SettingsState>,
+    secrets: State<'_, SecretState>,
+    target: StreamTarget,
+    values: HashMap<String, String>,
+    secret_names: Vec<String>,
+    missing_secrets: Vec<String>,
+) -> Result<LlmModelList, Failure> {
+    let variables = StreamVariables {
+        values,
+        secret_names,
+        missing_secrets: missing_secrets.into_iter().collect(),
+    };
+    state
+        .0
+        .llm_models(secrets.0.as_ref(), target, &variables, settings.network())
+        .await
+}
+
+fn stopped() -> Failure {
+    Failure::Unexpected("Working with the chat stopped unexpectedly.".to_owned())
+}
+
+/// Does `work` on the chats of one connection, away from the main thread.
+async fn with_chats<T: Send + 'static>(
+    state: State<'_, StreamState>,
+    project_id: &str,
+    connection_id: &str,
+    work: impl FnOnce(&ChatStore, &ChatPlace) -> Result<T, Failure> + Send + 'static,
+) -> Result<T, Failure> {
+    let (chats, place) = state.0.chats(project_id, connection_id)?;
+    tauri::async_runtime::spawn_blocking(move || work(&chats, &place))
+        .await
+        .map_err(|_| stopped())?
+}
+
+#[tauri::command]
+pub async fn stream_chats_list(
+    state: State<'_, StreamState>,
+    project_id: String,
+    connection_id: String,
+) -> Result<Vec<LlmChatSummary>, Failure> {
+    with_chats(state, &project_id, &connection_id, |chats, place| {
+        chats.list(place)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn stream_chat_read(
+    state: State<'_, StreamState>,
+    project_id: String,
+    connection_id: String,
+    chat_id: String,
+) -> Result<LlmChat, Failure> {
+    with_chats(state, &project_id, &connection_id, move |chats, place| {
+        chats.read(place, &chat_id)
+    })
+    .await
+}
+
+/// `saved`: the connection is, so its chat outlives the run.
+#[tauri::command]
+pub async fn stream_chat_save(
+    state: State<'_, StreamState>,
+    project_id: String,
+    connection_id: String,
+    saved: bool,
+    chat: LlmChat,
+) -> Result<(), Failure> {
+    with_chats(state, &project_id, &connection_id, move |chats, place| {
+        chats.save(place, saved, &chat)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn stream_chat_delete(
+    state: State<'_, StreamState>,
+    project_id: String,
+    connection_id: String,
+    chat_id: String,
+) -> Result<(), Failure> {
+    with_chats(state, &project_id, &connection_id, move |chats, place| {
+        chats.delete(place, &chat_id)
+    })
+    .await
+}
+
+/// `data` is the image as Base64.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn stream_chat_add_image(
+    state: State<'_, StreamState>,
+    project_id: String,
+    connection_id: String,
+    saved: bool,
+    chat_id: String,
+    name: String,
+    data: String,
+    resized: bool,
+) -> Result<LlmImage, Failure> {
+    with_chats(state, &project_id, &connection_id, move |chats, place| {
+        let bytes = decode_image(&data)?;
+        chats.add_image(place, saved, &chat_id, &name, &bytes, resized)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn stream_chat_image(
+    state: State<'_, StreamState>,
+    project_id: String,
+    connection_id: String,
+    chat_id: String,
+    image: LlmImage,
+) -> Result<Response, Failure> {
+    let bytes = with_chats(state, &project_id, &connection_id, move |chats, place| {
+        chats.image(place, &chat_id, &image)
+    })
+    .await?;
+    Ok(Response::new(bytes))
+}
+
+/// The connection was saved.
+#[tauri::command]
+pub async fn stream_chats_keep(
+    state: State<'_, StreamState>,
+    project_id: String,
+    connection_id: String,
+) -> Result<(), Failure> {
+    with_chats(state, &project_id, &connection_id, |chats, place| {
+        chats.keep(place)
+    })
+    .await
+}
+
+/// Every chat of one connection.
+#[tauri::command]
+pub async fn stream_chats_delete(
+    state: State<'_, StreamState>,
+    project_id: String,
+    connection_id: String,
+) -> Result<(), Failure> {
+    with_chats(state, &project_id, &connection_id, |chats, place| {
+        chats.delete_connection(place)
+    })
+    .await
+}
+
+/// Every chat of the signed-in account.
+#[tauri::command]
+pub async fn stream_chats_clear(
+    state: State<'_, StreamState>,
+    project_id: String,
+) -> Result<(), Failure> {
+    state.0.clear_chats(&project_id)
 }

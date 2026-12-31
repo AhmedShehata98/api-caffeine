@@ -13,6 +13,8 @@ use std::sync::{Mutex, MutexGuard};
 use super::llm::types::{LlmChat, LlmChatSummary, LlmImage};
 use crate::environment_secrets::valid_environment_id as valid_id;
 use crate::failure::Failure;
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 
 pub const CHAT_VERSION: u32 = 1;
 /// 3.75 MB, which is 5 MB as Base64.
@@ -44,6 +46,21 @@ fn unknown() -> Failure {
 
 fn checked(id: &str) -> Result<&str, Failure> {
     if valid_id(id) { Ok(id) } else { Err(unknown()) }
+}
+
+/// An image as the webview passes it.
+pub fn decode_image(data: &str) -> Result<Vec<u8>, Failure> {
+    // Four characters for every three bytes.
+    if data.len() > MAX_IMAGE_BYTES.div_ceil(3) * 4 {
+        return Err(too_large());
+    }
+    STANDARD
+        .decode(data)
+        .map_err(|_| Failure::Validation("The image could not be read.".to_owned()))
+}
+
+fn too_large() -> Failure {
+    Failure::ResourceLimit("The image is larger than 3.75 MB.".to_owned())
 }
 
 /// The type and file extension of an image, by its first bytes.
@@ -231,9 +248,7 @@ impl ChatStore {
             ));
         };
         if bytes.len() > MAX_IMAGE_BYTES {
-            return Err(Failure::ResourceLimit(
-                "The image is larger than 3.75 MB.".to_owned(),
-            ));
+            return Err(too_large());
         }
         let mut random = [0u8; 16];
         getrandom::fill(&mut random).map_err(|_| storage())?;

@@ -62,7 +62,7 @@ export type {
   StreamWaiting,
 } from "./bindings/stream";
 
-async function call<T>(command: string, args: Record<string, unknown>): Promise<Result<T>> {
+export async function call<T>(command: string, args: Record<string, unknown>): Promise<Result<T>> {
   try {
     return ok(await invoke<T>(command, args));
   } catch (error) {

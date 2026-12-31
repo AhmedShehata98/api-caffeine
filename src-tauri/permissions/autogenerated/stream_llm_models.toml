@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-llm-models"
+description = "Enables the stream_llm_models command without any pre-configured scope."
+commands.allow = ["stream_llm_models"]
+
+[[permission]]
+identifier = "deny-stream-llm-models"
+description = "Denies the stream_llm_models command without any pre-configured scope."
+commands.deny = ["stream_llm_models"]

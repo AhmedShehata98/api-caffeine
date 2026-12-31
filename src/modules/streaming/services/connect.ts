@@ -64,7 +64,7 @@ function onEvent(id: string, attempt: number, event: StreamEvent): void {
       const steppedAt = current.steppedAt ?? (event.status.state === "live" ? lastAt : null);
       return { number: event.session, statuses, status: overallStatus(statuses), lastAt, steppedAt };
     });
-  } else {
+  } else if (event.type === "tick") {
     const { session: number, head, sent, received } = event;
     update(id, attempt, () => ({ number, head, sent, received, lastAt }));
   }

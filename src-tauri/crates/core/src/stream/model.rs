@@ -463,7 +463,11 @@ pub struct StreamVariables {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 #[ts(export, export_to = "stream.ts")]
 pub enum StreamEvent {
     Status {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-chats-list"
+description = "Enables the stream_chats_list command without any pre-configured scope."
+commands.allow = ["stream_chats_list"]
+
+[[permission]]
+identifier = "deny-stream-chats-list"
+description = "Denies the stream_chats_list command without any pre-configured scope."
+commands.deny = ["stream_chats_list"]
