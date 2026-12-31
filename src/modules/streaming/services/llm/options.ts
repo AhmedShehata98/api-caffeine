@@ -30,7 +30,8 @@ export function emptyLlm(provider: LlmProviderId = "openai"): LlmOptions {
     temperature: null,
     maxTokens: null,
     effort: null,
-    showReasoning: true,
+    // Off until asked for: some models refuse the field.
+    showReasoning: false,
     extra: "",
   };
 }
@@ -49,7 +50,7 @@ export function llmFromJson(value: unknown): LlmOptions {
     temperature: optNumber(row, "temperature") ?? null,
     maxTokens: optNumber(row, "maxTokens") ?? null,
     effort: optString(row, "effort") ?? null,
-    showReasoning: row["showReasoning"] !== false,
+    showReasoning: row["showReasoning"] === true,
     extra: optString(row, "extra") ?? "",
   };
 }

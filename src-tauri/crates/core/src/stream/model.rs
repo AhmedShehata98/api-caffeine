@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::llm::types::{LlmOptions, LlmStop, LlmTurn};
 use crate::request::HttpRequestDraft;
 use crate::send::HeaderEntry;
 
@@ -54,12 +55,16 @@ pub struct StreamMapping {
     pub send: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, export_to = "stream.ts")]
 pub struct StreamUsage {
     pub input: Option<u32>,
     pub output: Option<u32>,
+    /// The part of the output spent thinking, when the server counts it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reasoning: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -120,6 +125,15 @@ pub enum StreamKind {
     Sse {
         request: HttpRequestDraft,
         reconnect: bool,
+    },
+    /// One question to a language model. The body and the method of `request` are not
+    /// used; its address is the whole endpoint.
+    Llm {
+        request: HttpRequestDraft,
+        options: LlmOptions,
+        /// Where the images of the messages are kept.
+        chat_id: String,
+        messages: Vec<LlmTurn>,
     },
     /// The body and the method of `request` are not used.
     WebSocket {
@@ -464,6 +478,19 @@ pub enum StreamEvent {
         #[ts(type = "number")]
         session: u64,
         peer: StreamPeer,
+    },
+    /// What a model's answer gained. `text` and `reasoning` are only what is new.
+    Answer {
+        #[ts(type = "number")]
+        session: u64,
+        text: String,
+        reasoning: String,
+        usage: Option<StreamUsage>,
+        stop: Option<LlmStop>,
+        error: Option<String>,
+        /// The format's end marker arrived.
+        ended: bool,
+        first_text_ms: Option<u32>,
     },
     /// Something new to pull. At most one for each interval.
     Tick {

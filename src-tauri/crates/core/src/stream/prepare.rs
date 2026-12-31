@@ -5,13 +5,16 @@ use std::collections::BTreeMap;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 
+use super::llm::types::LlmApi;
 use super::model::{
     StreamIceServer, StreamPayload, StreamProblem, StreamProblemReason as Reason, StreamVariables,
 };
 use super::problem::problem;
 use super::ws_client::Outgoing;
 use crate::mcp::model::is_credential_header;
-use crate::request::{self, HttpRequestDraft, PreparedRequest, RequestAuth, RequestBody};
+use crate::request::{
+    self, HttpMethod, HttpRequestDraft, PreparedRequest, RequestAuth, RequestBody,
+};
 use crate::variables::VariableResolver;
 
 /// No `Debug`: both fields hold secrets.
@@ -179,6 +182,65 @@ pub fn prepare(
         request,
         secrets: secret_values(&draft, secret_keys, variables),
     })
+}
+
+/// Where a question to a model goes, with its key and headers; the body is added by the
+/// caller, as typed, so `{{…}}` in a message is never read as a variable.
+pub fn prepare_llm(
+    draft: &HttpRequestDraft,
+    method: HttpMethod,
+    api: LlmApi,
+    secret_keys: &[String],
+    device: &BTreeMap<String, String>,
+    variables: &StreamVariables,
+) -> Result<Prepared, StreamProblem> {
+    // A key that stayed on this device only goes to the address it was saved for.
+    let asks_device = secret_keys.iter().any(|key| device.contains_key(key));
+    if asks_device && device.get(ORIGIN_KEY) != Some(&origin_of(&draft.url)) {
+        let mut probe = draft.clone();
+        if fill(&mut probe, secret_keys, &BTreeMap::new()).is_err() {
+            return Err(problem(
+                Reason::MissingSecret,
+                format!(
+                    "This connection now goes to {}. Enter the key again to use it there.",
+                    origin_of(&draft.url)
+                ),
+            ));
+        }
+    }
+    let mut draft = draft.clone();
+    draft.method = method;
+    draft.body = RequestBody::default();
+    let draft = checked(&draft, secret_keys, device, variables)?;
+    let mut request = build(&draft, variables)?;
+    default_header(&mut request.headers, "Accept-Encoding", "identity");
+    if api == LlmApi::AnthropicMessages {
+        default_header(&mut request.headers, "anthropic-version", "2023-06-01");
+    }
+    Ok(Prepared {
+        request,
+        secrets: secret_values(&draft, secret_keys, variables),
+    })
+}
+
+/// The device entry that says which address the stored key belongs to.
+const ORIGIN_KEY: &str = "llm.origin";
+
+/// Scheme, host and port of an address as typed. The UI's `originOf` does the same.
+fn origin_of(url: &str) -> String {
+    let url = url.trim();
+    let scheme = url.find("://").map(|at| at + 3).filter(|end| {
+        let name = &url[..end - 3];
+        name.starts_with(|c: char| c.is_ascii_alphabetic())
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
+    });
+    let start = scheme.unwrap_or(0);
+    let end = url[start..]
+        .find(['/', '?', '#'])
+        .map_or(url.len(), |at| start + at);
+    url[..end].to_lowercase()
 }
 
 /// The values of the secret variables, which must not be shown.

@@ -5,6 +5,7 @@
 //! its token and address, and stops when the last practice session has ended.
 
 mod chat;
+mod llm;
 mod sse;
 
 use std::collections::HashMap;
@@ -25,7 +26,8 @@ pub(super) const STREAM_PARAM: &str = "stream";
 
 /// The longest request head, and body, the server reads.
 const MAX_HEAD: usize = 16 * 1024;
-const MAX_BODY: usize = 1024 * 1024;
+/// A question with images is this large at most.
+const MAX_BODY: usize = 32 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub struct Practice {
@@ -115,7 +117,7 @@ impl Practice {
 
     /// The address of an example, or `None` when there is no such example.
     pub fn url(&self, example: &str) -> Option<String> {
-        if sse::Example::named(example).is_none() {
+        if sse::Example::named(example).is_none() && llm::Example::named(example).is_none() {
             chat::Example::named(example)?;
         }
         Some(format!(
@@ -152,9 +154,10 @@ struct Head {
     last_event_id: Option<String>,
     /// Set when the request asks for a WebSocket.
     socket_key: Option<String>,
+    body: Vec<u8>,
 }
 
-/// Reads one request, discarding its body, so closing does not reset the connection.
+/// Reads one request, body included, so closing does not reset the connection.
 async fn read_request(socket: &mut TcpStream) -> Option<Head> {
     let mut buffer = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -188,16 +191,17 @@ async fn read_request(socket: &mut TcpStream) -> Option<Head> {
     if length > MAX_BODY {
         return None;
     }
-    let mut left = length.saturating_sub(buffer.len() - end);
-    while left > 0 {
+    let mut body = buffer.split_off(end);
+    while body.len() < length {
         let read = socket.read(&mut chunk).await.ok().filter(|n| *n > 0)?;
-        left = left.saturating_sub(read);
+        body.extend_from_slice(&chunk[..read]);
     }
     Some(Head {
         path,
         host,
         last_event_id,
         socket_key,
+        body,
     })
 }
 
@@ -247,6 +251,11 @@ async fn serve(mut socket: TcpStream, shared: &Shared) {
             }
             None => not_found(socket).await,
         },
+        None if llm::Example::named(example).is_some() => {
+            if let Some(example) = llm::Example::named(example) {
+                llm::serve(socket, example, &head.body).await;
+            }
+        }
         None => match sse::Example::named(example) {
             Some(example) => {
                 let last_event_id = head.last_event_id.and_then(|id| id.parse().ok());

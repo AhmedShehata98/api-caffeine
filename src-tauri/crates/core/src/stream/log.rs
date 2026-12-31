@@ -135,6 +135,8 @@ fn project(projector: &mut Projector, row: &mut StreamRow, raw: &str, framing: F
     let sent = row.direction == StreamDirection::Sent;
     row.item = match framing {
         _ if row.kind != StreamRowKind::Message => None,
+        // What was asked of a model is not part of its answer.
+        Framing::EventStream if sent => None,
         Framing::EventStream => data_of(raw)
             .and_then(|data| projector.item(row.event.as_deref().unwrap_or("message"), &data)),
         _ if row.format != StreamFormat::Text => None,
@@ -264,6 +266,9 @@ impl Log {
             .iter()
             .rev()
             .filter(|e| e.row.kind == StreamRowKind::Message)
+            .filter(|e| {
+                self.framing != Framing::EventStream || e.row.direction == StreamDirection::Received
+            })
             .take(SUGGEST_FROM);
         for entry in messages {
             let Ok(value) =

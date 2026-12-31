@@ -69,7 +69,7 @@ describe("llmFromJson", () => {
       provider: "other",
       api: "openaiChat",
       temperature: null,
-      showReasoning: true,
+      showReasoning: false,
     });
   });
 });

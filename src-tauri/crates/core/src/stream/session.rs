@@ -11,9 +11,12 @@ use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 use super::MAX_MESSAGE_BYTES;
+use super::llm::types::LlmApi;
+use super::llm::{Reader, provider_message};
 use super::log::{Log, NewRow};
 use super::model::{
-    StreamClosedBy, StreamEvent, StreamPeer, StreamProblem, StreamRowKind, StreamStatus,
+    StreamClosedBy, StreamDirection, StreamEvent, StreamPeer, StreamProblem, StreamRowKind,
+    StreamStatus,
 };
 use super::prepare::Prepared;
 use super::problem;
@@ -96,6 +99,16 @@ pub struct Session {
     last_event_id: Option<String>,
     retry_ms: Option<u32>,
     dropped: Arc<Notify>,
+    /// Set for a question to a model.
+    answering: Option<Answering>,
+}
+
+struct Answering {
+    reader: Reader,
+    api: LlmApi,
+    asked: Instant,
+    /// The body that was sent, images left out, for the log.
+    sent: String,
 }
 
 pub struct Start {
@@ -143,10 +156,47 @@ impl Session {
             last_event_id: None,
             retry_ms: None,
             dropped: start.dropped,
+            answering: None,
         }
     }
 
+    /// Reads what arrives as a model's answer to `sent`. Such a session never
+    /// reconnects: that would ask, and charge, twice.
+    pub fn answering(mut self, api: LlmApi, sent: String) -> Session {
+        self.answering = Some(Answering {
+            reader: Reader::new(api),
+            api,
+            asked: Instant::now(),
+            sent,
+        });
+        self
+    }
+
+    fn pass_answer(&mut self) {
+        let Some(part) = self.answering.as_mut().and_then(|a| a.reader.take()) else {
+            return;
+        };
+        (self.events)(StreamEvent::Answer {
+            session: self.number,
+            text: part.text,
+            reasoning: part.reasoning,
+            usage: part.usage,
+            stop: part.stop,
+            error: part.error,
+            ended: part.ended,
+            first_text_ms: part.first_text_ms,
+        });
+    }
+
+    /// The end marker came. Gemini has none, so its stream is read until it closes.
+    fn answered(&self) -> bool {
+        self.answering
+            .as_ref()
+            .is_some_and(|a| a.api != LlmApi::Gemini && a.reader.ended())
+    }
+
     pub(super) fn tick(&mut self) {
+        self.pass_answer();
         self.dirty = false;
         self.ticked = Instant::now();
         let (head, sent, received) = {
@@ -230,6 +280,15 @@ impl Session {
                     Some(data) => self.sanitizer.known(data),
                     None => raw.clone(),
                 };
+                if let Some(answering) = &mut self.answering
+                    && event.data.is_some()
+                {
+                    let ms = u32::try_from(answering.asked.elapsed().as_millis());
+                    let json = serde_json::from_str(&extract).ok();
+                    answering
+                        .reader
+                        .add(&extract, json.as_ref(), ms.unwrap_or(u32::MAX));
+                }
                 let row = NewRow {
                     event: Some(self.sanitizer.known(&event.kind)),
                     event_id: event.id.map(|id| self.sanitizer.known(&id)),
@@ -265,7 +324,12 @@ impl Session {
                         let mut input = &chunk[..];
                         loop {
                             match parser.next_item(&mut input) {
-                                Ok(Some(item)) => self.record(item),
+                                Ok(Some(item)) => {
+                                    self.record(item);
+                                    if self.answered() {
+                                        return End::Finished;
+                                    }
+                                }
                                 Ok(None) => break,
                                 Err(_) => return End::TooLarge,
                             }
@@ -354,6 +418,9 @@ impl Session {
                         End::Finished => problem::ended(),
                         End::Broken => problem::lost(),
                         // Resumed once even when reconnecting is off: that is the test.
+                        End::Dropped if self.answering.is_some() => {
+                            return closed(StreamClosedBy::User);
+                        }
                         End::Dropped => {
                             resuming_drop = true;
                             problem::lost()
@@ -361,7 +428,16 @@ impl Session {
                     }
                 }
                 // Never live, or the server answered with something else than a stream.
-                Err(problem) if !was_live || problem.reply.is_some() => {
+                Err(mut problem) if !was_live || problem.reply.is_some() => {
+                    // A model API says why in its own words.
+                    if self.answering.is_some()
+                        && let Some(said) = problem
+                            .reply
+                            .as_ref()
+                            .and_then(|reply| provider_message(&reply.body))
+                    {
+                        problem.message = said;
+                    }
                     return StreamStatus::Failed { problem };
                 }
                 Err(problem) if resuming_drop && !reconnect => {
@@ -412,6 +488,16 @@ impl Session {
             Err(problem) => StreamStatus::Failed { problem },
             Ok(prepared) => {
                 self.sanitizer.add_secrets(&prepared.secrets);
+                if let Some(answering) = &mut self.answering {
+                    answering.asked = Instant::now();
+                    let sent = self.sanitizer.known(&answering.sent);
+                    self.push(NewRow {
+                        direction: StreamDirection::Sent,
+                        extract: sent.clone(),
+                        raw: sent,
+                        ..NewRow::new(StreamRowKind::Message)
+                    });
+                }
                 match build_client(&settings, None) {
                     Ok(client) => self.follow(&client, &prepared, &settings, reconnect).await,
                     Err(failure) => StreamStatus::Failed {

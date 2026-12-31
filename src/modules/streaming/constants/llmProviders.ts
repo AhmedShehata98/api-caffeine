@@ -102,7 +102,7 @@ export const llmProviders: readonly LlmProvider[] = [
   { id: "openrouter", name: "OpenRouter", group: "cloud", apis: chatOnly, baseUrl: fixed("https://openrouter.ai/api/v1"), keyStyle: bearer },
   { id: "groq", name: "Groq", group: "cloud", apis: chatOnly, baseUrl: fixed("https://api.groq.com/openai/v1"), keyStyle: bearer },
   { id: "deepseek", name: "DeepSeek", group: "cloud", apis: chatOnly, baseUrl: fixed("https://api.deepseek.com"), keyStyle: bearer },
-  { id: "xai", name: "xAI", group: "cloud", apis: openAiApis, baseUrl: fixed("https://api.x.ai/v1"), keyStyle: bearer },
+  { id: "xai", name: "xAI", group: "cloud", apis: openAiApis, baseUrl: fixed("https://api.grok.com/v1"), keyStyle: bearer },
   { id: "mistral", name: "Mistral", group: "cloud", apis: chatOnly, baseUrl: fixed("https://api.mistral.ai/v1"), keyStyle: bearer },
   { id: "ollama", name: "Ollama", group: "local", apis: chatOnly, baseUrl: fixed("http://localhost:11434/v1"), keyStyle: noKey },
   {
