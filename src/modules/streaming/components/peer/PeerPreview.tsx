@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { StreamPeer, StreamRow } from "../../../../lib/ipc/stream";
 import { useCall } from "../../hooks/useCall";
+import type { CallSettings } from "../../services/call/settings";
 import { callTarget } from "../../services/callTarget";
 import { isReliable } from "../../services/peer";
 import { isOpen, type Session } from "../../store/sessions";
@@ -14,13 +15,15 @@ interface Props {
   connectionId: string;
   session: Session;
   peer: StreamPeer;
+  /** As set up now; a call takes them when it starts. */
+  callSettings: CallSettings;
   rows: StreamRow[];
   selected: number | null;
   onSelect: (sequence: number) => void;
 }
 
 /** What the channels carry: a conversation, or a drawing that may lose points. */
-export function PeerPreview({ connectionId, session, peer, rows, selected, onSelect }: Props) {
+export function PeerPreview({ connectionId, session, peer, callSettings, rows, selected, onSelect }: Props) {
   const [view, setView] = useState<"messages" | "pad" | "call">("messages");
   const running = isOpen(session.status);
   const live = session.status.state === "live";
@@ -54,7 +57,7 @@ export function PeerPreview({ connectionId, session, peer, rows, selected, onSel
             state={state}
             live={live}
             signaling={session.applied.peer?.signaling ?? "practice"}
-            onStart={() => void call.start(callTarget(connectionId, session))}
+            onStart={() => void call.start(callTarget(connectionId, session), callSettings)}
           />
         ) : view === "messages" ? (
           <MessagesView

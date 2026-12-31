@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Call, type CallSystem } from "./call";
+import { rememberDevice, rememberedDevices } from "./devices";
 import { CallError, type PeerLinkPlan } from "./link";
+import { defaultCallSettings } from "./settings";
 import type { MediaKind } from "./media";
 
 class FakeTrack {
@@ -49,12 +51,13 @@ function setUp(failures: Partial<Record<MediaKind, string>> = {}) {
   };
   const openPeer = vi.fn(async (_plan: PeerLinkPlan, _onLost: () => void, _ended: AbortSignal) => link);
   const uses = { open: vi.fn(async () => link), openPeer, testSource: () => test, media: () => media } as unknown as CallSystem;
-  return { call: new Call(uses), acquired, sent, test, link, media, openPeer };
+  return { call: new Call(uses), acquired, sent, test, link, media, openPeer, uses };
 }
 
 describe("Call", () => {
   beforeEach(() => {
     vi.stubGlobal("MediaStream", FakeStream);
+    localStorage.clear();
   });
 
   it("starts with the test picture and leaves camera and microphone alone", async () => {
@@ -85,6 +88,48 @@ describe("Call", () => {
     call.turnOff();
     expect(acquired.every((track) => track.stopped)).toBe(true);
     expect(sent.at(-1)).toEqual(["video", test.video]);
+    call.end();
+  });
+
+  it("asks with the chosen settings and prefers the device used last", async () => {
+    const { call, media, uses } = setUp();
+    rememberDevice("video", "usb-camera");
+    await call.start({ type: "practice" }, { ...defaultCallSettings, size: "1280x720", codec: "VP9", noiseSuppression: false });
+    await call.turnOn();
+
+    expect(uses.open).toHaveBeenCalledWith({ direction: "sendrecv", codec: "VP9" }, expect.any(Function));
+    expect(media.getUserMedia).toHaveBeenCalledWith({
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true },
+      video: {
+        deviceId: { ideal: "usb-camera" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30 },
+      },
+    });
+    call.end();
+  });
+
+  it("remembers only a device that could be opened", async () => {
+    const { call, media } = setUp();
+    await call.start();
+    await call.turnOn();
+    await call.choose("video", "usb-camera");
+    expect(rememberedDevices().video).toBe("usb-camera");
+
+    media.getUserMedia.mockRejectedValueOnce(named("NotReadableError"));
+    await call.choose("video", "busy-camera");
+    expect(rememberedDevices().video).toBe("usb-camera");
+    call.end();
+  });
+
+  it("sends nothing and never asks for the camera when it only receives", async () => {
+    const { call, media, sent } = setUp();
+    await call.start({ type: "practice" }, { ...defaultCallSettings, direction: "recvonly" });
+    await call.turnOn();
+    expect(sent).toEqual([]);
+    expect(media.getUserMedia).not.toHaveBeenCalled();
+    expect(call.getState().picture).toBeNull();
     call.end();
   });
 

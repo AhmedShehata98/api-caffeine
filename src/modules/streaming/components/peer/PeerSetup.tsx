@@ -17,6 +17,7 @@ import {
   type PeerOptions,
 } from "../../services/peer";
 import { SetupSection } from "../setup/SetupSection";
+import { CallSetup } from "./CallSetup";
 
 interface Props {
   draft: ConnectionDraft;
@@ -193,6 +194,7 @@ export function PeerSetup({ draft, missing, onChange }: Props) {
           </button>
         </div>
       </SetupSection>
+      <CallSetup settings={peer.call} onChange={(change) => patch({ call: { ...peer.call, ...change } })} />
     </>
   );
 }
