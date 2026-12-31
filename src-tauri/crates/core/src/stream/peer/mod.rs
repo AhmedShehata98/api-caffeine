@@ -4,8 +4,10 @@
 mod echo;
 mod report;
 mod signaling;
+mod websocket_signaling;
 
-pub(super) use signaling::post_offer;
+pub(super) use signaling::{call_answer, delete_resource};
+pub use websocket_signaling::Paths;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -43,6 +45,14 @@ pub enum Signaling {
         request: PreparedRequest,
         json: bool,
     },
+    WebSocket {
+        request: PreparedRequest,
+        paths: Paths,
+    },
+    /// WHIP or WHEP: media only, so only a call uses it.
+    Media {
+        request: PreparedRequest,
+    },
 }
 
 impl Signaling {
@@ -54,7 +64,9 @@ impl Signaling {
         match self {
             Signaling::Practice => "Practice peer".to_owned(),
             Signaling::Manual { .. } => "Copy and paste".to_owned(),
-            Signaling::Http { request, .. } => request.url.to_string(),
+            Signaling::Http { request, .. }
+            | Signaling::WebSocket { request, .. }
+            | Signaling::Media { request } => request.url.to_string(),
         }
     }
 }

@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useActiveEnvironment, useVariableValues } from "../../../environments/environments";
 import { MethodMenu, paramsFromUrl, UrlField } from "../../../requests/requests";
 import type { ConnectionDraft, StreamProtocol } from "../../services/models";
-import { signalingKinds } from "../../services/peer";
+import { signalingKinds, usesAddress } from "../../services/peer";
 import { pillClass } from "../styles";
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   onChange: (change: (draft: ConnectionDraft) => ConnectionDraft) => void;
   onSubmit: () => void;
 }
+
+const addressKinds: Record<string, string> = { websocket: "WebSocket", whip: "WHIP", whep: "WHEP" };
 
 /** The address in one pill: the method or the kind, then the field. */
 export function AddressInput({ protocol, draft, onChange, onSubmit }: Props) {
@@ -27,8 +29,8 @@ export function AddressInput({ protocol, draft, onChange, onSubmit }: Props) {
   const webRtc = protocol === "webrtc";
   const signaling = webRtc ? (draft.peer?.signaling ?? "practice") : null;
 
-  // Only a POSTed offer has an address.
-  if (signaling !== null && signaling !== "http") {
+  // Only these send the offer somewhere.
+  if (signaling !== null && !usesAddress(signaling)) {
     return (
       <div className={`${pillClass} h-12 min-w-0 flex-1 gap-2 pr-4 pl-2`}>
         <span className="shrink-0 rounded-full bg-stream-top px-3 py-1.5 text-xs font-semibold">WebRTC</span>
@@ -46,7 +48,7 @@ export function AddressInput({ protocol, draft, onChange, onSubmit }: Props) {
       className={`${pillClass} h-12 min-w-0 flex-1 gap-1 pr-4 pl-2 [&_input]:border-0! [&_input]:bg-transparent! [&_input]:outline-none!`}
     >
       {webRtc ? (
-        <span className="shrink-0 rounded-full bg-stream-top px-3 py-1.5 text-xs font-semibold">POST offer</span>
+        <span className="shrink-0 rounded-full bg-stream-top px-3 py-1.5 text-xs font-semibold">{addressKinds[signaling ?? ""] ?? "POST offer"}</span>
       ) : webSocket ? (
         <span className="shrink-0 rounded-full bg-stream-top px-3 py-1.5 text-xs font-semibold">
           {draft.socketio ? "Socket.IO" : "WebSocket"}
@@ -61,7 +63,9 @@ export function AddressInput({ protocol, draft, onChange, onSubmit }: Props) {
         label="Stream address"
         placeholder={
           webRtc
-            ? "https://example.com/offer"
+            ? signaling === "websocket"
+              ? "wss://example.com/signal"
+              : `https://example.com/${signaling === "http" ? "offer" : signaling}`
             : draft.socketio
               ? "https://example.com"
               : webSocket

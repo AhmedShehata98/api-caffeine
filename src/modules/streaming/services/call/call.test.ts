@@ -233,7 +233,7 @@ describe("Call", () => {
   it("says why a call to a peer could not start, and ends the wait when cancelled", async () => {
     const { call, openPeer, test } = setUp();
     openPeer.mockRejectedValueOnce(new CallError("The server answered the offer with status 403."));
-    await call.start({ type: "peer", config: async () => ({}), signal: { type: "http", post: async () => "" } });
+    await call.start({ type: "peer", config: async () => ({}), signal: { type: "http", post: async () => ({ sdp: "", candidates: [], close: null }) } });
     expect(call.getState().problems).toEqual(["The server answered the offer with status 403."]);
     expect(test.stop).toHaveBeenCalled();
 

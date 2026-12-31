@@ -57,7 +57,7 @@ export function PeerPreview({ connectionId, session, peer, callSettings, rows, s
             state={state}
             live={live}
             signaling={session.applied.peer?.signaling ?? "practice"}
-            onStart={() => void call.start(callTarget(connectionId, session), callSettings)}
+            onStart={() => void call.start(callTarget(connectionId, session.projectId, session.applied), callSettings)}
           />
         ) : view === "messages" ? (
           <MessagesView

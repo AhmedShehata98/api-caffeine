@@ -19,6 +19,12 @@ describe("call numbers", () => {
     expect(second.numbers.audioKbps).toBe(40);
   });
 
+  it("counts what is sent when nothing comes back", () => {
+    const sent = (bytesSent: number) => [{ type: "outbound-rtp", kind: "video", bytesSent }];
+    const first = readNumbers(sent(0), null, 0, true);
+    expect(readNumbers(sent(125_000), first.totals, 1000, true).numbers.videoKbps).toBe(1000);
+  });
+
   it("names the video codec, also when only sending", () => {
     const stats = [
       { type: "outbound-rtp", kind: "video", codecId: "c1" },

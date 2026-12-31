@@ -3,6 +3,19 @@ import type { HeaderEntry, HttpRequestDraft } from "./request";
 
 export type SocketIoTransport = "upgrade" | "websocket" | "polling";
 
+/**
+ * What a signaling server answered to the offer of a call.
+ */
+export type StreamCallAnswer = { sdp: string, 
+/**
+ * Addresses the other side sent apart from its answer.
+ */
+candidates: Array<StreamRemoteCandidate>, 
+/**
+ * WHIP and WHEP: what to DELETE to end the session.
+ */
+resource: string | null, };
+
 export type StreamCandidate = { local: boolean, 
 /**
  * `host`, `srflx`, `prflx` or `relay`.
@@ -201,6 +214,8 @@ export type StreamProblem = { reason: StreamProblemReason, message: string, repl
 
 export type StreamProblemReason = "notAStream" | "unauthorized" | "httpStatus" | "hostNotFound" | "noAnswer" | "timedOut" | "certificate" | "proxy" | "missingVariable" | "missingSecret" | "invalidAddress" | "messageTooLarge" | "connectionLost" | "refused" | "protocol" | "invalidMessage" | "namespaceRefused" | "socketIoServer" | "unsupportedVersion" | "invalidDescription" | "noPath";
 
+export type StreamRemoteCandidate = { candidate: string, sdpMid: string | null, sdpMLineIndex: number | null, };
+
 /**
  * What a server answered instead of a stream.
  */
@@ -250,7 +265,7 @@ offers: boolean, } | { "type": "http", request: HttpRequestDraft,
 /**
  * `{"type":"offer","sdp":…}` instead of the SDP alone.
  */
-json: boolean, };
+json: boolean, } | { "type": "webSocket", request: HttpRequestDraft, offerPath: string, answerPath: string, candidatePath: string, } | { "type": "whip", request: HttpRequestDraft, } | { "type": "whep", request: HttpRequestDraft, };
 
 /**
  * The options of a Socket.IO connection.

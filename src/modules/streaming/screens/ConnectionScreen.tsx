@@ -24,6 +24,7 @@ import { ChatPreview } from "../components/previews/ChatPreview";
 import { ConnectingView } from "../components/previews/ConnectingView";
 import { FailureTests } from "../components/previews/FailureTests";
 import { ExchangeView } from "../components/peer/ExchangeView";
+import { MediaCall } from "../components/peer/MediaCall";
 import { PathPanel } from "../components/peer/PathPanel";
 import { PeerPreview } from "../components/peer/PeerPreview";
 import { PeerSteps } from "../components/peer/PeerSteps";
@@ -46,7 +47,7 @@ import { eventStreamTests, failureTests } from "../services/failureTests";
 import { applyMapping } from "../services/mapping";
 import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName, toSocketIo } from "../services/models";
 import { openSaved } from "../services/openConnection";
-import { emptyPeer } from "../services/peer";
+import { emptyPeer, isMediaOnly, usesAddress } from "../services/peer";
 import { addMessage, connectedPart } from "../services/savedMessages";
 import type { ProblemAction } from "../services/problemText";
 import { saveConnection } from "../services/saveFlow";
@@ -170,9 +171,13 @@ export function ConnectionScreen() {
   }, [stale, id, mapping]);
 
   const running = session !== undefined && isOpen(session.status);
-  // Only a POSTed offer needs an address.
+  const signaling = webRtc ? (open?.draft.peer?.signaling ?? "practice") : null;
+  /** A call to a media server: there is nothing to connect. */
+  const mediaOnly = signaling !== null && isMediaOnly(signaling);
   const canConnect =
-    open !== undefined && (open.draft.request.url.trim() !== "" || (webRtc && open.draft.peer?.signaling !== "http"));
+    open !== undefined &&
+    !mediaOnly &&
+    (open.draft.request.url.trim() !== "" || (signaling !== null && !usesAddress(signaling)));
   const actionRef = useRef<HTMLButtonElement>(null);
   /** Connecting from the address removes that field, so the focus moves on to Disconnect. */
   const focusAction = useRef(false);
@@ -292,7 +297,7 @@ export function ConnectionScreen() {
   const applied = session?.applied ?? open.draft;
   const target = showAddress
     ? null
-    : webRtc && applied.peer?.signaling !== "http"
+    : webRtc && !usesAddress(applied.peer?.signaling ?? "practice")
       ? applied.peer?.signaling === "practice"
         ? "Practice peer"
         : "Copy and paste"
@@ -401,7 +406,9 @@ export function ConnectionScreen() {
         </div>
       </div>
     ) : null;
-  const main = way ?? (traffic && session ? (
+  const main = mediaOnly ? (
+    <MediaCall key={id} connectionId={id} projectId={open.projectId} draft={open.draft} />
+  ) : way ?? (traffic && session ? (
     <div className="flex h-full min-h-0 flex-col">
       <SessionBanners session={session} moment={moment} onLive={() => setRewind(null)} />
       {webSocket && people.length > 0 && !chatShown ? (
@@ -547,7 +554,7 @@ export function ConnectionScreen() {
                 >
                   {connecting ? "Cancel" : "Disconnect"}
                 </button>
-              ) : (
+              ) : mediaOnly ? null : (
                 <button
                   ref={actionRef}
                   type="button"

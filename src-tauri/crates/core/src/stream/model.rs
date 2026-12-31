@@ -152,6 +152,27 @@ pub enum StreamKind {
     },
 }
 
+/// What a signaling server answered to the offer of a call.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamCallAnswer {
+    pub sdp: String,
+    /// Addresses the other side sent apart from its answer.
+    pub candidates: Vec<StreamRemoteCandidate>,
+    /// WHIP and WHEP: what to DELETE to end the session.
+    pub resource: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "stream.ts")]
+pub struct StreamRemoteCandidate {
+    pub candidate: String,
+    pub sdp_mid: Option<String>,
+    pub sdp_m_line_index: Option<u16>,
+}
+
 /// How offer and answer reach the other side.
 #[derive(Clone, Deserialize, TS)]
 #[serde(
@@ -174,6 +195,18 @@ pub enum StreamSignaling {
         /// `{"type":"offer","sdp":…}` instead of the SDP alone.
         json: bool,
     },
+    /// The offer is sent as JSON over a WebSocket to the address of `request`. Each
+    /// path names a field, such as `sdp` or `data.sdp`.
+    WebSocket {
+        request: Box<HttpRequestDraft>,
+        offer_path: String,
+        answer_path: String,
+        candidate_path: String,
+    },
+    /// Publishing to a media server (RFC 9725). A call only: there are no channels.
+    Whip { request: Box<HttpRequestDraft> },
+    /// Playing from a media server (a draft). A call only: there are no channels.
+    Whep { request: Box<HttpRequestDraft> },
 }
 
 /// A STUN or TURN server. No `Debug`: the credential is a secret.

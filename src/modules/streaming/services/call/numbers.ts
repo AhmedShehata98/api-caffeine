@@ -22,11 +22,12 @@ type Stat = Record<string, unknown>;
 
 const number = (stat: Stat, key: string): number | null => (typeof stat[key] === "number" ? (stat[key] as number) : null);
 
-/** Reads what came back from a report of the calling side. */
+/** Reads a report of the calling side. The rates are of what came back, or of what is sent when only sending. */
 export function readNumbers(
   stats: Iterable<Stat>,
   before: Totals | null,
   atMs: number,
+  sendOnly = false,
 ): { numbers: CallNumbers; totals: Totals } {
   const totals: Totals = { atMs, videoBytes: 0, audioBytes: 0 };
   let rtt: number | null = null;
@@ -45,6 +46,11 @@ export function readNumbers(
     }
     if (stat["type"] === "candidate-pair" && stat["state"] === "succeeded" && stat["nominated"] === true) {
       rtt = number(stat, "currentRoundTripTime") ?? rtt;
+    }
+    if (sendOnly && stat["type"] === "outbound-rtp") {
+      const sent = number(stat, "bytesSent") ?? 0;
+      if (stat["kind"] === "video") totals.videoBytes += sent;
+      else totals.audioBytes += sent;
     }
     if (stat["type"] !== "inbound-rtp") continue;
     lost += Math.max(0, number(stat, "packetsLost") ?? 0);

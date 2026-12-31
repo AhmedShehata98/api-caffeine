@@ -1,24 +1,24 @@
-/** Who a connection's call is made to, from what was connected. */
-import { callStreamOffer, callStreamServers } from "../../../lib/ipc/stream";
+/** Who a connection's call is made to, from its setup. */
+import { callStreamClose, callStreamOffer, callStreamServers } from "../../../lib/ipc/stream";
+import { showFailure } from "../../../components/toast/toast";
 import { activeEnvironmentSnapshot } from "../../environments/environments";
-import type { Session } from "../store/sessions";
 import { CallError } from "./call/link";
 import type { CallTarget } from "./call/call";
 import { secretKeysOf } from "./connect";
-import { emptyPeer, peerKind } from "./peer";
+import type { ConnectionDraft } from "./models";
+import { emptyPeer, peerKind, usesAddress } from "./peer";
 
-export function callTarget(connectionId: string, session: Session): CallTarget {
-  const draft = session.applied;
+export function callTarget(connectionId: string, projectId: string, draft: ConnectionDraft): CallTarget {
   const peer = draft.peer ?? emptyPeer();
   if (peer.signaling === "practice") return { type: "practice" };
   const target = () => ({
     id: connectionId,
-    projectId: session.projectId,
+    projectId,
     secretKeys: secretKeysOf(draft),
     mapping: draft.mapping,
     kind: peerKind(peer, draft.request),
   });
-  const variables = () => activeEnvironmentSnapshot(session.projectId);
+  const variables = () => activeEnvironmentSnapshot(projectId);
   return {
     type: "peer",
     config: async () => {
@@ -33,16 +33,32 @@ export function callTarget(connectionId: string, session: Session): CallTarget {
         iceTransportPolicy: peer.relayOnly ? "relay" : "all",
       };
     },
-    signal:
-      peer.signaling === "http"
-        ? {
-            type: "http",
-            post: async (offer) => {
-              const result = await callStreamOffer(target(), variables(), offer);
-              if (!result.ok) throw new CallError(result.failure.message);
-              return result.value;
-            },
-          }
-        : { type: "manual", offers: peer.signaling === "offer" },
+    signal: usesAddress(peer.signaling)
+      ? {
+          type: "http",
+          post: async (offer) => {
+            const opened = target();
+            const used = variables();
+            const result = await callStreamOffer(opened, used, offer);
+            if (!result.ok) throw new CallError(result.failure.message);
+            const { sdp, candidates, resource } = result.value;
+            return {
+              sdp,
+              candidates: candidates.map((c) => ({
+                candidate: c.candidate,
+                sdpMid: c.sdpMid,
+                sdpMLineIndex: c.sdpMLineIndex,
+              })),
+              close:
+                resource === null
+                  ? null
+                  : () =>
+                      void callStreamClose(opened, used, resource).then((closed) => {
+                        if (!closed.ok) showFailure(closed.failure);
+                      }),
+            };
+          },
+        }
+      : { type: "manual", offers: peer.signaling === "offer" },
   };
 }

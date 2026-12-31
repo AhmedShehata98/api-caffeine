@@ -7,7 +7,7 @@ import type { Call, CallState } from "../../services/call/call";
 import { deviceName, type MediaKind } from "../../services/call/media";
 import type { CallNumbers } from "../../services/call/numbers";
 import { receives, sends } from "../../services/call/settings";
-import type { SignalingKind } from "../../services/peer";
+import { isMediaOnly, type SignalingKind } from "../../services/peer";
 import { DescriptionExchange } from "../peer/DescriptionExchange";
 import { smallTonalButtonClass } from "../styles";
 import { VideoTile } from "./VideoTile";
@@ -27,6 +27,9 @@ const before: Record<SignalingKind, string> = {
   http: "A call is a connection of its own: its offer is POSTed to the same address.",
   offer: "A call is a connection of its own, so offer and answer are copied once more. You make the offer.",
   answer: "A call is a connection of its own, so offer and answer are copied once more. You answer their offer.",
+  websocket: "A call is a connection of its own: its offer goes over the same kind of WebSocket messages.",
+  whip: "Publishes a test picture and tone to the media server at the address. Camera and sound follow when you send them.",
+  whep: "Plays what the media server at the address sends. Nothing of yours is sent.",
 };
 
 /** The test picture, or your camera and microphone, and what comes back (UI_UX_SPEC.md S14). */
@@ -56,7 +59,8 @@ export function CallView({ call, state, live, signaling, onStart }: Props) {
     return (
       <div className="flex h-full min-h-0 flex-col items-center justify-center gap-3 overflow-y-auto px-6 py-3 text-center">
         <p className="max-w-md text-sm text-on-surface-variant">
-          {before[signaling]} Your camera stays off until you turn it on.
+          {before[signaling]}
+          {signaling === "whep" ? "" : " Your camera stays off until you turn it on."}
         </p>
         {problems}
         <button
@@ -93,17 +97,17 @@ export function CallView({ call, state, live, signaling, onStart }: Props) {
           <VideoTile title="Only you see this" stream={own} mirrored empty={has("video") ? undefined : noPicture} />
         ) : (
           <>
-            <VideoTile
+            {signaling === "whep" ? null : <VideoTile
               title={!sendsAny ? "Sent" : sending ? "You send" : "Test picture, sent"}
               stream={sending ? own : state.picture}
               empty={!sendsAny ? "Receive only: nothing is sent" : sending && !has("video") ? noPicture : undefined}
-            />
-            <VideoTile
-              title={signaling === "practice" ? "Came back" : "From the peer"}
+            />}
+            {signaling === "whip" ? null : <VideoTile
+              title={signaling === "practice" ? "Came back" : isMediaOnly(signaling) ? "From the server" : "From the peer"}
               stream={state.remote}
               muted={!hear}
               empty={receivesAny ? undefined : "Send only: nothing comes back"}
-            />
+            />}
           </>
         )}
       </div>
@@ -160,7 +164,7 @@ export function CallView({ call, state, live, signaling, onStart }: Props) {
         </div>
       ) : null}
 
-      <Numbers numbers={state.numbers} />
+      <Numbers numbers={state.numbers} sendOnly={!receivesAny} />
     </div>
   );
 }
@@ -189,14 +193,14 @@ function DeviceSelect({ kind, state, onChoose }: { kind: MediaKind; state: CallS
   );
 }
 
-function Numbers({ numbers }: { numbers: CallNumbers }) {
+function Numbers({ numbers, sendOnly }: { numbers: CallNumbers; sendOnly: boolean }) {
   const show = (value: number | null, unit: string) => (value === null ? "–" : `${value} ${unit}`);
   const all = [
     ["Round trip", show(numbers.rttMs, "ms")],
     ["Loss", show(numbers.lossPercent, "%")],
     ["Jitter", show(numbers.jitterMs, "ms")],
-    ["Video", show(numbers.videoKbps, "kbit/s")],
-    ["Sound", show(numbers.audioKbps, "kbit/s")],
+    [sendOnly ? "Video sent" : "Video", show(numbers.videoKbps, "kbit/s")],
+    [sendOnly ? "Sound sent" : "Sound", show(numbers.audioKbps, "kbit/s")],
     ["Codec", numbers.codec ?? "–"],
   ];
   return (

@@ -10,13 +10,14 @@ import {
   type CallLink,
   type Exchange,
   type Negotiation,
+  type SignalReply,
   type Pasted,
   type PeerLinkPlan,
   type Signal,
 } from "./link";
 import { mediaProblem, mediaProblemText, type MediaKind } from "./media";
 import { noNumbers, readNumbers, type CallNumbers, type Totals } from "./numbers";
-import { defaultCallSettings, sends, sizeOf, type CallSettings } from "./settings";
+import { defaultCallSettings, receives, sends, sizeOf, type CallSettings } from "./settings";
 import { createTestSource, type TestSource } from "./testSource";
 
 export type CameraStep = "off" | "asking" | "check" | "sending";
@@ -27,7 +28,7 @@ export type CallTarget =
   | {
       type: "peer";
       config: () => Promise<RTCConfiguration>;
-      signal: { type: "http"; post: (offer: string) => Promise<string> } | { type: "manual"; offers: boolean };
+      signal: { type: "http"; post: (offer: string) => Promise<SignalReply> } | { type: "manual"; offers: boolean };
     };
 
 export interface CallState {
@@ -166,7 +167,7 @@ export class Call {
   private async measure(run: number): Promise<void> {
     const stats = await this.link?.stats().catch(() => null);
     if (!stats || run !== this.callRun) return;
-    const { numbers, totals } = readNumbers(stats, this.totals, Date.now());
+    const { numbers, totals } = readNumbers(stats, this.totals, Date.now(), !receives(this.state.settings.direction));
     this.totals = totals;
     this.set({ numbers });
   }

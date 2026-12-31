@@ -2,7 +2,7 @@ import { Cable, ClipboardPaste, FlaskConical, KeyRound, ListPlus, RefreshCw, Rou
 
 import { isPractice, practiceScheme } from "../../constants/practice";
 import { subprotocolList, type ConnectionDraft, type StreamProtocol } from "../../services/models";
-import { channelSummary, emptyPeer } from "../../services/peer";
+import { channelSummary, emptyPeer, usesAddress } from "../../services/peer";
 import { Art, practiceArt, type ArtKind } from "../Art";
 import { segmentedListClass } from "../styles";
 
@@ -19,8 +19,11 @@ function peerLines(draft: ConnectionDraft): Line[] {
   const first: Line =
     peer.signaling === "practice"
       ? { icon: FlaskConical, title: "Connects to a practice peer on this computer" }
-      : peer.signaling === "http"
-        ? { icon: Send, title: `POSTs an offer to ${draft.request.url.trim()}` }
+      : usesAddress(peer.signaling)
+        ? {
+            icon: Send,
+            title: `${peer.signaling === "websocket" ? "Sends an offer over a WebSocket" : "POSTs an offer"} to ${draft.request.url.trim()}`,
+          }
         : {
             icon: ClipboardPaste,
             title: peer.signaling === "offer" ? "Makes an offer for you to hand over" : "Waits for an offer you paste",
@@ -91,13 +94,13 @@ function drawingFor(protocol: StreamProtocol, draft: ConnectionDraft): ArtKind {
 
 /** What Connect will do. */
 export function ReadyView({ protocol, draft }: { protocol: StreamProtocol; draft: ConnectionDraft }) {
-  const empty = draft.request.url.trim() === "" && (protocol !== "webrtc" || draft.peer?.signaling === "http");
+  const empty = draft.request.url.trim() === "" && (protocol !== "webrtc" || usesAddress(draft.peer?.signaling ?? "practice"));
   return (
     <div className="flex h-full flex-col items-center gap-2.5 overflow-y-auto p-6 text-center text-on-surface-variant">
       <Art kind={drawingFor(protocol, draft)} className="mt-auto w-65! shrink-0 [@media(max-height:719px)]:h-22" />
       {empty ? (
         <p className="mb-auto max-w-sm text-sm">
-          Enter the address {protocol === "websocket" ? "of a WebSocket" : protocol === "webrtc" ? "to POST the offer to" : "of an event stream"} above.
+          Enter the address {protocol === "websocket" ? "of a WebSocket" : protocol === "webrtc" ? "to send the offer to" : "of an event stream"} above.
         </p>
       ) : (
         <>

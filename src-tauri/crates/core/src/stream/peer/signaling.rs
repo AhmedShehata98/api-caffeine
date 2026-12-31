@@ -1,19 +1,22 @@
 //! Carrying offer and answer between the two sides.
 
 use tokio::sync::{mpsc, oneshot};
-use webrtc::peer_connection::RTCSessionDescription;
+use url::Url;
+use webrtc::peer_connection::{RTCIceCandidateInit, RTCSessionDescription};
 
 use super::echo::Echo;
+use super::websocket_signaling::exchange;
 use super::{
     GATHER_WAIT, Heard, Peer, PeerCommand, PeerPlan, SIGNALING, Signaling, description_problem,
 };
 use crate::failure::Failure;
 use crate::http::{self, NetworkProblem, NetworkSettings, build_client};
 use crate::mcp::sanitizer::Sanitizer;
-use crate::request::PreparedRequest;
+use crate::request::{HttpMethod, PreparedRequest};
 use crate::send::HeaderEntry;
 use crate::stream::model::{
-    StreamDirection, StreamProblem, StreamProblemReason as Reason, StreamReply, StreamWaiting,
+    StreamCallAnswer, StreamDirection, StreamProblem, StreamProblemReason as Reason,
+    StreamRemoteCandidate, StreamReply, StreamWaiting,
 };
 use crate::stream::problem;
 use crate::stream::session::Session;
@@ -35,7 +38,7 @@ pub(super) fn without_password(sdp: &str) -> String {
 }
 
 /// The SDP in a pasted or received text: either by itself, or in `{"sdp": …}`.
-fn sdp_of(text: &str) -> Option<String> {
+pub(super) fn sdp_of(text: &str) -> Option<String> {
     let text = text.trim();
     let sdp = if text.starts_with('{') {
         let json: serde_json::Value = serde_json::from_str(text).ok()?;
@@ -120,6 +123,17 @@ impl Peer {
         self.gathered(hearing).await
     }
 
+    /// One the other side cannot be reached at is no reason to give up.
+    async fn add_candidate(&self, candidate: StreamRemoteCandidate) {
+        let init = RTCIceCandidateInit {
+            candidate: candidate.candidate,
+            sdp_mid: candidate.sdp_mid,
+            sdp_mline_index: candidate.sdp_m_line_index,
+            ..Default::default()
+        };
+        let _ = self.connection.add_ice_candidate(init).await;
+    }
+
     async fn accept(&self, text: &str, offer: bool) -> Result<(), StreamProblem> {
         let description = description(text, offer)?;
         self.connection
@@ -165,14 +179,20 @@ async fn pasted(
     }
 }
 
-/// POSTs the offer and returns the text of the reply.
+struct Posted {
+    body: String,
+    /// The `Location` header, as sent.
+    location: Option<String>,
+}
+
+/// POSTs the offer and returns the reply.
 async fn post(
     request: &PreparedRequest,
     json: bool,
     offer: &str,
     settings: &NetworkSettings,
     sanitizer: &Sanitizer,
-) -> Result<String, StreamProblem> {
+) -> Result<Posted, StreamProblem> {
     let proxy = settings
         .proxy_url
         .as_deref()
@@ -217,7 +237,12 @@ async fn post(
         .unwrap_or_else(|_| Err(problem::network(NetworkProblem::TimedOut, proxy)))?;
     let status = response.status().as_u16();
     if response.status().is_success() {
-        return Ok(body);
+        let location = response
+            .headers()
+            .get("location")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        return Ok(Posted { body, location });
     }
     let headers = response
         .headers()
@@ -243,16 +268,86 @@ async fn post(
     })
 }
 
-/// POSTs the offer of a call, which is made outside a session, and returns the answer.
-pub(crate) async fn post_offer(
-    request: &PreparedRequest,
-    json: bool,
+/// The answer to a call's offer, which is made outside a session.
+pub(crate) async fn call_answer(
+    signaling: &Signaling,
     offer: &str,
     settings: &NetworkSettings,
     secrets: &[String],
-) -> Result<String, StreamProblem> {
-    let reply = post(request, json, offer, settings, &Sanitizer::new(secrets)).await?;
-    sdp_of(&reply).ok_or_else(|| description_problem("The reply is not an answer in SDP."))
+) -> Result<StreamCallAnswer, StreamProblem> {
+    let not_sdp = || description_problem("The reply is not an answer in SDP.");
+    let mut sanitizer = Sanitizer::new(secrets);
+    match signaling {
+        Signaling::Http { request, json } => {
+            let reply = post(request, *json, offer, settings, &sanitizer).await?;
+            Ok(StreamCallAnswer {
+                sdp: sdp_of(&reply.body).ok_or_else(not_sdp)?,
+                candidates: Vec::new(),
+                resource: None,
+            })
+        }
+        Signaling::WebSocket { request, paths } => {
+            let (sdp, candidates) =
+                exchange(request, paths, offer, settings, &mut sanitizer).await?;
+            Ok(StreamCallAnswer {
+                sdp,
+                candidates,
+                resource: None,
+            })
+        }
+        Signaling::Media { request } => {
+            let reply = post(request, false, offer, settings, &sanitizer).await?;
+            Ok(StreamCallAnswer {
+                sdp: sdp_of(&reply.body).ok_or_else(not_sdp)?,
+                candidates: Vec::new(),
+                resource: reply
+                    .location
+                    .and_then(|location| request.url.join(&location).ok())
+                    .map(String::from),
+            })
+        }
+        Signaling::Practice | Signaling::Manual { .. } => Err(description_problem(
+            "This connection cannot make a call here.",
+        )),
+    }
+}
+
+/// Ends a WHIP or WHEP session. The headers hold the token, so they go only to the
+/// server that was POSTed to.
+pub(crate) async fn delete_resource(
+    request: &PreparedRequest,
+    resource: &str,
+    settings: &NetworkSettings,
+) -> Result<(), StreamProblem> {
+    let url = Url::parse(resource)
+        .ok()
+        .filter(|url| url.origin() == request.url.origin())
+        .ok_or_else(|| {
+            description_problem("The server named a session on another server. It was not ended.")
+        })?;
+    let proxy = settings
+        .proxy_url
+        .as_deref()
+        .is_some_and(|p| !p.trim().is_empty());
+    let client = build_client(settings, None)
+        .map_err(|failure| problem::problem(Reason::Proxy, failure.message()))?;
+    let mut request = request.clone();
+    request.method = HttpMethod::Delete;
+    request.url = url;
+    request.body = None;
+    request.multipart = None;
+    let sent = http::open(&client, &request, false);
+    let response = tokio::time::timeout(settings.timeout, sent)
+        .await
+        .unwrap_or_else(|_| Err(NetworkProblem::TimedOut))
+        .map_err(|error| problem::network(error, proxy))?;
+    if response.status().is_success() {
+        return Ok(());
+    }
+    Err(description_problem(format!(
+        "The server answered {} when the session was ended.",
+        response.status().as_u16()
+    )))
 }
 
 impl Session {
@@ -307,8 +402,22 @@ impl Session {
                     }
                     Signaling::Http { request, json } => {
                         let reply = post(request, *json, &offer, settings, &self.sanitizer).await?;
-                        peer.accept(&reply, false).await?;
-                        (reply, None)
+                        peer.accept(&reply.body, false).await?;
+                        (reply.body, None)
+                    }
+                    Signaling::WebSocket { request, paths } => {
+                        let (answer, candidates) =
+                            exchange(request, paths, &offer, settings, &mut self.sanitizer).await?;
+                        peer.accept(&answer, false).await?;
+                        for candidate in candidates {
+                            peer.add_candidate(candidate).await;
+                        }
+                        (answer, None)
+                    }
+                    Signaling::Media { .. } => {
+                        return Err(description_problem(
+                            "A media server has no data channels. Use Call.",
+                        ));
                     }
                     Signaling::Practice => {
                         let (echo, answer) = Echo::answer(&plan.ice_servers, &offer)

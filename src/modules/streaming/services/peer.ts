@@ -4,14 +4,24 @@ import type { HttpRequestDraft } from "../../../lib/ipc/bindings/request";
 import { isRow, optNumber, optString } from "../../../lib/supabase/rows";
 
 /** How offer and answer reach the other side: `offer` and `answer` are copy and paste. */
-export type SignalingKind = "practice" | "offer" | "answer" | "http";
+export type SignalingKind = "practice" | "offer" | "answer" | "http" | "websocket" | "whip" | "whep";
 
 export const signalingKinds: { value: SignalingKind; label: string }[] = [
   { value: "practice", label: "Practice peer on this computer" },
   { value: "http", label: "HTTP POST to the address" },
   { value: "offer", label: "Copy and paste: I make the offer" },
   { value: "answer", label: "Copy and paste: I answer an offer" },
+  { value: "websocket", label: "Messages over a WebSocket" },
+  { value: "whip", label: "WHIP: publish to a media server" },
+  { value: "whep", label: "WHEP (draft): play from a media server" },
 ];
+
+/** The offer goes to the address of the connection. */
+export const usesAddress = (kind: SignalingKind): boolean =>
+  kind === "http" || kind === "websocket" || isMediaOnly(kind);
+
+/** A media server: a call without data channels, so there is nothing to connect first. */
+export const isMediaOnly = (kind: SignalingKind): kind is "whip" | "whep" => kind === "whip" || kind === "whep";
 
 export interface PeerChannel {
   id: string;
@@ -30,6 +40,10 @@ export interface PeerOptions {
   signaling: SignalingKind;
   /** HTTP only: `{"type":"offer","sdp":…}` instead of the SDP alone. */
   json: boolean;
+  /** WebSocket only: the fields of the messages; dots go into objects. */
+  offerPath: string;
+  answerPath: string;
+  candidatePath: string;
   iceServers: StreamIceServer[];
   relayOnly: boolean;
   channels: PeerChannel[];
@@ -41,6 +55,9 @@ export interface PeerOptions {
 export const emptyPeer = (signaling: SignalingKind = "practice"): PeerOptions => ({
   signaling,
   json: true,
+  offerPath: "sdp",
+  answerPath: "sdp",
+  candidatePath: "candidate",
   iceServers: [],
   relayOnly: false,
   channels: [
@@ -72,6 +89,9 @@ export function peerFromJson(value: unknown): PeerOptions {
   return {
     signaling: signalingKinds.find((k) => k.value === row["signaling"])?.value ?? usual.signaling,
     json: row["json"] !== false,
+    offerPath: optString(row, "offerPath") ?? usual.offerPath,
+    answerPath: optString(row, "answerPath") ?? usual.answerPath,
+    candidatePath: optString(row, "candidatePath") ?? usual.candidatePath,
     // The keys are written in one order, so two copies of a list compare equal.
     iceServers: (list("iceServers", maxIceServers) ?? []).map((server, index) => ({
       id: optString(server, "id") ?? String(index),
@@ -92,14 +112,28 @@ export function peerFromJson(value: unknown): PeerOptions {
   };
 }
 
+function signalingOf(peer: PeerOptions, request: HttpRequestDraft): StreamSignaling {
+  switch (peer.signaling) {
+    case "practice":
+      return { type: "practice" };
+    case "http":
+      return { type: "http", request, json: peer.json };
+    case "websocket": {
+      const { offerPath, answerPath, candidatePath } = peer;
+      return { type: "webSocket", request, offerPath, answerPath, candidatePath };
+    }
+    case "whip":
+    case "whep":
+      return { type: peer.signaling, request };
+    case "offer":
+    case "answer":
+      return { type: "manual", offers: peer.signaling === "offer" };
+  }
+}
+
 /** What Rust is told. */
 export function peerKind(peer: PeerOptions, request: HttpRequestDraft) {
-  const signaling: StreamSignaling =
-    peer.signaling === "practice"
-      ? { type: "practice" }
-      : peer.signaling === "http"
-        ? { type: "http", request, json: peer.json }
-        : { type: "manual", offers: peer.signaling === "offer" };
+  const signaling = signalingOf(peer, request);
   const channels: StreamDataChannel[] = peer.channels.map((channel, index) => ({
     label: channel.label.trim() || `channel ${index + 1}`,
     ordered: channel.ordered,

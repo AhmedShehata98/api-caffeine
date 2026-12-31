@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use api_caffeine_core::failure::Failure;
 use api_caffeine_core::stream::model::{
-    StreamCheck, StreamCheckResult, StreamEvent, StreamFault, StreamField, StreamIceServer,
-    StreamMapping, StreamPayload, StreamRows, StreamTarget, StreamVariables,
+    StreamCallAnswer, StreamCheck, StreamCheckResult, StreamEvent, StreamFault, StreamField,
+    StreamIceServer, StreamMapping, StreamPayload, StreamRows, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, export_name};
 use tauri::ipc::{Channel, Response};
@@ -306,7 +306,7 @@ pub fn stream_call_servers(
         .call_servers(secrets.0.as_ref(), &target, &variables)
 }
 
-/// POSTs a call's offer to the connection's address and returns the answer.
+/// Signals a call's offer as the connection is set up to, and returns the answer.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn stream_call_offer(
@@ -318,7 +318,7 @@ pub async fn stream_call_offer(
     secret_names: Vec<String>,
     missing_secrets: Vec<String>,
     offer: String,
-) -> Result<String, Failure> {
+) -> Result<StreamCallAnswer, Failure> {
     let variables = StreamVariables {
         values,
         secret_names,
@@ -332,4 +332,32 @@ pub async fn stream_call_offer(
         offer,
     )?;
     posting.await
+}
+
+/// Ends the WHIP or WHEP session of a call.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn stream_call_close(
+    state: State<'_, StreamState>,
+    settings: State<'_, SettingsState>,
+    secrets: State<'_, SecretState>,
+    target: StreamTarget,
+    values: HashMap<String, String>,
+    secret_names: Vec<String>,
+    missing_secrets: Vec<String>,
+    resource: String,
+) -> Result<(), Failure> {
+    let variables = StreamVariables {
+        values,
+        secret_names,
+        missing_secrets: missing_secrets.into_iter().collect(),
+    };
+    let closing = state.0.call_close(
+        secrets.0.as_ref(),
+        &target,
+        &variables,
+        settings.network(),
+        resource,
+    )?;
+    closing.await
 }

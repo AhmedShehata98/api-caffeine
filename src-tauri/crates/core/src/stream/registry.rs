@@ -12,12 +12,12 @@ use tokio_util::sync::CancellationToken;
 use super::checks::MAX_CHECKS;
 use super::log::{Framing, Log};
 use super::model::{
-    StreamCheck, StreamCheckResult, StreamDataChannel, StreamFault, StreamField, StreamIceServer,
-    StreamKind, StreamMapping, StreamParticipant, StreamPayload, StreamPing, StreamProblem,
-    StreamProblemReason, StreamRows, StreamSignaling, StreamSocketIo, StreamTarget,
+    StreamCallAnswer, StreamCheck, StreamCheckResult, StreamDataChannel, StreamFault, StreamField,
+    StreamIceServer, StreamKind, StreamMapping, StreamParticipant, StreamPayload, StreamPing,
+    StreamProblem, StreamProblemReason, StreamRows, StreamSignaling, StreamSocketIo, StreamTarget,
     StreamVariables,
 };
-use super::peer::{PeerCommand, PeerPlan, Signaling, post_offer};
+use super::peer::{Paths, PeerCommand, PeerPlan, Signaling, call_answer, delete_resource};
 use super::practice::{self, Practice};
 use super::prepare::{
     Prepared, filled, prepare, prepare_ice_servers, prepare_message, prepare_signaling,
@@ -345,15 +345,34 @@ fn peer_plan(
     }
     let plan = || {
         let (ice_servers, mut secrets) = prepare_ice_servers(ice_servers, device, variables)?;
+        let mut posted = |request: &HttpRequestDraft| {
+            let prepared = prepare_signaling(request, secret_keys, device, variables)?;
+            secrets.extend(prepared.secrets.iter().cloned());
+            Ok::<_, StreamProblem>(prepared.request)
+        };
         let signaling = match signaling {
             StreamSignaling::Practice => Signaling::Practice,
             StreamSignaling::Manual { offers } => Signaling::Manual { offers: *offers },
-            StreamSignaling::Http { request, json } => {
-                let prepared = prepare_signaling(request, secret_keys, device, variables)?;
+            StreamSignaling::Http { request, json } => Signaling::Http {
+                request: posted(request)?,
+                json: *json,
+            },
+            StreamSignaling::Whip { request } | StreamSignaling::Whep { request } => {
+                Signaling::Media {
+                    request: posted(request)?,
+                }
+            }
+            StreamSignaling::WebSocket {
+                request,
+                offer_path,
+                answer_path,
+                candidate_path,
+            } => {
+                let prepared = prepare_websocket(request, secret_keys, device, variables)?;
                 secrets.extend(prepared.secrets.iter().cloned());
-                Signaling::Http {
+                Signaling::WebSocket {
                     request: prepared.request,
-                    json: *json,
+                    paths: Paths::new(offer_path, answer_path, candidate_path),
                 }
             }
         };
@@ -1050,7 +1069,7 @@ impl Registry {
             .map_err(|problem| Failure::Validation(problem.message))
     }
 
-    /// POSTs a call's offer as the connection's own is posted. Everything from the
+    /// Signals a call's offer as the connection's own would be. Everything from the
     /// device is read before the future is returned.
     pub fn call_offer(
         &self,
@@ -1059,29 +1078,58 @@ impl Registry {
         variables: &StreamVariables,
         settings: NetworkSettings,
         offer: String,
-    ) -> Result<impl Future<Output = Result<String, Failure>> + Send + use<>, Failure> {
-        let device = self.device_of(store, target)?;
-        let StreamKind::WebRtc {
-            signaling: StreamSignaling::Http { request, json },
-            ..
-        } = &target.kind
+    ) -> Result<impl Future<Output = Result<StreamCallAnswer, Failure>> + Send + use<>, Failure>
+    {
+        let (signaling, secrets) = self.call_signaling(store, target, variables)?;
+        Ok(async move {
+            call_answer(&signaling, &offer, &settings, &secrets)
+                .await
+                .map_err(|problem| Failure::Validation(problem.message))
+        })
+    }
+
+    /// Ends the WHIP or WHEP session that an offer opened.
+    pub fn call_close(
+        &self,
+        store: &dyn SecretStore,
+        target: &StreamTarget,
+        variables: &StreamVariables,
+        settings: NetworkSettings,
+        resource: String,
+    ) -> Result<impl Future<Output = Result<(), Failure>> + Send + use<>, Failure> {
+        let (Signaling::Media { request }, _) = self.call_signaling(store, target, variables)?
         else {
             return Err(not_a_call());
         };
-        let prepared = prepare_signaling(request, &target.secret_keys, &device, variables)
-            .map_err(|problem| Failure::Validation(problem.message))?;
-        let json = *json;
         Ok(async move {
-            post_offer(
-                &prepared.request,
-                json,
-                &offer,
-                &settings,
-                &prepared.secrets,
-            )
-            .await
-            .map_err(|problem| Failure::Validation(problem.message))
+            delete_resource(&request, &resource, &settings)
+                .await
+                .map_err(|problem| Failure::Validation(problem.message))
         })
+    }
+
+    fn call_signaling(
+        &self,
+        store: &dyn SecretStore,
+        target: &StreamTarget,
+        variables: &StreamVariables,
+    ) -> Result<(Signaling, Vec<String>), Failure> {
+        let device = self.device_of(store, target)?;
+        let StreamKind::WebRtc { signaling, .. } = &target.kind else {
+            return Err(not_a_call());
+        };
+        // No ICE servers here: the call has asked for them itself.
+        let plan = peer_plan(
+            signaling,
+            &[],
+            false,
+            &[],
+            &target.secret_keys,
+            &device,
+            variables,
+        )?
+        .map_err(|problem| Failure::Validation(problem.message))?;
+        Ok((plan.signaling, plan.secrets))
     }
 
     fn device_of(

@@ -1,6 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 import type {
+  StreamCallAnswer,
   StreamCheck,
   StreamCheckResult,
   StreamEvent,
@@ -177,7 +178,14 @@ export const callStreamOffer = (
   target: StreamTarget,
   variables: StreamVariables,
   offer: string,
-): Promise<Result<string>> => call("stream_call_offer", { target, ...variables, offer });
+): Promise<Result<StreamCallAnswer>> => call("stream_call_offer", { target, ...variables, offer });
+
+/** Ends the WHIP or WHEP session of a call. */
+export const callStreamClose = (
+  target: StreamTarget,
+  variables: StreamVariables,
+  resource: string,
+): Promise<Result<void>> => call("stream_call_close", { target, ...variables, resource });
 
 /** Connects one participant again, while others stay connected. */
 export const joinStream = (connectionId: string, session: number, participant: number): Promise<Result<void>> =>
