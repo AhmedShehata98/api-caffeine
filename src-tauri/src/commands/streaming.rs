@@ -1,17 +1,20 @@
 //! Streaming connections. Sessions and secrets live in Rust; the webview names a connection.
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use api_caffeine_core::failure::Failure;
+use api_caffeine_core::stream::call_page::{Answer, CallHost, CallPage, CallPageEvent};
 use api_caffeine_core::stream::model::{
-    StreamCallAnswer, StreamCheck, StreamCheckResult, StreamEvent, StreamFault, StreamField,
-    StreamIceServer, StreamMapping, StreamPayload, StreamRows, StreamTarget, StreamVariables,
+    CallPageLink, StreamCallAnswer, StreamCheck, StreamCheckResult, StreamEvent, StreamFault,
+    StreamField, StreamIceServer, StreamMapping, StreamPayload, StreamRows, StreamTarget,
+    StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, export_name};
 use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt as _;
+use tauri_plugin_opener::OpenerExt as _;
 
 use super::auth::SecretState;
 use super::settings::SettingsState;
@@ -360,4 +363,124 @@ pub async fn stream_call_close(
         resource,
     )?;
     closing.await
+}
+
+/// The call page that is served now, if any.
+#[derive(Default)]
+pub struct CallPageState(Mutex<Option<CallPage>>);
+
+impl CallPageState {
+    fn page(&self) -> std::sync::MutexGuard<'_, Option<CallPage>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+/// What the call page asks of the app.
+struct PageHost {
+    app: AppHandle,
+    target: StreamTarget,
+    variables: StreamVariables,
+    events: Channel<CallPageEvent>,
+}
+
+impl CallHost for PageHost {
+    fn asset(&self, path: &str) -> Option<(Vec<u8>, String)> {
+        let asset = self.app.asset_resolver().get(path.to_owned())?;
+        // A path that is not there comes back as the app's own page.
+        let kind = match path.rsplit('.').next()? {
+            "html" => "text/html; charset=utf-8",
+            "js" => "text/javascript",
+            "css" => "text/css",
+            "woff2" => "font/woff2",
+            "ttf" => "font/ttf",
+            "svg" => "image/svg+xml",
+            "png" => "image/png",
+            _ => return None,
+        };
+        Some((asset.bytes, kind.to_owned()))
+    }
+
+    fn servers(&self) -> Result<Vec<StreamIceServer>, Failure> {
+        let secrets = self.app.state::<SecretState>();
+        self.app.state::<StreamState>().0.call_servers(
+            secrets.0.as_ref(),
+            &self.target,
+            &self.variables,
+        )
+    }
+
+    fn offer(&self, sdp: String) -> Answer<StreamCallAnswer> {
+        let secrets = self.app.state::<SecretState>();
+        let posting = self.app.state::<StreamState>().0.call_offer(
+            secrets.0.as_ref(),
+            &self.target,
+            &self.variables,
+            self.app.state::<SettingsState>().network(),
+            sdp,
+        );
+        Box::pin(async move { posting?.await })
+    }
+
+    fn end(&self, resource: String) -> Answer<()> {
+        let secrets = self.app.state::<SecretState>();
+        let closing = self.app.state::<StreamState>().0.call_close(
+            secrets.0.as_ref(),
+            &self.target,
+            &self.variables,
+            self.app.state::<SettingsState>().network(),
+            resource,
+        );
+        Box::pin(async move { closing?.await })
+    }
+
+    fn event(&self, event: CallPageEvent) {
+        let _ = self.events.send(event);
+    }
+}
+
+/// Serves a call page for this connection and returns its one-time link. With `browse`
+/// the link is opened in the user's browser. It replaces any page before it.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn stream_call_page_open(
+    app: AppHandle,
+    page: State<'_, CallPageState>,
+    target: StreamTarget,
+    values: HashMap<String, String>,
+    secret_names: Vec<String>,
+    missing_secrets: Vec<String>,
+    setup: String,
+    browse: bool,
+    events: Channel<CallPageEvent>,
+) -> Result<CallPageLink, Failure> {
+    let variables = StreamVariables {
+        values,
+        secret_names,
+        missing_secrets: missing_secrets.into_iter().collect(),
+    };
+    let host = PageHost {
+        app: app.clone(),
+        target,
+        variables,
+        events,
+    };
+    let served = CallPage::start(setup, Box::new(host))?;
+    let url = served.url();
+    *page.page() = Some(served);
+    // The link is given back either way, so it can be copied into a browser.
+    let opened = browse && app.opener().open_url(&url, None::<&str>).is_ok();
+    Ok(CallPageLink { url, opened })
+}
+
+#[tauri::command]
+pub fn stream_call_page_send(page: State<'_, CallPageState>, command: String) {
+    if let Some(page) = page.page().as_ref() {
+        page.send(command);
+    }
+}
+
+/// Stops serving the call page.
+#[tauri::command]
+pub fn stream_call_page_close(page: State<'_, CallPageState>) {
+    page.page().take();
 }

@@ -1,6 +1,8 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 import type {
+  CallPageEvent,
+  CallPageLink,
   StreamCallAnswer,
   StreamCheck,
   StreamCheckResult,
@@ -16,6 +18,9 @@ import type {
 import { fail, ok, toFailure, type Result } from "./result";
 
 export type {
+  CallPageEvent,
+  CallPageLink,
+  StreamCallAnswer,
   StreamCheck,
   StreamCheckResult,
   StreamCandidate,
@@ -190,3 +195,20 @@ export const callStreamClose = (
 /** Connects one participant again, while others stay connected. */
 export const joinStream = (connectionId: string, session: number, participant: number): Promise<Result<void>> =>
   call("stream_join", { connectionId, session, participant });
+
+/** Serves the browser call page of a connection; `browse` also opens it. */
+export function openCallPage(
+  target: StreamTarget,
+  variables: StreamVariables,
+  setup: string,
+  browse: boolean,
+  onEvent: (event: CallPageEvent) => void,
+): Promise<Result<CallPageLink>> {
+  const events = new Channel<CallPageEvent>();
+  events.onmessage = onEvent;
+  return call("stream_call_page_open", { target, ...variables, setup, browse, events });
+}
+
+export const sendCallPage = (command: string): Promise<Result<void>> => call("stream_call_page_send", { command });
+
+export const closeCallPage = (): Promise<Result<void>> => call("stream_call_page_close", {});
