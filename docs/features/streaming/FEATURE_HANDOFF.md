@@ -6,7 +6,7 @@
 - Branches: `streaming` is the master branch of this feature. Start `feat/streaming-*` branches from it and merge them back into it. `streaming` goes into `main` only when the feature is stable and ready for production.
 - Updated: 2026-12-31
 - Next responsible role: the owner, to try releases 3 and 4 in a development build
-- Not pushed: the local `streaming` branch is ahead of `origin/streaming`; push only when the owner asks
+- Pushed: `origin/streaming` was brought up to date on 2026-12-31; push again only when the owner asks
 
 ## Objective and scope
 
