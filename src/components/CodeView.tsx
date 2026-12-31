@@ -6,7 +6,10 @@ import { search } from "@codemirror/search";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap, placeholder as placeholderExtension } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { formatView, jsonEditing } from "../lib/jsonEditing";
+import { smallTextButtonClass } from "./buttons";
 
 export type CodeLanguage = "json" | "xml";
 
@@ -45,6 +48,20 @@ const theme = EditorView.theme({
   ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--h-status4xx) 35%, transparent)" },
   ".cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--c-primary) 55%, transparent)" },
   ".cm-placeholder": { color: "var(--c-on-surface-variant)" },
+  ".cm-lintRange-error": { backgroundImage: "none", textDecoration: "underline wavy var(--c-error)" },
+  ".cm-lintPoint-error:after": { borderBottomColor: "var(--c-error)" },
+  ".cm-tooltip": {
+    backgroundColor: "var(--c-surface-high)",
+    color: "var(--c-on-surface)",
+    border: "1px solid var(--c-outline-variant)",
+    borderRadius: "6px",
+  },
+  ".cm-diagnostic-error": { borderLeftColor: "var(--c-error)" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    backgroundColor: "var(--c-primary-container)",
+    color: "var(--c-on-primary-container)",
+  },
 });
 
 const highlight = HighlightStyle.define([
@@ -57,8 +74,17 @@ const highlight = HighlightStyle.define([
   { tag: [tags.variableName], color: "var(--code-number)" },
 ]);
 
-const languageExtension = (language: CodeLanguage | null | undefined): Extension =>
-  language === "json" ? json() : language === "xml" ? xml() : [];
+type Problem = Parameters<Parameters<typeof jsonEditing>[0]>[0];
+
+/** The language, and for a JSON input the help with writing it. */
+function languageExtension(
+  language: CodeLanguage | null | undefined,
+  readOnly: boolean,
+  onProblem: (problem: Problem) => void,
+): Extension {
+  if (language === "json") return readOnly ? json() : [json(), jsonEditing(onProblem)];
+  return language === "xml" ? xml() : [];
+}
 
 /**
  * A code editor (CodeMirror 6): the JSON/raw body editor and the response viewer. It stays fast on
@@ -72,6 +98,8 @@ export function CodeView({ value, onChange, readOnly = false, language, placehol
   const onChangeRef = useRef(onChange);
   const onViewRef = useRef(onView);
   const initial = useRef({ value, readOnly, language, placeholder, label, extensions });
+  const [problem, setProblem] = useState<Problem>(null);
+  const jsonInput = language === "json" && !readOnly;
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -85,7 +113,7 @@ export function CodeView({ value, onChange, readOnly = false, language, placehol
       extensions: [
         theme,
         syntaxHighlighting(highlight),
-        languageSlot.current.of(languageExtension(start.language)),
+        languageSlot.current.of(languageExtension(start.language, start.readOnly, setProblem)),
         history(),
         // Ctrl+Enter sends the request, so the editor must not also add a line.
         keymap.of([...defaultKeymap.filter((binding) => binding.key !== "Mod-Enter"), ...historyKeymap]),
@@ -117,8 +145,31 @@ export function CodeView({ value, onChange, readOnly = false, language, placehol
   }, [value]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: languageSlot.current.reconfigure(languageExtension(language)) });
+    const extension = languageExtension(language, initial.current.readOnly, setProblem);
+    view.current?.dispatch({ effects: languageSlot.current.reconfigure(extension) });
   }, [language]);
 
-  return <div ref={host} className="h-full min-h-0 overflow-hidden rounded-card" />;
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div ref={host} className="min-h-0 flex-1 overflow-hidden rounded-card" />
+      {jsonInput ? (
+        <div className="flex shrink-0 items-center gap-2">
+          <p role="status" className="min-w-0 flex-1 truncate px-1 text-xs text-error">
+            {problem ? `Line ${problem.line}: ${problem.message}` : ""}
+          </p>
+          <button
+            type="button"
+            className={smallTextButtonClass}
+            title="Format (Shift+Alt+F)"
+            disabled={value.trim() === ""}
+            onClick={() => {
+              if (view.current) formatView(view.current);
+            }}
+          >
+            Format JSON
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
 }

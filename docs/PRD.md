@@ -85,6 +85,7 @@ Each feature maps to a module under `src/modules/`.
   - Params / Headers: key–value table with enable toggle.
   - Auth: None, Bearer token, Basic auth, API key.
   - Body: none, JSON (code editor with highlighting), form-data, x-www-form-urlencoded, raw text.
+  - Every JSON input closes brackets and quotes, suggests the names already used and `true` / `false` / `null`, says what is wrong while you type, and has **Format JSON** (`Shift+Alt+F`). `{{variables}}` count as values.
 - Send (`Ctrl+Enter`) and cancel an in-flight request.
 - Save request to a collection; unsaved changes marked on the tab.
 
