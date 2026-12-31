@@ -28,21 +28,28 @@ const logos: Partial<Record<LlmProviderId, { src: string; tinted?: boolean }>> =
   lmstudio: { src: lmstudio, tinted: true },
 };
 
-/** The provider's logo beside its name, or its initial when there is none. */
-export function ProviderLogo({ provider }: { provider: LlmProvider }) {
+/**
+ * The provider's logo beside its name, or its initial when there is none. `small` is the
+ * size of an icon inside a field, without the round backing.
+ */
+export function ProviderLogo({ provider, small = false }: { provider: LlmProvider; small?: boolean }) {
   const logo = logos[provider.id];
+  const size = small ? "size-5" : "size-6";
   return (
-    <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-stream-top text-on-surface">
+    <span
+      aria-hidden
+      className={`flex shrink-0 items-center justify-center text-on-surface ${small ? "size-5" : "size-11 rounded-full bg-stream-top"}`}
+    >
       {!logo ? (
-        <span className="font-headline text-xl">{provider.name.charAt(0)}</span>
+        <span className={`font-headline ${small ? "text-base" : "text-xl"}`}>{provider.name.charAt(0)}</span>
       ) : logo.tinted ? (
         <span
           data-logo={provider.id}
-          className="size-6 bg-current mask-contain mask-center mask-no-repeat"
+          className={`${size} bg-current mask-contain mask-center mask-no-repeat`}
           style={{ maskImage: `url("${logo.src}")` }}
         />
       ) : (
-        <img data-logo={provider.id} src={logo.src} alt="" className="size-6" />
+        <img data-logo={provider.id} src={logo.src} alt="" className={size} />
       )}
     </span>
   );
