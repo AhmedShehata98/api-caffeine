@@ -5,11 +5,13 @@ export interface TestSource {
   stop: () => void;
 }
 
-const width = 640;
-const height = 360;
-const picturesPerSecond = 25;
+import { sizeOf, type CallSettings } from "./settings";
 
-export function createTestSource(): TestSource {
+export function createTestSource(settings: CallSettings): TestSource {
+  const { width, height } = sizeOf(settings.size);
+  const { frameRate } = settings;
+  // Drawn for 640 wide and scaled to the chosen size.
+  const scale = width / 640;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -25,17 +27,22 @@ export function createTestSource(): TestSource {
       paint.fillRect((index * width) / bars.length, 0, width / bars.length + 1, height);
     });
     paint.fillStyle = "black";
-    paint.fillRect(0, height - 96, width, 96);
-    paint.fillRect((frame * 8) % width, height - 112, 16, 16);
+    paint.fillRect(0, height - 96 * scale, width, 96 * scale);
+    paint.fillRect((frame * 8 * scale) % width, height - 112 * scale, 16 * scale, 16 * scale);
     paint.fillStyle = "white";
-    paint.font = "48px monospace";
+    paint.font = `${48 * scale}px monospace`;
     paint.textAlign = "center";
+    if (!settings.clock) return;
     const now = new Date();
-    paint.fillText(`${now.toLocaleTimeString([], { hour12: false })}.${String(now.getMilliseconds()).padStart(3, "0")}`, width / 2, height - 32);
+    paint.fillText(
+      `${now.toLocaleTimeString([], { hour12: false })}.${String(now.getMilliseconds()).padStart(3, "0")}`,
+      width / 2,
+      height - 32 * scale,
+    );
   };
   draw();
-  const timer = window.setInterval(draw, 1000 / picturesPerSecond);
-  const video = canvas.captureStream(picturesPerSecond).getVideoTracks()[0] ?? null;
+  const timer = window.setInterval(draw, 1000 / frameRate);
+  const video = canvas.captureStream(frameRate).getVideoTracks()[0] ?? null;
 
   const sound = new AudioContext();
   const tone = sound.createOscillator();

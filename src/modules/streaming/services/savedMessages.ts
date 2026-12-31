@@ -1,3 +1,4 @@
+import { defaultCallSettings } from "./call/settings";
 import { askName } from "../../../components/dialog/dialogs";
 import { useToasts } from "../../../components/toast/toast";
 import type { StreamRow } from "../../../lib/ipc/stream";
@@ -47,4 +48,6 @@ export const connectedPart = (draft: ConnectionDraft): ConnectionDraft => ({
   closeCode: defaultCloseCode,
   messages: draft.messages.filter((m) => m.onConnect).map((m) => ({ ...m, id: "", name: "" })),
   checks: [], script: [],
+  // A call takes its own settings when it starts.
+  peer: draft.peer && { ...draft.peer, call: defaultCallSettings },
 });

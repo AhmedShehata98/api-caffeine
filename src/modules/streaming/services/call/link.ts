@@ -1,6 +1,7 @@
 /** The connection of a call, to a real peer or to the practice peer in the same page. */
 import type { MediaKind } from "./media";
 import { sdpOf } from "./sdp";
+import type { CallDirection, VideoCodec } from "./settings";
 
 export interface CallLink {
   /** What came back. */
@@ -31,7 +32,23 @@ export type Signal =
   | { type: "http"; post: (offer: string) => Promise<string> }
   | { type: "manual"; offers: boolean; show: (exchange: Exchange) => void; take: () => Promise<Pasted> };
 
-export interface PeerLinkPlan {
+/** What is negotiated, so a change needs a new call. */
+export interface Negotiation {
+  direction: CallDirection;
+  codec: VideoCodec;
+}
+
+/** Puts the chosen codec first. One this computer lacks changes nothing. */
+function preferCodec(transceiver: RTCRtpTransceiver, codec: VideoCodec): void {
+  if (codec === "auto") return;
+  const all = RTCRtpReceiver.getCapabilities("video")?.codecs ?? [];
+  const wanted = `video/${codec}`.toLowerCase();
+  const first = all.filter((c) => c.mimeType.toLowerCase() === wanted);
+  if (first.length === 0) return;
+  transceiver.setCodecPreferences([...first, ...all.filter((c) => !first.includes(c))]);
+}
+
+export interface PeerLinkPlan extends Negotiation {
   config: RTCConfiguration;
   signal: Signal;
   tracks: Record<MediaKind, MediaStreamTrack | null>;
@@ -152,8 +169,9 @@ export async function openPeerLink(plan: PeerLinkPlan, onLost: () => void, ended
       for (const transceiver of connection.getTransceivers()) {
         const kind = transceiver.receiver.track.kind as MediaKind;
         if (senders[kind]) continue;
-        transceiver.direction = "sendrecv";
-        await transceiver.sender.replaceTrack(plan.tracks[kind]);
+        transceiver.direction = plan.direction;
+        if (kind === "video") preferCodec(transceiver, plan.codec);
+        if (plan.direction !== "recvonly") await transceiver.sender.replaceTrack(plan.tracks[kind]);
         senders[kind] = transceiver.sender;
         remote.addTrack(transceiver.receiver.track);
       }
@@ -162,7 +180,9 @@ export async function openPeerLink(plan: PeerLinkPlan, onLost: () => void, ended
       await unlessEnded(connected(connection, null), ended);
     } else {
       for (const kind of kinds) {
-        const transceiver = connection.addTransceiver(plan.tracks[kind] ?? kind, { direction: "sendrecv" });
+        const track = plan.direction === "recvonly" ? null : plan.tracks[kind];
+        const transceiver = connection.addTransceiver(track ?? kind, { direction: plan.direction });
+        if (kind === "video") preferCodec(transceiver, plan.codec);
         senders[kind] = transceiver.sender;
         remote.addTrack(transceiver.receiver.track);
       }
@@ -195,7 +215,7 @@ export async function openPeerLink(plan: PeerLinkPlan, onLost: () => void, ended
  * Connects to a peer that returns everything it gets. `onLost` is called when the
  * connection fails later.
  */
-export async function openPracticeLink(onLost: () => void): Promise<CallLink> {
+export async function openPracticeLink(negotiation: Negotiation, onLost: () => void): Promise<CallLink> {
   const caller = new RTCPeerConnection();
   const peer = new RTCPeerConnection();
   const close = () => {
@@ -215,9 +235,10 @@ export async function openPracticeLink(onLost: () => void): Promise<CallLink> {
 
     const remote = new MediaStream();
     const senders = {
-      audio: caller.addTransceiver("audio", { direction: "sendrecv" }),
-      video: caller.addTransceiver("video", { direction: "sendrecv" }),
+      audio: caller.addTransceiver("audio", { direction: negotiation.direction }),
+      video: caller.addTransceiver("video", { direction: negotiation.direction }),
     };
+    preferCodec(senders.video, negotiation.codec);
     remote.addTrack(senders.audio.receiver.track);
     remote.addTrack(senders.video.receiver.track);
 

@@ -5,9 +5,11 @@ export interface CallNumbers {
   jitterMs: number | null;
   videoKbps: number | null;
   audioKbps: number | null;
+  /** The video codec in use, such as "VP8". */
+  codec: string | null;
 }
 
-export const noNumbers: CallNumbers = { rttMs: null, lossPercent: null, jitterMs: null, videoKbps: null, audioKbps: null };
+export const noNumbers: CallNumbers = { rttMs: null, lossPercent: null, jitterMs: null, videoKbps: null, audioKbps: null, codec: null };
 
 /** What one report gave, kept to work out rates from the next. */
 export interface Totals {
@@ -31,7 +33,16 @@ export function readNumbers(
   let jitter: number | null = null;
   let lost = 0;
   let got = 0;
+  const codecs = new Map<unknown, string>();
+  let codecId: unknown = null;
   for (const stat of stats) {
+    if (stat["type"] === "codec" && typeof stat["mimeType"] === "string") {
+      codecs.set(stat["id"], stat["mimeType"].replace(/^video\//i, ""));
+    }
+    // Sending only, there is nothing coming in to read it from.
+    if ((stat["type"] === "inbound-rtp" || stat["type"] === "outbound-rtp") && stat["kind"] === "video") {
+      codecId = stat["codecId"] ?? codecId;
+    }
     if (stat["type"] === "candidate-pair" && stat["state"] === "succeeded" && stat["nominated"] === true) {
       rtt = number(stat, "currentRoundTripTime") ?? rtt;
     }
@@ -55,6 +66,7 @@ export function readNumbers(
       jitterMs: jitter === null ? null : Math.round(jitter * 1000),
       videoKbps: before ? rate(totals.videoBytes, before.videoBytes) : null,
       audioKbps: before ? rate(totals.audioBytes, before.audioBytes) : null,
+      codec: codecs.get(codecId) ?? null,
     },
     totals,
   };

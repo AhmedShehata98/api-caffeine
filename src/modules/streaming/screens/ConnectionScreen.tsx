@@ -46,6 +46,7 @@ import { eventStreamTests, failureTests } from "../services/failureTests";
 import { applyMapping } from "../services/mapping";
 import { connectionDraftsEqual, isAvailable, mappingsEqual, participantName, toSocketIo } from "../services/models";
 import { openSaved } from "../services/openConnection";
+import { emptyPeer } from "../services/peer";
 import { addMessage, connectedPart } from "../services/savedMessages";
 import type { ProblemAction } from "../services/problemText";
 import { saveConnection } from "../services/saveFlow";
@@ -306,6 +307,7 @@ export function ConnectionScreen() {
       connectionId={id}
       session={session}
       peer={peer}
+      callSettings={(open.draft.peer ?? emptyPeer()).call}
       rows={shownRows}
       selected={selected}
       onSelect={select}

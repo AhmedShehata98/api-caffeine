@@ -980,3 +980,14 @@ Checked on Windows: typecheck, build, UI tests (662 passed, 14 skipped, 1 failed
 
 Not checked: another computer, STUN or TURN with a call, "Relay only", a proxy, a refused offer in the app (Rust and unit tests), a media server, macOS, Linux.
 
+### 18.5 Slice 4 as built
+
+Built 2026-12-31. A "Camera and sound" section in the WebRTC setup (`components/peer/CallSetup.tsx`): picture size, pictures a second, video codec, direction, the clock in the test picture, echo removal, noise reduction and volume levelling (FR-85).
+
+- The settings are saved with the connection, in its `webrtc` settings (`call`); no migration. They apply from the next call, so changing them never asks to reconnect.
+- The last camera and microphone are remembered in the webview's local storage of this computer, not saved to the server.
+- A codec this computer lacks is ignored. The numbers show the codec in use.
+- "Receive only" never asks for the camera; "Send only" says nothing comes back.
+
+Checked on Windows in a development copy with a fake camera: 1280 × 720 and VP9 in use, send only, receive only, and the settings after a reload. Not checked: a real camera with these settings, other frame rates and codecs by eye, the sound switches, a real peer with a direction other than both, macOS, Linux.
+

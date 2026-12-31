@@ -1,3 +1,4 @@
+import { callSettingsFromJson, defaultCallSettings, type CallSettings } from "./call/settings";
 import type { StreamDataChannel, StreamIceServer, StreamSignaling } from "../../../lib/ipc/stream";
 import type { HttpRequestDraft } from "../../../lib/ipc/bindings/request";
 import { isRow, optNumber, optString } from "../../../lib/supabase/rows";
@@ -32,6 +33,8 @@ export interface PeerOptions {
   iceServers: StreamIceServer[];
   relayOnly: boolean;
   channels: PeerChannel[];
+  /** What a call sends. */
+  call: CallSettings;
 }
 
 /** A reliable channel for messages, and one that may lose some for the shared pad. */
@@ -44,6 +47,7 @@ export const emptyPeer = (signaling: SignalingKind = "practice"): PeerOptions =>
     { id: "chat", label: "chat", ordered: true, maxRetransmits: null, protocol: "" },
     { id: "pad", label: "pad", ordered: false, maxRetransmits: 0, protocol: "" },
   ],
+  call: defaultCallSettings,
 });
 
 export const credentialKey = (serverId: string): string => `ice.${serverId}.credential`;
@@ -84,6 +88,7 @@ export function peerFromJson(value: unknown): PeerOptions {
         maxRetransmits: optNumber(channel, "maxRetransmits") ?? null,
         protocol: optString(channel, "protocol") ?? "",
       })) ?? usual.channels,
+    call: callSettingsFromJson(row["call"]),
   };
 }
 

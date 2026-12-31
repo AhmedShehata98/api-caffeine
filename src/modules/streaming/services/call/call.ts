@@ -2,18 +2,21 @@
  * One call: the test picture first, then the user's camera and microphone once
  * they asked for them. Camera and microphone are never on after `end`.
  */
+import { rememberDevice, rememberedDevices } from "./devices";
 import {
   CallError,
   openPeerLink,
   openPracticeLink,
   type CallLink,
   type Exchange,
+  type Negotiation,
   type Pasted,
   type PeerLinkPlan,
   type Signal,
 } from "./link";
 import { mediaProblem, mediaProblemText, type MediaKind } from "./media";
 import { noNumbers, readNumbers, type CallNumbers, type Totals } from "./numbers";
+import { defaultCallSettings, sends, sizeOf, type CallSettings } from "./settings";
 import { createTestSource, type TestSource } from "./testSource";
 
 export type CameraStep = "off" | "asking" | "check" | "sending";
@@ -31,6 +34,8 @@ export interface CallState {
   phase: "idle" | "starting" | "live";
   /** Copy and paste only, while the call is starting. */
   exchange: Exchange | null;
+  /** What this call was started with. */
+  settings: CallSettings;
   camera: CameraStep;
   /** The user's own tracks, while the camera or microphone is on. */
   own: MediaStream | null;
@@ -47,6 +52,7 @@ export interface CallState {
 const idle: CallState = {
   phase: "idle",
   exchange: null,
+  settings: defaultCallSettings,
   camera: "off",
   own: null,
   remote: null,
@@ -60,9 +66,9 @@ const idle: CallState = {
 
 /** What a call takes from the system; tests give their own. */
 export interface CallSystem {
-  open: (onLost: () => void) => Promise<CallLink>;
+  open: (negotiation: Negotiation, onLost: () => void) => Promise<CallLink>;
   openPeer: (plan: PeerLinkPlan, onLost: () => void, ended: AbortSignal) => Promise<CallLink>;
-  testSource: () => TestSource;
+  testSource: (settings: CallSettings) => TestSource;
   media: () => Pick<MediaDevices, "getUserMedia" | "enumerateDevices">;
 }
 
@@ -103,23 +109,25 @@ export class Call {
     for (const listener of this.listeners) listener();
   }
 
-  async start(target: CallTarget = { type: "practice" }): Promise<void> {
+  async start(target: CallTarget = { type: "practice" }, settings: CallSettings = defaultCallSettings): Promise<void> {
     if (this.state.phase !== "idle") return;
     const run = ++this.callRun;
     this.ended = new AbortController();
-    this.set({ phase: "starting", problems: [] });
+    this.set({ phase: "starting", problems: [], settings });
     try {
-      const test = this.uses.testSource();
+      const test = this.uses.testSource(settings);
       this.test = test;
       const link = await this.open(target, test);
       if (run !== this.callRun) return link.close();
       this.link = link;
-      await link.send("audio", this.test.audio);
-      await link.send("video", this.test.video);
+      if (sends(settings.direction)) {
+        await link.send("audio", this.test.audio);
+        await link.send("video", this.test.video);
+      }
       if (run !== this.callRun) return;
       this.totals = null;
       this.timer = setInterval(() => void this.measure(run), statsEveryMs);
-      const picture = this.test.video ? new MediaStream([this.test.video]) : null;
+      const picture = this.test.video && sends(settings.direction) ? new MediaStream([this.test.video]) : null;
       this.set({ phase: "live", remote: link.remote, picture, exchange: null });
     } catch (error) {
       if (run === this.callRun) this.end(error instanceof CallError ? error.message : "The call could not be started.");
@@ -128,7 +136,8 @@ export class Call {
 
   private async open(target: CallTarget, test: TestSource): Promise<CallLink> {
     const lost = () => this.end("The call was lost.");
-    if (target.type === "practice") return this.uses.open(lost);
+    const { direction, codec } = this.state.settings;
+    if (target.type === "practice") return this.uses.open({ direction, codec }, lost);
     const signal: Signal =
       target.signal.type === "http"
         ? target.signal
@@ -139,7 +148,11 @@ export class Call {
           };
     const config = await target.config();
     this.ended.signal.throwIfAborted();
-    return this.uses.openPeer({ config, signal, tracks: { audio: test.audio, video: test.video } }, lost, this.ended.signal);
+    return this.uses.openPeer(
+      { config, signal, direction, codec, tracks: { audio: test.audio, video: test.video } },
+      lost,
+      this.ended.signal,
+    );
   }
 
   /** Hands over the other side's offer or answer. Says why it cannot be used, or `null`. */
@@ -160,11 +173,12 @@ export class Call {
 
   /** Asks for camera and microphone. Nothing of them is sent before `send`. */
   async turnOn(): Promise<void> {
-    if (this.state.phase !== "live" || this.state.camera !== "off") return;
+    if (this.state.phase !== "live" || this.state.camera !== "off" || !sends(this.state.settings.direction)) return;
     const run = ++this.mediaRun;
     this.set({ camera: "asking", problems: [] });
     const { tracks, problems } = await this.ask();
     if (run !== this.mediaRun) return stopAll(tracks);
+    for (const track of tracks) remember(track);
     if (tracks.length === 0) return this.set({ camera: "off", problems });
     this.watch(tracks);
     const devices = await this.uses.media().enumerateDevices().catch(() => []);
@@ -178,7 +192,11 @@ export class Call {
    */
   private async ask(): Promise<{ tracks: MediaStreamTrack[]; problems: string[] }> {
     try {
-      const both = await this.uses.media().getUserMedia({ audio: true, video: true });
+      const chosen = rememberedDevices();
+      const both = await this.uses.media().getUserMedia({
+        audio: this.constraints("audio", chosen.audio),
+        video: this.constraints("video", chosen.video),
+      });
       return { tracks: both.getTracks(), problems: [] };
     } catch {
       // Below finds out which one.
@@ -187,7 +205,7 @@ export class Call {
     const problems: string[] = [];
     for (const kind of kinds) {
       try {
-        tracks.push(...(await this.acquire(kind)));
+        tracks.push(...(await this.acquire(kind, rememberedDevices()[kind])));
       } catch (error) {
         problems.push(mediaProblemText(kind, mediaProblem(error)));
       }
@@ -195,9 +213,20 @@ export class Call {
     return { tracks, problems };
   }
 
-  private async acquire(kind: MediaKind, deviceId?: string): Promise<MediaStreamTrack[]> {
-    const wanted = deviceId ? { deviceId: { exact: deviceId } } : true;
-    const stream = await this.uses.media().getUserMedia({ [kind]: wanted });
+  /** `exact`: the user picked this device just now; else it is only preferred. */
+  private constraints(kind: MediaKind, deviceId?: string, exact = false): MediaTrackConstraints {
+    const { settings } = this.state;
+    const device = deviceId ? { deviceId: exact ? { exact: deviceId } : { ideal: deviceId } } : {};
+    if (kind === "audio") {
+      const { echoCancellation, noiseSuppression, autoGainControl } = settings;
+      return { ...device, echoCancellation, noiseSuppression, autoGainControl };
+    }
+    const { width, height } = sizeOf(settings.size);
+    return { ...device, width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: settings.frameRate } };
+  }
+
+  private async acquire(kind: MediaKind, deviceId?: string, exact = false): Promise<MediaStreamTrack[]> {
+    const stream = await this.uses.media().getUserMedia({ [kind]: this.constraints(kind, deviceId, exact) });
     return stream.getTracks();
   }
 
@@ -259,13 +288,14 @@ export class Call {
     const run = this.mediaRun;
     let tracks: MediaStreamTrack[];
     try {
-      tracks = await this.acquire(kind, deviceId);
+      tracks = await this.acquire(kind, deviceId ?? rememberedDevices()[kind], deviceId !== undefined);
     } catch (error) {
       if (run === this.mediaRun) this.set({ problems: [mediaProblemText(kind, mediaProblem(error))] });
       return;
     }
     if (run !== this.mediaRun) return stopAll(tracks);
     const [track = null] = tracks;
+    if (track && deviceId) rememberDevice(kind, deviceId);
     const old = this.ownTrack(kind);
     if (old) stopAll([old]);
     this.watch(tracks);
@@ -290,6 +320,12 @@ export class Call {
     this.state = idle;
     this.set({ problems: problem ? [problem] : [] });
   }
+}
+
+/** The device in use is preferred next time. */
+function remember(track: MediaStreamTrack): void {
+  const id = track.getSettings?.().deviceId;
+  if (id) rememberDevice(track.kind as MediaKind, id);
 }
 
 /** `stop` does not fire `ended`, so this never reads as unplugged. */

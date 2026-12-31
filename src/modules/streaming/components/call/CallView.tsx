@@ -6,6 +6,7 @@ import { errorTextClass } from "../../../../components/forms";
 import type { Call, CallState } from "../../services/call/call";
 import { deviceName, type MediaKind } from "../../services/call/media";
 import type { CallNumbers } from "../../services/call/numbers";
+import { receives, sends } from "../../services/call/settings";
 import type { SignalingKind } from "../../services/peer";
 import { DescriptionExchange } from "../peer/DescriptionExchange";
 import { smallTonalButtonClass } from "../styles";
@@ -81,6 +82,8 @@ export function CallView({ call, state, live, signaling, onStart }: Props) {
   const noPicture = state.cameraStopped ? "Your camera is stopped" : "No camera";
   // Stopped by the user or by itself: both are started again by the same button.
   const pictureOff = !has("video");
+  const sendsAny = sends(state.settings.direction);
+  const receivesAny = receives(state.settings.direction);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto px-3 pb-3">
@@ -91,18 +94,23 @@ export function CallView({ call, state, live, signaling, onStart }: Props) {
         ) : (
           <>
             <VideoTile
-              title={sending ? "You send" : "Test picture, sent"}
+              title={!sendsAny ? "Sent" : sending ? "You send" : "Test picture, sent"}
               stream={sending ? own : state.picture}
-              empty={sending && !has("video") ? noPicture : undefined}
+              empty={!sendsAny ? "Receive only: nothing is sent" : sending && !has("video") ? noPicture : undefined}
             />
-            <VideoTile title={signaling === "practice" ? "Came back" : "From the peer"} stream={state.remote} muted={!hear} />
+            <VideoTile
+              title={signaling === "practice" ? "Came back" : "From the peer"}
+              stream={state.remote}
+              muted={!hear}
+              empty={receivesAny ? undefined : "Send only: nothing comes back"}
+            />
           </>
         )}
       </div>
       {problems}
 
       <div className="flex flex-wrap items-center gap-2">
-        {camera === "off" || camera === "asking" ? (
+        {!sendsAny ? null : camera === "off" || camera === "asking" ? (
           <button type="button" className={smallTonalButtonClass} disabled={camera === "asking"} onClick={() => void call.turnOn()}>
             {camera === "asking" ? "Waiting for permission…" : "Turn on camera and mic"}
           </button>
@@ -189,6 +197,7 @@ function Numbers({ numbers }: { numbers: CallNumbers }) {
     ["Jitter", show(numbers.jitterMs, "ms")],
     ["Video", show(numbers.videoKbps, "kbit/s")],
     ["Sound", show(numbers.audioKbps, "kbit/s")],
+    ["Codec", numbers.codec ?? "–"],
   ];
   return (
     <dl className="flex flex-wrap gap-x-5 gap-y-1">
