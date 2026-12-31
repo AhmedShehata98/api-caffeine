@@ -177,7 +177,7 @@ pub enum StreamSignaling {
 }
 
 /// A STUN or TURN server. No `Debug`: the credential is a secret.
-#[derive(Clone, Deserialize, TS)]
+#[derive(Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, export_to = "stream.ts")]
 pub struct StreamIceServer {

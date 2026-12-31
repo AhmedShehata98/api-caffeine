@@ -69,6 +69,8 @@
     "allow-stream-drop",
     "allow-stream-fault",
     "allow-stream-describe",
+    "allow-stream-call-servers",
+    "allow-stream-call-offer",
     "allow-stream-export",
     "allow-stream-join",
     "allow-mcp-set-scope",

@@ -935,7 +935,7 @@ Before planning, PRD §10.1 was read again and its Linux facts checked (2026-12-
 | K3 | The practice peer of a call is a second connection in the same page, which returns what it gets. No Rust media code | proposed |
 | K4 | Pictures and tracks are swapped with `replaceTrack`, so a change of source never renegotiates | proposed |
 | K5 | "Stop camera" ends the camera track, so that the camera light goes off; "Mute" only silences the track | proposed |
-| K6 | With a real peer, the call's offer and answer go the same way as the connection's (copy and paste, or HTTP through Rust). TURN passwords are then handed from the Rust secret store to the webview for that call only | proposed, slice 3 |
+| K6 | With a real peer, the call's offer and answer go the same way as the connection's (copy and paste, or HTTP through Rust). TURN passwords are then handed from the Rust secret store to the webview for that call only | built, slice 3 |
 
 ### 18.2 Slices
 
@@ -967,4 +967,16 @@ Checked on Windows, in a development copy, with WebView2's **fake** camera and m
 **Open:** the fake camera's track often ends about a second after it is drawn in a `<video>` element. It did so without any app code too, so it is put down to the fake device. It has not been tried with a real camera. At 1024 × 640, sending with a problem message shown needs a little scrolling.
 
 Not checked: a real camera or microphone, the permission prompt's "Block", unplugging, keyboard-only use, a screen reader, macOS, Linux.
+
+### 18.4 Slice 3 as built
+
+Built 2026-12-31. Commands `stream_call_servers` and `stream_call_offer`; `services/call/link.ts` `openPeerLink`; `services/callTarget.ts`. The copy-and-paste form is shared with the connection (`components/peer/DescriptionExchange.tsx`).
+
+- The call follows the connection's role: it offers or answers as the connection does, and needs the connection live first. A peer with media but no data channel cannot be called.
+- The offer and answer carry all addresses (no trickle), as for data channels.
+- With copy and paste, the call's answering side waits as long as the other side takes; "Cancel call" ends it.
+
+Checked on Windows: typecheck, build, UI tests (662 passed, 14 skipped, 1 failed: the GraphQL editor test that times out in full runs and passes alone), Rust format, clippy and tests (492, built with `-j 2`). In a development copy, against a second browser on the same computer: the connection and the call over HTTP, and by copy and paste in both roles, with picture and sound both ways; a wrong paste is refused; the fake camera sent to that peer.
+
+Not checked: another computer, STUN or TURN with a call, "Relay only", a proxy, a refused offer in the app (Rust and unit tests), a media server, macOS, Linux.
 

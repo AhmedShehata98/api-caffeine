@@ -6,6 +6,8 @@ import { errorTextClass } from "../../../../components/forms";
 import type { Call, CallState } from "../../services/call/call";
 import { deviceName, type MediaKind } from "../../services/call/media";
 import type { CallNumbers } from "../../services/call/numbers";
+import type { SignalingKind } from "../../services/peer";
+import { DescriptionExchange } from "../peer/DescriptionExchange";
 import { smallTonalButtonClass } from "../styles";
 import { VideoTile } from "./VideoTile";
 
@@ -14,12 +16,20 @@ interface Props {
   state: CallState;
   /** The connection is live and its peer can be called. */
   live: boolean;
-  /** Only the practice peer can be called so far. */
-  practice: boolean;
+  /** How the connection reaches its peer; the call goes the same way. */
+  signaling: SignalingKind;
+  onStart: () => void;
 }
 
+const before: Record<SignalingKind, string> = {
+  practice: "A call sends a test picture and tone, and shows what comes back.",
+  http: "A call is a connection of its own: its offer is POSTed to the same address.",
+  offer: "A call is a connection of its own, so offer and answer are copied once more. You make the offer.",
+  answer: "A call is a connection of its own, so offer and answer are copied once more. You answer their offer.",
+};
+
 /** The test picture, or your camera and microphone, and what comes back (UI_UX_SPEC.md S14). */
-export function CallView({ call, state, live, practice }: Props) {
+export function CallView({ call, state, live, signaling, onStart }: Props) {
   const [hear, setHear] = useState(false);
   const { camera, own, phase } = state;
   const problems = state.problems.map((problem) => (
@@ -28,23 +38,39 @@ export function CallView({ call, state, live, practice }: Props) {
     </p>
   ));
 
+  if (state.exchange) {
+    return (
+      <div className="h-full min-h-0 overflow-y-auto px-3 pb-3">
+        <div className="mx-auto flex max-w-155 flex-col gap-4">
+          <DescriptionExchange {...state.exchange} onUse={(text) => call.paste(text)} />
+          <button type="button" className={`${smallOutlinedButtonClass} self-start`} onClick={() => call.end()}>
+            Cancel call
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (phase !== "live") {
     return (
       <div className="flex h-full min-h-0 flex-col items-center justify-center gap-3 overflow-y-auto px-6 py-3 text-center">
         <p className="max-w-md text-sm text-on-surface-variant">
-          {practice
-            ? "A call sends a test picture and tone, and shows what comes back. Your camera stays off until you turn it on."
-            : "Calls can be tried with the practice peer only, so far."}
+          {before[signaling]} Your camera stays off until you turn it on.
         </p>
         {problems}
         <button
           type="button"
           className={filledButtonClass}
-          disabled={!live || !practice || phase === "starting"}
-          onClick={() => void call.start()}
+          disabled={!live || phase === "starting"}
+          onClick={onStart}
         >
           {phase === "starting" ? "Starting the call…" : "Start call"}
         </button>
+        {phase === "starting" ? (
+          <button type="button" className={smallOutlinedButtonClass} onClick={() => call.end()}>
+            Cancel call
+          </button>
+        ) : null}
       </div>
     );
   }
@@ -69,7 +95,7 @@ export function CallView({ call, state, live, practice }: Props) {
               stream={sending ? own : state.picture}
               empty={sending && !has("video") ? noPicture : undefined}
             />
-            <VideoTile title="Came back" stream={state.remote} muted={!hear} />
+            <VideoTile title={signaling === "practice" ? "Came back" : "From the peer"} stream={state.remote} muted={!hear} />
           </>
         )}
       </div>

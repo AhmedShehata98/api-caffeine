@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use api_caffeine_core::failure::Failure;
 use api_caffeine_core::stream::model::{
-    StreamCheck, StreamCheckResult, StreamEvent, StreamFault, StreamField, StreamMapping,
-    StreamPayload, StreamRows, StreamTarget, StreamVariables,
+    StreamCheck, StreamCheckResult, StreamEvent, StreamFault, StreamField, StreamIceServer,
+    StreamMapping, StreamPayload, StreamRows, StreamTarget, StreamVariables,
 };
 use api_caffeine_core::stream::registry::{Registry, export_name};
 use tauri::ipc::{Channel, Response};
@@ -284,4 +284,52 @@ pub async fn stream_join(
     participant: u8,
 ) -> Result<(), Failure> {
     state.0.join(&connection_id, session, participant)
+}
+
+/// The STUN and TURN servers for a call, which the webview makes itself.
+#[tauri::command]
+pub fn stream_call_servers(
+    state: State<'_, StreamState>,
+    secrets: State<'_, SecretState>,
+    target: StreamTarget,
+    values: HashMap<String, String>,
+    secret_names: Vec<String>,
+    missing_secrets: Vec<String>,
+) -> Result<Vec<StreamIceServer>, Failure> {
+    let variables = StreamVariables {
+        values,
+        secret_names,
+        missing_secrets: missing_secrets.into_iter().collect(),
+    };
+    state
+        .0
+        .call_servers(secrets.0.as_ref(), &target, &variables)
+}
+
+/// POSTs a call's offer to the connection's address and returns the answer.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn stream_call_offer(
+    state: State<'_, StreamState>,
+    settings: State<'_, SettingsState>,
+    secrets: State<'_, SecretState>,
+    target: StreamTarget,
+    values: HashMap<String, String>,
+    secret_names: Vec<String>,
+    missing_secrets: Vec<String>,
+    offer: String,
+) -> Result<String, Failure> {
+    let variables = StreamVariables {
+        values,
+        secret_names,
+        missing_secrets: missing_secrets.into_iter().collect(),
+    };
+    let posting = state.0.call_offer(
+        secrets.0.as_ref(),
+        &target,
+        &variables,
+        settings.network(),
+        offer,
+    )?;
+    posting.await
 }

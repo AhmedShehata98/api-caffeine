@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stream-call-servers"
+description = "Enables the stream_call_servers command without any pre-configured scope."
+commands.allow = ["stream_call_servers"]
+
+[[permission]]
+identifier = "deny-stream-call-servers"
+description = "Denies the stream_call_servers command without any pre-configured scope."
+commands.deny = ["stream_call_servers"]

@@ -9,6 +9,7 @@ use super::{
 };
 use crate::failure::Failure;
 use crate::http::{self, NetworkProblem, NetworkSettings, build_client};
+use crate::mcp::sanitizer::Sanitizer;
 use crate::request::PreparedRequest;
 use crate::send::HeaderEntry;
 use crate::stream::model::{
@@ -170,7 +171,7 @@ async fn post(
     json: bool,
     offer: &str,
     settings: &NetworkSettings,
-    session: &mut Session,
+    sanitizer: &Sanitizer,
 ) -> Result<String, StreamProblem> {
     let proxy = settings
         .proxy_url
@@ -223,11 +224,7 @@ async fn post(
         .iter()
         .map(|(name, value)| HeaderEntry {
             name: name.as_str().to_owned(),
-            values: vec![
-                session
-                    .sanitizer
-                    .known(&String::from_utf8_lossy(value.as_bytes())),
-            ],
+            values: vec![sanitizer.known(&String::from_utf8_lossy(value.as_bytes()))],
         })
         .collect();
     let reason = match status {
@@ -241,9 +238,21 @@ async fn post(
         reply: Some(StreamReply {
             status,
             headers,
-            body: session.sanitizer.known(&body),
+            body: sanitizer.known(&body),
         }),
     })
+}
+
+/// POSTs the offer of a call, which is made outside a session, and returns the answer.
+pub(crate) async fn post_offer(
+    request: &PreparedRequest,
+    json: bool,
+    offer: &str,
+    settings: &NetworkSettings,
+    secrets: &[String],
+) -> Result<String, StreamProblem> {
+    let reply = post(request, json, offer, settings, &Sanitizer::new(secrets)).await?;
+    sdp_of(&reply).ok_or_else(|| description_problem("The reply is not an answer in SDP."))
 }
 
 impl Session {
@@ -297,7 +306,7 @@ impl Session {
                         (text, Some(done))
                     }
                     Signaling::Http { request, json } => {
-                        let reply = post(request, *json, &offer, settings, self).await?;
+                        let reply = post(request, *json, &offer, settings, &self.sanitizer).await?;
                         peer.accept(&reply, false).await?;
                         (reply, None)
                     }

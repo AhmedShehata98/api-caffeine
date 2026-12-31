@@ -1,5 +1,6 @@
-/** The connection of a call, and the practice peer that answers it in the same page. */
+/** The connection of a call, to a real peer or to the practice peer in the same page. */
 import type { MediaKind } from "./media";
+import { sdpOf } from "./sdp";
 
 export interface CallLink {
   /** What came back. */
@@ -7,6 +8,187 @@ export interface CallLink {
   send: (kind: MediaKind, track: MediaStreamTrack | null) => Promise<void>;
   stats: () => Promise<Record<string, unknown>[]>;
   close: () => void;
+}
+
+export type DescriptionKind = "offer" | "answer";
+
+/** What the user has to do while offer and answer are copied by hand. */
+export interface Exchange {
+  /** This side's description, to give to the other side. */
+  own: { kind: DescriptionKind; sdp: string } | null;
+  /** What has to be pasted now; `null` while the other side only has to act. */
+  wanted: DescriptionKind | null;
+}
+
+/** A pasted text; `done` says why it cannot be used, or `null`. */
+export interface Pasted {
+  text: string;
+  done: (problem: string | null) => void;
+}
+
+/** How this side's offer or answer reaches the peer, and the other's comes back. */
+export type Signal =
+  | { type: "http"; post: (offer: string) => Promise<string> }
+  | { type: "manual"; offers: boolean; show: (exchange: Exchange) => void; take: () => Promise<Pasted> };
+
+export interface PeerLinkPlan {
+  config: RTCConfiguration;
+  signal: Signal;
+  tracks: Record<MediaKind, MediaStreamTrack | null>;
+}
+
+/** A failure whose message is for the user. */
+export class CallError extends Error {}
+
+/** How long gathering addresses may take; what was found by then is used. */
+const gatherWaitMs = 10_000;
+/** How long connecting may take once both sides have both descriptions. */
+const connectWaitMs = 30_000;
+
+/** Settles with `wait`, or fails as soon as the call is ended. */
+function unlessEnded<T>(wait: Promise<T>, ended: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(new CallError("The call was ended."));
+    if (ended.aborted) return stop();
+    ended.addEventListener("abort", stop, { once: true });
+    wait.then(resolve, reject).finally(() => ended.removeEventListener("abort", stop));
+  });
+}
+
+function gathered(connection: RTCPeerConnection): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      connection.onicegatheringstatechange = null;
+      resolve();
+    };
+    const timer = setTimeout(done, gatherWaitMs);
+    connection.onicegatheringstatechange = () => {
+      if (connection.iceGatheringState === "complete") done();
+    };
+    if (connection.iceGatheringState === "complete") done();
+  });
+}
+
+/** `limitMs: null` waits as long as the other side takes to paste. */
+function connected(connection: RTCPeerConnection, limitMs: number | null): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const failed = () => reject(new CallError("No way to the peer was found. Check the STUN and TURN servers."));
+    const timer = limitMs === null ? undefined : setTimeout(failed, limitMs);
+    const look = () => {
+      if (connection.connectionState === "connected") resolve();
+      else if (connection.connectionState === "failed") failed();
+      else return;
+      clearTimeout(timer);
+      connection.removeEventListener("connectionstatechange", look);
+    };
+    connection.addEventListener("connectionstatechange", look);
+    look();
+  });
+}
+
+/** This side's description with its addresses in it. */
+async function described(connection: RTCPeerConnection, relayOnly: boolean, ended: AbortSignal): Promise<string> {
+  await connection.setLocalDescription();
+  await unlessEnded(gathered(connection), ended);
+  const sdp = connection.localDescription?.sdp;
+  if (!sdp) throw new CallError("No description could be made.");
+  if (relayOnly && !sdp.includes(" typ relay")) {
+    throw new CallError("The TURN server gave no relay address, so nothing could get through.");
+  }
+  return sdp;
+}
+
+async function apply(connection: RTCPeerConnection, kind: DescriptionKind, text: string): Promise<void> {
+  const sdp = sdpOf(text);
+  if (sdp === null) throw new CallError(`This is not an ${kind} in SDP.`);
+  try {
+    await connection.setRemoteDescription({ type: kind, sdp });
+  } catch (error) {
+    throw new CallError(`This ${kind} cannot be used: ${error instanceof Error ? error.message : "unknown reason"}`);
+  }
+}
+
+/** Waits for a pasted description that can be used; a refused one is asked for again. */
+async function pasted(
+  connection: RTCPeerConnection,
+  kind: DescriptionKind,
+  take: () => Promise<Pasted>,
+  ended: AbortSignal,
+): Promise<void> {
+  for (;;) {
+    const next = await unlessEnded(take(), ended);
+    try {
+      await apply(connection, kind, next.text);
+      next.done(null);
+      return;
+    } catch (error) {
+      next.done(error instanceof CallError ? error.message : `This ${kind} cannot be used.`);
+    }
+  }
+}
+
+/** Connects to a real peer. Ending the call through `ended` closes the connection. */
+export async function openPeerLink(plan: PeerLinkPlan, onLost: () => void, ended: AbortSignal): Promise<CallLink> {
+  let connection: RTCPeerConnection;
+  try {
+    connection = new RTCPeerConnection(plan.config);
+  } catch (error) {
+    throw new CallError(`A STUN or TURN server cannot be used: ${error instanceof Error ? error.message : "unknown reason"}`);
+  }
+  const close = () => connection.close();
+  ended.addEventListener("abort", close, { once: true });
+  const relayOnly = plan.config.iceTransportPolicy === "relay";
+  const senders: Partial<Record<MediaKind, RTCRtpSender>> = {};
+  const remote = new MediaStream();
+  const kinds: MediaKind[] = ["audio", "video"];
+
+  try {
+    const { signal } = plan;
+    if (signal.type === "manual" && !signal.offers) {
+      signal.show({ own: null, wanted: "offer" });
+      await pasted(connection, "offer", signal.take, ended);
+      // The offer says what there is to send and receive.
+      for (const transceiver of connection.getTransceivers()) {
+        const kind = transceiver.receiver.track.kind as MediaKind;
+        if (senders[kind]) continue;
+        transceiver.direction = "sendrecv";
+        await transceiver.sender.replaceTrack(plan.tracks[kind]);
+        senders[kind] = transceiver.sender;
+        remote.addTrack(transceiver.receiver.track);
+      }
+      const sdp = await described(connection, relayOnly, ended);
+      signal.show({ own: { kind: "answer", sdp }, wanted: null });
+      await unlessEnded(connected(connection, null), ended);
+    } else {
+      for (const kind of kinds) {
+        const transceiver = connection.addTransceiver(plan.tracks[kind] ?? kind, { direction: "sendrecv" });
+        senders[kind] = transceiver.sender;
+        remote.addTrack(transceiver.receiver.track);
+      }
+      const offer = await described(connection, relayOnly, ended);
+      if (signal.type === "http") {
+        await apply(connection, "answer", await unlessEnded(signal.post(offer), ended));
+      } else {
+        signal.show({ own: { kind: "offer", sdp: offer }, wanted: "answer" });
+        await pasted(connection, "answer", signal.take, ended);
+      }
+      await unlessEnded(connected(connection, connectWaitMs), ended);
+    }
+  } catch (error) {
+    close();
+    throw error;
+  }
+
+  connection.addEventListener("connectionstatechange", () => {
+    if (connection.connectionState === "failed") onLost();
+  });
+  return {
+    remote,
+    send: async (kind, track) => senders[kind]?.replaceTrack(track),
+    stats: async () => [...(await connection.getStats()).values()] as Record<string, unknown>[],
+    close,
+  };
 }
 
 /**

@@ -2,15 +2,35 @@
  * One call: the test picture first, then the user's camera and microphone once
  * they asked for them. Camera and microphone are never on after `end`.
  */
-import { openPracticeLink, type CallLink } from "./link";
+import {
+  CallError,
+  openPeerLink,
+  openPracticeLink,
+  type CallLink,
+  type Exchange,
+  type Pasted,
+  type PeerLinkPlan,
+  type Signal,
+} from "./link";
 import { mediaProblem, mediaProblemText, type MediaKind } from "./media";
 import { noNumbers, readNumbers, type CallNumbers, type Totals } from "./numbers";
 import { createTestSource, type TestSource } from "./testSource";
 
 export type CameraStep = "off" | "asking" | "check" | "sending";
 
+/** Who is called. The servers are asked for only when the call starts. */
+export type CallTarget =
+  | { type: "practice" }
+  | {
+      type: "peer";
+      config: () => Promise<RTCConfiguration>;
+      signal: { type: "http"; post: (offer: string) => Promise<string> } | { type: "manual"; offers: boolean };
+    };
+
 export interface CallState {
   phase: "idle" | "starting" | "live";
+  /** Copy and paste only, while the call is starting. */
+  exchange: Exchange | null;
   camera: CameraStep;
   /** The user's own tracks, while the camera or microphone is on. */
   own: MediaStream | null;
@@ -26,6 +46,7 @@ export interface CallState {
 
 const idle: CallState = {
   phase: "idle",
+  exchange: null,
   camera: "off",
   own: null,
   remote: null,
@@ -40,12 +61,14 @@ const idle: CallState = {
 /** What a call takes from the system; tests give their own. */
 export interface CallSystem {
   open: (onLost: () => void) => Promise<CallLink>;
+  openPeer: (plan: PeerLinkPlan, onLost: () => void, ended: AbortSignal) => Promise<CallLink>;
   testSource: () => TestSource;
   media: () => Pick<MediaDevices, "getUserMedia" | "enumerateDevices">;
 }
 
 const system: CallSystem = {
   open: openPracticeLink,
+  openPeer: openPeerLink,
   testSource: createTestSource,
   media: () => navigator.mediaDevices,
 };
@@ -63,6 +86,8 @@ export class Call {
   /** Goes up when the call or the camera is turned off, so late answers are dropped. */
   private callRun = 0;
   private mediaRun = 0;
+  private ended = new AbortController();
+  private awaitingPaste: ((pasted: Pasted) => void) | null = null;
 
   constructor(private readonly uses: CallSystem = system) {}
 
@@ -78,25 +103,51 @@ export class Call {
     for (const listener of this.listeners) listener();
   }
 
-  async start(): Promise<void> {
+  async start(target: CallTarget = { type: "practice" }): Promise<void> {
     if (this.state.phase !== "idle") return;
     const run = ++this.callRun;
+    this.ended = new AbortController();
     this.set({ phase: "starting", problems: [] });
     try {
-      const link = await this.uses.open(() => this.end("The call was lost."));
+      const test = this.uses.testSource();
+      this.test = test;
+      const link = await this.open(target, test);
       if (run !== this.callRun) return link.close();
       this.link = link;
-      this.test = this.uses.testSource();
       await link.send("audio", this.test.audio);
       await link.send("video", this.test.video);
       if (run !== this.callRun) return;
       this.totals = null;
       this.timer = setInterval(() => void this.measure(run), statsEveryMs);
       const picture = this.test.video ? new MediaStream([this.test.video]) : null;
-      this.set({ phase: "live", remote: link.remote, picture });
-    } catch {
-      if (run === this.callRun) this.end("The call could not be started.");
+      this.set({ phase: "live", remote: link.remote, picture, exchange: null });
+    } catch (error) {
+      if (run === this.callRun) this.end(error instanceof CallError ? error.message : "The call could not be started.");
     }
+  }
+
+  private async open(target: CallTarget, test: TestSource): Promise<CallLink> {
+    const lost = () => this.end("The call was lost.");
+    if (target.type === "practice") return this.uses.open(lost);
+    const signal: Signal =
+      target.signal.type === "http"
+        ? target.signal
+        : {
+            ...target.signal,
+            show: (exchange) => this.set({ exchange }),
+            take: () => new Promise<Pasted>((resolve) => (this.awaitingPaste = resolve)),
+          };
+    const config = await target.config();
+    this.ended.signal.throwIfAborted();
+    return this.uses.openPeer({ config, signal, tracks: { audio: test.audio, video: test.video } }, lost, this.ended.signal);
+  }
+
+  /** Hands over the other side's offer or answer. Says why it cannot be used, or `null`. */
+  paste(text: string): Promise<string | null> {
+    const take = this.awaitingPaste;
+    if (!take) return Promise.resolve("Nothing is waiting for this text.");
+    this.awaitingPaste = null;
+    return new Promise((done) => take({ text, done }));
   }
 
   private async measure(run: number): Promise<void> {
@@ -228,6 +279,8 @@ export class Call {
   end(problem?: string): void {
     this.callRun += 1;
     this.mediaRun += 1;
+    this.ended.abort();
+    this.awaitingPaste = null;
     clearInterval(this.timer);
     stopAll(this.state.own?.getTracks() ?? []);
     this.test?.stop();
