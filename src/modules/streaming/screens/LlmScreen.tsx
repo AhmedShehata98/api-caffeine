@@ -25,6 +25,7 @@ import { connectionPath } from "../constants/paths";
 import { useConnection } from "../hooks/useConnection";
 import { useNarrow } from "../hooks/useNarrow";
 import { exportSession } from "../services/exportSession";
+import { chatUrl } from "../services/llm/endpoint";
 import { attach, detach, editLast, loadLatest, newChat, retry, send, stop } from "../services/llm/chat";
 import type { AnswerAction } from "../services/llm/answerNote";
 import { saveConnection } from "../services/saveFlow";
@@ -123,7 +124,7 @@ export function LlmScreen() {
           session={sessionNumber}
           head={session.head}
           moment={null}
-          request={`POST ${session.applied.request.url}`}
+          request={`POST ${chatUrl(session.applied.request.url, llm.api, llm.model)}`}
           noun="chunks"
           tab={tab}
           onTab={setTab}

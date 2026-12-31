@@ -86,7 +86,7 @@ export function AnswerFooter({ message, note, onRetry, onAction, plain, onPlain 
             <IconButton icon={Copy} label="Copy answer" tooltip="Copy" size="dense" onClick={() => void copyText(message.text, "Answer copied")} />
           </>
         )}
-        {onRetry ? <IconButton icon={RotateCcw} label="Ask again" tooltip="Retry" size="dense" onClick={onRetry} /> : null}
+        {onRetry && action !== "retry" ? <IconButton icon={RotateCcw} label="Ask again" tooltip="Retry" size="dense" onClick={onRetry} /> : null}
       </div>
     </div>
   );

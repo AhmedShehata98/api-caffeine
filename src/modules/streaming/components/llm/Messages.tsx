@@ -29,10 +29,19 @@ export function Messages({ connectionId, chatId, messages, answering, problem, l
   const scroller = useRef<HTMLDivElement>(null);
   const [plain, setPlain] = useState(false);
   const [following, setFollowing] = useState(true);
+  const list = useRef<HTMLOListElement>(null);
+  // Watches the size, not the messages: Markdown and images are laid out later than they arrive.
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (following && element) element.scrollTop = element.scrollHeight;
-  }, [following, messages]);
+    if (!following || !element) return undefined;
+    const toEnd = () => (element.scrollTop = element.scrollHeight);
+    toEnd();
+    if (typeof ResizeObserver === "undefined" || !list.current) return undefined;
+    const observer = new ResizeObserver(toEnd);
+    observer.observe(list.current);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [following]);
 
   // A new question is always shown.
   const lastUser = messages.findLastIndex((m) => m.role === "user");
@@ -53,7 +62,7 @@ export function Messages({ connectionId, chatId, messages, answering, problem, l
           setFollowing(scrollHeight - scrollTop - clientHeight < 40);
         }}
       >
-        <ol aria-label="Chat" className="mx-auto flex w-full max-w-[66ch] flex-col gap-4 px-5 pt-5 pb-3">
+        <ol ref={list} aria-label="Chat" className="mx-auto flex w-full max-w-[66ch] flex-col gap-4 px-5 pt-5 pb-3">
           {messages.map((message, index) => (
             <li key={message.id} className="flex flex-col">
               {message.role === "user" ? (
